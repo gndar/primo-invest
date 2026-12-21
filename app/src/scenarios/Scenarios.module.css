@@ -1,0 +1,25 @@
+.texte,
+.scenarios {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+}
+
+.scenarios {
+  margin: 0;
+}
+
+.scenario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-block: var(--space-3);
+}
+
+.scenario + .scenario {
+  border-block-start: var(--border-hairline) solid var(--color-border);
+}
+
+.explication {
+  margin: 0;
+  color: var(--color-text-secondary);
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { simuler } from '../src/moteur/simuler';
+import { EXPLICATIONS } from '../src/scenarios/explications';
 import { simulerExemple } from './exemples';
 
 describe('scénarios d’une saisie complète', () => {
@@ -20,6 +21,12 @@ describe('scénarios d’une saisie complète', () => {
 
   it('propose tous les modèles de la v1', () => {
     expect(simulerExemple(2027, 'prudent').nonProposes).toEqual([]);
+  });
+
+  it('explique chaque scénario des résultats, sous le même nom', () => {
+    const { resultat, nonProposes } = simulerExemple(2027, 'central');
+    const noms = [...resultat.scenarios, ...nonProposes].map((s) => s.nom);
+    expect(EXPLICATIONS.map((e) => e.nom).sort()).toEqual(noms.sort());
   });
 
   it('garde louée pendant la retraite la résidence principale d’« Acheter puis louer », sans retour', () => {
