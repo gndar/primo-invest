@@ -7,15 +7,9 @@
   background-color: var(--color-surface-1);
 }
 
-.titre,
 .nom {
   font-size: var(--type-label-size);
   line-height: var(--type-label-line);
-  color: var(--color-text-secondary);
-}
-
-.nom {
-  color: var(--color-text-primary);
 }
 
 .valeur {

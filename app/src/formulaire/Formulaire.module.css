@@ -107,6 +107,10 @@
   cursor: pointer;
 }
 
+.action:focus {
+  outline: var(--border-hairline) solid var(--color-text-secondary);
+}
+
 .manques {
   display: grid;
   gap: var(--space-2);
