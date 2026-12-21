@@ -1,4 +1,5 @@
 import { periodeEvenementMarche, type Evenement } from '../moteur/simuler';
+import { EVENEMENTS_MARCHE } from '../saisie/libellesMarche';
 import type { EvenementMarcheSaisi } from '../saisie/marche';
 import type { Simulation } from '../saisie/simulation';
 import { fenetre, type Faisable } from './donnees';
@@ -7,18 +8,12 @@ export type EvenementDate = { readonly annee: number; readonly texte: string };
 
 const EVENEMENTS: Record<Evenement['type'], string> = { acheter: 'Achat', 'mettre-en-location': 'Mise en location', revendre: 'Revente', demenager: 'Retour' };
 
-const EVENEMENTS_MARCHE: Record<EvenementMarcheSaisi['type'], { readonly debut: string; readonly fin?: string }> = {
-  krach: { debut: 'Krach' },
-  stagnation: { debut: 'Début de la stagnation', fin: 'Fin de la stagnation' },
-  'crise-japonaise': { debut: 'Début de la crise', fin: 'Fin de la crise' },
-};
-
 export const dater = (e: Evenement): EvenementDate => ({ annee: e.annee, texte: 'bien' in e ? `${EVENEMENTS[e.type]}\u202f: ${e.bien}` : 'Déménagement' });
 
 function daterMarche(e: EvenementMarcheSaisi): readonly EvenementDate[] {
   const { debut, fin } = periodeEvenementMarche(e);
   const textes = EVENEMENTS_MARCHE[e.type];
-  return [{ annee: debut, texte: textes.debut }, ...(textes.fin === undefined ? [] : [{ annee: fin, texte: textes.fin }])];
+  return [{ annee: debut, texte: textes.debut }, ...(textes.fin === null ? [] : [{ annee: fin, texte: textes.fin }])];
 }
 
 function dansLaFenetre(simulation: Simulation, evenements: readonly EvenementDate[]): readonly EvenementDate[] {

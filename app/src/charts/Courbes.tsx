@@ -15,7 +15,7 @@ const pointsDe = ({ id, couleur, annees }: Serie) =>
   annees !== undefined &&
   annees.length > 0 &&
   (({ cx, cy, payload }: { cx?: number; cy?: number; payload: { annee: number } }) =>
-    annees.includes(payload.annee) ? <circle className={`${classeDe(id)} point-evenement`} cx={cx} cy={cy} r={chart.dot} fill={couleur} stroke={color.bg} /> : null);
+    annees.includes(payload.annee) ? <circle className={`${classeDe(id)} point-evenement`} data-serie={id} cx={cx} cy={cy} r={chart.dot} fill={couleur} stroke={color.bg} /> : null);
 
 export function Courbes({
   label,

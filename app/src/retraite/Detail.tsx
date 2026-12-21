@@ -9,7 +9,7 @@ export function DetailRetraite({ retraite, unite }: ScenarioRetraite & { unite: 
   return (
     <>
       <Faits
-        titre={`Par mois de ${debut} à ${fin} en € constants`}
+        titre={`Par mois de ${debut} à ${fin} en euros constants`}
         faits={[
           ['Pension', eurosParMois(r.pension)],
           ['Revenu du patrimoine', eurosParMois(r.revenuPatrimoine)],

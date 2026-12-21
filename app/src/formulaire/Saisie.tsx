@@ -1,12 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { champsLocatif, champsMenage, champsResidence, champsSuivante, nomLocatif, type Champ, type Onglet } from '../saisie/champs';
 import { marcheAffiche } from '../saisie/champsMarche';
-import type { Cible } from '../saisie/cibles';
+import type { Cible, Signalements } from '../saisie/cibles';
 import { Partager } from '../partage/Partager';
 import { retablir, type ChampsDeSection } from '../saisie/propositions';
 import { ajouterLocatif, LOCATIFS_MAX, retirerLocatif, type Saisie as SaisieMenage } from '../saisie/saisie';
 import { fenetreDe, type Erreur } from '../saisie/verifier';
-import type { Signalements } from '../synthese/donnees';
 import { Entete } from '../ui/Entete';
 import { Section } from '../ui/Section';
 import { Segmented } from '../ui/Segmented';

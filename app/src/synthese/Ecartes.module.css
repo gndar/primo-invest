@@ -1,10 +1,10 @@
-.groupe {
+.ecartes {
   position: relative;
   row-gap: var(--space-1);
   padding-block: var(--space-3);
 }
 
-.groupe:focus-within {
+.ecartes:focus-within {
   border-color: var(--color-text-secondary);
 }
 

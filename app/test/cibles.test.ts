@@ -2,6 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { champsDe } from '../src/saisie/champs';
 import { ajouterLocatif, type Saisie, type Valeur } from '../src/saisie/saisie';
+import type { Cible } from '../src/saisie/cibles';
 import { calculer, type Simulation } from '../src/saisie/simulation';
 import { hypothesesNonValides, nonProposes, signalements } from '../src/synthese/donnees';
 import { ecrire, SAISIE_COMPLETE, SAISIE_ESSENTIELLE } from './exemples';
@@ -12,7 +13,7 @@ const simuler = (s: Saisie): Simulation => {
   return c.simulation;
 };
 
-const groupes = (s: Saisie) => nonProposes(simuler(s));
+const ecartes = (s: Saisie) => nonProposes(simuler(s));
 
 describe('champ à remplir pour qu’un scénario soit proposé', () => {
   it.each([
@@ -22,13 +23,13 @@ describe('champ à remplir pour qu’un scénario soit proposé', () => {
     ['Loyers au-delà du plafond du micro-foncier', ecrire(ecrire(SAISIE_COMPLETE, 'locatifs.0.loyer', 1310), 'locatifs.0.regime', 'micro-foncier'), 'locatifs.0.regime'],
     ['Achat différé possible seulement en location nue', ecrire(SAISIE_COMPLETE, 'locatifs.0.regime', 'lmnp-reel'), 'locatifs.0.regime'],
   ])('%s', (raison, saisie, attendu) => {
-    const cible = groupes(saisie).find((g) => g.raison === raison)?.cible;
+    const cible = ecartes(saisie).find((g) => g.raison === raison)?.cible;
     expect(cible?.champ).toBe(attendu);
     expect(champsDe(saisie).find((c) => c.id === attendu)?.onglet).toBe(cible?.onglet);
   });
 
   it('demande d’ajouter un bien quand aucun bien locatif n’est saisi', () => {
-    expect(groupes(SAISIE_ESSENTIELLE).find((g) => g.raison === 'Aucun bien locatif saisi')).toEqual({
+    expect(ecartes(SAISIE_ESSENTIELLE).find((g) => g.raison === 'Aucun bien locatif saisi')).toEqual({
       raison: 'Aucun bien locatif saisi',
       cible: { onglet: 'locatifs', champ: 'locatifs.ajout' },
       noms: ['Locataire + bien locatif', 'Investir avant d’habiter', 'Résidence principale puis locatif'],
@@ -45,7 +46,7 @@ const enTropCher = (rang: number) => ({ [`locatifs.${rang}.prix`]: TROP_CHER.pri
 const lignes = (s: Saisie) => hypothesesNonValides(simuler(s)).map(({ raison, cible, noms }) => [raison, cible?.champ, noms]);
 
 describe('champ à corriger pour qu’un scénario soit calculable', () => {
-  it.each([
+  it.each<[string, Readonly<Record<string, Valeur>>, Cible['champ'], string]>([
     ['En 2027, votre logement coûte plus que votre budget mensuel', { 'menage.budget': 300 }, 'menage.budget', 'Rester locataire'],
     ['En 2027, « Studio » vous fait dépasser votre budget mensuel', { 'menage.budget': 1900, 'locatifs.0.loyer': 100 }, 'locatifs.0.prix', 'Locataire + bien locatif'],
     ['En 2035, votre résidence principale mise en location vous fait dépasser votre budget mensuel', { 'menage.budget': 1900 }, 'residence.prix', 'Acheter puis louer la résidence principale'],

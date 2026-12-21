@@ -1,6 +1,6 @@
 import { anneeDeRetraite, type Entree, type Evenement, type Patrimoine, type PointTrajectoire, type RaisonInfaisabilite, type ResultatScenario } from '../moteur/simuler';
 import type { Simulation } from '../saisie/simulation';
-import { cibleACorriger, ciblePrix, CIBLES, depassementDuBudget, type Cible, type Depassement } from '../saisie/cibles';
+import { cibleACorriger, ciblePrix, CIBLES, depassementDuBudget, type Cible, type Depassement, type Signalements } from '../saisie/cibles';
 import type { RaisonModele } from '../saisie/modeles';
 import { NOM_RESIDENCE } from '../saisie/verifier';
 
@@ -42,19 +42,19 @@ const RAISONS: Record<RaisonModele, string> = {
   'meme-suite': 'mêmes événements qu’un autre scénario',
 };
 
-export type Groupe<C extends Cible | null = Cible | null> = { readonly raison: string; readonly cible: C; readonly noms: readonly string[] };
+export type ScenariosEcartes<C extends Cible | null = Cible | null> = { readonly raison: string; readonly cible: C; readonly noms: readonly string[] };
 
 const enTete = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1);
 
 type Ecarte<C extends Cible | null> = { readonly nom: string; readonly raison: string; readonly cible: C };
 
-function regrouper<C extends Cible | null>(ecartes: readonly Ecarte<C>[]): readonly Groupe<C>[] {
-  const groupes = new Map<string, Groupe<C>>();
+function regrouper<C extends Cible | null>(ecartes: readonly Ecarte<C>[]): readonly ScenariosEcartes<C>[] {
+  const parRaison = new Map<string, ScenariosEcartes<C>>();
   for (const { nom, raison, cible } of ecartes) {
     const cle = `${raison}/${cible?.champ}`;
-    groupes.set(cle, { raison, cible, noms: [...(groupes.get(cle)?.noms ?? []), nom] });
+    parRaison.set(cle, { raison, cible, noms: [...(parRaison.get(cle)?.noms ?? []), nom] });
   }
-  return [...groupes.values()];
+  return [...parRaison.values()];
 }
 
 export const nonProposes = ({ nonProposes: n }: Simulation) => regrouper(n.map(({ nom, raison }) => ({ nom, raison: enTete(RAISONS[raison]), cible: CIBLES[raison] })));
@@ -101,10 +101,8 @@ const nonCalculables = ({ entree, resultat }: Simulation) => resultat.scenarios.
 
 export const hypothesesNonValides = (simulation: Simulation) => regrouper(nonCalculables(simulation).map(({ nom, raison, cible }) => ({ nom, raison, cible })));
 
-export type Signalements = ReadonlyMap<string, readonly string[]>;
-
 export function signalements(simulation: Simulation): Signalements {
-  const parChamp = new Map<string, Map<string, string>>();
+  const parChamp = new Map<Cible['champ'], Map<string, string>>();
   for (const { code, raison, cible } of nonCalculables(simulation).sort((a, b) => a.annee - b.annee)) {
     const raisons = parChamp.get(cible.champ) ?? new Map<string, string>();
     if (!raisons.has(code)) raisons.set(code, raison);

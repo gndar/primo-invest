@@ -5,6 +5,8 @@ import { NOM_RESIDENCE, NOM_SUIVANTE } from './verifier';
 
 export type Cible = { readonly onglet: Onglet; readonly champ: IdChamp | 'locatifs.ajout' };
 
+export type Signalements = ReadonlyMap<Cible['champ'], readonly string[]>;
+
 export const CIBLES: Record<RaisonModele, Cible | null> = {
   'sans-residence': { onglet: 'residence', champ: 'residence.ville' },
   'sans-bien-locatif': { onglet: 'locatifs', champ: 'locatifs.ajout' },
@@ -19,9 +21,9 @@ export const CIBLES: Record<RaisonModele, Cible | null> = {
   'meme-suite': null,
 };
 
-type Groupe = 'residence' | 'suivante' | `locatifs.${number}`;
+type IdGroupe = 'residence' | 'suivante' | `locatifs.${number}`;
 
-function groupeDuBien({ biens = [] }: Entree, nom: string): Groupe {
+function groupeDuBien({ biens = [] }: Entree, nom: string): IdGroupe {
   if (nom === NOM_RESIDENCE) return 'residence';
   if (nom === NOM_SUIVANTE) return 'suivante';
   const rang = biens.filter((b) => b.nom !== NOM_RESIDENCE && b.nom !== NOM_SUIVANTE).findIndex((b) => b.nom === nom);
@@ -52,7 +54,7 @@ export function depassementDuBudget(entree: Entree, nom: string, annee: number):
   return resultat.raison.code === 'cout-logement-superieur-au-budget' && resultat.raison.annee === annee ? 'logement' : 'non-etabli';
 }
 
-const ciblerGroupe = (groupe: Groupe, champ: IdChamp): Cible => ({ onglet: groupe === 'residence' || groupe === 'suivante' ? 'residence' : 'locatifs', champ });
+const ciblerGroupe = (groupe: IdGroupe, champ: IdChamp): Cible => ({ onglet: groupe === 'residence' || groupe === 'suivante' ? 'residence' : 'locatifs', champ });
 
 export function ciblePrix(entree: Entree, bien: string): Cible {
   const groupe = groupeDuBien(entree, bien);
@@ -65,7 +67,7 @@ export function cibleACorriger(entree: Entree, nom: string, raison: RaisonInfais
   return ciblerGroupe(groupe, champDuBien(groupe, raison, entree.anneeDepart));
 }
 
-function champDuBien(groupe: Groupe, { code, annee }: RaisonInfaisabilite, anneeDepart: number): IdChamp {
+function champDuBien(groupe: IdGroupe, { code, annee }: RaisonInfaisabilite, anneeDepart: number): IdChamp {
   const finance = groupe === 'suivante' ? 'residence' : groupe;
   switch (code) {
     case 'statut-lmp':

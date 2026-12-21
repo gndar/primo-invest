@@ -128,16 +128,16 @@ export function periodeEvenementMarche(e: EvenementMarche<unknown>): Periode {
   }
 }
 
-const valeursImposees = ({ rendementPlacements, haussePrixImmobilier }: typeof KRACH | typeof STAGNATION): TauxKrach => ({ rendementPlacements: rendementPlacements.valeur, haussePrixImmobilier: haussePrixImmobilier.valeur });
+const tauxBourseEtImmobilier = ({ rendementPlacements, haussePrixImmobilier }: typeof KRACH | typeof STAGNATION): Pick<HypothesesMarcheAnnee, 'rendementPlacements' | 'haussePrixImmobilier'> => ({ rendementPlacements: rendementPlacements.valeur, haussePrixImmobilier: haussePrixImmobilier.valeur });
 
-export const TAUX_KRACH = valeursImposees(KRACH);
+export const TAUX_KRACH: TauxKrach = tauxBourseEtImmobilier(KRACH);
 
 function phases<T>(e: EvenementMarche<T>): readonly { readonly duree: number; readonly taux: TauxPartiels<T> }[] {
   switch (e.type) {
     case 'krach':
       return [{ duree: 1, taux: { rendementPlacements: e.rendementPlacements, haussePrixImmobilier: e.haussePrixImmobilier } }];
     case 'stagnation':
-      return [{ duree: e.duree, taux: valeursImposees(STAGNATION) }];
+      return [{ duree: e.duree, taux: tauxBourseEtImmobilier(STAGNATION) }];
     case 'crise-japonaise':
       return CRISE_JAPONAISE.map(({ duree, valeurs }) => ({ duree, taux: valeursDe(valeurs) }));
   }

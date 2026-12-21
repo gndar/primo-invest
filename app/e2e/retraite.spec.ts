@@ -41,7 +41,7 @@ test('affiche le meilleur reste à vivre à la retraite en euros par mois', asyn
   expect(sansFines(valeur)).toMatch(PAR_MOIS);
   await expect(carte(page).locator('[data-nom]')).toHaveText(nom);
   await expect(carte(page).locator('[data-valeur]')).toHaveText(valeur);
-  await expect(page.getByText(`Moyenne de ${DEPART} à ${FIN} en € constants`)).toBeVisible();
+  await expect(page.getByText(`Moyenne de ${DEPART} à ${FIN} en euros constants`)).toBeVisible();
   await expect(page.getByText(/revenu de retraite|écart|référence|bascule|simulation indicative/i)).toHaveCount(0);
 });
 
@@ -83,7 +83,7 @@ test('change le mode, l’âge de départ et la durée dans la feuille Mode', as
   await expect(feuille).toBeHidden();
   await expect(ligneMode(page)).toContainText('Capital préservé');
   await expect(carte(page).locator('[data-valeur]')).not.toHaveText(avant);
-  await expect(page.getByText('Moyenne de 2062 à 2081 en € constants')).toBeVisible();
+  await expect(page.getByText('Moyenne de 2062 à 2081 en euros constants')).toBeVisible();
   await expect(legendeCapital(page)).toHaveText('Capital restant en 2062');
   await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('button', { name: 'Synthèse' }).click();
   await expect(page.getByLabel('Horizon')).toHaveValue('2062');
@@ -226,7 +226,7 @@ test('ouvre la feuille de détail du reste à vivre d’un scénario', async ({ 
   await page.getByRole('button', { name: `Détail\u202f: ${SCENARIOS[1]}` }).click();
   const feuille = page.getByRole('dialog', { name: SCENARIOS[1]! });
   await expect(feuille).toBeVisible();
-  await expect(feuille.getByRole('heading', { level: 3, name: `Par mois de ${DEPART} à ${FIN} en € constants` })).toBeVisible();
+  await expect(feuille.getByRole('heading', { level: 3, name: `Par mois de ${DEPART} à ${FIN} en euros constants` })).toBeVisible();
   for (const libelle of ['Pension', 'Revenu du patrimoine', 'Loyers nets', 'Coût du logement', 'Reste à vivre à la retraite']) {
     await expect(feuille.getByText(libelle, { exact: true })).toBeVisible();
   }
@@ -300,7 +300,7 @@ test('affiche le capital du détail dans l’unité choisie', async ({ page }) =
     await page.getByRole('radio', { name: `€ ${unite}` }).check();
     await page.getByRole('button', { name: `Détail\u202f: ${nom}` }).click();
     await expect(feuille.getByRole('region', { name: `Capital restant en € ${unite}` }).getByRole('definition')).toHaveText([euros(debut[unite]), euros(fin[unite])]);
-    await expect(feuille.getByRole('heading', { name: `Par mois de ${DEPART} à ${FIN} en € constants` })).toBeVisible();
+    await expect(feuille.getByRole('heading', { name: `Par mois de ${DEPART} à ${FIN} en euros constants` })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(feuille).toBeHidden();
   }

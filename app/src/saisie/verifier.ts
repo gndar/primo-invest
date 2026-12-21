@@ -1,7 +1,7 @@
 import { euros } from '../format';
 import { coutAchat, periodeEvenementMarche, REGIMES_MEUBLES, type RegimeFiscal, type Periode } from '../moteur/simuler';
 import { AGES_DEPART, anneesAvantRetraite, BAREME, champMenage, champsDe, DUREES_RETRAITE, nomLocatif, valeurEffective, type Champ, type IdChamp, type Onglet } from './champs';
-import { champsKrachDe, champsMarcheUtiles, type IdMarche } from './champsMarche';
+import { champsMarcheUtiles, type IdMarche } from './champsMarche';
 import { refus } from './controle';
 import { aDeux, demenage } from './effet';
 import type { EvenementMarcheSaisi } from './marche';
@@ -80,7 +80,7 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
     else if (v === null) manquer(c);
     else if (message !== null) signaler(c, message);
   }
-  for (const c of [...champsMarcheUtiles(s, fenetreDe(s, anneeDepart)), ...champsKrachDe(s.marche)]) {
+  for (const c of champsMarcheUtiles(s, fenetreDe(s, anneeDepart))) {
     const v = c.valeur(s.marche);
     const message = v === null ? 'À renseigner' : refus(c, v);
     if (message !== null) signaler({ ...c, onglet: 'marche' }, message, v === null);

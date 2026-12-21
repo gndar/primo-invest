@@ -1,6 +1,6 @@
 # Paramètres sans effet : masqués par une règle unique, valeur conservée
 
-Un paramètre que les choix en cours rendent sans effet, quelle que soit la valeur saisie, n'est pas affiché. La règle est dans `app/src/saisie/effet.ts` (`aUnEffet`). `champsDe` et `champsMarcheDe` l'appliquent, et tout le reste part de ces deux listes : la Saisie, la feuille Hypothèses de marché, le contrôle de la saisie, le calcul et les tests.
+Un paramètre que les choix en cours rendent sans effet, quelle que soit la valeur saisie, n'est pas affiché. La règle est dans `app/src/saisie/effet.ts` (`aUnEffet`). `champsDe` et `champsMarcheDe` l'appliquent. La Saisie, la feuille Hypothèses de marché, le contrôle de la saisie, le calcul et les tests partent de ces deux listes, auxquelles `champsKrachDe` ajoute les deux taux du krach quand cet événement est choisi.
 
 | Paramètre | Affiché si |
 | --- | --- |
@@ -27,5 +27,5 @@ La règle a été désactivée, puis chaque paramètre a été modifié en crois
 ## Restent affichés
 
 - **Ce qui dépend d'un nombre saisi.** La part du terrain d'un micro-BIC ne sert qu'après deux années au-delà du plafond, le taux du prêt ne sert pas si l'apport paie tout, l'attente avant un achat différé ne sert pas si la retraite est trop proche. Masquer ces champs les ferait apparaître et disparaître pendant la frappe.
-- **Un taux remplacé par un événement de marché.** `portee` dit quelles années l'événement remplace. S'il couvre toute la période simulée, le taux reste affiché, bloqué avec la raison : l'utilisateur vient de choisir l'événement et doit voir ce qu'il change. « Sans effet » désigne seulement un paramètre que masque `aUnEffet`, qui ne traite pas les taux remplacés par un événement : `portee` les signale par `remplacePartout`. `champsMarcheUtiles` réunit les deux pour le contrôle et le calcul.
+- **Un taux remplacé par un événement de marché.** `portee` dit quelles années l'événement remplace. S'il couvre toute la période simulée, le taux reste affiché, bloqué avec la raison : l'utilisateur vient de choisir l'événement et doit voir ce qu'il change. « Sans effet » désigne seulement un paramètre que masque `aUnEffet`, qui ne traite pas les taux remplacés par un événement : `portee` les signale par `remplacePartout`. `champsMarcheUtiles` applique les deux règles, ajoute les taux du krach et donne la seule liste que lisent le contrôle et le calcul.
 - **Le champ vers lequel renvoie un scénario non proposé** (`app/src/saisie/cibles.ts`), quand sa raison apparaît. Un test le vérifie.
