@@ -3,7 +3,7 @@ import { coutAchat, periodeEvenementMarche, REGIMES_MEUBLES, type RegimeFiscal, 
 import { AGES_DEPART, anneesAvantRetraite, BAREME, champMenage, champsDe, DUREES_RETRAITE, nomLocatif, valeurEffective, type Champ, type IdChamp, type Onglet } from './champs';
 import { champsMarcheUtiles, type IdMarche } from './champsMarche';
 import { refus } from './controle';
-import { demenage } from './effet';
+import { aDeux, demenage } from './effet';
 import { LOCATIFS_MAX, type Menage, type Saisie } from './saisie';
 
 export const NOM_RESIDENCE = 'Résidence principale';
@@ -104,7 +104,7 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
     if (personnes !== null && precaution > plafond) refuser('menage.precaution', `Au plus ${euros(plafond)}, plafond du Livret A et du LDDS`);
   });
   if (personnes !== null) {
-    croiser(['menage.budget', 'menage.revenu1', ...(personnes === '2' ? (['menage.revenu2'] as const) : [])], (budget = 0, ...revenus) => {
+    croiser(['menage.budget', 'menage.revenu1', ...(aDeux(s) ? (['menage.revenu2'] as const) : [])], (budget = 0, ...revenus) => {
       const total = revenus.reduce((a, b) => a + b, 0);
       if (budget > total) refuser('menage.budget', `Au plus vos revenus, ${euros(total)} par mois`);
     });

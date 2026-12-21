@@ -7,7 +7,7 @@ import { Alerte, EcranAvis } from './partage/Avis';
 import { useConservation } from './partage/useConservation';
 import { Retraite } from './retraite/Retraite';
 import type { Onglet } from './saisie/champs';
-import { champsMarcheDe } from './saisie/champsMarche';
+import { marcheAffiche } from './saisie/champsMarche';
 import type { Cible } from './saisie/cibles';
 import { questions } from './saisie/parcours';
 import { SAISIE_VIDE, type Saisie as SaisieMenage } from './saisie/saisie';
@@ -111,8 +111,7 @@ export function App() {
             periode={fenetreDe(saisie, anneeDepart)}
             unite={unite}
             onUnite={setUnite}
-            marche={saisie.marche}
-            champsMarche={champsMarcheDe(saisie)}
+            marcheAffiche={marcheAffiche(saisie)}
             onMarche={(marche) => modifier({ ...saisie, marche })}
             onRemplir={remplir}
             onCible={allerA}

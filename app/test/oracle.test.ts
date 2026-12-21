@@ -16,7 +16,7 @@ describe('cas de référence de l’oracle', () => {
 describe('harnais de l’oracle', () => {
   it('décrit un écart avec le champ, la valeur attendue et la valeur obtenue', () => {
     expect(ecartsAuCentime({ mensualite: '1001.25' }, { mensualite: 1001.2449 })).toEqual([
-      'mensualite : attendu 1001.25€, obtenu 1001.24€, écart -0.01€',
+      'mensualite\u202f: attendu 1001.25€, obtenu 1001.24€, écart -0.01€',
     ]);
   });
 
@@ -33,11 +33,11 @@ describe('harnais de l’oracle', () => {
   });
 
   it('signale un champ attendu absent du résultat', () => {
-    expect(ecartsAuCentime({ mensualite: '1001.25' }, {})).toEqual(['mensualite : attendu 1001.25€, absent du résultat']);
+    expect(ecartsAuCentime({ mensualite: '1001.25' }, {})).toEqual(['mensualite\u202f: attendu 1001.25€, absent du résultat']);
   });
 
   it('compare un champ textuel à l’identique', () => {
-    expect(ecartsAuCentime({ 'a.raison.code': 'x' }, { 'a.raison.code': 'y' })).toEqual(['a.raison.code : attendu « x », obtenu « y »']);
+    expect(ecartsAuCentime({ 'a.raison.code': 'x' }, { 'a.raison.code': 'y' })).toEqual(['a.raison.code\u202f: attendu « x », obtenu « y »']);
     expect(ecartsAuCentime({ 'a.raison.code': 'x' }, { 'a.raison.code': 'x' })).toEqual([]);
   });
 

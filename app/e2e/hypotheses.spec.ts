@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { contrastesInsuffisants, debordement } from './outils';
+import { animationsFinies, contrastesInsuffisants, debordement } from './outils';
 import { onglet, ouvrirOnglet, remplirParcours, section } from './remplir';
 
 const ouvrir = async (page: Page) => {
@@ -74,7 +74,7 @@ test('garde l’horizon et les courbes choisis pendant qu’une hypothèse est c
 test('applique un krach, une stagnation puis une crise à la japonaise', async ({ page }) => {
   const feuille = await ouvrir(page);
   const avant = await valeurCarte(page).innerText();
-  const evenementMarche = feuille.getByRole('combobox', { name: 'Événement de marché' });
+  const evenementMarche = feuille.getByRole('combobox', { name: 'Type' });
   await expect(evenementMarche).toHaveValue('aucun');
   await evenementMarche.selectOption('Krach comme en 2008');
   await expect(feuille.getByRole('combobox', { name: 'Année du krach' })).toHaveValue('2027');
@@ -108,10 +108,8 @@ test('applique un krach, une stagnation puis une crise à la japonaise', async (
   await expect(ligne(page)).not.toContainText(',');
 });
 
-const imposes = (zone: Locator, periode: string) => zone.locator('section', { has: zone.page().getByRole('heading', { name: `Taux imposés ${periode}`, exact: true }) }).locator('dl > div');
+const imposes = (zone: Locator, periode: string) => zone.getByRole('region', { name: `Taux imposés ${periode}`, exact: true }).locator('dl > div');
 const taux = (zone: Locator, nom: string) => zone.getByRole('textbox', { name: nom });
-
-const animationsFinies = (page: Page) => page.waitForFunction(() => document.getAnimations().length === 0);
 
 const ECRANS = {
   Synthèse: ouvrir,
@@ -123,21 +121,21 @@ const ECRANS = {
 };
 
 for (const [ecran, afficher] of Object.entries(ECRANS)) {
-  test(`${ecran} : montre les taux imposés par chaque événement de marché et leurs années`, async ({ page }) => {
+  test(`${ecran}\u202f: montre les taux imposés par chaque événement de marché et leurs années`, async ({ page }) => {
     const zone = await afficher(page);
     const titres = zone.getByRole('heading', { name: /^Taux imposés/ });
-    const evenementMarche = zone.getByRole('combobox', { name: 'Événement de marché' });
+    const evenementMarche = zone.getByRole('combobox', { name: 'Type' });
     await expect(titres).toHaveCount(0);
-    await expect(zone.getByText('Autres années')).toHaveCount(0);
+    await expect(zone.getByText(/^Hors 2/)).toHaveCount(0);
 
     await evenementMarche.selectOption('Krach comme en 2008');
     await expect(imposes(zone, 'en 2027')).toHaveText(['Rendement de la bourse−42,68%/an', 'Hausse des prix immobiliers−9,3%/an']);
-    await expect(taux(zone, 'Rendement de la bourse')).toHaveAccessibleDescription('Autres années, hors 2027');
+    await expect(taux(zone, 'Rendement de la bourse')).toHaveAccessibleDescription('Hors 2027');
     await expect(taux(zone, 'Hausse des loyers')).toHaveAccessibleDescription('');
 
     await evenementMarche.selectOption('Stagnation');
     await expect(imposes(zone, 'de 2027 à 2036')).toHaveText(['Rendement de la bourse0%/an', 'Hausse des prix immobiliers0%/an']);
-    await expect(taux(zone, 'Hausse des prix immobiliers')).toHaveAccessibleDescription('Autres années, hors 2027 à 2036');
+    await expect(taux(zone, 'Hausse des prix immobiliers')).toHaveAccessibleDescription('Hors 2027 à 2036');
 
     await evenementMarche.selectOption('Crise à la japonaise');
     await expect(titres).toHaveCount(2);
@@ -145,7 +143,7 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
     await expect(imposes(zone, 'de 2030 à 2036')).toHaveText(['Rendement de la bourse0%/an', 'Hausse des prix immobiliers−2,4%/an', 'Hausse des loyers1,2%/an', 'Inflation0,6%/an', 'Taux du Livret A1%/an']);
     await zone.getByRole('button', { name: 'Paramètres avancés' }).click();
     for (const nom of ['Rendement de la bourse', 'Hausse des prix immobiliers', 'Hausse des loyers', 'Inflation', 'Taux du Livret A']) {
-      await expect(taux(zone, nom)).toHaveAccessibleDescription('Autres années, hors 2027 à 2036');
+      await expect(taux(zone, nom)).toHaveAccessibleDescription('Hors 2027 à 2036');
       await expect(taux(zone, nom)).toBeEditable();
     }
     await expect(taux(zone, 'Frais de revente')).toHaveAccessibleDescription('');
@@ -155,13 +153,13 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
     await expect(imposes(zone, 'de 2027 à 2029').nth(3)).toHaveText('Inflation2,7%/an');
     await evenementMarche.selectOption('Aucun');
     await expect(titres).toHaveCount(0);
-    await expect(zone.getByText('Autres années')).toHaveCount(0);
+    await expect(zone.getByText(/^Hors 2/)).toHaveCount(0);
     await expect(taux(zone, 'Inflation')).toHaveValue('3');
   });
 }
 
 for (const [ecran, afficher] of Object.entries(ECRANS)) {
-  test(`${ecran} : nomme les hypothèses personnalisées et rétablit toutes les valeurs par défaut`, async ({ page }) => {
+  test(`${ecran}\u202f: nomme les hypothèses personnalisées et rétablit toutes les valeurs par défaut`, async ({ page }) => {
     const zone = await afficher(page);
     const etat = (nom: string) => zone.getByRole('heading', { level: 3, name: nom, exact: true });
     const retablir = zone.getByRole('button', { name: 'Rétablir les valeurs par défaut' });
@@ -184,7 +182,7 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
     await taux(zone, 'Taux du Livret A').fill('3');
     await taux(zone, 'Vacance locative').fill('8');
     await expect(avances).toHaveText('Paramètres avancés, 2 modifiés');
-    await zone.getByRole('combobox', { name: 'Événement de marché' }).selectOption('Krach comme en 2008');
+    await zone.getByRole('combobox', { name: 'Type' }).selectOption('Krach comme en 2008');
     await profil('Prudent').check();
     await expect(profil('Prudent')).toBeChecked();
     await expect(rendement).toHaveValue('4');
@@ -205,10 +203,29 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
     await expect(rendement).toHaveValue('6');
     await expect(taux(zone, 'Taux du Livret A')).toHaveValue('1,7');
     await expect(taux(zone, 'Vacance locative')).toHaveValue('5');
-    await expect(zone.getByRole('combobox', { name: 'Événement de marché' })).toHaveValue('aucun');
+    await expect(zone.getByRole('combobox', { name: 'Type' })).toHaveValue('aucun');
     if (ecran === 'Synthèse') {
       await expect(ligne(page)).toContainText('Central');
       await expect.poll(() => classement(page).allInnerTexts()).toEqual(avant);
+    }
+  });
+}
+
+for (const [ecran, afficher] of Object.entries(ECRANS)) {
+  test(`${ecran}\u202f: nomme les hypothèses en deux lignes au plus et laisse les champs en place`, async ({ page }) => {
+    const zone = await afficher(page);
+    await animationsFinies(page);
+    const champ = taux(zone, 'Rendement de la bourse');
+    const position = async () => (await champ.boundingBox())!.y;
+    const avant = await position();
+    for (const evenement of ['Krach comme en 2008', 'Stagnation', 'Crise à la japonaise']) {
+      await zone.getByRole('combobox', { name: 'Type' }).selectOption(evenement);
+      for (const [valeur, etat] of [['9', /^Personnalisé, /], ['6', /^Central, /]] as const) {
+        await champ.fill(valeur);
+        const titre = zone.getByRole('heading', { level: 3, name: etat });
+        expect(await titre.evaluate((e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)))).toBeLessThanOrEqual(2);
+        await expect.poll(position).toBe(avant);
+      }
     }
   });
 }
@@ -222,13 +239,13 @@ test('bloque les taux remplacés pendant toute la période simulée et garde leu
   await section(page, 'Marché').check();
   const saisie = page.getByRole('main');
   await taux(saisie, 'Rendement de la bourse').fill('40');
-  await saisie.getByRole('combobox', { name: 'Événement de marché' }).selectOption('Stagnation');
+  await saisie.getByRole('combobox', { name: 'Type' }).selectOption('Stagnation');
   await saisie.getByRole('combobox', { name: 'Durée de la stagnation' }).selectOption('30');
   const verifier = async (zone: Locator) => {
     for (const [nom, valeur] of [['Rendement de la bourse', '40'], ['Hausse des prix immobiliers', '2']] as const) {
       await expect(taux(zone, nom)).toBeDisabled();
       await expect(taux(zone, nom)).toHaveValue(valeur);
-      await expect(taux(zone, nom)).toHaveAccessibleDescription('Sans effet\u202f: taux remplacé pendant toute la période simulée');
+      await expect(taux(zone, nom)).toHaveAccessibleDescription('Taux remplacé pendant toute la période simulée');
     }
     await expect(taux(zone, 'Hausse des loyers')).toBeEditable();
   };
@@ -238,7 +255,7 @@ test('bloque les taux remplacés pendant toute la période simulée et garde leu
   await ligne(page).click();
   const feuille = page.getByRole('dialog', { name: 'Hypothèses de marché' });
   await verifier(feuille);
-  await feuille.getByRole('combobox', { name: 'Événement de marché' }).selectOption('Aucun');
+  await feuille.getByRole('combobox', { name: 'Type' }).selectOption('Aucun');
   await expect(taux(feuille, 'Rendement de la bourse')).toBeEditable();
   await expect(taux(feuille, 'Rendement de la bourse')).toHaveValue('40');
   await expect(taux(feuille, 'Rendement de la bourse')).toHaveAccessibleDescription('Entre −10% et 20%');

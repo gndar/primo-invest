@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CHAMPS_MARCHE } from '../src/saisie/champsMarche';
-import { avancesModifies, changerProfil, estParDefaut, marcheDuProfil, profilDe, profilDesTaux } from '../src/saisie/marche';
+import { CHAMPS_MARCHE, type MarcheAffiche } from '../src/saisie/champsMarche';
+import { avancesModifies, changerProfil, estParDefaut, marcheDuProfil, profilDe, profilDesTaux, type MarcheSaisi } from '../src/saisie/marche';
 import { simulerExemple } from './exemples';
 import type { ResultatScenario } from '../src/moteur/simuler';
+
+const affiche = (marche: MarcheSaisi): MarcheAffiche => ({ marche, champs: CHAMPS_MARCHE });
 
 const netEn = (scenarios: readonly ResultatScenario[], nom: string, annee: number) => {
   const s = scenarios.find((x) => x.nom === nom);
@@ -12,7 +14,7 @@ const netEn = (scenarios: readonly ResultatScenario[], nom: string, annee: numbe
 
 describe('profil d’un marché', () => {
   it.each(['prudent', 'central', 'favorable'] as const)('reconnaît le profil %s tant qu’aucune valeur n’est modifiée', (profil) => {
-    expect(profilDe(marcheDuProfil(profil), CHAMPS_MARCHE)).toBe(profil);
+    expect(profilDe(affiche(marcheDuProfil(profil)))).toBe(profil);
   });
 
   it('retient des frais de revente prudents de 6%', () => {
@@ -24,11 +26,11 @@ describe('profil d’un marché', () => {
     ['taux du Livret A', { valeurs: { ...marcheDuProfil('central').valeurs, tauxLivret: 0.03 } }],
     ['frais de revente', { fraisRevente: 0.05 }],
   ])('devient personnalisé quand %s change', (_, modification) => {
-    expect(profilDe({ ...marcheDuProfil('central'), ...modification }, CHAMPS_MARCHE)).toBeNull();
+    expect(profilDe(affiche({ ...marcheDuProfil('central'), ...modification }))).toBeNull();
   });
 
   it('garde le profil sous un événement de marché', () => {
-    expect(profilDe({ ...marcheDuProfil('favorable'), evenementsMarche: [{ type: 'krach', annee: 2030 }] }, CHAMPS_MARCHE)).toBe('favorable');
+    expect(profilDe(affiche({ ...marcheDuProfil('favorable'), evenementsMarche: [{ type: 'krach', annee: 2030 }] }))).toBe('favorable');
   });
 });
 
@@ -53,8 +55,8 @@ describe('changement de profil', () => {
     const prudent = changerProfil(modifie, 'prudent');
     expect(profilDesTaux(modifie)).toBeNull();
     expect(profilDesTaux(prudent)).toBe('prudent');
-    expect(avancesModifies(prudent, CHAMPS_MARCHE)).toEqual(['tauxLivret', 'vacance', 'mobilier']);
-    expect(profilDe(prudent, CHAMPS_MARCHE)).toBeNull();
+    expect(avancesModifies(affiche(prudent))).toEqual(['tauxLivret', 'vacance', 'mobilier']);
+    expect(profilDe(affiche(prudent))).toBeNull();
   });
 });
 
@@ -62,7 +64,7 @@ describe('valeurs par défaut du marché', () => {
   const central = marcheDuProfil('central');
 
   it('sont le profil Central, les paramètres avancés d’origine et aucun événement de marché', () => {
-    expect(estParDefaut(central, CHAMPS_MARCHE)).toBe(true);
+    expect(estParDefaut(affiche(central))).toBe(true);
   });
 
   it.each([
@@ -71,7 +73,7 @@ describe('valeurs par défaut du marché', () => {
     ['un paramètre avancé', { ...central, gestion: 0.07 }],
     ['un événement de marché', { ...central, evenementsMarche: [{ type: 'krach', annee: 2030 }] as const }],
   ])('ne le sont plus avec %s', (_, marche) => {
-    expect(estParDefaut(marche, CHAMPS_MARCHE)).toBe(false);
+    expect(estParDefaut(affiche(marche))).toBe(false);
   });
 });
 

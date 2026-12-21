@@ -1,6 +1,7 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { champsDe, champsLocatif, champsMenage, champsResidence, REGIMES, type Champ } from '../src/saisie/champs';
-import { champsMarcheDe, type ChampMarche } from '../src/saisie/champsMarche';
+import { champsDe, champsMenage, champsResidence, REGIMES, type Champ } from '../src/saisie/champs';
+import { champsMarcheDe, marcheAffiche, type ChampMarche } from '../src/saisie/champsMarche';
 import { lire, serialiser } from '../src/persistance/format';
 import { retablir } from '../src/saisie/propositions';
 import { ajouterLocatif, SAISIE_VIDE, type Locatif, type Saisie, type Valeur } from '../src/saisie/saisie';
@@ -90,7 +91,7 @@ describe('paramètres sans effet', () => {
     expect([['automatique'], ['micro-bic'], ['reel-foncier', 'lmnp-reel']].map(presente)).toEqual([true, true, true]);
   });
 
-  it.each(CHOIX)('ne masque que des paramètres sans effet : $nom', (choix) => {
+  it.each(CHOIX)('ne masque que des paramètres sans effet\u202f: $nom', (choix) => {
     for (const montants of MONTANTS) {
       const s = saisieDe(choix, montants);
       const attendus = resultats(s);
@@ -99,7 +100,7 @@ describe('paramètres sans effet', () => {
     }
   });
 
-  it.each(CHOIX)('n’affiche que des paramètres qui peuvent changer un résultat : $nom', (choix) => {
+  it.each(CHOIX)('n’affiche que des paramètres qui peuvent changer un résultat\u202f: $nom', (choix) => {
     const saisies = MONTANTS.map((m) => saisieDe(choix, m));
     const sansEffet = [...affiches(saisies[0]!)].filter(([id]) =>
       saisies.every((s) => {
@@ -128,25 +129,42 @@ describe('paramètres sans effet', () => {
   });
 
   it('ne compte une hypothèse masquée dans aucun état visible et la garde', () => {
-    const { marche } = poser(nu, 'marche.mobilier', 8000);
-    const champs = champsMarcheDe(nu);
-    expect(avancesModifies(marche, champs)).toEqual([]);
-    expect(profilDe(marche, champs)).toBe('central');
-    expect(estParDefaut(marche, champs)).toBe(true);
-    const prudent = changerProfil(marche, 'prudent');
-    expect(profilDe(prudent, champs)).toBe('prudent');
+    const affiche = marcheAffiche(poser(nu, 'marche.mobilier', 8000));
+    expect(avancesModifies(affiche)).toEqual([]);
+    expect(profilDe(affiche)).toBe('central');
+    expect(estParDefaut(affiche)).toBe(true);
+    const prudent = changerProfil(affiche.marche, 'prudent');
+    expect(profilDe({ ...affiche, marche: prudent })).toBe('prudent');
     expect(prudent.mobilier).toBe(8000);
-    const modifiee = { ...prudent, vacance: 0.2, evenementsMarche: [{ type: 'krach' as const, annee: 2030 }] };
-    expect(avancesModifies(modifiee, champs)).toEqual(['vacance']);
-    expect(retablirMarche(modifiee, champs)).toEqual({ ...marcheDuProfil('central'), mobilier: 8000 });
+    const modifiee = { ...affiche, marche: { ...prudent, vacance: 0.2, evenementsMarche: [{ type: 'krach' as const, annee: 2030 }] } };
+    expect(avancesModifies(modifiee)).toEqual(['vacance']);
+    expect(retablirMarche(modifiee)).toEqual({ ...marcheDuProfil('central'), mobilier: 8000 });
   });
 
   it('compte le mobilier modifié dès qu’il est affiché', () => {
-    const s = poser(poser(nu, 'marche.mobilier', 8000), 'locatifs.0.regime', 'lmnp-reel');
-    const champs = champsMarcheDe(s);
-    expect(avancesModifies(s.marche, champs)).toEqual(['mobilier']);
-    expect(profilDe(s.marche, champs)).toBeNull();
-    expect(retablirMarche(s.marche, champs)).toEqual(marcheDuProfil('central'));
+    const affiche = marcheAffiche(poser(poser(nu, 'marche.mobilier', 8000), 'locatifs.0.regime', 'lmnp-reel'));
+    expect(avancesModifies(affiche)).toEqual(['mobilier']);
+    expect(profilDe(affiche)).toBeNull();
+    expect(retablirMarche(affiche)).toEqual(marcheDuProfil('central'));
+  });
+
+  it('rétablit en un clic toutes les hypothèses affichées et garde les masquées', async () => {
+    const valeur = fc.constantFrom(0, 0.03, 0.2, 60000, null, 'illisible');
+    const evenements = fc.constantFrom<Saisie['marche']['evenementsMarche']>([], [{ type: 'krach', annee: 2030 }], [{ type: 'stagnation', debut: ANNEE, duree: 30 }]);
+    const cles = identifiants(nu).filter((id) => id.startsWith('marche.'));
+    const modifications = fc.uniqueArray(fc.tuple(fc.constantFrom(...cles), valeur), { selector: ([id]) => id });
+    await fc.assert(
+      fc.property(fc.constantFrom(...CHOIX), modifications, evenements, (choix, modifiees, evenementsMarche) => {
+        const modele = saisieDe(choix, MONTANTS[0]!);
+        const s = modifiees.reduce((x, [id, v]) => poser(x, id, v), { ...modele, marche: { ...modele.marche, evenementsMarche } });
+        const marche = retablirMarche(marcheAffiche(s));
+        const retablie = { ...s, marche };
+        const gardees = modifiees.filter(([id]) => !affiches(retablie).has(id));
+        expect(retablie).toEqual(gardees.reduce((x, [id, v]) => poser(x, id, v), modele));
+        expect(estParDefaut(marcheAffiche(retablie))).toBe(true);
+        expect(retablirMarche(marcheAffiche(retablie))).toEqual(marche);
+      }),
+    );
   });
 
   it('affiche toujours le champ vers lequel renvoie un scénario non proposé', () => {
@@ -173,24 +191,21 @@ describe('paramètres sans effet', () => {
     const bloquee: Saisie = { ...s, marche: { ...s.marche, evenementsMarche: [{ type: 'stagnation', debut: ANNEE, duree: 30 }] } };
     expect(affiches(bloquee).has('marche.rendementPlacements')).toBe(true);
     expect(verifier(bloquee, ANNEE)).toEqual([]);
-    expect(profilDe(bloquee.marche, champsMarcheDe(bloquee))).toBeNull();
+    expect(profilDe(marcheAffiche(bloquee))).toBeNull();
     expect(resultats(bloquee)).toBe(resultats(poser(bloquee, 'marche.rendementPlacements', 0.15)));
   });
 
   it.each([
-    ['locatifs.0.cfe', (s: Saisie) => champsLocatif(s, 0)],
-    ['locatifs.0.terrain', (s: Saisie) => champsLocatif(s, 0)],
     ['residence.bail', champsResidence],
     ['menage.revenu2', champsMenage],
-  ] as const)('garde %s masqué quand sa section est rétablie', (id, champs) => {
+  ] as const)('garde %s encore masqué quand sa section est rétablie', (id, section) => {
     const s = poser(nu, id, 7);
-    expect(retablir(s, champs(s))).toEqual(poser(retablir(nu, champs(nu)), id, 7));
+    expect(retablir(s, section)).toEqual(poser(retablir(nu, section), id, 7));
   });
 
   it('ne propose pas de rétablir une section dont seule une valeur masquée est modifiée', () => {
-    const s = poser(retablir(nu, champsResidence(nu)), 'residence.bail', 7);
-    expect(retablir(s, champsResidence(s))).toBe(s);
-    const demenageant = poser(s, 'suivante.surface', 90);
-    expect(retablir(demenageant, champsResidence(demenageant)).residence.bail).toBeNull();
+    const s = poser(retablir(nu, champsResidence), 'residence.bail', 7);
+    expect(retablir(s, champsResidence)).toBe(s);
+    expect(retablir(poser(s, 'suivante.surface', 90), champsResidence).residence.bail).toBeNull();
   });
 });

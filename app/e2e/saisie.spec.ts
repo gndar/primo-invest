@@ -171,6 +171,23 @@ test('distingue les quatre états d’une ligne sans la couleur', async ({ page 
   await expect(retablir(region(page, 'Studio'))).toHaveCount(0);
 });
 
+test('rétablit en un clic une cotisation foncière refusée que le régime rétabli fait réapparaître', async ({ page }) => {
+  await remplirSaisie(page);
+  const studio = region(page, 'Studio');
+  const regime = studio.getByRole('combobox', { name: 'Régime fiscal' });
+  const cfe = studio.getByRole('textbox', { name: 'Cotisation foncière (CFE)' });
+  await cfe.fill('60000');
+  await regime.selectOption('reel-foncier');
+  await expect(cfe).toHaveCount(0);
+  await retablir(studio).click();
+  await expect(regime).toHaveValue('automatique');
+  await expect(cfe).toHaveAccessibleDescription('Valeur proposée');
+  await expect(studio.getByText('Modifié')).toHaveCount(0);
+  await expect(retablir(studio)).toHaveCount(0);
+  await onglet(page, 'Synthèse').click();
+  await expect(page.getByRole('region', { name: /^Meilleur scénario en/ })).toBeVisible();
+});
+
 test('n’affiche ni source, ni date, ni origine dans la saisie', async ({ page }) => {
   await remplirParcours(page);
   await ouvrirSaisie(page, 'Locatifs');

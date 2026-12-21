@@ -1,7 +1,7 @@
 import { BAREMES, serieHypotheses, simuler, type Bien, type Entree, type Enveloppe, type HypothesesMarcheAnnee, type Logement, type RegimeFiscal, type Resultat, type ResultatScenario, type Retraite } from '../moteur/simuler';
 import { champsDe, valeurEffective, type IdChamp } from './champs';
 import { valeursMarche, type IdMarche } from './champsMarche';
-import { demenage, peutEtreMeuble, REGIME_AUTOMATIQUE } from './effet';
+import { aDeux, demenage, peutEtreMeuble, REGIME_AUTOMATIQUE } from './effet';
 import { proposer, type Financement, type LocatifSaisi, type Location, type NonPropose, type SaisieModeles } from './modeles';
 import { DUREE_MOBILIER } from './references';
 import { regimesAppliques } from './regimes';
@@ -41,7 +41,7 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
     if (typeof v !== 'number') throw new Error(`nombre absent\u202f: ${id}`);
     return v;
   };
-  const personnes = texte('menage.personnes') === '2' ? 2 : 1;
+  const personnes = aDeux(s) ? 2 : 1;
 
   const logement = (p: Habite): Logement => ({ loyerMensuel: n(`${p}.loyer`), chargesMensuelles: n(`${p}.charges`) });
   const bien = (p: Habite | Loue, nom: string): Bien => ({
@@ -101,7 +101,7 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
     hypotheses: serieHypotheses({ valeurs: hypothesesMarche, anneeDepart, annees: retraite.ageDepart - age + retraite.duree, evenementsMarche: s.marche.evenementsMarche }),
     baremes: BAREMES,
   };
-  const locatifs = s.locatifs.map((l, i): LocatifSaisi => {
+  const locatifs = s.locatifs.map((_, i): LocatifSaisi => {
     const p = `locatifs.${i}` as const;
     const regime = texte(`${p}.regime`);
     return {
@@ -109,7 +109,7 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
       apport: n(`${p}.apport`),
       financement: financement(p),
       location: { ...location(p), ...(regime === REGIME_AUTOMATIQUE ? {} : { regime: regime as RegimeFiscal }) },
-      ...(peutEtreMeuble(l) ? { meublee: { mobilier: n('marche.mobilier'), dureeMobilier: DUREE_MOBILIER, partTerrain: n(`${p}.terrain`) / 100, tourisme: false, cfe: n(`${p}.cfe`) } } : {}),
+      ...(peutEtreMeuble(s, i) ? { meublee: { mobilier: n('marche.mobilier'), dureeMobilier: DUREE_MOBILIER, partTerrain: n(`${p}.terrain`) / 100, tourisme: false, cfe: n(`${p}.cfe`) } } : {}),
     };
   });
   const modeles: SaisieModeles = {

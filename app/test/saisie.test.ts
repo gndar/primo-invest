@@ -12,15 +12,10 @@ import { calculer, type Simulation } from '../src/saisie/simulation';
 import { regimesAppliques } from '../src/saisie/regimes';
 import { limitesRetraite, verifier } from '../src/saisie/verifier';
 import { VILLES } from '../src/saisie/villes';
-import { SAISIE_COMPLETE, SAISIE_ESSENTIELLE } from './exemples';
+import { ecrire, SAISIE_COMPLETE, SAISIE_ESSENTIELLE } from './exemples';
 
 const ANNEE = 2027;
 
-const ecrire = (s: Saisie, id: string, v: Valeur): Saisie => {
-  const c = champsDe(s).find((x) => x.id === id);
-  if (!c) throw new Error(id);
-  return c.ecrire(s, v);
-};
 const menage = (m: Partial<Menage>, s = SAISIE_ESSENTIELLE): Saisie => ({ ...s, menage: { ...s.menage, ...m } });
 const refus = (s: Saisie) => verifier(s, ANNEE).map((e) => [e.id, e.message.replace(/[\u00a0\u202f]/g, ' ')]);
 const simulation = (s: Saisie): Simulation => {
@@ -401,17 +396,17 @@ describe('taux saisis sous un événement de marché', () => {
 
   it('situe les années où un taux saisi est remplacé', () => {
     const { evenementsMarche } = stagnation(10).marche;
-    expect(portee(champ('rendementPlacements'), evenementsMarche, PERIODE)).toEqual({ remplacements: [{ debut: 2027, fin: 2036 }], sansEffet: false });
-    expect(portee(champ('hausseLoyers'), evenementsMarche, PERIODE)).toEqual({ remplacements: [], sansEffet: false });
-    expect(portee(champ('fraisRevente'), evenementsMarche, PERIODE)).toEqual({ remplacements: [], sansEffet: false });
-    expect(portee(champ('tauxLivret'), [{ type: 'crise-japonaise', debut: 2030 }], PERIODE)).toEqual({ remplacements: [{ debut: 2030, fin: 2039 }], sansEffet: false });
+    expect(portee(champ('rendementPlacements'), evenementsMarche, PERIODE)).toEqual({ remplacements: [{ debut: 2027, fin: 2036 }], remplacePartout: false });
+    expect(portee(champ('hausseLoyers'), evenementsMarche, PERIODE)).toEqual({ remplacements: [], remplacePartout: false });
+    expect(portee(champ('fraisRevente'), evenementsMarche, PERIODE)).toEqual({ remplacements: [], remplacePartout: false });
+    expect(portee(champ('tauxLivret'), [{ type: 'crise-japonaise', debut: 2030 }], PERIODE)).toEqual({ remplacements: [{ debut: 2030, fin: 2039 }], remplacePartout: false });
   });
 
   it('prive d’effet les seuls taux remplacés pendant toute la période simulée', () => {
     const { evenementsMarche } = stagnation(30).marche;
-    expect(CHAMPS_MARCHE.filter((c) => portee(c, evenementsMarche, PERIODE).sansEffet).map((c) => c.id)).toEqual(['marche.rendementPlacements', 'marche.haussePrixImmobilier']);
-    expect(portee(champ('rendementPlacements'), evenementsMarche, { ...PERIODE, fin: 2057 }).sansEffet).toBe(false);
-    expect(portee(champ('rendementPlacements'), evenementsMarche, null).sansEffet).toBe(false);
+    expect(CHAMPS_MARCHE.filter((c) => portee(c, evenementsMarche, PERIODE).remplacePartout).map((c) => c.id)).toEqual(['marche.rendementPlacements', 'marche.haussePrixImmobilier']);
+    expect(portee(champ('rendementPlacements'), evenementsMarche, { ...PERIODE, fin: 2057 }).remplacePartout).toBe(false);
+    expect(portee(champ('rendementPlacements'), evenementsMarche, null).remplacePartout).toBe(false);
   });
 
   it.each([['hors bornes', 0.4], ['vide', null], ['illisible', '2x']] as const)('calcule malgré un taux %s privé d’effet, et le refuse dès qu’il compte', (_, v) => {

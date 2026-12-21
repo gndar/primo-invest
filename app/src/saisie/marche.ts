@@ -1,4 +1,5 @@
 import { FRAIS_REVENTE, GESTION, GROS_TRAVAUX_M2, MOBILIER, VACANCE, valeursDuProfil, type HypothesesMarcheAnnee, type NomProfil, type EvenementMarche } from '../moteur/simuler';
+import type { MarcheAffiche } from './champsMarche';
 
 export type Valeur = number | string | null;
 
@@ -32,25 +33,23 @@ export const profilDesTaux = ({ valeurs }: MarcheSaisi): NomProfil | null => NOM
 
 export type CleMarche = keyof HypothesesMarcheAnnee | keyof Avancees;
 
-type Affiches = readonly { readonly cle: CleMarche }[];
-
 const CLES_AVANCEES = Object.keys(AVANCEES) as (keyof Avancees)[];
 
-export function avancesModifies(marche: MarcheSaisi, affiches: Affiches): readonly CleMarche[] {
+export function avancesModifies({ marche, champs }: MarcheAffiche): readonly CleMarche[] {
   const communs = valeursDuProfil('central');
   const modifiees = [...TAUX_COMMUNS.filter((cle) => marche.valeurs[cle] !== communs[cle]), ...CLES_AVANCEES.filter((cle) => marche[cle] !== AVANCEES[cle])];
-  return modifiees.filter((cle) => affiches.some((c) => c.cle === cle));
+  return modifiees.filter((cle) => champs.some((c) => c.cle === cle));
 }
 
-export const profilDe = (marche: MarcheSaisi, affiches: Affiches): NomProfil | null => (avancesModifies(marche, affiches).length > 0 ? null : profilDesTaux(marche));
+export const profilDe = (affiche: MarcheAffiche): NomProfil | null => (avancesModifies(affiche).length > 0 ? null : profilDesTaux(affiche.marche));
 
 export const PROFIL_PAR_DEFAUT: NomProfil = 'central';
 
-export const estParDefaut = (marche: MarcheSaisi, affiches: Affiches): boolean => profilDe(marche, affiches) === PROFIL_PAR_DEFAUT && marche.evenementsMarche.length === 0;
+export const estParDefaut = (affiche: MarcheAffiche): boolean => profilDe(affiche) === PROFIL_PAR_DEFAUT && affiche.marche.evenementsMarche.length === 0;
 
-export function retablirMarche(marche: MarcheSaisi, affiches: Affiches): MarcheSaisi {
+export function retablirMarche({ marche, champs }: MarcheAffiche): MarcheSaisi {
   const defaut: MarcheSaisi = marcheDuProfil(PROFIL_PAR_DEFAUT);
-  const source = (cle: CleMarche) => (affiches.some((c) => c.cle === cle) ? defaut : marche);
+  const source = (cle: CleMarche) => (champs.some((c) => c.cle === cle) ? defaut : marche);
   return {
     ...defaut,
     ...Object.fromEntries(CLES_AVANCEES.map((cle) => [cle, source(cle)[cle]])),

@@ -11,6 +11,7 @@ const NOT_ALLOWED = `/^(?!var\\(--|(${COLOR_KEYWORDS_ALLOWED.join('|')})$)/`;
 const message = 'Couleur en dur : passer par src/tokens/tokens.ts.';
 const PONCTUATION = '/[ \\u00a0][:;!?]/u';
 const typographie = 'Espace fine insécable (U+202F) avant :, ;, ! et ? dans un texte affiché.';
+const TYPOGRAPHIE = ['Literal[value', 'TemplateElement[value.cooked', 'JSXText[value'].map((noeud) => ({ selector: `${noeud}=${PONCTUATION}]`, message: typographie }));
 const deterministe = 'Le moteur ne lit ni l’horloge ni le hasard : passer la date ou la graine en entrée.';
 
 export default defineConfig(
@@ -33,11 +34,14 @@ export default defineConfig(
         { selector: `TemplateElement[value.raw=${COLOR_TEXT}]`, message },
         { selector: `Property[key.name=${PROPERTIES}] > Literal[value=${NOT_ALLOWED}]`, message },
         { selector: `JSXAttribute[name.name=${PROPERTIES}] > Literal[value=${NOT_ALLOWED}]`, message },
-        { selector: `Literal[value=${PONCTUATION}]`, message: typographie },
-        { selector: `TemplateElement[value.cooked=${PONCTUATION}]`, message: typographie },
-        { selector: `JSXText[value=${PONCTUATION}]`, message: typographie },
+        ...TYPOGRAPHIE,
       ],
     },
+  },
+  {
+    files: ['test/**/*.ts', 'e2e/**/*.ts'],
+    ignores: ['test/lint.test.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...TYPOGRAPHIE] },
   },
   {
     files: ['src/**/*.{ts,tsx}'],

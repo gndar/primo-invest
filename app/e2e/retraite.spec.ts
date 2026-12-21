@@ -3,7 +3,7 @@ import { euros } from '../src/format';
 import { simulerExemple } from '../test/exemples';
 import { expect, FROZEN_NOW, test } from './fixtures';
 import { ouvrirOnglet } from './remplir';
-import { bords, debordement, ecart, proprietesAnimees, textesSous12px } from './outils';
+import { bords, debordement, ecart, proprietesAnimees, quitterLeGraphique, survolerLeGraphique, textesSous12px } from './outils';
 
 const DEPART = 2059;
 const FIN = 2083;
@@ -199,12 +199,10 @@ test('lit la courbe du capital au survol et revient au départ en la quittant', 
   const valeur = legendeCourbes(page).locator('[data-valeur]').first();
   const avant = await valeur.innerText();
   const figure = page.locator('main figure');
-  await figure.scrollIntoViewIfNeeded();
-  const boite = (await figure.boundingBox())!;
-  await page.mouse.move(boite.x + boite.width / 2, boite.y + boite.height / 2);
+  await survolerLeGraphique(page, figure);
   await expect(legendeCapital(page)).not.toHaveText(`Capital restant en ${DEPART}`);
   await expect(valeur).not.toHaveText(avant);
-  await page.mouse.move(boite.x + boite.width / 2, boite.y - 40);
+  await quitterLeGraphique(page, figure);
   await expect(legendeCapital(page)).toHaveText(`Capital restant en ${DEPART}`);
   await expect(valeur).toHaveText(avant);
 });

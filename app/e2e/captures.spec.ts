@@ -45,7 +45,7 @@ test('capture de la feuille Hypothèses de marché personnalisée', async ({ pag
   await page.getByRole('button', { name: /^Hypothèses de marché/ }).click();
   const feuille = page.getByRole('dialog', { name: 'Hypothèses de marché' });
   await feuille.getByRole('textbox', { name: 'Rendement de la bourse' }).fill('9');
-  await feuille.getByRole('combobox', { name: 'Événement de marché' }).selectOption('Krach comme en 2008');
+  await feuille.getByRole('combobox', { name: 'Type' }).selectOption('Krach comme en 2008');
   await expect(feuille.getByRole('button', { name: 'Rétablir les valeurs par défaut' })).toBeVisible();
   await expect(page).toHaveScreenshot('Hypothèses-personnalisées.png');
 });

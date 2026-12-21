@@ -1,4 +1,5 @@
-import { ajouterLocatif, SAISIE_VIDE, type Saisie } from '../src/saisie/saisie';
+import { champsDe } from '../src/saisie/champs';
+import { ajouterLocatif, SAISIE_VIDE, type Saisie, type Valeur } from '../src/saisie/saisie';
 import type { NomProfil } from '../src/moteur/simuler';
 import { marcheDuProfil, type Marche } from '../src/saisie/marche';
 import { calculer, type ChoixRetraite, type Simulation } from '../src/saisie/simulation';
@@ -20,6 +21,12 @@ export const SAISIE_COMPLETE: Saisie = ajouterLocatif(
   { nom: 'Studio', ville: 'Moyenne nationale', surface: 25, prix: 150000, loyer: 700, apport: 20000, taxe: 800 },
 );
 
+export function ecrire(s: Saisie, id: string, v: Valeur): Saisie {
+  const champ = champsDe(s).find((c) => c.id === id);
+  if (!champ) throw new Error(`champ absent\u202f: ${id}`);
+  return champ.ecrire(s, v);
+}
+
 export function simulerExemple(anneeDepart: number, choix: NomProfil | Marche, retraite?: ChoixRetraite): Simulation {
   const { menage: m } = SAISIE_COMPLETE;
   const calcul = calculer(
@@ -30,6 +37,6 @@ export function simulerExemple(anneeDepart: number, choix: NomProfil | Marche, r
     },
     anneeDepart,
   );
-  if ('erreurs' in calcul) throw new Error(calcul.erreurs.map((e) => `${e.libelle} : ${e.message}`).join(' ; '));
+  if ('erreurs' in calcul) throw new Error(calcul.erreurs.map((e) => `${e.libelle}\u202f: ${e.message}`).join('\u202f; '));
   return calcul.simulation;
 }

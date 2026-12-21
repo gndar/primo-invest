@@ -1,17 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { contrastesInsuffisants, debordement, textesSous12px } from './outils';
+import { animationsFinies, contrastesInsuffisants, debordement, survolerLeGraphique, textesSous12px } from './outils';
 import { onglet, ouvrirOnglet, remplirParcours, section } from './remplir';
 
 const region = (page: Page, nom: string) => page.getByRole('region', { name: nom, exact: true });
 const nonProposes = (page: Page) => region(page, 'Scénarios non proposés');
 const raison = (page: Page, texte: string) => nonProposes(page).getByRole('button', { name: `Modifier la saisie\u202f: ${texte}`, exact: true });
+const sansTitre = (l: Locator) => l.locator('section:not([aria-labelledby])');
 const titres = (l: Page | Locator) => l.getByRole('heading').evaluateAll((els) => els.map((e) => [Number(e.tagName.slice(1)), e.textContent]));
-const survolerLeGraphique = async (page: Page, figure: Locator) => {
-  await figure.scrollIntoViewIfNeeded();
-  const boite = (await figure.boundingBox())!;
-  await page.mouse.move(boite.x + boite.width / 2, boite.y + boite.height / 2);
-};
 
 test('titre chaque section de la Synthèse et de la Retraite', async ({ page }) => {
   await remplirParcours(page);
@@ -31,7 +27,46 @@ test('titre chaque section de la Synthèse et de la Retraite', async ({ page }) 
     [2, 'Scénarios non proposés'],
     [2, 'Capital restant en 2059'],
   ]);
-  await expect(page.locator('main section:not([aria-labelledby])')).toHaveCount(0);
+  await expect(sansTitre(page.getByRole('main'))).toHaveCount(0);
+});
+
+const MARCHE = [
+  [3, 'Central, krach en 2027 comme en 2008'],
+  [3, 'Taux saisis'],
+  [3, 'Événement de marché'],
+  [3, 'Taux imposés en 2027'],
+];
+
+const deplier = async (l: Locator) => {
+  for (const repli of await l.getByRole('button', { name: /^Paramètres avancés/ }).all()) if ((await repli.getAttribute('aria-expanded')) === 'false') await repli.click();
+};
+
+test('titre chaque section de la Saisie et de la feuille Hypothèses, avec un contraste d’au moins 4,5:1', async ({ page }) => {
+  await ouvrirOnglet(page, 'Saisie');
+  const main = page.getByRole('main');
+  for (const [nom, attendus] of [
+    ['Ménage', [[2, 'Ménage']]],
+    ['Résidence', [[2, 'Logement actuel'], [2, 'Logement à la retraite']]],
+    ['Locatifs', [[2, 'Studio']]],
+    ['Marché', [[2, 'Hypothèses de marché'], ...MARCHE]],
+  ] as const) {
+    await section(page, nom).check();
+    if (nom === 'Marché') await main.getByRole('combobox', { name: 'Type' }).selectOption('Krach comme en 2008');
+    await deplier(main);
+    await animationsFinies(page);
+    expect(await titres(main)).toEqual([[1, 'Saisie'], ...attendus]);
+    await expect(sansTitre(main)).toHaveCount(0);
+    expect(await contrastesInsuffisants(page, 'main')).toEqual([]);
+    expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+  }
+  await onglet(page, 'Synthèse').click();
+  await page.getByRole('button', { name: /^Hypothèses de marché/ }).click();
+  const feuille = page.getByRole('dialog');
+  await deplier(feuille);
+  expect(await titres(feuille)).toEqual([[2, 'Hypothèses de marché'], ...MARCHE]);
+  await expect(sansTitre(feuille)).toHaveCount(0);
+  await animationsFinies(page);
+  expect(await contrastesInsuffisants(page, 'dialog[open]')).toEqual([]);
 });
 
 test('titre chaque section de la feuille de détail', async ({ page }) => {
@@ -72,7 +107,7 @@ test('écrit tous les textes avec un contraste d’au moins 4,5:1', async ({ pag
     expect(await contrastesInsuffisants(page, 'main ol')).toEqual([]);
     await page.getByRole('button', { name: 'Détail\u202f: Rester locataire' }).click();
     if (nom === 'Synthèse') await expect(page.getByRole('dialog').locator('svg.recharts-surface')).toBeVisible();
-    await page.waitForFunction(() => document.getAnimations().length === 0);
+    await animationsFinies(page);
     expect(await contrastesInsuffisants(page, 'dialog[open]')).toEqual([]);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
@@ -152,7 +187,7 @@ test('annonce l’année et les valeurs lues au survol des graphiques', async ({
   await page.mouse.move(0, 0);
   await page.getByRole('button', { name: 'Détail\u202f: Acheter la résidence principale' }).click();
   const feuille = page.getByRole('dialog');
-  await page.waitForFunction(() => document.getAnimations().length === 0);
+  await animationsFinies(page);
   await survolerLeGraphique(page, feuille.locator('figure'));
   const titreDetail = feuille.getByRole('heading', { name: /^Patrimoine net liquidable en/ });
   await expect(titreDetail).not.toHaveText('Patrimoine net liquidable en 2059');

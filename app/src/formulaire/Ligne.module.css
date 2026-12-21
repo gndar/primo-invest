@@ -24,12 +24,12 @@
 
 .precision,
 .erreur {
-  font-size: var(--type-meta-size);
-  line-height: var(--type-meta-line);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
 }
 
 .precision {
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
 }
 
 .erreur {

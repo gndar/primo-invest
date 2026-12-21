@@ -10,7 +10,7 @@ Titres, légendes et explications partageaient la même taille et le même gris.
 | Texte secondaire : précisions, intitulés | `type.label` | `textSecondary` |
 | Légende des parts, axes | `type.meta` | `textSecondary`, `textTertiary` |
 
-- **Une section a toujours un titre.** `Section` (`app/src/ui/Section.tsx`) rend le titre visible et nomme la région avec ce même titre. Il n'y a pas de nom réservé aux lecteurs d'écran.
-- **Contraste mesuré sur le rendu.** `app/e2e/lisibilite.spec.ts` calcule le contraste de chaque texte avec son fond réel, opacité comprise. Les lignes atténuées au survol sont à 50% d'opacité : seul `textPrimary` y garde 4,5:1, d'où le rang du classement en `textPrimary`.
+- **Une section a toujours un titre.** `Section` (`app/src/ui/Section.tsx`) rend le titre visible et nomme la région avec ce même titre. Il n'y a pas de nom réservé aux lecteurs d'écran. La règle vaut aussi pour la Saisie et la feuille Hypothèses de marché, dont les actions de section sont sur la ligne du titre.
+- **Contraste mesuré sur le rendu.** `app/e2e/lisibilite.spec.ts` calcule le contraste de chaque texte, valeurs des champs comprises, avec son fond réel et son opacité. Les lignes atténuées au survol sont à 50% d'opacité : seul `textPrimary` y garde 4,5:1, d'où le rang du classement en `textPrimary`.
 - **Scénarios non proposés groupés par raison.** La raison ouvre la Saisie sur le champ à remplir (`app/src/saisie/cibles.ts`), section dépliée et champ actif. Sans bien locatif, elle mène au bouton « Ajouter un bien locatif » et n'ajoute rien elle-même : un bien incomplet retirerait tous les résultats.
 - **Scénarios impossibles expliqués sans lien.** Leur raison dépend de plusieurs champs (budget, apport, prix, durée) ; en désigner un serait un conseil que le calcul ne justifie pas.
