@@ -36,9 +36,18 @@ const evenementMarcheAffiche = (e: EvenementMarche) => {
   return `${EVENEMENTS_MARCHE[e.type].toLowerCase()} ${periodeAffichee(periodeEvenementMarche(e))}`;
 };
 
-export const profilAffiche = (affiche: MarcheAffiche) => {
+const nomDuProfil = (affiche: MarcheAffiche) => {
   const p = profilDe(affiche);
-  return [p ? PROFILS_AFFICHES[p] : 'Personnalisé', ...affiche.marche.evenementsMarche.map(evenementMarcheAffiche)].join(', ');
+  return p ? PROFILS_AFFICHES[p] : 'Personnalisé';
+};
+
+const profilAffiche = (affiche: MarcheAffiche) => [nomDuProfil(affiche), ...affiche.marche.evenementsMarche.map(evenementMarcheAffiche)].join(', ');
+
+const MOTS_EVENEMENTS_MARCHE: Record<EvenementMarche['type'], string> = { krach: 'Krach', stagnation: 'Stagnation', 'crise-japonaise': 'Crise' };
+
+export const marcheEnUnMot = (affiche: MarcheAffiche) => {
+  const evenement = affiche.marche.evenementsMarche[0];
+  return evenement ? MOTS_EVENEMENTS_MARCHE[evenement.type] : nomDuProfil(affiche);
 };
 
 const avancesAffiches = (affiche: MarcheAffiche) => {
