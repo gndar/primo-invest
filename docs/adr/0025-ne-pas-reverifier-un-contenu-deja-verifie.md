@@ -4,6 +4,8 @@ La vérification durait dix minutes, dont près de huit pour Playwright, et tour
 
 `verify` nomme le site produit d'après l'empreinte des fichiers de la révision (`app/tooling/site-verifie.ts`). Si un site de ce nom existe déjà, il est repris et publié sans relancer les tests. Il n'est déposé qu'après une vérification réussie. S'il manque ou a expiré (30 jours), tout est vérifié. Si GitHub ne répond pas, le job échoue.
 
+Relancer à la main toute une exécution refait les tests : le site qu'elle avait déposé n'est plus disponible.
+
 Seuls les fichiers que ni le build ni les tests ne lisent sont exclus de l'empreinte : `docs/adr/`, `docs/agents/`, `CLAUDE.md`, `CODING_STANDARDS.md`, `GLOSSARY.md` et `LICENSE`. Les modifier seuls ne relance donc rien. `docs/research/` compte : `sources.test.ts` le lit. Un nouveau fichier compte par défaut.
 
 Un site produit par un fork ou par Dependabot n'est jamais repris : du code non relu pourrait déposer un site sous le nom d'un autre contenu.
