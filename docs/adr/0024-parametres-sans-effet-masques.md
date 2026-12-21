@@ -1,0 +1,29 @@
+# Paramètres sans effet : masqués par une règle unique, valeur conservée
+
+Un paramètre que les choix en cours rendent sans effet, quelle que soit la valeur saisie, n'est pas affiché. La règle est dans `app/src/saisie/effet.ts` (`aUnEffet`). `champsDe` et `champsMarcheDe` l'appliquent, et tout le reste part de ces deux listes : la Saisie, la feuille Hypothèses de marché, le contrôle de la saisie, le calcul et les tests.
+
+| Paramètre | Affiché si |
+| --- | --- |
+| Ménage : second revenu | deux personnes |
+| Logement actuel : charges récupérables, assurance du bailleur, frais à chaque locataire, durée d'un bail | le logement à la retraite est différent (ville ou surface) |
+| Logement à la retraite : âge au déménagement, prix, loyer, charges du locataire, taxe foncière, copropriété, entretien, assurance habitation | le logement à la retraite est différent |
+| Bien locatif : cotisation foncière, part du terrain | son régime est automatique, micro-BIC ou LMNP réel |
+| Marché : vacance locative, gestion locative | un bien locatif est saisi ou le logement à la retraite est différent |
+| Marché : mobilier d'un meublé | un bien locatif au moins a un régime automatique, micro-BIC ou LMNP réel |
+
+## Comment la liste a été établie
+
+La règle a été désactivée, puis chaque paramètre a été modifié en croisant le nombre de personnes, le déménagement, les régimes fiscaux, l'enveloppe, le mode de la retraite et les événements de marché, chaque fois avec trois jeux de montants et dix valeurs par paramètre. Le résultat comparé est celui des scénarios, sans les paramètres que la chronologie recopie. La liste mesurée est exactement celle du tableau ; enveloppe, mode et événements n'y ajoutent rien.
+
+`app/test/effet.test.ts` refait la mesure à chaque vérification, dans les deux sens : un paramètre masqué ne change aucun résultat, un paramètre affiché peut en changer un. Un paramètre ajouté sans sa condition fait donc échouer le test.
+
+## Conséquences
+
+- **Rien n'est effacé.** Une valeur masquée reste dans la saisie, le stockage et le lien partagé. Invalide, elle ne bloque pas le calcul ; son erreur revient avec le champ.
+- **Le calcul ne peut pas lire une valeur masquée.** Il lit les seuls paramètres affichés et échoue si l'un manque : une condition fausse se voit au lieu de donner un résultat faux.
+- **Le profil ne regarde que les hypothèses affichées.** Une hypothèse masquée ne fait pas passer en « Personnalisé », et choisir un profil ne la remplace pas.
+
+## Restent affichés
+
+- **Ce qui dépend d'un nombre saisi.** La part du terrain d'un micro-BIC ne sert qu'après deux années au-delà du plafond, le taux du prêt ne sert pas si l'apport paie tout, l'attente avant un achat différé ne sert pas si la retraite est trop proche. Masquer ces champs les ferait apparaître et disparaître pendant la frappe.
+- **Un taux remplacé par un événement de marché.** Il est affiché et bloqué avec la raison quand l'événement couvre toute la période simulée.

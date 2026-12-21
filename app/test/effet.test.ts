@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import { champsDe, REGIMES, type Champ } from '../src/saisie/champs';
+import { appliquerProfil, champsMarcheDe, profilDe, type ChampMarche } from '../src/saisie/champsMarche';
+import { lire, serialiser } from '../src/persistance/format';
+import { ajouterLocatif, SAISIE_VIDE, type Locatif, type Saisie, type Valeur } from '../src/saisie/saisie';
+import { calculer } from '../src/saisie/simulation';
+import { verifier } from '../src/saisie/verifier';
+import { SAISIE_COMPLETE, SAISIE_ESSENTIELLE } from './exemples';
+
+const ANNEE = 2027;
+
+const resultats = (s: Saisie): string | null => {
+  const calcul = calculer(s, ANNEE);
+  if ('erreurs' in calcul) return null;
+  const { resultat, nonProposes } = calcul.simulation;
+  const scenarios = resultat.scenarios.map((r) => (r.faisable ? { ...r, faits: { ...r.faits, chronologie: r.faits.chronologie.map((e) => [e.type, e.annee]) } } : r));
+  return JSON.stringify([scenarios, nonProposes]);
+};
+
+const { valeurs } = SAISIE_VIDE.marche;
+
+const identifiants = (s: Saisie): readonly string[] => [
+  ...(['menage', 'residence', 'suivante'] as const).flatMap((g) => Object.keys(s[g]).map((c) => `${g}.${c}`)),
+  ...s.locatifs.flatMap((l, i) => Object.keys(l).map((c) => `locatifs.${i}.${c}`)),
+  ...[...Object.keys(valeurs), ...Object.keys(SAISIE_VIDE.marche).filter((c) => !['valeurs', 'evenementsMarche'].includes(c))].map((c) => `marche.${c}`),
+];
+
+const poser = (s: Saisie, id: string, v: Valeur): Saisie => {
+  const copie = structuredClone(s) as unknown as Record<string, never>;
+  const chemin = id.split('.');
+  const cle = chemin.pop()!;
+  const parent = chemin.reduce<Record<string, never>>((o, c) => o[c]!, copie);
+  Object.assign(id.startsWith('marche.') && cle in valeurs ? parent.valeurs! : parent, { [cle]: v });
+  return copie as unknown as Saisie;
+};
+
+const affiches = (s: Saisie): ReadonlyMap<string, Champ | ChampMarche> => new Map([...champsDe(s), ...champsMarcheDe(s)].map((c) => [c.id, c]));
+
+const masques = (s: Saisie) => identifiants(s).filter((id) => !affiches(s).has(id));
+
+type Choix = { readonly nom: string; readonly personnes: '1' | '2'; readonly demenage: boolean; readonly regimes: readonly string[] };
+
+const CHOIX: readonly Choix[] = (['1', '2'] as const).flatMap((personnes) =>
+  [false, true].flatMap((demenage) =>
+    [[], ['automatique'], ...Object.keys(REGIMES).map((r) => [r]), ['reel-foncier', 'lmnp-reel']].map((regimes) => ({
+      nom: `${regimes.join(' et ') || 'aucun locatif'}, ${demenage ? 'avec' : 'sans'} déménagement, à ${personnes}`,
+      personnes,
+      demenage,
+      regimes,
+    })),
+  ),
+);
+
+type Montants = { readonly menage: Partial<Saisie['menage']>; readonly logement: { readonly prix?: null; readonly loyer?: null; readonly taxe?: null }; readonly locatif: Partial<Locatif> };
+
+const PROPOSES = { prix: null, loyer: null, taxe: null };
+
+const MONTANTS: readonly Montants[] = [
+  { menage: { revenu1: 5000, epargne: 70000 }, logement: {}, locatif: {} },
+  { menage: { revenu1: 9000, epargne: 150000, budget: 5000, enveloppe: 'compte-titres' }, logement: PROPOSES, locatif: { ...PROPOSES, apport: null } },
+  { menage: { revenu1: 50000, revenu2: 50000, epargne: 1500000, budget: 20000, pension: 30000, enveloppe: 'assurance-vie', mode: 'capital-preserve' }, logement: {}, locatif: { prix: 900000, loyer: 7200, apport: 300000, cfe: 900, surface: 100 } },
+];
+
+const LOYER_MICRO_FONCIER = 1200;
+
+function saisieDe({ personnes, demenage, regimes }: Choix, { menage, logement, locatif }: Montants): Saisie {
+  const base = demenage ? SAISIE_COMPLETE : SAISIE_ESSENTIELLE;
+  const s: Saisie = { ...base, menage: { ...base.menage, ...menage, personnes }, residence: { ...base.residence, ...logement }, suivante: { ...base.suivante, ...(demenage ? logement : {}) }, locatifs: [] };
+  return regimes.reduce((x, regime, i) => {
+    const bien = { ...SAISIE_COMPLETE.locatifs[0], ...locatif, nom: `Bien ${i}`, regime };
+    return ajouterLocatif(x, regime === 'micro-foncier' && Number(bien.loyer) > LOYER_MICRO_FONCIER ? { ...bien, loyer: LOYER_MICRO_FONCIER } : bien);
+  }, s);
+}
+
+const essais = ({ type, options, bornes: { min, max }, entier }: Champ | ChampMarche): readonly (string | number)[] => {
+  if (type === 'choix') return options.map((o) => o.value);
+  if (type === 'texte') return ['Autre nom'];
+  return [0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 0.5, 0.8, 1, 0].map((part) => min + part * (max - min)).map((v) => (entier ? Math.round(v) : v));
+};
+
+const VALEURS_MASQUEES: readonly Valeur[] = [null, 'illisible', -5, 0, 1, 25, 60000];
+
+describe('paramètres sans effet', () => {
+  it('affiche le mobilier seulement si un bien locatif peut être meublé', () => {
+    const presente = (regimes: readonly string[]) => affiches(saisieDe({ nom: '', personnes: '2', demenage: true, regimes }, MONTANTS[0]!)).has('marche.mobilier');
+    expect([[], ['reel-foncier'], ['micro-foncier', 'reel-foncier']].map(presente)).toEqual([false, false, false]);
+    expect([['automatique'], ['micro-bic'], ['reel-foncier', 'lmnp-reel']].map(presente)).toEqual([true, true, true]);
+  });
+
+  it.each(CHOIX)('ne masque que des paramètres sans effet : $nom', (choix) => {
+    for (const montants of MONTANTS) {
+      const s = saisieDe(choix, montants);
+      const attendus = resultats(s);
+      expect(attendus, JSON.stringify(verifier(s, ANNEE))).not.toBeNull();
+      for (const id of masques(s)) for (const v of VALEURS_MASQUEES) expect(resultats(poser(s, id, v)), `${id} = ${v}`).toBe(attendus);
+    }
+  });
+
+  it.each(CHOIX)('n’affiche que des paramètres qui peuvent changer un résultat : $nom', (choix) => {
+    const saisies = MONTANTS.map((m) => saisieDe(choix, m));
+    const sansEffet = [...affiches(saisies[0]!)].filter(([id]) =>
+      saisies.every((s) => {
+        const avant = resultats(s);
+        const c = affiches(s).get(id)!;
+        return essais(c).every((v) => [avant, null].includes(resultats('onglet' in c ? c.ecrire(s, v) : { ...s, marche: c.ecrire(s.marche, v) })));
+      }),
+    );
+    expect(sansEffet.map(([id]) => id)).toEqual([]);
+  });
+
+  const nu = saisieDe({ nom: '', personnes: '1', demenage: false, regimes: ['reel-foncier'] }, MONTANTS[0]!);
+
+  it.each(masques(nu))('ne signale aucune erreur sur %s masqué et illisible, et le garde dans un lien partagé', (id) => {
+    const s = poser(nu, id, 'illisible');
+    expect(verifier(s, ANNEE)).toEqual([]);
+    const contenu = serialiser(s);
+    expect('texte' in contenu && lire(contenu.texte)).toEqual({ saisie: s });
+  });
+
+  it('retrouve une valeur masquée, et son erreur, quand elle redevient utile', () => {
+    const refus = (regime: string, mobilier: Valeur) => verifier(poser(poser(nu, 'marche.mobilier', mobilier), 'locatifs.0.regime', regime), ANNEE).map((e) => e.id);
+    expect(refus('reel-foncier', 'illisible')).toEqual([]);
+    expect(refus('lmnp-reel', 'illisible')).toEqual(['marche.mobilier']);
+    expect(refus('lmnp-reel', 8000)).toEqual([]);
+  });
+
+  it('ignore une hypothèse masquée dans le profil et la garde quand un profil est choisi', () => {
+    const { marche } = poser(nu, 'marche.mobilier', 8000);
+    const champs = champsMarcheDe(nu);
+    expect(profilDe(marche, champs)).toBe('central');
+    const prudent = appliquerProfil(marche, champs, 'prudent');
+    expect(profilDe(prudent, champs)).toBe('prudent');
+    expect(prudent.mobilier).toBe(8000);
+  });
+});

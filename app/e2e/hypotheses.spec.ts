@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { ouvrirOnglet } from './remplir';
+import { onglet, ouvrirOnglet, section } from './remplir';
 
 const ouvrir = async (page: Page) => {
   await ouvrirOnglet(page, 'Synthèse');
@@ -128,4 +128,34 @@ test('replie les paramètres avancés avec des valeurs prudentes', async ({ page
   await expect(ligne(page)).toContainText('Personnalisé');
   const debord = await feuille.evaluate((d) => d.scrollWidth - d.clientWidth);
   expect(debord).toBe(0);
+});
+
+test('retire le mobilier quand aucun bien ne peut être meublé et le rend avec sa valeur', async ({ page }) => {
+  const feuille = await ouvrir(page);
+  const mobilier = page.getByRole('textbox', { name: 'Mobilier d’un meublé' });
+  await feuille.getByRole('button', { name: 'Paramètres avancés' }).click();
+  await mobilier.fill('60000');
+  await expect(feuille.getByText('Entre 0€ et 50\u202f000€')).toBeVisible();
+  await expect(valeurCarte(page)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await onglet(page, 'Saisie').click();
+  await section(page, 'Locatifs').check();
+  await page.getByRole('combobox', { name: 'Régime fiscal' }).selectOption('reel-foncier');
+  await section(page, 'Marché').check();
+  await page.getByRole('main').getByRole('button', { name: 'Paramètres avancés' }).click();
+  await expect(page.getByRole('main').getByRole('textbox', { name: 'Vacance locative' })).toBeVisible();
+  await expect(mobilier).toHaveCount(0);
+  await onglet(page, 'Synthèse').click();
+  await expect(valeurCarte(page)).toBeVisible();
+  await expect(ligne(page)).toContainText('Central');
+  await ligne(page).click();
+  await feuille.getByRole('button', { name: 'Paramètres avancés' }).click();
+  await expect(feuille.getByRole('textbox', { name: 'Vacance locative' })).toBeVisible();
+  await expect(mobilier).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await onglet(page, 'Saisie').click();
+  await section(page, 'Locatifs').check();
+  await page.getByRole('combobox', { name: 'Régime fiscal' }).selectOption('lmnp-reel');
+  await section(page, 'Marché').check();
+  await expect(mobilier).toHaveValue('60\u202f000');
 });

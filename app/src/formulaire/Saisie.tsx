@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { champsLocatif, champsMenage, champsResidence, champsSuivante, nomLocatif, type Champ, type Onglet } from '../saisie/champs';
+import { champsMarcheDe } from '../saisie/champsMarche';
 import { Partager } from '../partage/Partager';
 import { ajouterLocatif, LOCATIFS_MAX, retirerLocatif, type Saisie as SaisieMenage } from '../saisie/saisie';
 import { fenetreDe, type Erreur } from '../saisie/verifier';
@@ -90,6 +91,7 @@ export function Saisie({ saisie, erreurs, anneeDepart, ongletInitial, onSaisie }
       {onglet === 'marche' && (
         <ChampsMarche
           marche={saisie.marche}
+          champs={champsMarcheDe(saisie)}
           fenetre={fenetreDe(saisie, anneeDepart)}
           erreurs={erreurs}
           onMarche={(marche) => onSaisie({ ...saisie, marche })}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { marcheDuProfil, profilDe } from '../src/saisie/marche';
+import { CHAMPS_MARCHE, profilDe } from '../src/saisie/champsMarche';
+import { marcheDuProfil } from '../src/saisie/marche';
 import { simulerExemple } from './exemples';
 import type { ResultatScenario } from '../src/moteur/simuler';
 
@@ -11,7 +12,7 @@ const netEn = (scenarios: readonly ResultatScenario[], nom: string, annee: numbe
 
 describe('profil d’un marché', () => {
   it.each(['prudent', 'central', 'favorable'] as const)('reconnaît le profil %s tant qu’aucune valeur n’est modifiée', (profil) => {
-    expect(profilDe(marcheDuProfil(profil))).toBe(profil);
+    expect(profilDe(marcheDuProfil(profil), CHAMPS_MARCHE)).toBe(profil);
   });
 
   it('retient des frais de revente prudents de 6%', () => {
@@ -23,11 +24,11 @@ describe('profil d’un marché', () => {
     ['taux du Livret A', { valeurs: { ...marcheDuProfil('central').valeurs, tauxLivret: 0.03 } }],
     ['frais de revente', { fraisRevente: 0.05 }],
   ])('devient personnalisé quand %s change', (_, modification) => {
-    expect(profilDe({ ...marcheDuProfil('central'), ...modification })).toBeNull();
+    expect(profilDe({ ...marcheDuProfil('central'), ...modification }, CHAMPS_MARCHE)).toBeNull();
   });
 
   it('garde le profil sous un événement de marché', () => {
-    expect(profilDe({ ...marcheDuProfil('favorable'), evenementsMarche: [{ type: 'krach', annee: 2030 }] })).toBe('favorable');
+    expect(profilDe({ ...marcheDuProfil('favorable'), evenementsMarche: [{ type: 'krach', annee: 2030 }] }, CHAMPS_MARCHE)).toBe('favorable');
   });
 });
 

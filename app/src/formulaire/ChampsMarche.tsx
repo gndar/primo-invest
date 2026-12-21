@@ -1,6 +1,6 @@
 import { DUREE_CRISE_JAPONAISE, periodeEvenementMarche, type NomProfil, type EvenementMarche } from '../moteur/simuler';
-import { CHAMPS_MARCHE, type ChampMarche } from '../saisie/champsMarche';
-import { marcheDuProfil, profilDe, type MarcheSaisi } from '../saisie/marche';
+import { appliquerProfil, profilDe, type ChampMarche } from '../saisie/champsMarche';
+import type { MarcheSaisi } from '../saisie/marche';
 import { ID_EVENEMENTS_MARCHE, type Erreur, type Fenetre } from '../saisie/verifier';
 import { Segmented } from '../ui/Segmented';
 import { Ligne } from './Ligne';
@@ -24,8 +24,8 @@ const evenementMarcheAffiche = (e: EvenementMarche) => {
   return `${EVENEMENTS_MARCHE[e.type].toLowerCase()} de ${debut} à ${fin}`;
 };
 
-export const profilAffiche = (marche: MarcheSaisi) => {
-  const p = profilDe(marche);
+export const profilAffiche = (marche: MarcheSaisi, champs: readonly ChampMarche[]) => {
+  const p = profilDe(marche, champs);
   return [p ? PROFILS_AFFICHES[p] : 'Personnalisé', ...marche.evenementsMarche.map(evenementMarcheAffiche)].join(', ');
 };
 
@@ -79,20 +79,20 @@ function EvenementsMarche({ fenetre, evenementsMarche, erreur, onChange }: { fen
   );
 }
 
-export function ChampsMarche({ marche, fenetre, erreurs, onMarche }: { marche: MarcheSaisi; fenetre: Fenetre | null; erreurs: readonly Erreur[]; onMarche: (m: MarcheSaisi) => void }) {
+export function ChampsMarche({ marche, champs, fenetre, erreurs, onMarche }: { marche: MarcheSaisi; champs: readonly ChampMarche[]; fenetre: Fenetre | null; erreurs: readonly Erreur[]; onMarche: (m: MarcheSaisi) => void }) {
   const erreurDe = (id: Erreur['id']) => erreurs.find((e) => e.id === id)?.message ?? null;
   const rendre = (c: ChampMarche) => <Ligne key={c.id} champ={c} valeur={c.valeur(marche)} erreur={erreurDe(c.id)} onValeur={(v) => onMarche(c.ecrire(marche, v))} />;
-  const avances = CHAMPS_MARCHE.filter((c) => !c.principal);
+  const avances = champs.filter((c) => !c.principal);
   return (
     <>
       <Segmented<NomProfil | 'personnalise'>
         legend="Hypothèses de marché"
         options={OPTIONS}
-        value={profilDe(marche) ?? 'personnalise'}
-        onChange={(p) => p !== 'personnalise' && onMarche({ ...marcheDuProfil(p), evenementsMarche: marche.evenementsMarche })}
+        value={profilDe(marche, champs) ?? 'personnalise'}
+        onChange={(p) => p !== 'personnalise' && onMarche(appliquerProfil(marche, champs, p))}
         fill
       />
-      <section aria-label="Hypothèses de marché">{CHAMPS_MARCHE.filter((c) => c.principal).map(rendre)}</section>
+      <section aria-label="Hypothèses de marché">{champs.filter((c) => c.principal).map(rendre)}</section>
       {fenetre ? (
         <EvenementsMarche fenetre={fenetre} evenementsMarche={marche.evenementsMarche} erreur={erreurDe(ID_EVENEMENTS_MARCHE)} onChange={(evenementsMarche) => onMarche({ ...marche, evenementsMarche })} />
       ) : (

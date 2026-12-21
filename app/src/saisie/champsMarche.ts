@@ -1,6 +1,8 @@
-import type { HypothesesMarcheAnnee } from '../moteur/simuler';
-import { refus, type Controle } from './controle';
-import type { Avancees, Marche, MarcheSaisi, Valeur } from './marche';
+import type { HypothesesMarcheAnnee, NomProfil } from '../moteur/simuler';
+import type { Controle } from './controle';
+import { aUnEffet } from './effet';
+import { marcheDuProfil, PROFILS_MARCHE, type Avancees, type MarcheSaisi, type Valeur } from './marche';
+import type { Saisie } from './saisie';
 
 export type IdMarche = `marche.${keyof HypothesesMarcheAnnee | keyof Avancees | 'evenementsMarche'}`;
 
@@ -8,6 +10,7 @@ export type ChampMarche = Controle & {
   readonly id: IdMarche;
   readonly libelle: string;
   readonly principal: boolean;
+  readonly lire: (m: MarcheSaisi) => Valeur;
   readonly valeur: (m: MarcheSaisi) => Valeur;
   readonly ecrire: (m: MarcheSaisi, v: Valeur) => MarcheSaisi;
 };
@@ -32,6 +35,7 @@ const champ = ({ cle, lire, poser }: Lentille, libelle: string, suffixe: string,
     options: [],
     entier: false,
     bornes: { min, max },
+    lire,
     valeur: (m) => multiplier(lire(m), echelle),
     ecrire: (m, v) => poser(m, multiplier(v, 1 / echelle)),
   };
@@ -50,11 +54,10 @@ export const CHAMPS_MARCHE: readonly ChampMarche[] = [
   champ(avancee('mobilier'), 'Mobilier d’un meublé', '€', 0, 50000),
 ];
 
-export function marcheVerifie(m: MarcheSaisi): Marche {
-  const invalide = CHAMPS_MARCHE.find((c) => {
-    const v = c.valeur(m);
-    return v === null || refus(c, v) !== null;
-  });
-  if (invalide) throw new Error(`hypothèse invalide\u202f: ${invalide.id}`);
-  return m as Marche;
-}
+export const champsMarcheDe = (s: Saisie): readonly ChampMarche[] => CHAMPS_MARCHE.filter((c) => aUnEffet(s, c.id));
+
+export const profilDe = (marche: MarcheSaisi, champs: readonly ChampMarche[]): NomProfil | null =>
+  PROFILS_MARCHE.find((nom) => champs.every((c) => c.valeur(marche) === c.valeur(marcheDuProfil(nom)))) ?? null;
+
+export const appliquerProfil = (marche: MarcheSaisi, champs: readonly ChampMarche[], nom: NomProfil): MarcheSaisi =>
+  champs.reduce((m, c) => c.ecrire(m, c.valeur(marcheDuProfil(nom))), marche);
