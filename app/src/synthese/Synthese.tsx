@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { Courbes } from '../charts/differes';
 import { Invitation } from '../formulaire/Invitation';
-import { profilAffiche } from '../formulaire/ChampsMarche';
+import { marcheEnUnMot } from '../formulaire/ChampsMarche';
 import { eurosCompacts } from '../format';
 import type { Simulation } from '../saisie/simulation';
 import type { MarcheAffiche } from '../saisie/champsMarche';
@@ -76,7 +76,7 @@ export function Synthese({
         {simulation && <ChoixUnite unite={unite} onUnite={onUnite} />}
       </Entete>
       {meilleur && <CarteCle titre={`Meilleur scénario en ${horizon}`} nom={meilleur.nom} valeur={meilleur.total} texte={eurosCompacts(meilleur.total)} />}
-      <LigneListe libelle="Hypothèses de marché" valeur={profilAffiche(marcheAffiche)} onOuvrir={() => setHypotheses(true)} />
+      <LigneListe libelle="Hypothèses de marché" valeur={marcheEnUnMot(marcheAffiche)} onOuvrir={() => setHypotheses(true)} />
 
       {!simulation && <Invitation vide={false} erreurs={erreurs} onRemplir={onRemplir} />}
       {simulation && f && (
