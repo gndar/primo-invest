@@ -6,6 +6,8 @@ Le build reste portable : aucun fichier ni service propre à Cloudflare dans l'a
 
 Le site est un projet Cloudflare Pages, alimenté par le job `deploiement` de `verification.yml`. Le build a besoin de Chromium pour rendre les icônes (ADR 0011) : la CI l'a déjà, l'image de build de Cloudflare ne le garantit pas. Le job publie donc le `dist/` que `verify` vient de tester, sans second build : `main` en production, chaque pull request du dépôt en aperçu public. Il n'exécute aucun code du dépôt, car il détient les secrets `CLOUDFLARE_ACCOUNT_ID` et `CLOUDFLARE_API_TOKEN`. Les pull requests de forks et de Dependabot n'ont pas d'aperçu.
 
+Quand l'authentification échoue, `wrangler` affiche l'adresse e-mail du compte Cloudflare. Les journaux étant publics avec le dépôt, le job masque toute adresse dans cette sortie (ADR 0010).
+
 Sur `main`, une vérification en cours n'est jamais annulée par la suivante, pour ne pas couper une mise en production.
 
 ## Options écartées

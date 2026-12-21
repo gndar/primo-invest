@@ -78,7 +78,9 @@ jobs:
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler.ndjson
           BRANCHE: ${{ github.head_ref || github.ref_name }}
           REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
         run: |
-          npx --yes wrangler@4.176.1 pages deploy dist --project-name=primo-invest --branch="$BRANCHE" --commit-hash="$REVISION"
+          npx --yes wrangler@4.176.1 pages deploy dist --project-name=primo-invest --branch="$BRANCHE" --commit-hash="$REVISION" 2>&1 |
+            sed -E 's/[[:alnum:]._%+-]+@[[:alnum:].-]+\.[[:alpha:]]+/[adresse masquée]/g'
           url=$(jq -er 'select(.type == "pages-deploy-detailed") | .alias // .url' "$WRANGLER_OUTPUT_FILE_PATH")
           echo "url=$url" >> "$GITHUB_OUTPUT"
