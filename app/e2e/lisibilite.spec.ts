@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { animationsFinies, contrastesInsuffisants, debordement, survolerLeGraphique, textesHorsColonne, textesSous12px } from './outils';
-import { onglet, ouvrirOnglet, remplirParcours, section } from './remplir';
+import { onglet, ouvrirOnglet, remplirParcours, remplirSaisie, section } from './remplir';
 
 const region = (page: Page, nom: string) => page.getByRole('region', { name: nom, exact: true });
 const nonProposes = (page: Page) => region(page, 'Scénarios non proposés');
@@ -171,7 +171,7 @@ test('explique les hypothèses non valides et mène au champ à corriger @largeu
   for (const nom of ['Synthèse', 'Retraite']) {
     await onglet(page, nom).click();
     const lignes = region(page, 'Hypothèses non valides').getByRole('listitem');
-    await expect(lignes.first()).toHaveText(/^En 2027, votre logement coûte plus que votre budget mensuel.*Rester locataire/);
+    await expect(lignes.first()).toHaveText(/^En 2027, votre logement dépasse votre budget de [\d\u202f]+€ par mois.*Rester locataire/);
     await expect(lignes.getByRole('button')).toHaveCount(await lignes.count());
     await expect(page.getByText(/HCSF|impossible/i)).toHaveCount(0);
     expect(await textesHorsColonne(page)).toEqual([]);
@@ -179,8 +179,9 @@ test('explique les hypothèses non valides et mène au champ à corriger @largeu
     await lignes.first().getByRole('button').click();
     await expect(section(page, 'Ménage')).toBeChecked();
     await expect(budget).toBeFocused();
-    await expect(budget).toHaveAccessibleDescription('En 2027, votre logement coûte plus que votre budget mensuel');
-    await expect(region(page, 'Ménage').getByText('En 2027, votre logement coûte plus que votre budget mensuel')).toBeVisible();
+    const depassement = /^En 2027, votre logement dépasse votre budget de [\d\u202f]+€ par mois$/;
+    await expect(budget).toHaveAccessibleDescription(depassement);
+    await expect(region(page, 'Ménage').getByText(depassement)).toBeVisible();
     await expect(budget).not.toHaveAttribute('aria-invalid', 'true');
     await expect(pastilles(page)).toHaveCount(1);
     await expect(pastilles(page)).toHaveAttribute('aria-expanded', 'true');
@@ -221,7 +222,7 @@ test('signale le chiffre du bon bien locatif jusqu’à sa correction @largeurs'
 
   await onglet(page, 'Synthèse').click();
   const ligne = region(page, 'Hypothèses non valides').getByRole('listitem');
-  await expect(ligne).toHaveText('Taux d’endettement trop élevéLocataire + Deux-pièces');
+  await expect(ligne).toHaveText(/^Taux d’endettement trop élevé\u202f: [\d,]+% pour 35% au plusLocataire \+ Deux-pièces$/);
   await expect(page.getByRole('list', { name: 'Scénarios', exact: true }).getByRole('button', { name: 'Détail\u202f: Locataire + Studio' })).toBeVisible();
   await ligne.getByRole('button').click();
   await expect(prix).toBeFocused();
@@ -233,6 +234,24 @@ test('signale le chiffre du bon bien locatif jusqu’à sa correction @largeurs'
   await onglet(page, 'Synthèse').click();
   await expect(region(page, 'Classement en 2059')).toContainText('Locataire + Deux-pièces');
   await expect(region(page, 'Hypothèses non valides')).toHaveCount(0);
+});
+
+test('affiche sans débordement le montant de la raison la plus longue @largeurs', async ({ page }) => {
+  await remplirSaisie(page);
+  await section(page, 'Résidence').check();
+  const suivant = region(page, 'Logement à la retraite');
+  await suivant.getByRole('textbox', { name: 'Prix d’achat', exact: true }).fill('9000000');
+  const longue = /^En \d{4}, votre épargne disponible et la revente de votre logement ne couvriront pas les frais d’achat\u202f: il manquera [\d,\u202f]+(k|M)?€$/;
+  const pastille = suivant.getByRole('button', { name: 'Hypothèse non valide\u202f: Prix d’achat' });
+  await pastille.click();
+  await expect(suivant.getByText(longue)).toBeVisible();
+  expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+  for (const nom of ['Synthèse', 'Retraite']) {
+    await onglet(page, nom).click();
+    await expect(region(page, 'Hypothèses non valides').getByRole('button', { name: /^Modifier la saisie/ }).filter({ hasText: longue }).first()).toBeVisible();
+    expect(await textesHorsColonne(page)).toEqual([]);
+    expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+  }
 });
 
 test('annonce l’année et les valeurs lues au survol des graphiques', async ({ page }) => {

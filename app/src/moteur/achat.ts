@@ -39,7 +39,10 @@ export type FaitsAchat = {
   readonly tauxEndettement: number;
 };
 
-export type RaisonAchat = 'apport-superieur-a-l-epargne' | 'apport-inferieur-aux-frais' | 'duree-hcsf' | 'taux-endettement-hcsf';
+export type EchecAchat =
+  | { readonly raison: 'apport-superieur-a-l-epargne' | 'apport-inferieur-aux-frais'; readonly montant: number }
+  | { readonly raison: 'duree-hcsf' }
+  | { readonly raison: 'taux-endettement-hcsf'; readonly tauxEndettement: number; readonly tauxMax: number };
 
 function emolumentVente(prix: number, bareme: Bareme): number {
   let total = 0;
@@ -80,11 +83,11 @@ export function financer(
   investissement?: Investissement,
   encours: Encours = { credits: 0, loyers: 0 },
   dejaProprietaire = false,
-): { readonly raison: RaisonAchat } | Financement {
+): EchecAchat | Financement {
   const fraisNotaire = fraisDeNotaire(bien.prix, achat.fraisFormalites, bareme, majorationApplicable(achat, bareme, investissement !== undefined, dejaProprietaire));
   const frais = fraisNotaire + achat.fraisGarantie;
-  if (achat.apport > epargneDisponible) return { raison: 'apport-superieur-a-l-epargne' };
-  if (achat.apport < frais) return { raison: 'apport-inferieur-aux-frais' };
+  if (achat.apport > epargneDisponible) return { raison: 'apport-superieur-a-l-epargne', montant: achat.apport - epargneDisponible };
+  if (achat.apport < frais) return { raison: 'apport-inferieur-aux-frais', montant: frais - achat.apport };
   const emprunt = bien.prix + frais - achat.apport;
   const faits = { prix: bien.prix, fraisNotaire, fraisGarantie: achat.fraisGarantie, apport: achat.apport, emprunt };
   if (emprunt <= 0) return { faits: { ...faits, mensualite: 0, assuranceMensuelle: 0, tauxEndettement: 0 }, credit: new Credit(0, 0, 0, 0, 0) };
@@ -94,7 +97,7 @@ export function financer(
   const loyers = encours.loyers + (investissement?.loyerMensuel ?? 0);
   const revenus = revenusMensuels + (loyers > 0 ? bareme.ponderationLoyersHcsf.valeur * loyers : 0);
   const tauxEndettement = (encours.credits + (echeance + assuranceMensuelle)) / revenus;
-  if (!(tauxEndettement <= bareme.tauxEffortMaxHcsf.valeur)) return { raison: 'taux-endettement-hcsf' };
+  if (!(tauxEndettement <= bareme.tauxEffortMaxHcsf.valeur)) return { raison: 'taux-endettement-hcsf', tauxEndettement, tauxMax: bareme.tauxEffortMaxHcsf.valeur };
   return {
     faits: { ...faits, mensualite: echeance, assuranceMensuelle, tauxEndettement },
     credit: new Credit(emprunt, achat.tauxAnnuel, achat.dureeMois, echeance, assuranceMensuelle),

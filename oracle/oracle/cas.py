@@ -31,6 +31,12 @@ def a_plat(resultats: list[dict]) -> dict[str, str]:
             attendu[f"{nom}.raison.code"] = r["raison"]["code"]
             attendu[f"{nom}.raison.annee"] = str(r["raison"]["annee"])
             attendu[f"{nom}.raison.bien"] = r["raison"]["bien"] or "aucun"
+            if "montant" in r["raison"]:
+                attendu[f"{nom}.raison.montant"] = euros(r["raison"]["montant"])
+            if "tauxMax" in r["raison"]:
+                taux = r["raison"]["tauxEndettement"]
+                attendu[f"{nom}.raison.tauxEndettementPourcent"] = "aucun" if taux is None else euros(taux * 100)
+                attendu[f"{nom}.raison.tauxMaxPourcent"] = euros(r["raison"]["tauxMax"] * 100)
             continue
         plafond = r["faits"]["anneePlafondPea"]
         attendu[f"{nom}.faits.anneePlafondPea"] = "aucune" if plafond is None else str(plafond)

@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from oracle.achat import DOUZE, DUREE_MAX_MOIS, TAUX_EFFORT_MAX, frais_notaire, indemnites, infaisable
+from oracle.achat import DOUZE, DUREE_MAX_MOIS, TAUX_EFFORT_MAX, endettement_excessif, frais_notaire, indemnites, infaisable
 from oracle.locataire import Placements, SaisieInvalide, UN, ZERO, impot_liquidation, produit
 from oracle.pret import mensualite
 from oracle.retraite import annees_activite, vivre_retraite
@@ -79,25 +79,25 @@ def financer(menage: dict, achat: dict, prix: Decimal, indice_achat: Decimal, di
         if apport > prix + notaire + garantie:
             raise SaisieInvalide("apport supérieur au coût de l'achat")
         if apport > disponible:
-            return {"raison": "apport-superieur-a-l-epargne"}
+            return {"raison": "apport-superieur-a-l-epargne", "mesure": {"montant": (apport - disponible) / indice_achat}}
     elif disponible >= prix + notaire:
         apport, garantie = prix + notaire, ZERO
     else:
         apport = disponible
     if apport < notaire + garantie:
-        return {"raison": "apport-inferieur-aux-frais"}
+        return {"raison": "apport-inferieur-aux-frais", "mesure": {"montant": (notaire + garantie - apport) / indice_achat}}
     emprunt = prix + notaire + garantie - apport
     taux = achat["tauxAnnuel"]
     duree = achat["dureeMois"]
     if emprunt > 0:
         if duree > DUREE_MAX_MOIS:
-            return {"raison": "duree-hcsf"}
+            return {"raison": "duree-hcsf", "mesure": {}}
         m = mensualite(emprunt, taux, duree)
         assurance = emprunt * sum((a["taux"] * a["quotite"] for a in achat["assurances"]), ZERO) / DOUZE
         revenus = sum(menage["revenusMensuels"], ZERO) * indice_achat
         taux_endettement = (m + assurance) / revenus if revenus > 0 else None
         if taux_endettement is None or taux_endettement > TAUX_EFFORT_MAX:
-            return {"raison": "taux-endettement-hcsf"}
+            return {"raison": "taux-endettement-hcsf", "mesure": endettement_excessif(taux_endettement)}
     else:
         duree, m, assurance, taux_endettement = 0, ZERO, ZERO, ZERO
     return {
@@ -139,7 +139,7 @@ def simuler_demenagement(entree: dict, scenario: dict) -> dict:
     if rang_achat == 0:
         financement = financer(menage, achat, prix_paye, UN, disponible)
         if financement["raison"]:
-            return infaisable(nom, financement["raison"], depart, bien["nom"])
+            return infaisable(nom, financement["raison"], depart, bien["nom"], **financement["mesure"])
         capital_depart = disponible - financement["faits"]["apport"]
     else:
         capital_depart = disponible
@@ -167,7 +167,7 @@ def simuler_demenagement(entree: dict, scenario: dict) -> dict:
             liquidation = placements.valeur - impot_achat
             financement = financer(menage, achat, prix_paye, inflation_passee, liquidation)
             if financement["raison"]:
-                return infaisable(nom, financement["raison"], annee, bien["nom"])
+                return infaisable(nom, financement["raison"], annee, bien["nom"], **financement["mesure"])
             duree, taux = financement["duree"], financement["taux"]
             m, assurance, crd = financement["faits"]["mensualite"], financement["faits"]["assuranceMensuelle"], financement["faits"]["emprunt"]
             plafond = placements.annee_plafond
@@ -197,7 +197,7 @@ def simuler_demenagement(entree: dict, scenario: dict) -> dict:
                 crd = ZERO if echeances == duree else crd * (UN + taux / DOUZE) - m
             versement = budget - cout_occupation - credit
             if versement < 0:
-                return infaisable(nom, "cout-logement-superieur-au-budget", annee, None)
+                return infaisable(nom, "cout-logement-superieur-au-budget", annee, None, montant=-versement / inflation_passee)
             placements.verser(versement, annee)
             placements.croitre(facteur)
             verse += versement

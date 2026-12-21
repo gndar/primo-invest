@@ -1,3 +1,4 @@
+import { eurosAuDessus, eurosCompactsAuDessus, pourcentage, pourcentageAuDessus } from '../format';
 import { anneeDeRetraite, type Entree, type Evenement, type Patrimoine, type PointTrajectoire, type RaisonInfaisabilite, type ResultatScenario } from '../moteur/simuler';
 import type { Simulation } from '../saisie/simulation';
 import { cibleACorriger, CIBLES, type Cible, type Signalements } from '../saisie/cibles';
@@ -59,29 +60,34 @@ function regrouper<C extends Cible | null>(ecartes: readonly Ecarte<C>[]): reado
 
 export const nonProposes = ({ nonProposes: n }: Simulation) => regrouper(n.map(({ nom, raison }) => ({ nom, raison: enTete(RAISONS[raison]), cible: CIBLES[raison] })));
 
-function raisonDuDepassement(bienLoue: string | null, annee: number): string {
-  if (bienLoue === null) return `En ${annee}, votre logement coûte plus que votre budget mensuel`;
+function raisonDuDepassement(bienLoue: string | null, annee: number, montant: number): string {
+  const depassement = `votre budget de ${eurosAuDessus(montant)} par mois`;
+  if (bienLoue === null) return `En ${annee}, votre logement dépasse ${depassement}`;
   const bien = bienLoue === NOM_RESIDENCE ? 'votre résidence principale mise en location' : `« ${bienLoue} »`;
-  return `En ${annee}, ${bien} vous fait dépasser votre budget mensuel`;
+  return `En ${annee}, ${bien} vous fait dépasser ${depassement}`;
 }
 
 type AutreRaison = Exclude<RaisonInfaisabilite, { readonly code: 'cout-logement-superieur-au-budget' }>;
 
-function raisonNonValide({ anneeDepart, menage }: Entree, evenements: readonly Evenement[], { code, annee }: AutreRaison): string {
-  switch (code) {
+function raisonNonValide({ anneeDepart, menage }: Entree, evenements: readonly Evenement[], raison: AutreRaison): string {
+  const { annee } = raison;
+  switch (raison.code) {
     case 'apport-superieur-a-l-epargne': {
       const apportSeul = evenements.some((e) => e.type === 'acheter' && e.annee === annee && (e.apport ?? 0) > menage.epargne - menage.epargnePrecaution);
-      return `${apportSeul ? 'Votre apport dépasse' : 'Votre apport et le mobilier dépassent'} votre épargne disponible`;
+      return `${apportSeul ? 'Votre apport dépasse' : 'Votre apport et le mobilier dépassent'} votre épargne disponible de ${eurosCompactsAuDessus(raison.montant)}`;
     }
     case 'apport-inferieur-aux-frais': {
-      if (annee === anneeDepart) return 'Votre apport ne couvre pas les frais d’achat';
+      const manque = eurosCompactsAuDessus(raison.montant);
+      if (annee === anneeDepart) return `Votre apport ne couvre pas les frais d’achat\u202f: il manque ${manque}`;
       const revente = evenements.some((e) => e.type === 'revendre' && e.annee === annee);
-      return `En ${annee}, votre épargne disponible ${revente ? 'et la revente de votre logement ne couvriront' : 'ne couvrira'} pas les frais d’achat`;
+      return `En ${annee}, votre épargne disponible ${revente ? 'et la revente de votre logement ne couvriront' : 'ne couvrira'} pas les frais d’achat\u202f: il manquera ${manque}`;
     }
     case 'duree-hcsf':
       return 'Durée du prêt trop longue';
-    case 'taux-endettement-hcsf':
-      return 'Taux d’endettement trop élevé';
+    case 'taux-endettement-hcsf': {
+      const atteint = Number.isFinite(raison.tauxEndettement) ? `${pourcentageAuDessus(raison.tauxEndettement)} pour ${pourcentage(raison.tauxMax)} au plus` : 'aucun revenu';
+      return `Taux d’endettement trop élevé\u202f: ${atteint}`;
+    }
     case 'statut-lmp':
       return 'Loyers meublés trop élevés\u202f: le statut de loueur professionnel n’est pas pris en charge';
   }
@@ -89,7 +95,7 @@ function raisonNonValide({ anneeDepart, menage }: Entree, evenements: readonly E
 
 function expliquer(entree: Entree, nom: string, raison: RaisonInfaisabilite): { readonly raison: string; readonly cible: Cible } {
   const cible = cibleACorriger(entree, raison);
-  if (raison.code === 'cout-logement-superieur-au-budget') return { raison: raisonDuDepassement(raison.bien, raison.annee), cible };
+  if (raison.code === 'cout-logement-superieur-au-budget') return { raison: raisonDuDepassement(raison.bien, raison.annee, raison.montant), cible };
   const evenements = entree.scenarios.find((s) => s.nom === nom)?.evenements ?? [];
   return { raison: raisonNonValide(entree, evenements, raison), cible };
 }
@@ -98,9 +104,11 @@ const nonCalculables = ({ entree, resultat }: Simulation) => resultat.scenarios.
 
 export const hypothesesNonValides = (simulation: Simulation) => regrouper(nonCalculables(simulation).map(({ nom, raison, cible }) => ({ nom, raison, cible })));
 
+const ampleur = (raison: RaisonInfaisabilite) => ('montant' in raison ? raison.montant : 'tauxEndettement' in raison ? raison.tauxEndettement : 0);
+
 export function signalements(simulation: Simulation): Signalements {
   const parChamp = new Map<Cible['champ'], Map<string, string>>();
-  for (const { code, raison, cible } of nonCalculables(simulation).sort((a, b) => a.annee - b.annee)) {
+  for (const { code, raison, cible } of nonCalculables(simulation).sort((a, b) => a.annee - b.annee || ampleur(b) - ampleur(a))) {
     const raisons = parChamp.get(cible.champ) ?? new Map<string, string>();
     if (!raisons.has(code)) raisons.set(code, raison);
     parChamp.set(cible.champ, raisons);
