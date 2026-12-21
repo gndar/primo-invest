@@ -1,5 +1,6 @@
-import { anneesAvantRetraite as delaiAvantRetraite, BAREMES, coutAchat, dernierBareme, REGIMES_FISCAUX, REGIMES_MEUBLES, type Enveloppe, type ModeRetraite, type RegimeFiscal } from '../moteur/simuler';
+import { anneesAvantRetraite as delaiAvantRetraite, BAREMES, coutAchat, dernierBareme, REGIMES_FISCAUX, type Enveloppe, type ModeRetraite, type RegimeFiscal } from '../moteur/simuler';
 import { refus } from './controle';
+import { aUnEffet, peutEtreMeuble, REGIME_AUTOMATIQUE } from './effet';
 import { DUREE_BAIL, REFERENCES } from './references';
 import type { Locatif, Menage, Residence, Saisie, Suivante, Valeur } from './saisie';
 import { RECETTES_CFE, VILLES } from './villes';
@@ -91,8 +92,6 @@ export const ENVELOPPES: Record<Enveloppe, string> = { pea: 'PEA', 'assurance-vi
 
 export const REGIMES: Record<RegimeFiscal, string> = { 'micro-foncier': 'Nu, micro-foncier', 'reel-foncier': 'Nu, réel', 'micro-bic': 'Meublé, micro-BIC', 'lmnp-reel': 'Meublé, LMNP réel' };
 
-export const REGIME_AUTOMATIQUE = 'automatique';
-
 export const AGES_DEPART = { min: 55, max: 70 } as const;
 export const DUREES_RETRAITE = { min: 10, max: 40 } as const;
 
@@ -128,18 +127,18 @@ const suivante = lentille('suivante', 'residence');
 const AIDE_PEA = `Un PEA demande au moins ${BAREME.anneesExonerationPea.valeur}\u00a0ans avant la retraite.`;
 const NET_IMPOSABLE = 'avant le prélèvement à la source.';
 
+const avecEffet = (s: Saisie, champs: readonly Champ[]) => champs.filter((c) => aUnEffet(s, c.id));
+
 export function champsMenage(s: Saisie): readonly Champ[] {
   const deux = s.menage.personnes === '2';
-  return [
+  return avecEffet(s, [
     menage.choix('personnes', 'Personnes', [{ value: '1', label: 'Une personne' }, { value: '2', label: 'Deux personnes' }], { question: q('Combien êtes-vous à acheter') }),
     menage.nombre('age', deux ? 'Âge moyen' : 'Âge', 'ans', 18, 69, { entier: true, question: deux ? q('Quel âge avez-vous en moyenne') : q('Quel âge avez-vous') }),
     menage.nombre('revenu1', deux ? 'Premier revenu avant impôt' : 'Revenu avant impôt', '€/mois', 0, 50000, {
       question: q('Combien gagnez-vous par mois, net avant impôt'),
       aide: [`Le « net à payer avant impôt sur le revenu » de votre fiche de paie, ${NET_IMPOSABLE}`, 'C’est le montant que les banques retiennent pour calculer votre taux d’endettement.'],
     }),
-    ...(deux
-      ? [menage.nombre('revenu2', 'Second revenu avant impôt', '€/mois', 0, 50000, { question: q('Et la deuxième personne, net avant impôt'), aide: [`Le « net à payer avant impôt sur le revenu » de sa fiche de paie, ${NET_IMPOSABLE}`] })]
-      : []),
+    menage.nombre('revenu2', 'Second revenu avant impôt', '€/mois', 0, 50000, { question: q('Et la deuxième personne, net avant impôt'), aide: [`Le « net à payer avant impôt sur le revenu » de sa fiche de paie, ${NET_IMPOSABLE}`] }),
     menage.choix('tranche', 'Tranche d’imposition', TRANCHES, { question: q('Quelle est votre tranche marginale d’imposition'), aide: ['Elle figure sur votre avis d’impôt. Elle sert à calculer l’impôt sur les loyers et les placements.'] }),
     menage.nombre('epargne', 'Épargne', '€', 0, 5000000, { question: q('Combien avez-vous d’épargne'), aide: ['Tous vos livrets et placements, épargne de précaution comprise.'] }),
     menage.nombre('precaution', 'Épargne de précaution', '€', 0, 1000000, {
@@ -166,7 +165,7 @@ export function champsMenage(s: Saisie): readonly Champ[] {
     menage.nombre('duree', 'Durée de la retraite', 'ans', DUREES_RETRAITE.min, DUREES_RETRAITE.max, { essentiel: false, entier: true, proposition: toujours(REFERENCES.dureeRetraite) }),
     menage.choix('mode', 'Revenu du patrimoine', enOptions(MODES), { essentiel: false, proposition: toujours('rente') }),
     menage.choix('enveloppe', 'Placement boursier', enOptions(ENVELOPPES), { essentiel: false, question: q('Où placez-vous votre épargne en bourse'), aide: [AIDE_PEA], precision: `PEA exonéré d’impôt après ${BAREME.anneesExonerationPea.valeur}\u00a0ans`, proposition: peaPropose }),
-  ];
+  ]);
 }
 
 export function champMenage(s: Saisie, cle: keyof Menage): Champ {
@@ -204,13 +203,6 @@ const locatifDe =
   (rang: number): LireBien =>
   (s) =>
     s.locatifs[rang] ?? { ville: null, surface: null };
-
-export const demenage = (s: Saisie) => {
-  const [avant, apres] = [residenceDe(s), suivanteDe(s)];
-  return (['ville', 'surface'] as const).some((c) => avant[c] !== null && apres[c] !== null && avant[c] !== apres[c]);
-};
-
-export const peutEtreMeuble = ({ regime }: Locatif) => regime === null || regime === REGIME_AUTOMATIQUE || REGIMES_MEUBLES.includes(regime as RegimeFiscal);
 
 const nombreEffectif = (s: Saisie, c: Champ) => {
   const v = valeurEffective(s, c);
@@ -303,7 +295,7 @@ const ATTENTE_ANNEES = 3;
 export function champsResidence(s: Saisie): readonly Champ[] {
   const prix = champPrix(residence, residenceDe);
   const { apport, taux, pret } = champsPret(residence, prix, () => 0);
-  return [
+  return avecEffet(s, [
     residence.choix('ville', 'Ville type', OPTIONS_VILLES, {
       question: q('Dans quelle ville comparer location et achat'),
       aide: ['Votre ville actuelle ou celle dans laquelle vous comptez vous installer bientôt. La ville de résidence de votre retraite est un paramètre à changer plus tard.'],
@@ -319,8 +311,8 @@ export function champsResidence(s: Saisie): readonly Champ[] {
       ...AVANCE,
       proposition: (x) => nombreEffectif(x, taux),
     }),
-    ...(demenage(s) ? champsMiseEnLocation(residence, residenceDe).champs : []),
-  ];
+    ...champsMiseEnLocation(residence, residenceDe).champs,
+  ]);
 }
 
 export function champsSuivante(s: Saisie): readonly Champ[] {
@@ -333,14 +325,10 @@ export function champsSuivante(s: Saisie): readonly Champ[] {
     },
     ecrire: (x, v) => c.ecrire(x, v === x.residence[cle] ? null : v),
   });
-  const logement = [
+  const [depart, enveloppe] = [champMenage(s, 'depart'), champMenage(s, 'enveloppe')];
+  return avecEffet(s, [
     commeActuel(suivante.choix('ville', 'Ville', OPTIONS_VILLES), 'ville'),
     commeActuel(suivante.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max), 'surface'),
-  ];
-  if (!demenage(s)) return logement;
-  const [depart, enveloppe] = [champMenage(s, 'depart'), champMenage(s, 'enveloppe')];
-  return [
-    ...logement,
     suivante.nombre('age', 'Âge au déménagement', 'ans', 19, 69, {
       entier: true,
       proposition: (x) => {
@@ -353,7 +341,7 @@ export function champsSuivante(s: Saisie): readonly Champ[] {
     champPrix(suivante, suivanteDe),
     champLoyer(suivante, suivanteDe, 'Loyer du même logement'),
     ...champsLogement(suivante, suivanteDe),
-  ];
+  ]);
 }
 
 const OPTIONS_REGIMES = [{ value: REGIME_AUTOMATIQUE, label: 'Automatique' }, ...REGIMES_FISCAUX.map((r) => ({ value: r, label: REGIMES[r] }))];
@@ -392,7 +380,7 @@ export function champsLocatif(s: Saisie, rang: number): readonly Champ[] {
   const { apport, pret } = champsPret(a, prix, (x) => (meublable(x) ? x.marche.mobilier : 0));
   const loyer = champLoyer(a, bien, 'Loyer perçu');
   const { recuperables, champs: miseEnLocation } = champsMiseEnLocation(a, bien);
-  return [
+  return avecEffet(s, [
     a.texte('nom', 'Nom', { proposition: (x) => (x.locatifs[rang]?.nom === null ? nomLocatif(x, rang) : null) }),
     a.choix('ville', 'Ville type', OPTIONS_VILLES),
     a.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max),
@@ -401,13 +389,13 @@ export function champsLocatif(s: Saisie, rang: number): readonly Champ[] {
     apport,
     a.choix('regime', 'Régime fiscal', OPTIONS_REGIMES, { proposition: toujours(REGIME_AUTOMATIQUE), precision: 'Automatique\u202f: le plus avantageux par scénario, nu seulement pour un achat différé' }),
     champTaxe(a, bien),
-    ...(meublable(s) ? [a.nombre('cfe', 'Cotisation foncière (CFE)', '€/an', 0, 50000, { ...AVANCE, proposition: cfeProposee(bien, loyer, recuperables) })] : []),
+    a.nombre('cfe', 'Cotisation foncière (CFE)', '€/an', 0, 50000, { ...AVANCE, proposition: cfeProposee(bien, loyer, recuperables) }),
     champCopropriete(a, bien),
     champEntretien(a, bien, REFERENCES.entretienBailleurM2),
     ...pret,
     ...miseEnLocation,
     a.nombre('terrain', 'Part du terrain', '%', 0, 90, { ...AVANCE, proposition: toujours(REFERENCES.terrain) }),
-  ];
+  ]);
 }
 
 export const champsDe = (s: Saisie): readonly Champ[] => [...champsMenage(s), ...champsResidence(s), ...champsSuivante(s), ...s.locatifs.flatMap((_, i) => champsLocatif(s, i))];

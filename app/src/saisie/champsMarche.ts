@@ -1,25 +1,26 @@
 import { periodeEvenementMarche, tauxImposes, type EvenementMarche, type HypothesesMarcheAnnee, type Periode } from '../moteur/simuler';
-import { refus, valeurAffichee, type Controle } from './controle';
-import type { Avancees, Marche, MarcheSaisi, Valeur } from './marche';
+import { valeurAffichee, type Controle } from './controle';
+import { aUnEffet } from './effet';
+import type { Avancees, CleMarche, MarcheSaisi, Valeur } from './marche';
+import type { Saisie } from './saisie';
 
-export type IdMarche = `marche.${keyof HypothesesMarcheAnnee | keyof Avancees | 'evenementsMarche'}`;
+export type IdMarche = `marche.${CleMarche | 'evenementsMarche'}`;
 
 export type ChampMarche = Controle & {
   readonly id: IdMarche;
-  readonly cle: Cle;
+  readonly cle: CleMarche;
   readonly libelle: string;
   readonly principal: boolean;
+  readonly lire: (m: MarcheSaisi) => Valeur;
   readonly valeur: (m: MarcheSaisi) => Valeur;
   readonly ecrire: (m: MarcheSaisi, v: Valeur) => MarcheSaisi;
 };
-
-type Cle = keyof HypothesesMarcheAnnee | keyof Avancees;
 
 const CHIFFRES = 12;
 
 const multiplier = (v: Valeur, facteur: number) => (typeof v === 'number' ? Number((v * facteur).toPrecision(CHIFFRES)) : v);
 
-type Lentille = { readonly cle: Cle; readonly lire: (m: MarcheSaisi) => Valeur; readonly poser: (m: MarcheSaisi, v: Valeur) => MarcheSaisi };
+type Lentille = { readonly cle: CleMarche; readonly lire: (m: MarcheSaisi) => Valeur; readonly poser: (m: MarcheSaisi, v: Valeur) => MarcheSaisi };
 
 const hypothese = (cle: keyof HypothesesMarcheAnnee): Lentille => ({ cle, lire: (m) => m.valeurs[cle], poser: (m, v) => ({ ...m, valeurs: { ...m.valeurs, [cle]: v } }) });
 const avancee = (cle: keyof Avancees): Lentille => ({ cle, lire: (m) => m[cle], poser: (m, v) => ({ ...m, [cle]: v }) });
@@ -36,6 +37,7 @@ const champ = ({ cle, lire, poser }: Lentille, libelle: string, suffixe: string,
     options: [],
     entier: false,
     bornes: { min, max },
+    lire,
     valeur: (m) => multiplier(lire(m), echelle),
     ecrire: (m, v) => poser(m, multiplier(v, 1 / echelle)),
   };
@@ -54,6 +56,8 @@ export const CHAMPS_MARCHE: readonly ChampMarche[] = [
   champ(avancee('mobilier'), 'Mobilier d’un meublé', '€', 0, 50000),
 ];
 
+export const champsMarcheDe = (s: Saisie): readonly ChampMarche[] => CHAMPS_MARCHE.filter((c) => aUnEffet(s, c.id));
+
 export type Portee = { readonly remplacements: readonly Periode[]; readonly sansEffet: boolean };
 
 export function portee({ cle }: ChampMarche, evenementsMarche: readonly EvenementMarche[], fenetre: Periode | null): Portee {
@@ -71,18 +75,9 @@ export const tauxImposesAffiches = (m: MarcheSaisi): readonly TauxAffiches[] =>
     return { debut, fin, taux: CHAMPS_MARCHE.filter(({ cle }) => cle in taux).map((c) => [c.libelle, valeurAffichee(c, c.valeur(impose))]) };
   });
 
-function sansTauxRemplaces(m: MarcheSaisi, fenetre: Periode | null): MarcheSaisi {
-  const imposes: Partial<HypothesesMarcheAnnee> = Object.assign({}, ...m.evenementsMarche.flatMap(tauxImposes).map(({ taux }) => taux));
-  const remplaces = CHAMPS_MARCHE.filter((c) => portee(c, m.evenementsMarche, fenetre).sansEffet).map(({ cle }) => cle);
-  return { ...m, valeurs: { ...m.valeurs, ...Object.fromEntries(Object.entries(imposes).filter(([cle]) => remplaces.some((r) => r === cle))) } };
-}
+export const champsMarcheUtiles = (s: Saisie, fenetre: Periode | null): readonly ChampMarche[] => champsMarcheDe(s).filter((c) => !portee(c, s.marche.evenementsMarche, fenetre).sansEffet);
 
-export function marcheVerifie(m: MarcheSaisi, fenetre: Periode | null): Marche {
-  const invalide = CHAMPS_MARCHE.find((c) => {
-    if (portee(c, m.evenementsMarche, fenetre).sansEffet) return false;
-    const v = c.valeur(m);
-    return v === null || refus(c, v) !== null;
-  });
-  if (invalide) throw new Error(`hypothèse invalide\u202f: ${invalide.id}`);
-  return sansTauxRemplaces(m, fenetre) as Marche;
+export function valeursMarche(s: Saisie, fenetre: Periode | null): ReadonlyMap<IdMarche, Valeur> {
+  const imposes = s.marche.evenementsMarche.flatMap(tauxImposes).flatMap(({ taux }) => Object.entries(taux).map(([cle, v]) => [`marche.${cle}` as IdMarche, v] as const));
+  return new Map<IdMarche, Valeur>([...imposes, ...champsMarcheUtiles(s, fenetre).map((c) => [c.id, c.lire(s.marche)] as const)]);
 }
