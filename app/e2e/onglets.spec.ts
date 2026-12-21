@@ -46,6 +46,25 @@ for (const tab of TABS) {
   });
 }
 
+for (const tab of TABS) {
+  test(`montre le logo Primo Invest dans l’en-tête de l’onglet ${tab} et ouvre la Synthèse quand on le touche @largeurs`, async ({ page }) => {
+    await remplirParcours(page);
+    await onglet(page, tab).click();
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight }));
+    const logo = page.getByRole('main').getByRole('button', { name: 'Primo Invest\u202f: ouvrir la Synthèse' });
+    await expect(logo).toHaveText('Primo Invest');
+    const boite = await logo.boundingBox();
+    expect(Math.min(boite?.width ?? 0, boite?.height ?? 0)).toBeGreaterThanOrEqual(44);
+    const titre = page.getByRole('heading', { level: 1 });
+    await expect(titre).toHaveText(tab);
+    expect(await titre.evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+    await logo.click();
+    await expect(onglet(page, 'Synthèse')).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Synthèse');
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+}
+
 test('ne déborde pas en largeur et garde la barre en bas de l’écran @largeurs', async ({ page }) => {
   await remplirParcours(page);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
