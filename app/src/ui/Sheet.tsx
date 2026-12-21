@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { opacity } from '../tokens/tokens';
-import { play } from './motion';
+import { immobiliserPendantLAppui, play } from './motion';
 import styles from './Sheet.module.css';
 
 export function Sheet({ open, title, onRequestClose, children }: { open: boolean; title: string; onRequestClose: () => void; children: ReactNode }) {
@@ -45,9 +45,11 @@ export function Sheet({ open, title, onRequestClose, children }: { open: boolean
     };
     d.addEventListener('cancel', cancel);
     d.addEventListener('click', click);
+    const liberer = immobiliserPendantLAppui(d);
     return () => {
       d.removeEventListener('cancel', cancel);
       d.removeEventListener('click', click);
+      liberer();
     };
   }, []);
   return (

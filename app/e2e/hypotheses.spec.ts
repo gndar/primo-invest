@@ -6,6 +6,7 @@ import { onglet, ouvrirOnglet, remplirParcours, section } from './remplir';
 const ouvrir = async (page: Page) => {
   await ouvrirOnglet(page, 'Synthèse');
   await page.getByRole('button', { name: /^Hypothèses de marché/ }).click();
+  await animationsFinies(page);
   return page.getByRole('dialog', { name: 'Hypothèses de marché' });
 };
 
@@ -158,6 +159,7 @@ for (const [geste, agir, focus] of [
     await page.getByRole('textbox', { name: 'Inflation' }).fill('3');
     await onglet(page, 'Synthèse').click();
     await ligne(page).click();
+    await animationsFinies(page);
     const feuille = page.getByRole('dialog', { name: 'Hypothèses de marché' });
     await agir(feuille);
     await expect(feuille.getByRole('textbox', { name: 'Inflation' })).toHaveValue('2');

@@ -94,6 +94,7 @@ test('capture de la feuille Hypothèses de marché avec un autre profil seulemen
   await ouvrirOnglet(page, 'Synthèse');
   await page.getByRole('button', { name: /^Hypothèses de marché/ }).click();
   const feuille = page.getByRole('dialog', { name: 'Hypothèses de marché' });
+  await animationsFinies(page);
   await feuille.getByRole('radio', { name: 'Pessimiste' }).check();
   await expect(feuille.getByRole('heading', { level: 3, name: 'Pessimiste', exact: true })).toBeVisible();
   await expect(page).toHaveScreenshot('Hypothèses-Pessimiste.png');

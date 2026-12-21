@@ -64,3 +64,28 @@ export function play(el: Element, { from, to, duration, ease, reduced, pseudoEle
     () => undefined,
   );
 }
+
+export function immobiliserPendantLAppui(el: Element): () => void {
+  let suspendues: readonly Animation[] = [];
+  const reprendre = () =>
+    requestAnimationFrame(() => {
+      for (const a of suspendues) if (a.playState === 'paused') a.play();
+      suspendues = [];
+    });
+  const suspendre = () => {
+    suspendues = el.getAnimations().filter((a) => a.playState === 'running');
+    for (const a of suspendues) {
+      const { currentTime } = a;
+      a.pause();
+      a.currentTime = currentTime;
+    }
+  };
+  el.addEventListener('pointerdown', suspendre);
+  window.addEventListener('pointerup', reprendre);
+  window.addEventListener('pointercancel', reprendre);
+  return () => {
+    el.removeEventListener('pointerdown', suspendre);
+    window.removeEventListener('pointerup', reprendre);
+    window.removeEventListener('pointercancel', reprendre);
+  };
+}
