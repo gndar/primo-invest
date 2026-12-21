@@ -186,14 +186,14 @@ test('retrouve la seule valeur proposée d’un champ vidé', async ({ page }) =
   await expect(mode.getByRole('option', { name: /^Valeur proposée/ })).toHaveCount(0);
   await duree.fill('30');
   await mode.selectOption('capital-preserve');
-  await expect(mode).toHaveAccessibleDescription('Modifié');
+  await expect(mode).toHaveAccessibleDescription('Modifié · Vous ne dépensez que les gains au-delà de l’inflation, votre capital reste intact');
   await duree.fill('');
   await duree.blur();
   await expect(duree).toHaveValue('26');
   await expect(mode).toHaveValue('capital-preserve');
   await mode.selectOption({ label: 'Valeur proposée\u202f: Rente' });
   await expect(mode).toHaveValue('rente');
-  await expect(mode).toHaveAccessibleDescription('Valeur proposée');
+  await expect(mode).toHaveAccessibleDescription('Vous dépensez tous vos placements au cours de la retraite Valeur proposée');
   await expect(retablir(menage)).toHaveCount(0);
 });
 
@@ -287,10 +287,12 @@ test('garde les précisions utiles au choix, valeur proposée ou saisie', async 
   await ouvrirSaisie(page, 'Locatifs');
   await page.getByRole('button', { name: 'Ajouter un bien locatif' }).click();
   const regime = page.getByRole('combobox', { name: 'Régime fiscal' });
-  const precision = 'Automatique\u202f: le plus avantageux par scénario, nu seulement pour un achat différé';
+  const precision = 'Automatique\u202f: le plus avantageux par scénario';
   await expect(regime).toHaveAccessibleDescription(`${precision} Valeur proposée`);
   await regime.selectOption('micro-bic');
   await expect(regime).toHaveAccessibleDescription(`Modifié · ${precision}`);
+  await page.getByRole('button', { name: 'Paramètres avancés' }).click();
+  await expect(page.getByRole('textbox', { name: 'Part du terrain' })).toHaveAccessibleDescription('Pas d’amortissement pour le terrain Valeur proposée');
   await ouvrirSaisie(page, 'Résidence');
   await expect(region(page, 'Logement actuel').getByRole('textbox', { name: 'Loyer du même logement' })).toHaveAccessibleDescription('Hors charges Valeur proposée');
 });
