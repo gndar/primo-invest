@@ -48,6 +48,13 @@ export function App() {
     setTab('synthese');
     window.scrollTo({ top: 0 });
   };
+  const ouvrirSaisie = () => {
+    setParcours(false);
+    setCible(null);
+    setOnglet(erreurs[0]?.onglet ?? 'menage');
+    setTab('saisie');
+    window.scrollTo({ top: 0 });
+  };
   const { saisie, conserver, alerte, avis } = useConservation({ onOuvrir: ouvrirSynthese, onEffacer: () => setParcours(true) });
   const surSaisie = (s: SaisieMenage) => conserver(modifier(saisie, s, anneeDepart));
   const [parcours, setParcours] = useState(saisie === SAISIE_VIDE);
@@ -80,7 +87,7 @@ export function App() {
       <div className={styles.shell}>
         <main className={styles.page}>
           {alerte !== null && <Alerte raison={alerte} />}
-          <Parcours saisie={saisie} erreurs={erreurs} onSaisie={surSaisie} onTerminer={ouvrirSynthese} onQuitter={ouvrirSynthese} />
+          <Parcours saisie={saisie} erreurs={erreurs} onSaisie={surSaisie} onTerminer={ouvrirSynthese} onQuitter={ouvrirSaisie} />
         </main>
       </div>
     );
@@ -89,12 +96,9 @@ export function App() {
   const vide = saisie === SAISIE_VIDE;
   const aGuider = erreurs.some((e) => e.manquant && guidees.has(e.id));
   const remplir = () => {
+    if (!aGuider) return ouvrirSaisie();
     window.scrollTo({ top: 0 });
-    if (aGuider) setParcours(true);
-    else {
-      setOnglet(erreurs[0]?.onglet ?? 'menage');
-      setTab('saisie');
-    }
+    setParcours(true);
   };
   return (
     <div className={styles.shell}>

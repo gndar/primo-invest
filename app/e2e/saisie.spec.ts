@@ -4,6 +4,7 @@ import { bords, debordement, ecart, textesSous12px } from './outils';
 import { onglet, remplirParcours, remplirSaisie, repondre, section } from './remplir';
 
 const continuer = (page: Page) => page.getByRole('button', { name: 'Continuer' });
+const quitter = (page: Page) => page.getByRole('main').getByRole('button', { name: 'Quitter le parcours', exact: true });
 const champ = (page: Page) => page.getByRole('main').getByRole('textbox');
 const region = (page: Page, nom: string) => page.getByRole('region', { name: nom });
 const ouvrirSaisie = async (page: Page, nom: string) => {
@@ -49,6 +50,60 @@ test('refuse dans le parcours un budget supérieur aux revenus', async ({ page }
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(continuer(page)).toBeEnabled();
 });
+
+test('quitte le parcours ouvert sur le deuxième revenu et retrouve les résultats à une personne', async ({ page }) => {
+  await remplirParcours(page, [['choix', 'Une personne'], ['nombre', '32'], ['nombre', '3000'], ['choix', '30%'], ['nombre', '60000'], ['nombre', '15000'], ['nombre', '2400'], ['nombre', '2800'], ['choix', 'Moyenne nationale'], ['nombre', '60']]);
+  await ouvrirSaisie(page, 'Ménage');
+  const personnes = region(page, 'Ménage').getByRole('combobox', { name: 'Personnes' });
+  await personnes.selectOption('Deux personnes');
+  await onglet(page, 'Synthèse').click();
+  await expect(page.getByText('Il manque\u202f: Second revenu avant impôt.')).toBeVisible();
+  await expect(page.locator('[data-valeur]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Compléter ma saisie' }).click();
+  await expect(page.getByText('4/11')).toBeVisible();
+  await expect(continuer(page)).toBeDisabled();
+  await quitter(page).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Saisie');
+  await personnes.selectOption('Une personne');
+  await onglet(page, 'Synthèse').click();
+  await expect(page.getByRole('region', { name: /^Meilleur scénario en/ })).toBeVisible();
+});
+
+test('propose une seule sortie à chaque question du parcours @largeurs', async ({ page }) => {
+  await page.goto('/');
+  const reponses = [['choix', 'Une personne'], ['nombre', '32'], ['nombre', '3000'], ['choix', '30%'], ['nombre', '60000'], ['nombre', '15000'], ['nombre', '2400'], ['nombre', '2800'], ['choix', 'Lyon'], ['nombre', '60']] as const;
+  for (const [i, r] of reponses.entries()) {
+    await expect(page.getByText(`${i + 1}/10`)).toBeVisible();
+    await expect(quitter(page)).toHaveCount(1);
+    await expect(quitter(page)).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Question précédente' })).toHaveCount(i === 0 ? 0 : 1);
+    expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+    await repondre(page, i + 1, r);
+  }
+});
+
+for (const [etat, valeur, conservee] of [['vide', '', ''], ['refusée', '5', '5']] as const) {
+  test(`quitte au clavier avec une réponse ${etat}, garde les réponses et reprend à la première question sans réponse`, async ({ page }) => {
+    await page.goto('/');
+    await repondre(page, 1, ['choix', 'Une personne']);
+    await repondre(page, 2, ['nombre', '41']);
+    await page.getByRole('button', { name: 'Question précédente' }).click();
+    await champ(page).fill(valeur);
+    await expect(continuer(page)).toBeDisabled();
+    await page.keyboard.press('Shift+Tab');
+    await expect(quitter(page)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Saisie');
+    const menage = region(page, 'Ménage');
+    await expect(menage.getByRole('combobox', { name: 'Personnes' })).toHaveValue('1');
+    await expect(menage.getByRole('textbox', { name: 'Âge', exact: true })).toHaveValue(conservee);
+    await onglet(page, 'Synthèse').click();
+    await expect(page.locator('[data-valeur]')).toHaveCount(0);
+    await expect(page.getByText(/^Il manque\u202f: .*Revenu/)).toBeVisible();
+    await page.getByRole('button', { name: 'Compléter ma saisie' }).click();
+    await expect(page.getByText(etat === 'vide' ? '2/10' : '3/10')).toBeVisible();
+  });
+}
 
 test('invite à remplir la saisie sur la Synthèse et la Retraite tant qu’elle est vide', async ({ page }) => {
   await page.goto('/');
