@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { lireLien } from '../persistance/lien';
 import { creerStockage } from '../persistance/stockage';
-import { SAISIE_VIDE, type Saisie } from '../saisie/saisie';
+import { estVide, identiques, SAISIE_VIDE, type Saisie } from '../saisie/saisie';
 
 export type Avis =
   | { readonly type: 'lecture' }
@@ -12,8 +12,6 @@ export type Avis =
 type Lien = 'lecture' | { readonly refus: string } | { readonly saisie: Saisie };
 
 const stockage = creerStockage(() => localStorage);
-
-const identiques = (a: Saisie, b: Saisie) => JSON.stringify(a) === JSON.stringify(b);
 
 export function useConservation({ onOuvrir, onEffacer }: { onOuvrir: () => void; onEffacer: () => void }) {
   const [initial] = useState(stockage.lire);
@@ -35,7 +33,7 @@ export function useConservation({ onOuvrir, onEffacer }: { onOuvrir: () => void;
   };
   const recevoir = (lu: Exclude<Lien, 'lecture'>) => {
     if ('refus' in lu) setLien(lu);
-    else if (illisible === null && saisie === SAISIE_VIDE) ouvrir(lu.saisie);
+    else if (illisible === null && estVide(saisie)) ouvrir(lu.saisie);
     else if (illisible === null && identiques(saisie, lu.saisie)) fermerLien();
     else setLien(lu);
   };
@@ -47,7 +45,7 @@ export function useConservation({ onOuvrir, onEffacer }: { onOuvrir: () => void;
       return;
     }
     setIllisible('refus' in contenu ? contenu.refus : null);
-    if ('vide' in contenu) setAlerte(saisie === SAISIE_VIDE ? null : 'elle a été effacée dans une autre fenêtre');
+    if ('vide' in contenu) setAlerte(estVide(saisie) ? null : 'elle a été effacée dans une autre fenêtre');
     if ('saisie' in contenu) {
       setAlerte(null);
       setSaisie(contenu.saisie);

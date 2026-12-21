@@ -11,7 +11,7 @@ import { marcheAffiche } from './saisie/champsMarche';
 import type { Cible, Signalements } from './saisie/cibles';
 import { modifier } from './saisie/modification';
 import { questions } from './saisie/parcours';
-import { SAISIE_VIDE, type Saisie as SaisieMenage } from './saisie/saisie';
+import { estVide, type Saisie as SaisieMenage } from './saisie/saisie';
 import { calculer, type ChoixRetraite } from './saisie/simulation';
 import { fenetreDe, limitesRetraite, verifier, type IdErreur } from './saisie/verifier';
 import { Scenarios } from './scenarios/Scenarios';
@@ -66,7 +66,7 @@ export function App() {
   };
   const { saisie, conserver, alerte, avis } = useConservation({ onOuvrir: ouvrirSynthese, onEffacer: () => setParcours(true) });
   const surSaisie = (s: SaisieMenage) => conserver(modifier(saisie, s, anneeDepart));
-  const [parcours, setParcours] = useState(saisie === SAISIE_VIDE);
+  const [parcours, setParcours] = useState(() => estVide(saisie));
   const erreurs = useMemo(() => verifier(saisie, anneeDepart), [saisie, anneeDepart]);
   const affichee = !avis && !parcours && tab !== 'scenarios';
   const saisieDifferee = useDeferredValue(saisie);
@@ -105,7 +105,7 @@ export function App() {
     );
   }
   const guidees = new Set<IdErreur>(questions(saisie).map((c) => c.id));
-  const vide = saisie === SAISIE_VIDE;
+  const vide = estVide(saisie);
   const aGuider = erreurs.some((e) => e.manquant && guidees.has(e.id));
   const remplir = aGuider ? ouvrirParcours : ouvrirSaisie;
   return (

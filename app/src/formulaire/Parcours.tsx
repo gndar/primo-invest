@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { valeurEffective, type Champ } from '../saisie/champs';
 import { valeurAffichee } from '../saisie/controle';
 import { derivesDuLogement, questions } from '../saisie/parcours';
-import type { Saisie } from '../saisie/saisie';
+import { estVide, type Saisie } from '../saisie/saisie';
 import type { Erreur } from '../saisie/verifier';
 import { Icon } from '../ui/Icon';
 import { PourLecteurEcran } from '../ui/PourLecteurEcran';
@@ -20,6 +20,30 @@ type Proprietes = {
   onRetour: (() => void) | null;
   onQuitter: () => void;
 };
+
+function Quitter({ onQuitter }: { onQuitter: () => void }) {
+  return (
+    <button type="button" className={styles.quitter} onClick={onQuitter}>
+      Quitter<PourLecteurEcran> le parcours</PourLecteurEcran>
+    </button>
+  );
+}
+
+function Bienvenue({ onCommencer, onQuitter }: { onCommencer: () => void; onQuitter: () => void }) {
+  return (
+    <div className={styles.question}>
+      <div className={styles.avancement}>
+        <Quitter onQuitter={onQuitter} />
+      </div>
+      <h1 className={styles.titre}>Bienvenue</h1>
+      <p className={styles.presentation}>Primo Invest vous aide à faire les meilleurs choix pour vos premiers investissements immobiliers.</p>
+      <p className={styles.precision}>Vos données restent sur votre appareil.</p>
+      <button type="button" className={styles.continuer} onClick={onCommencer}>
+        Commencer
+      </button>
+    </div>
+  );
+}
 
 function Question({ champ, rang, total, saisie, erreur, onSaisie, onSuivant, onRetour, onQuitter }: Proprietes) {
   const id = useId();
@@ -46,9 +70,7 @@ function Question({ champ, rang, total, saisie, erreur, onSaisie, onSuivant, onR
         <span className={styles.meta}>
           {rang}/{total}
         </span>
-        <button type="button" className={styles.quitter} onClick={onQuitter}>
-          Quitter<PourLecteurEcran> le parcours</PourLecteurEcran>
-        </button>
+        <Quitter onQuitter={onQuitter} />
       </div>
       <h1 className={styles.titre}>{champ.type === 'choix' ? <span id={id}>{champ.question}</span> : <label htmlFor={id}>{champ.question}</label>}</h1>
       {champ.aide.length > 0 && (
@@ -113,6 +135,7 @@ function Question({ champ, rang, total, saisie, erreur, onSaisie, onSuivant, onR
 
 export function Parcours({ saisie, erreurs, onSaisie, onTerminer, onQuitter }: { saisie: Saisie; erreurs: readonly Erreur[]; onSaisie: (s: Saisie) => void; onTerminer: () => void; onQuitter: () => void }) {
   const suite = questions(saisie);
+  const [bienvenue, setBienvenue] = useState(() => estVide(saisie));
   const [rang, setRang] = useState(() => Math.max(0, suite.findIndex((c) => c.valeur(saisie) === null)));
   const i = Math.min(rang, suite.length - 1);
   const champ = suite[i];
@@ -121,6 +144,7 @@ export function Parcours({ saisie, erreurs, onSaisie, onTerminer, onQuitter }: {
     setRang(r);
     window.scrollTo({ top: 0 });
   };
+  if (bienvenue) return <Bienvenue onCommencer={() => setBienvenue(false)} onQuitter={onQuitter} />;
   return (
     <Question
       key={champ.id}

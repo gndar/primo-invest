@@ -13,6 +13,13 @@ for (const tab of ['Synthèse', 'Retraite', 'Saisie']) {
   });
 }
 
+test('capture de la page de bienvenue @largeurs', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bienvenue');
+  await expect(page).toHaveScreenshot('Bienvenue.png');
+});
+
 test('capture de l’onglet Scénarios @largeurs', async ({ page }) => {
   await remplirParcours(page);
   await onglet(page, 'Scénarios').click();
