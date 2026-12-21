@@ -73,12 +73,13 @@ export function immobiliserPendantLAppui(el: Element): () => void {
       suspendues = [];
     });
   const suspendre = () => {
-    suspendues = el.getAnimations().filter((a) => a.playState === 'running');
-    for (const a of suspendues) {
+    const enCours = el.getAnimations().filter((a) => a.playState === 'running');
+    for (const a of enCours) {
       const { currentTime } = a;
       a.pause();
       a.currentTime = currentTime;
     }
+    suspendues = [...suspendues, ...enCours];
   };
   el.addEventListener('pointerdown', suspendre);
   window.addEventListener('pointerup', reprendre);

@@ -48,4 +48,28 @@ test.describe('appui pendant l’ouverture d’une feuille', () => {
       expect(await feuille.evaluate((d) => Math.round(d.getBoundingClientRect().bottom - window.innerHeight))).toBe(0);
     });
   }
+
+  test('finit d’ouvrir la feuille après un appui à deux doigts', async ({ page }) => {
+    await remplirParcours(page);
+    await page.getByRole('button', { name: /^Hypothèses de marché/ }).click();
+    const feuille = page.getByRole('dialog', { name: 'Hypothèses de marché' });
+    const glissement = await feuille.evaluateHandle((d) => {
+      const a = d.getAnimations()[0]!;
+      a.playbackRate = 0.1;
+      a.currentTime = 120;
+      return a;
+    });
+    const { x, y } = (await feuille.getByRole('heading', { level: 2 }).boundingBox())!;
+    const doigts = [
+      { x: x + 10, y: y + 10, id: 1 },
+      { x: x + 80, y: y + 10, id: 2 },
+    ];
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: doigts.slice(0, 1) });
+    await expect.poll(() => glissement.evaluate((a) => a.playState)).toBe('paused');
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: doigts });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(() => glissement.evaluate((a) => a.playState)).toBe('finished');
+    expect(await feuille.evaluate((d) => Math.round(d.getBoundingClientRect().bottom - window.innerHeight))).toBe(0);
+  });
 });
