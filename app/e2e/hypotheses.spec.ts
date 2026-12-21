@@ -10,6 +10,8 @@ const ouvrir = async (page: Page) => {
 };
 
 const ligne = (page: Page) => page.getByRole('button', { name: /^Hypothèses de marché/ });
+const mot = (page: Page) => ligne(page).locator('[data-valeur-liste]');
+const etatMarche = (zone: Locator, nom: string | RegExp) => zone.getByRole('heading', { level: 3, name: nom, exact: true });
 const valeurCarte = (page: Page) => page.getByRole('region', { name: /^Meilleur scénario en/ }).locator('[data-valeur]');
 const classement = (page: Page) => page.getByRole('list', { name: 'Scénarios' }).locator('[data-valeur]');
 
@@ -79,7 +81,7 @@ test('applique un krach, une stagnation puis une crise à la japonaise', async (
   await evenementMarche.selectOption('Krach');
   await expect(feuille.getByRole('combobox', { name: 'Année du krach' })).toHaveValue('2027');
   await expect(valeurCarte(page)).not.toHaveText(avant);
-  await expect(ligne(page)).toContainText('Prudent, krach en 2027');
+  await expect(mot(page)).toHaveText('Krach');
   const anneesKrach = await feuille.getByRole('combobox', { name: 'Année du krach' }).locator('option').allInnerTexts();
   expect(anneesKrach.at(-1)).toBe('2083');
   const krachDebut = await valeurCarte(page).innerText();
@@ -89,7 +91,7 @@ test('applique un krach, une stagnation puis une crise à la japonaise', async (
   await expect(feuille.getByRole('combobox', { name: 'Année du krach' })).toHaveCount(0);
   await expect(feuille.getByRole('combobox', { name: 'Durée de la stagnation' })).toHaveValue('10');
   await feuille.getByRole('combobox', { name: 'Durée de la stagnation' }).selectOption('30');
-  await expect(ligne(page)).toContainText(/Prudent, stagnation de \d{4} à \d{4}/);
+  await expect(etatMarche(feuille, /^Prudent, stagnation de \d{4} à \d{4}$/)).toBeVisible();
   const debuts = await feuille.getByRole('combobox', { name: 'Début de la stagnation' }).locator('option').allInnerTexts();
   expect(debuts.at(-1)).toBe('2054');
   await evenementMarche.selectOption('Crise à la japonaise');
@@ -100,12 +102,48 @@ test('applique un krach, une stagnation puis une crise à la japonaise', async (
   await expect(valeurCarte(page)).not.toHaveText(avant);
   const criseDebut = await classement(page).allInnerTexts();
   await debutCrise.selectOption('2050');
-  await expect(ligne(page)).toContainText('Prudent, crise à la japonaise de 2050 à 2059');
-  expect(await ligne(page).getByText('Hypothèses de marché', { exact: true }).evaluate((e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)))).toBe(1);
+  await expect(etatMarche(feuille, 'Prudent, crise à la japonaise de 2050 à 2059')).toBeVisible();
   await expect.poll(() => classement(page).allInnerTexts()).not.toEqual(criseDebut);
   await evenementMarche.selectOption('Aucun');
   await expect(valeurCarte(page)).toHaveText(avant);
-  await expect(ligne(page)).not.toContainText(',');
+  await expect(mot(page)).toHaveText('Prudent');
+});
+
+test('résume les hypothèses de marché en un mot sur une ligne et garde le détail dans la feuille @largeurs', async ({ page }) => {
+  const feuille = await ouvrir(page);
+  const rendement = feuille.getByRole('textbox', { name: 'Rendement de la bourse' });
+  const evenementMarche = feuille.getByRole('combobox', { name: 'Type' });
+  const verifier = async (attendu: string, detail: string | RegExp) => {
+    await page.keyboard.press('Escape');
+    await expect(feuille).toBeHidden();
+    await expect(mot(page)).toHaveText(attendu);
+    for (const texte of [ligne(page).getByText('Hypothèses de marché', { exact: true }), mot(page)]) {
+      expect(await texte.evaluate((e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)))).toBe(1);
+    }
+    await ligne(page).click();
+    await expect(etatMarche(feuille, detail)).toBeVisible();
+  };
+  for (const profil of ['Pessimiste', 'Prudent', 'Favorable']) {
+    await feuille.getByRole('radio', { name: profil }).check();
+    await verifier(profil, profil);
+  }
+  for (const [type, attendu, detail] of [
+    ['krach', 'Krach', /^Favorable, krach en 2027/],
+    ['stagnation', 'Stagnation', /^Favorable, stagnation de 2027 à 2036/],
+    ['crise-japonaise', 'Crise', /^Favorable, crise à la japonaise de 2027 à 2036/],
+  ] as const) {
+    await evenementMarche.selectOption({ value: type });
+    await verifier(attendu, detail);
+  }
+  await rendement.fill('9');
+  await verifier('Crise', /^Personnalisé, crise à la japonaise/);
+  await evenementMarche.selectOption({ value: 'aucun' });
+  await verifier('Personnalisé', 'Personnalisé');
+  for (const refuse of ['', '40']) {
+    await rendement.fill(refuse);
+    await verifier('Personnalisé', 'Personnalisé');
+    await expect(rendement).toHaveAttribute('aria-invalid', 'true');
+  }
 });
 
 const imposes = (zone: Locator, periode: string) => zone.getByRole('region', { name: `Taux imposés ${periode}`, exact: true }).locator('dl > div');
@@ -131,9 +169,9 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
     await evenementMarche.selectOption('Krach');
     await expect(titres).toHaveCount(0);
     await expect(taux(zone, 'Bourse')).toHaveValue('−45');
-    await expect(taux(zone, 'Bourse')).toHaveAccessibleDescription('−45% par défaut, proche de 2008');
+    await expect(taux(zone, 'Bourse')).toHaveAccessibleDescription('Proche de 2008\u202f: −45%');
     await expect(taux(zone, 'Immobilier')).toHaveValue('−10');
-    await expect(taux(zone, 'Immobilier')).toHaveAccessibleDescription('−10% par défaut, proche de 2008');
+    await expect(taux(zone, 'Immobilier')).toHaveAccessibleDescription('Proche de 2008\u202f: −10%');
     await expect(taux(zone, 'Rendement de la bourse')).toHaveAccessibleDescription('Hors 2027');
     await expect(taux(zone, 'Hausse des loyers')).toHaveAccessibleDescription('');
 

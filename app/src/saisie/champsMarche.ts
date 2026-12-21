@@ -79,7 +79,7 @@ const champKrach = (rang: number, cle: keyof TauxKrach, libelle: string): ChampK
     },
     poser: (m, v) => ({ ...m, evenementsMarche: m.evenementsMarche.map((e, i) => (i === rang && e.type === 'krach' ? { ...e, [cle]: v } : e)) }),
   };
-  return { ...champSaisi(`marche.evenementsMarche.${rang}.${cle}`, lentille, libelle, '%', -90, 0), precision: `${taux(TAUX_KRACH[cle])} par défaut, proche de 2008` };
+  return { ...champSaisi(`marche.evenementsMarche.${rang}.${cle}`, lentille, libelle, '%', -90, 0), precision: `Proche de 2008\u202f: ${taux(TAUX_KRACH[cle])}` };
 };
 
 export const champsKrachDe = ({ evenementsMarche }: MarcheSaisi): readonly ChampKrach[] =>

@@ -1,6 +1,6 @@
 import type { ResteAVivre, ResultatRetraite } from '../moteur/simuler';
 import type { Simulation } from '../saisie/simulation';
-import { enAnnee, faisables, type Faisable } from '../synthese/donnees';
+import { enAnnee, faisables, type Faisable, type Unite } from '../synthese/donnees';
 
 export type ScenarioRetraite = { readonly scenario: Faisable; readonly retraite: ResultatRetraite };
 
@@ -17,4 +17,4 @@ export function periode(r: ResultatRetraite) {
   return { debut: r.annee, fin };
 }
 
-export const capital = (r: ResultatRetraite, annee: number): number => enAnnee(r.trajectoire, annee, 'capital restant').capital.constants;
+export const capital = (r: ResultatRetraite, annee: number, unite: Unite): number => enAnnee(r.trajectoire, annee, 'capital restant').capital[unite];

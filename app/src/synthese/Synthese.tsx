@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { Courbes } from '../charts/differes';
 import { Invitation } from '../formulaire/Invitation';
-import { profilAffiche } from '../formulaire/ChampsMarche';
+import { marcheEnUnMot } from '../formulaire/ChampsMarche';
 import { eurosCompacts } from '../format';
 import type { Simulation } from '../saisie/simulation';
 import type { MarcheAffiche } from '../saisie/champsMarche';
@@ -13,20 +13,17 @@ import { Entete } from '../ui/Entete';
 import { Classement, Parts, Pastille } from '../ui/Classement';
 import grille from '../ui/Grille.module.css';
 import { Section } from '../ui/Section';
-import { Segmented } from '../ui/Segmented';
 import { Sheet } from '../ui/Sheet';
 import { useSelection } from '../ui/useSelection';
+import { ChoixUnite } from './ChoixUnite';
 import { Detail } from './Detail';
 import { Ecartes } from './Ecartes';
 import { faisables, fenetre, horizonParDefaut, patrimoine, type Unite } from './donnees';
+import { evenementsCommuns, evenementsDuScenario, textesParAnnee } from './evenements';
+import { EvenementsLus } from './EvenementsLus';
 import { PARTS } from './parts';
 import { FeuilleHypotheses } from './Hypotheses';
 import styles from './Synthese.module.css';
-
-const UNITES = [
-  { value: 'constants', label: '€ constants' },
-  { value: 'courants', label: '€ courants' },
-] as const;
 
 const COULEURS_PARTS = PARTS.map((p) => p.couleur);
 
@@ -72,16 +69,18 @@ export function Synthese({
   const annee = lue ?? horizon;
   const affichees = choisies.flatMap((c) => {
     const s = scenarios.find((x) => x.nom === c.id);
-    return s ? [{ ...c, scenario: s }] : [];
+    return s && simulation ? [{ ...c, scenario: s, evenements: evenementsDuScenario(simulation, s) }] : [];
   });
+  const communs = simulation ? evenementsCommuns(simulation, marcheAffiche.marche.evenementsMarche) : [];
+  const places = affichees.flatMap((c) => textesParAnnee(c.evenements));
   const ouvert = scenarios.find((s) => s.nom === detail);
   return (
     <>
       <Entete titre="Synthèse">
-        {simulation && <Segmented legend="Unité" options={UNITES} value={unite} onChange={onUnite} />}
+        {simulation && <ChoixUnite unite={unite} onUnite={onUnite} />}
       </Entete>
       {meilleur && <CarteCle titre={`Meilleur scénario en ${horizon}`} nom={meilleur.nom} valeur={meilleur.total} texte={eurosCompacts(meilleur.total)} />}
-      <LigneListe libelle="Hypothèses de marché" valeur={profilAffiche(marcheAffiche)} onOuvrir={() => setHypotheses(true)} />
+      <LigneListe libelle="Hypothèses de marché" valeur={marcheEnUnMot(marcheAffiche)} onOuvrir={() => setHypotheses(true)} />
 
       {!simulation && <Invitation vide={false} erreurs={erreurs} onRemplir={onRemplir} />}
       {simulation && f && (
@@ -122,9 +121,13 @@ export function Synthese({
                   <span className={grille.valeur} data-valeur={patrimoine(c.scenario, annee, unite).netLiquidable}>
                     {eurosCompacts(patrimoine(c.scenario, annee, unite).netLiquidable)}
                   </span>
+                  <EvenementsLus evenements={c.evenements} lue={lue} places={places} />
                 </li>
               ))}
             </ul>
+            <div className={grille.liste} role="status" data-communs="">
+              <EvenementsLus evenements={communs} lue={lue} places={textesParAnnee(communs)} />
+            </div>
             <div className={grille.pleine}>
               <Courbes
                 label="Patrimoine net liquidable dans le temps"
@@ -132,7 +135,8 @@ export function Synthese({
                 repere={horizon}
                 lue={lue}
                 onLire={setLue}
-                series={affichees.map((c) => ({ id: c.id, couleur: c.couleur, valeurs: c.scenario.trajectoire.map((p) => p[unite].netLiquidable) }))}
+                anneesCommunes={communs.map((e) => e.annee)}
+                series={affichees.map((c) => ({ id: c.id, couleur: c.couleur, valeurs: c.scenario.trajectoire.map((p) => p[unite].netLiquidable), annees: c.evenements.map((e) => e.annee) }))}
               />
             </div>
           </Section>

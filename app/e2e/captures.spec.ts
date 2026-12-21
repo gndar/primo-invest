@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
-import { onglet, ouvrirOnglet, remplirParcours, section } from './remplir';
+import { animationsFinies, positionDeLAnnee } from './outils';
+import { imposerStagnation, onglet, ouvrirOnglet, remplirParcours, section } from './remplir';
 
 test.skip(process.env.PRIMO_CAPTURES !== '1', 'captures comparées seulement dans le conteneur Linux (ADR 0012)');
 
@@ -11,6 +12,14 @@ for (const tab of ['Synthèse', 'Retraite', 'Saisie']) {
     await expect(page).toHaveScreenshot(`${tab}.png`, { fullPage: true });
   });
 }
+
+test('capture de l’onglet Scénarios @largeurs', async ({ page }) => {
+  await remplirParcours(page);
+  await onglet(page, 'Scénarios').click();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Scénarios');
+  await expect(page).toHaveScreenshot('Scénarios.png', { fullPage: true });
+});
 
 for (const [nom, titre] of [['Résidence', 'Logement actuel'], ['Locatifs', 'Studio']] as const) {
   test(`capture de la section ${nom} de la Saisie @largeurs`, async ({ page }) => {
@@ -59,4 +68,19 @@ test('capture de la feuille Hypothèses de marché personnalisée @largeurs', as
   await feuille.getByRole('combobox', { name: 'Type' }).selectOption('Krach');
   await expect(feuille.getByRole('button', { name: 'Rétablir les valeurs par défaut' })).toBeVisible();
   await expect(page).toHaveScreenshot('Hypothèses-personnalisées.png');
+});
+
+test('capture des événements sur le graphique de la Synthèse @largeurs', async ({ page }) => {
+  await ouvrirOnglet(page, 'Synthèse');
+  await imposerStagnation(page, 2040, 10);
+  const achat = page.getByRole('list', { name: 'Scénarios' }).locator('li[data-id="Acheter la résidence principale"]').getByRole('button').first();
+  if ((await achat.getAttribute('aria-pressed')) === 'false') await achat.click();
+  await animationsFinies(page);
+  const graphique = page.getByRole('region', { name: /^Patrimoine net liquidable en/ });
+  await expect(graphique.locator('.recharts-line')).toHaveCount(3);
+  await expect(graphique).toHaveScreenshot('Synthèse-événements.png');
+  const { x, y } = await positionDeLAnnee(graphique.locator('figure'), 2035, { debut: 2027, fin: 2083 });
+  await page.mouse.move(x, y);
+  await expect(graphique.getByRole('status')).toHaveText(/Déménagement\s*$/);
+  await expect(graphique).toHaveScreenshot('Synthèse-événements-lus.png');
 });

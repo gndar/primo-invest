@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { chart } from '../src/tokens/tokens';
 
 export const ecart = (valeurs: number[]) => Math.max(...valeurs) - Math.min(...valeurs);
 
@@ -40,6 +41,13 @@ const viser = async (page: Page, figure: Locator, decalage: (hauteur: number) =>
   const { x, y, width, height } = (await figure.boundingBox())!;
   await page.mouse.move(x + width / 2, y + decalage(height));
 };
+
+export async function positionDeLAnnee(figure: Locator, annee: number, { debut, fin }: { debut: number; fin: number }) {
+  await figure.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = (await figure.boundingBox())!;
+  const [gauche, droite] = [x + chart.axisWidth, x + width - chart.marginRight];
+  return { x: gauche + ((annee - debut) / (fin - debut)) * (droite - gauche), y: y + height / 2 };
+}
 
 export const survolerLeGraphique = (page: Page, figure: Locator) => viser(page, figure, (hauteur) => hauteur / 2);
 export const quitterLeGraphique = (page: Page, figure: Locator) => viser(page, figure, () => -40);
