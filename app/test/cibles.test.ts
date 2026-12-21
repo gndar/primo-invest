@@ -1,15 +1,18 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { champsDe } from '../src/saisie/champs';
-import type { Saisie } from '../src/saisie/saisie';
-import { calculer } from '../src/saisie/simulation';
-import { nonProposes } from '../src/synthese/donnees';
+import { ajouterLocatif, type Saisie, type Valeur } from '../src/saisie/saisie';
+import { calculer, type Simulation } from '../src/saisie/simulation';
+import { hypothesesNonValides, nonProposes, signalements } from '../src/synthese/donnees';
 import { ecrire, SAISIE_COMPLETE, SAISIE_ESSENTIELLE } from './exemples';
 
-const groupes = (s: Saisie) => {
+const simuler = (s: Saisie): Simulation => {
   const c = calculer(s, 2027);
   if ('erreurs' in c) throw new Error(JSON.stringify(c.erreurs));
-  return nonProposes(c.simulation);
+  return c.simulation;
 };
+
+const groupes = (s: Saisie) => nonProposes(simuler(s));
 
 describe('champ à remplir pour qu’un scénario soit proposé', () => {
   it.each([
@@ -30,5 +33,98 @@ describe('champ à remplir pour qu’un scénario soit proposé', () => {
       cible: { onglet: 'locatifs', champ: 'locatifs.ajout' },
       noms: ['Locataire + bien locatif', 'Investir avant d’habiter', 'Résidence principale puis locatif'],
     });
+  });
+});
+
+const modifier = (s: Saisie, valeurs: Readonly<Record<string, Valeur>>) => Object.entries(valeurs).reduce((x, [id, v]) => ecrire(x, id, v), s);
+
+const DEUX_LOCATIFS = ajouterLocatif(SAISIE_COMPLETE, { ...SAISIE_COMPLETE.locatifs[0], nom: 'Deux-pièces' });
+const TROP_CHER = { prix: 500000, apport: 45000 };
+const enTropCher = (rang: number) => ({ [`locatifs.${rang}.prix`]: TROP_CHER.prix, [`locatifs.${rang}.apport`]: TROP_CHER.apport });
+
+const lignes = (s: Saisie) => hypothesesNonValides(simuler(s)).map(({ raison, cible, noms }) => [raison, cible?.champ, noms]);
+
+describe('champ à corriger pour qu’un scénario soit calculable', () => {
+  it.each([
+    ['Coût du logement supérieur au budget mensuel en 2027', { 'menage.budget': 300 }, 'menage.budget', 'Rester locataire'],
+    ['Apport supérieur à l’épargne en 2027', { 'residence.apport': 50000 }, 'residence.apport', 'Acheter la résidence principale'],
+    ['Apport inférieur aux frais d’achat en 2027', { 'residence.apport': 5000 }, 'residence.apport', 'Acheter la résidence principale'],
+    ['Apport supérieur à l’épargne en 2027', { 'locatifs.0.regime': 'lmnp-reel', 'locatifs.0.apport': 45000 }, 'locatifs.0.apport', 'Locataire + bien locatif'],
+    ['Taux d’endettement trop élevé', { 'residence.prix': 480000, 'residence.apport': 45000 }, 'residence.prix', 'Acheter la résidence principale'],
+    ['Taux d’endettement trop élevé', { 'suivante.prix': 1200000 }, 'suivante.prix', 'Acheter la résidence principale'],
+    ['Recettes meublées au-delà du seuil de loueur professionnel, non pris en charge en 2059', { 'locatifs.0.regime': 'lmnp-reel', 'locatifs.0.loyer': 4500 }, 'locatifs.0.loyer', 'Locataire + bien locatif'],
+  ])('%s, %o', (raison, valeurs, champ, nom) => {
+    const saisie = modifier(SAISIE_COMPLETE, valeurs);
+    expect(lignes(saisie)).toContainEqual([raison, champ, expect.arrayContaining([nom])]);
+    expect(signalements(simuler(saisie)).get(champ)).toContain(raison);
+    expect(signalements(simuler(SAISIE_COMPLETE)).size).toBe(0);
+  });
+
+  it('désigne le bon bien locatif', () => {
+    const saisie = modifier(DEUX_LOCATIFS, enTropCher(1));
+    expect(lignes(saisie)).toEqual([['Taux d’endettement trop élevé', 'locatifs.1.prix', ['Locataire + Deux-pièces']]]);
+    expect([...signalements(simuler(saisie))]).toEqual([['locatifs.1.prix', ['Taux d’endettement trop élevé']]]);
+  });
+
+  it('sépare deux biens en cause pour la même raison', () => {
+    const saisie = modifier(DEUX_LOCATIFS, { ...enTropCher(0), ...enTropCher(1) });
+    const endettement = lignes(saisie).filter(([raison]) => raison === 'Taux d’endettement trop élevé');
+    expect(endettement).toContainEqual(['Taux d’endettement trop élevé', 'locatifs.0.prix', expect.arrayContaining(['Locataire + Studio'])]);
+    expect(endettement).toContainEqual(['Taux d’endettement trop élevé', 'locatifs.1.prix', ['Locataire + Deux-pièces']]);
+  });
+
+  it.each([
+    ['Acheter la résidence principale', 2027, 'residence.dureePret'],
+    ['Acheter la résidence principale', 2035, 'residence.dureePret'],
+    ['Locataire + bien locatif', 2027, 'locatifs.0.dureePret'],
+  ])('mène à la durée du prêt trop longue\u202f: %s en %i', (nom, annee, champ) => {
+    const simulation: Simulation = { ...simuler(SAISIE_COMPLETE), resultat: { scenarios: [{ nom, faisable: false, raison: { code: 'duree-hcsf', annee } }] } };
+    expect(hypothesesNonValides(simulation)).toEqual([{ raison: 'Durée du prêt trop longue', cible: expect.objectContaining({ champ }), noms: [nom] }]);
+  });
+
+  it('échoue plutôt que de désigner un bien au hasard', () => {
+    const base = simuler(SAISIE_COMPLETE);
+    const nom = 'Locataire + bien locatif';
+    const [achat] = base.entree.scenarios.find((s) => s.nom === nom)!.evenements;
+    const residence = base.entree.scenarios.find((s) => s.nom === 'Acheter la résidence principale')!.evenements[0];
+    const simulation: Simulation = {
+      ...base,
+      entree: { ...base.entree, scenarios: [{ nom, enveloppe: 'pea', evenements: [residence!, achat!] }] },
+      resultat: { scenarios: [{ nom, faisable: false, raison: { code: 'taux-endettement-hcsf', annee: 2027 } }] },
+    };
+    expect(() => hypothesesNonValides(simulation)).toThrow(/bien en cause/);
+  });
+
+  it('ne signale que la première année d’une même raison', () => {
+    const simulation: Simulation = {
+      ...simuler(SAISIE_COMPLETE),
+      resultat: { scenarios: [2040, 2031].map((annee) => ({ nom: `Scénario ${annee}`, faisable: false, raison: { code: 'cout-logement-superieur-au-budget', annee } })) },
+    };
+    expect(signalements(simulation).get('menage.budget')).toEqual(['Coût du logement supérieur au budget mensuel en 2031']);
+  });
+
+  it('mène chaque raison à un champ affiché, quelle que soit la saisie', { timeout: 120000 }, async () => {
+    const saisies = fc.constantFrom(SAISIE_ESSENTIELLE, SAISIE_COMPLETE, DEUX_LOCATIFS).chain((s) =>
+      fc.subarray(champsDe(s).filter((c) => c.type !== 'texte'), { maxLength: 6 }).chain((choisis) =>
+        fc
+          .tuple(...choisis.map((c): fc.Arbitrary<string | number> => (c.type === 'choix' ? fc.constantFrom(...c.options.map((o) => o.value)) : fc.integer({ min: Math.ceil(c.bornes.min), max: Math.floor(c.bornes.max) }))))
+          .map((valeurs) => choisis.reduce((x, c, i) => c.ecrire(x, valeurs[i] ?? null), s)),
+      ),
+    );
+    const vues = new Set<string>();
+    await fc.assert(
+      fc.property(saisies, (s) => {
+        const c = calculer(s, 2027);
+        if ('erreurs' in c) return;
+        const signales = signalements(c.simulation);
+        for (const { raison, cible } of hypothesesNonValides(c.simulation)) {
+          vues.add(raison.replace(/ en \d+$/, ''));
+          expect(champsDe(s).find((x) => x.id === cible?.champ)?.onglet).toBe(cible?.onglet);
+          expect(signales.has(cible!.champ)).toBe(true);
+        }
+      }),
+      { numRuns: 1500 },
+    );
+    expect(vues.size).toBeGreaterThanOrEqual(4);
   });
 });

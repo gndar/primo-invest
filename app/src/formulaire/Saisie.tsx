@@ -6,6 +6,7 @@ import { Partager } from '../partage/Partager';
 import { retablir, type ChampsDeSection } from '../saisie/propositions';
 import { ajouterLocatif, LOCATIFS_MAX, retirerLocatif, type Saisie as SaisieMenage } from '../saisie/saisie';
 import { fenetreDe, type Erreur } from '../saisie/verifier';
+import type { Signalements } from '../synthese/donnees';
 import { Entete } from '../ui/Entete';
 import { Section } from '../ui/Section';
 import { Segmented } from '../ui/Segmented';
@@ -22,16 +23,16 @@ const ONGLETS: readonly { value: Onglet; label: string }[] = [
   { value: 'marche', label: 'Marché' },
 ];
 
-type Edition = { readonly saisie: SaisieMenage; readonly anneeDepart: number; readonly erreurs: readonly Erreur[]; readonly cible: Cible['champ'] | null; readonly onSaisie: (s: SaisieMenage) => void };
+type Edition = { readonly saisie: SaisieMenage; readonly anneeDepart: number; readonly erreurs: readonly Erreur[]; readonly signalements: Signalements; readonly cible: Cible['champ'] | null; readonly onSaisie: (s: SaisieMenage) => void };
 
-function Champs({ titre, action, champsDeSection, saisie, erreurs, anneeDepart, cible, onSaisie }: Edition & { titre: string; action?: ReactNode; champsDeSection: ChampsDeSection }) {
+function Champs({ titre, action, champsDeSection, saisie, erreurs, signalements, anneeDepart, cible, onSaisie }: Edition & { titre: string; action?: ReactNode; champsDeSection: ChampsDeSection }) {
   const champs = champsDeSection(saisie);
   const erreurDe = (c: Champ) => {
     const e = erreurs.find((x) => x.id === c.id);
     return e && !e.manquant ? e.message : null;
   };
   const rendre = (c: Champ) => (
-    <Ligne key={c.id} champ={c} valeur={c.valeur(saisie)} proposition={c.proposition(saisie)} erreur={erreurDe(c)} autoFocus={c.id === cible} onValeur={(v) => onSaisie(c.ecrire(saisie, v))} />
+    <Ligne key={c.id} champ={c} valeur={c.valeur(saisie)} proposition={c.proposition(saisie)} erreur={erreurDe(c)} signalements={signalements.get(c.id)} autoFocus={c.id === cible} onValeur={(v) => onSaisie(c.ecrire(saisie, v))} />
   );
   const retablie = retablir(saisie, champsDeSection, anneeDepart);
   const avances = champs.filter((c) => !c.essentiel);
@@ -48,7 +49,7 @@ function Champs({ titre, action, champsDeSection, saisie, erreurs, anneeDepart, 
     >
       {champs.filter((c) => c.essentiel).map(rendre)}
       {avances.length > 0 && (
-        <Repli titre="Paramètres avancés" force={avances.some((c) => erreurs.some((e) => e.id === c.id))} ouvertInitial={avances.some((c) => c.id === cible)}>
+        <Repli titre="Paramètres avancés" force={avances.some((c) => signalements.has(c.id) || erreurs.some((e) => e.id === c.id))} ouvertInitial={avances.some((c) => c.id === cible)}>
           {avances.map(rendre)}
         </Repli>
       )}
@@ -56,11 +57,11 @@ function Champs({ titre, action, champsDeSection, saisie, erreurs, anneeDepart, 
   );
 }
 
-export function Saisie({ saisie, erreurs, anneeDepart, ongletInitial, cibleInitiale, onSaisie }: Omit<Edition, 'cible'> & { ongletInitial: Onglet; cibleInitiale: Cible | null }) {
+export function Saisie({ saisie, erreurs, signalements, anneeDepart, ongletInitial, cibleInitiale, onSaisie }: Omit<Edition, 'cible'> & { ongletInitial: Onglet; cibleInitiale: Cible | null }) {
   const [onglet, setOnglet] = useState(ongletInitial);
   const [cible, setCible] = useState(cibleInitiale?.champ ?? null);
   useEffect(() => setCible(null), []);
-  const edition = { saisie, anneeDepart, erreurs, cible, onSaisie };
+  const edition = { saisie, anneeDepart, erreurs, signalements, cible, onSaisie };
   return (
     <>
       <Entete titre="Saisie">

@@ -234,7 +234,7 @@ test('coupe le mouvement quand il est réduit @reduce', async ({ page }) => {
 
 test('propose et classe tous les modèles de scénario d’une saisie complète', async ({ page }) => {
   await ouvrir(page);
-  await expect(page.getByText(/non proposés|impossibles/)).toHaveCount(0);
+  await expect(page.getByText(/non proposés|non valides/)).toHaveCount(0);
   await expect(classement(page).getByRole('listitem')).toHaveCount(SCENARIOS.length);
 });
 

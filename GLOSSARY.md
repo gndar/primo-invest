@@ -76,6 +76,10 @@ _À éviter_ : préremplissage
 La valeur d'une hypothèse de marché dans une saisie neuve : profil Prudent, paramètres avancés d'origine, aucun événement de marché. Contrairement à une valeur proposée, elle est écrite dans la saisie et ne dépend d'aucune autre réponse.
 _À éviter_ : valeur proposée pour une hypothèse de marché
 
+**Hypothèse non valide** :
+Une réponse acceptée par la saisie mais avec laquelle un scénario ne peut pas être calculé (budget, apport, prix, loyer ou durée du prêt) ; les autres scénarios gardent leurs résultats.
+_À éviter_ : scénario impossible, refus, erreur
+
 **Lien de partage** :
 Une adresse qui contient toute la saisie ; quiconque la reçoit peut la lire.
 _À éviter_ : lien public, export

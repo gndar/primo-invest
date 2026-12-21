@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import styles from './App.module.css';
 import { Invitation } from './formulaire/Invitation';
 import { Parcours } from './formulaire/Parcours';
@@ -15,7 +15,7 @@ import { SAISIE_VIDE, type Saisie as SaisieMenage } from './saisie/saisie';
 import { calculer, type ChoixRetraite } from './saisie/simulation';
 import { fenetreDe, limitesRetraite, verifier, type IdErreur } from './saisie/verifier';
 import { Scenarios } from './scenarios/Scenarios';
-import type { Unite } from './synthese/donnees';
+import { signalements, type Signalements, type Unite } from './synthese/donnees';
 import { Synthese } from './synthese/Synthese';
 import { Entete } from './ui/Entete';
 import { TabBar, type TabItem } from './ui/TabBar';
@@ -28,6 +28,8 @@ const tabs: readonly TabItem<Tab>[] = [
   { value: 'saisie', label: 'Saisie', icon: 'saisie' },
   { value: 'scenarios', label: 'Scénarios', icon: 'scenarios' },
 ];
+
+const SANS_SIGNALEMENT: Signalements = new Map();
 
 const TITRES = { synthese: 'Synthèse', retraite: 'Retraite' } as const;
 
@@ -61,9 +63,12 @@ export function App() {
   const surSaisie = (s: SaisieMenage) => conserver(modifier(saisie, s, anneeDepart));
   const [parcours, setParcours] = useState(saisie === SAISIE_VIDE);
   const erreurs = useMemo(() => verifier(saisie, anneeDepart), [saisie, anneeDepart]);
-  const affichee = !avis && !parcours && (tab === 'synthese' || tab === 'retraite');
-  const calcul = useMemo(() => (affichee ? calculer(saisie, anneeDepart) : null), [affichee, saisie, anneeDepart]);
+  const affichee = !avis && !parcours && tab !== 'scenarios';
+  const saisieDifferee = useDeferredValue(saisie);
+  const saisieCalculee = tab === 'saisie' ? saisieDifferee : saisie;
+  const calcul = useMemo(() => (affichee ? calculer(saisieCalculee, anneeDepart) : null), [affichee, saisieCalculee, anneeDepart]);
   const simulation = calcul && 'simulation' in calcul ? calcul.simulation : null;
+  const signales = useMemo(() => (simulation ? signalements(simulation) : SANS_SIGNALEMENT), [simulation]);
   const select = (next: Tab) => {
     setCible(null);
     setTab(next);
@@ -126,7 +131,7 @@ export function App() {
           />
         )}
         {tab === 'retraite' && simulation && <Retraite simulation={simulation} limites={limitesRetraite(saisie, anneeDepart)} unite={unite} onUnite={setUnite} onChoix={(c) => surSaisie(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
-        {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} anneeDepart={anneeDepart} ongletInitial={onglet} cibleInitiale={cible} onSaisie={surSaisie} />}
+        {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} signalements={signales} anneeDepart={anneeDepart} ongletInitial={onglet} cibleInitiale={cible} onSaisie={surSaisie} />}
         {tab === 'scenarios' && <Scenarios />}
       </main>
       <TabBar items={tabs} current={tab} onSelect={select} />
