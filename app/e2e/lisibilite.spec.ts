@@ -238,6 +238,7 @@ test('signale le chiffre du bon bien locatif jusqu’à sa correction @largeurs'
 
 test('affiche sans débordement le montant de la raison la plus longue @largeurs', async ({ page }) => {
   await remplirSaisie(page);
+  await section(page, 'Résidence').check();
   const suivant = region(page, 'Logement à la retraite');
   await suivant.getByRole('textbox', { name: 'Prix d’achat', exact: true }).fill('9000000');
   const longue = /^En \d{4}, votre épargne disponible et la revente de votre logement ne couvriront pas les frais d’achat\u202f: il manquera [\d,\u202f]+(k|M)?€$/;
@@ -247,7 +248,7 @@ test('affiche sans débordement le montant de la raison la plus longue @largeurs
   expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
   for (const nom of ['Synthèse', 'Retraite']) {
     await onglet(page, nom).click();
-    await expect(region(page, 'Hypothèses non valides').getByRole('button', { name: /^Modifier la saisie/ }).filter({ hasText: longue })).toBeVisible();
+    await expect(region(page, 'Hypothèses non valides').getByRole('button', { name: /^Modifier la saisie/ }).filter({ hasText: longue }).first()).toBeVisible();
     expect(await textesHorsColonne(page)).toEqual([]);
     expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
   }
