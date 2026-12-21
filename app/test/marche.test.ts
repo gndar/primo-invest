@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { marcheDuProfil, profilDe } from '../src/saisie/marche';
+import { avancesModifies, changerProfil, estParDefaut, marcheDuProfil, profilDe, profilDesTaux } from '../src/saisie/marche';
 import { simulerExemple } from './exemples';
 import type { ResultatScenario } from '../src/moteur/simuler';
 
@@ -28,6 +28,49 @@ describe('profil d’un marché', () => {
 
   it('garde le profil sous un événement de marché', () => {
     expect(profilDe({ ...marcheDuProfil('favorable'), evenementsMarche: [{ type: 'krach', annee: 2030 }] })).toBe('favorable');
+  });
+});
+
+describe('changement de profil', () => {
+  const krach = [{ type: 'krach', annee: 2030 }] as const;
+  const central = marcheDuProfil('central');
+  const modifie = { ...central, valeurs: { ...central.valeurs, rendementPlacements: 0.09, tauxLivret: 0.03 }, vacance: 0.08, mobilier: 'abc', evenementsMarche: krach };
+
+  it('remplace les quatre taux que les profils distinguent et garde tout le reste', () => {
+    expect(changerProfil(modifie, 'prudent')).toEqual({
+      valeurs: { rendementPlacements: 0.04, haussePrixImmobilier: 0.005, hausseLoyers: 0.015, inflation: 0.025, tauxLivret: 0.03 },
+      fraisRevente: 0.06,
+      vacance: 0.08,
+      gestion: 0.1,
+      grosTravauxM2: 25,
+      mobilier: 'abc',
+      evenementsMarche: krach,
+    });
+  });
+
+  it('reconnaît le profil des taux et nomme les paramètres avancés modifiés, sans le dire Prudent', () => {
+    const prudent = changerProfil(modifie, 'prudent');
+    expect(profilDesTaux(modifie)).toBeNull();
+    expect(profilDesTaux(prudent)).toBe('prudent');
+    expect(avancesModifies(prudent)).toEqual(['tauxLivret', 'vacance', 'mobilier']);
+    expect(profilDe(prudent)).toBeNull();
+  });
+});
+
+describe('valeurs par défaut du marché', () => {
+  const central = marcheDuProfil('central');
+
+  it('sont le profil Central, les paramètres avancés d’origine et aucun événement de marché', () => {
+    expect(estParDefaut(central)).toBe(true);
+  });
+
+  it.each([
+    ['un autre profil', marcheDuProfil('prudent')],
+    ['un taux', { ...central, valeurs: { ...central.valeurs, inflation: null } }],
+    ['un paramètre avancé', { ...central, gestion: 0.07 }],
+    ['un événement de marché', { ...central, evenementsMarche: [{ type: 'krach', annee: 2030 }] as const }],
+  ])('ne le sont plus avec %s', (_, marche) => {
+    expect(estParDefaut(marche)).toBe(false);
   });
 });
 

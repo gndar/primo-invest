@@ -1,6 +1,7 @@
+import { useRef } from 'react';
 import { DUREE_CRISE_JAPONAISE, periodeEvenementMarche, type NomProfil, type EvenementMarche, type Periode } from '../moteur/simuler';
 import { CHAMPS_MARCHE, portee, tauxImposesAffiches, type ChampMarche, type Portee } from '../saisie/champsMarche';
-import { marcheDuProfil, profilDe, type MarcheSaisi } from '../saisie/marche';
+import { avancesModifies, changerProfil, estParDefaut, marcheDuProfil, profilDe, profilDesTaux, type MarcheSaisi } from '../saisie/marche';
 import { ID_EVENEMENTS_MARCHE, type Erreur, type Fenetre } from '../saisie/verifier';
 import { Faits } from '../ui/Faits';
 import { Segmented } from '../ui/Segmented';
@@ -35,6 +36,13 @@ const evenementMarcheAffiche = (e: EvenementMarche) => {
 export const profilAffiche = (marche: MarcheSaisi) => {
   const p = profilDe(marche);
   return [p ? PROFILS_AFFICHES[p] : 'Personnalisé', ...marche.evenementsMarche.map(evenementMarcheAffiche)].join(', ');
+};
+
+const PROFIL_PAR_DEFAUT: NomProfil = 'central';
+
+const avancesAffiches = (marche: MarcheSaisi) => {
+  const { length: n } = avancesModifies(marche);
+  return n === 0 ? 'Paramètres avancés' : `Paramètres avancés, ${n} modifié${n > 1 ? 's' : ''}`;
 };
 
 const OPTIONS = (Object.keys(PROFILS_AFFICHES) as NomProfil[]).map((value) => ({ value, label: PROFILS_AFFICHES[value] }));
@@ -87,6 +95,33 @@ function EvenementsMarche({ fenetre, evenementsMarche, erreur, onChange }: { fen
   );
 }
 
+function Profils({ marche, onMarche }: { marche: MarcheSaisi; onMarche: (m: MarcheSaisi) => void }) {
+  const profils = useRef<HTMLDivElement>(null);
+  const retablir = () => {
+    profils.current?.querySelector<HTMLInputElement>(`input[value="${PROFIL_PAR_DEFAUT}"]`)?.focus();
+    onMarche(marcheDuProfil(PROFIL_PAR_DEFAUT));
+  };
+  return (
+    <div className={styles.groupe} ref={profils}>
+      <Segmented<NomProfil | 'personnalise'>
+        legend="Hypothèses de marché"
+        options={OPTIONS}
+        value={profilDesTaux(marche) ?? 'personnalise'}
+        onChange={(p) => p !== 'personnalise' && onMarche(changerProfil(marche, p))}
+        fill
+      />
+      <div className={styles.etat} role="group" aria-label="Hypothèses retenues">
+        <p aria-live="polite">{profilAffiche(marche)}</p>
+        {!estParDefaut(marche) && (
+          <button type="button" className={styles.retablir} onClick={retablir}>
+            Rétablir les valeurs par défaut
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function ChampsMarche({ marche, fenetre, erreurs, onMarche }: { marche: MarcheSaisi; fenetre: Fenetre | null; erreurs: readonly Erreur[]; onMarche: (m: MarcheSaisi) => void }) {
   const erreurDe = (id: Erreur['id']) => erreurs.find((e) => e.id === id)?.message ?? null;
   const rendre = (c: ChampMarche) => {
@@ -96,13 +131,7 @@ export function ChampsMarche({ marche, fenetre, erreurs, onMarche }: { marche: M
   const avances = CHAMPS_MARCHE.filter((c) => !c.principal);
   return (
     <>
-      <Segmented<NomProfil | 'personnalise'>
-        legend="Hypothèses de marché"
-        options={OPTIONS}
-        value={profilDe(marche) ?? 'personnalise'}
-        onChange={(p) => p !== 'personnalise' && onMarche({ ...marcheDuProfil(p), evenementsMarche: marche.evenementsMarche })}
-        fill
-      />
+      <Profils marche={marche} onMarche={onMarche} />
       <section aria-label="Hypothèses de marché">{CHAMPS_MARCHE.filter((c) => c.principal).map(rendre)}</section>
       {fenetre ? (
         <EvenementsMarche fenetre={fenetre} evenementsMarche={marche.evenementsMarche} erreur={erreurDe(ID_EVENEMENTS_MARCHE)} onChange={(evenementsMarche) => onMarche({ ...marche, evenementsMarche })} />
@@ -112,7 +141,7 @@ export function ChampsMarche({ marche, fenetre, erreurs, onMarche }: { marche: M
       {tauxImposesAffiches(marche).map((p) => (
         <Faits key={p.debut} titre={`Taux imposés ${periodeAffichee(p)}`} faits={p.taux} />
       ))}
-      <Repli titre="Paramètres avancés" force={avances.some((c) => erreurDe(c.id) !== null)}>
+      <Repli titre={avancesAffiches(marche)} force={avances.some((c) => erreurDe(c.id) !== null)}>
         {avances.map(rendre)}
       </Repli>
     </>
