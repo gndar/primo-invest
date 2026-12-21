@@ -69,7 +69,7 @@ Une grande ville, ou la moyenne nationale, dont le prix, le loyer et la taxe fon
 _À éviter_ : ville de référence, marché
 
 **Valeur proposée** :
-Une valeur affichée avec son origine tant que le ménage n'a pas saisi la sienne ; elle est utilisée dans le calcul, modifiable et rétablissable.
+Une valeur affichée en gris tant que le ménage n'a pas saisi la sienne ; elle est utilisée dans le calcul, modifiable et rétablissable.
 _À éviter_ : valeur par défaut, préremplissage
 
 **Lien de partage** :

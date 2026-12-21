@@ -91,7 +91,7 @@ export function ChampsMarche({ marche, fenetre, erreurs, onMarche }: { marche: M
   const erreurDe = (id: Erreur['id']) => erreurs.find((e) => e.id === id)?.message ?? null;
   const rendre = (c: ChampMarche) => {
     const p = portee(c, marche.evenementsMarche, fenetre);
-    return <Ligne key={c.id} champ={c} valeur={c.valeur(marche)} erreur={erreurDe(c.id)} precision={porteeAffichee(p)} bloque={p.sansEffet} onValeur={(v) => onMarche(c.ecrire(marche, v))} />;
+    return <Ligne key={c.id} champ={{ ...c, precision: porteeAffichee(p) }} valeur={c.valeur(marche)} erreur={erreurDe(c.id)} bloque={p.sansEffet} onValeur={(v) => onMarche(c.ecrire(marche, v))} />;
   };
   const avances = CHAMPS_MARCHE.filter((c) => !c.principal);
   return (

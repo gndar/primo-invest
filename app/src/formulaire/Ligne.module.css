@@ -22,14 +22,14 @@
   display: block;
 }
 
-.origine,
+.precision,
 .erreur,
 .retablir {
   font-size: var(--type-meta-size);
   line-height: var(--type-meta-line);
 }
 
-.origine {
+.precision {
   color: var(--color-text-tertiary);
 }
 
