@@ -88,8 +88,15 @@
 }
 
 .ligne[data-propose] .valeur:not([aria-invalid="true"]),
-.ligne[data-manque] .valeur:not([aria-invalid="true"]) {
+.ligne[data-manque] .valeur:not([aria-invalid="true"]),
+.ligne[data-bloque] .valeur {
   color: var(--color-text-tertiary);
+}
+
+.ligne[data-bloque] .valeur {
+  opacity: 1;
+  -webkit-text-fill-color: currentcolor;
+  cursor: not-allowed;
 }
 
 .saisie,
