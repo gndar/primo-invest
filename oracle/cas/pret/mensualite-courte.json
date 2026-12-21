@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "nom": "Mensualité de 87350€ sur 7 ans à 4.15%",
+  "fonction": "mensualite",
+  "entree": {
+    "capital": 87350,
+    "tauxAnnuel": 0.0415,
+    "dureeMois": 84
+  },
+  "attendu": {
+    "mensualite": "1200.01"
+  }
+}

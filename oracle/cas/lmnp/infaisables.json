@@ -1,0 +1,319 @@
+{
+  "format": 1,
+  "nom": "Biens meublés infaisables : apports cumulés, endettement cumulé, mobilier",
+  "fonction": "simuler",
+  "entree": {
+    "anneeDepart": 2027,
+    "menage": {
+      "personnes": 2,
+      "trancheMarginale": 0.3,
+      "budgetMensuel": 3800,
+      "epargne": 120000,
+      "epargnePrecaution": 20000,
+      "revenusMensuels": [
+        2000,
+        1800
+      ]
+    },
+    "logement": {
+      "loyerMensuel": 950,
+      "chargesMensuelles": 80
+    },
+    "biens": [
+      {
+        "nom": "Studio",
+        "prix": 150000,
+        "taxeFonciere": 750,
+        "copropriete": 1100,
+        "entretien": 500,
+        "assuranceHabitation": 0,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      },
+      {
+        "nom": "T2 meublé",
+        "prix": 240000,
+        "taxeFonciere": 1300,
+        "copropriete": 1800,
+        "entretien": 900,
+        "assuranceHabitation": 0,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      },
+      {
+        "nom": "T3 meublé",
+        "prix": 260000,
+        "taxeFonciere": 1500,
+        "copropriete": 2200,
+        "entretien": 1100,
+        "assuranceHabitation": 0,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      }
+    ],
+    "hypotheses": [
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      }
+    ],
+    "scenarios": [
+      {
+        "nom": "Apports cumulés au-delà de l'épargne",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "T2 meublé",
+            "apport": 60000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.033,
+            "dureeMois": 240,
+            "assurances": [
+              {
+                "taux": 0.0025,
+                "quotite": 0.5
+              },
+              {
+                "taux": 0.003,
+                "quotite": 0.5
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "T2 meublé",
+            "loyerMensuel": 1000,
+            "chargesRecuperables": 600,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            },
+            "meublee": {
+              "mobilier": 5000,
+              "dureeMobilier": 7,
+              "partTerrain": 0.15,
+              "tourisme": false,
+              "cfe": 0
+            }
+          },
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "T3 meublé",
+            "apport": 45000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.033,
+            "dureeMois": 240,
+            "assurances": [
+              {
+                "taux": 0.0025,
+                "quotite": 0.5
+              },
+              {
+                "taux": 0.003,
+                "quotite": 0.5
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "T3 meublé",
+            "loyerMensuel": 1100,
+            "chargesRecuperables": 600,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            },
+            "meublee": {
+              "mobilier": 5000,
+              "dureeMobilier": 7,
+              "partTerrain": 0.15,
+              "tourisme": false,
+              "cfe": 0
+            }
+          }
+        ]
+      },
+      {
+        "nom": "Endettement cumulé au-delà de 35%",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Studio",
+            "apport": 20000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.0025,
+                "quotite": 0.5
+              },
+              {
+                "taux": 0.003,
+                "quotite": 0.5
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "Studio",
+            "loyerMensuel": 750,
+            "chargesRecuperables": 600,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            },
+            "meublee": {
+              "mobilier": 5000,
+              "dureeMobilier": 7,
+              "partTerrain": 0.15,
+              "tourisme": false,
+              "cfe": 0
+            }
+          },
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "T2 meublé",
+            "apport": 30000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.033,
+            "dureeMois": 240,
+            "assurances": [
+              {
+                "taux": 0.0025,
+                "quotite": 0.5
+              },
+              {
+                "taux": 0.003,
+                "quotite": 0.5
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "T2 meublé",
+            "loyerMensuel": 1000,
+            "chargesRecuperables": 600,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            },
+            "meublee": {
+              "mobilier": 5000,
+              "dureeMobilier": 7,
+              "partTerrain": 0.15,
+              "tourisme": false,
+              "cfe": 0
+            }
+          }
+        ]
+      },
+      {
+        "nom": "Mobilier au-delà de l'épargne",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Studio",
+            "apport": 20000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.0025,
+                "quotite": 0.5
+              },
+              {
+                "taux": 0.003,
+                "quotite": 0.5
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "Studio",
+            "loyerMensuel": 750,
+            "chargesRecuperables": 600,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            },
+            "regime": "micro-bic",
+            "meublee": {
+              "mobilier": 85000,
+              "dureeMobilier": 7,
+              "partTerrain": 0.15,
+              "tourisme": false,
+              "cfe": 0
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "attendu": {
+    "Apports cumulés au-delà de l'épargne.raison.code": "apport-superieur-a-l-epargne",
+    "Apports cumulés au-delà de l'épargne.raison.annee": "2027",
+    "Endettement cumulé au-delà de 35%.raison.code": "taux-endettement-hcsf",
+    "Endettement cumulé au-delà de 35%.raison.annee": "2027",
+    "Mobilier au-delà de l'épargne.raison.code": "apport-superieur-a-l-epargne",
+    "Mobilier au-delà de l'épargne.raison.annee": "2027"
+  }
+}

@@ -1,0 +1,31 @@
+# Coding standards
+
+## Règles d'or
+- Aucun texte descriptif dans le code : le code fait foi. Le pourquoi d'un choix va dans un ADR (`docs/adr/`).
+- Modules profonds : une interface petite qui cache beaucoup de comportement (https://www.aihero.dev/skills-codebase-design).
+- Aucune donnée personnelle dans le dépôt (villes choisies, revenus, apports, prix).
+- Aucun calcul publié sans vérification indépendante (ADR 0008).
+- Typographie : pas d'espace entre un nombre et `%` ou `€` (`5%`, `75k€`). Espace fine insécable (U+202F) avant `:`, `;`, `!`, `?`.
+- Libellés sans virgule superflue : « Reste à vivre en 2059 en euros constants », pas « Reste à vivre en 2059, euros constants ».
+
+## Tests
+- Un bon test vérifie un comportement observable par l'interface publique d'un module, jamais un détail interne. La valeur attendue vient d'une source indépendante : l'oracle, un exemple chiffré, la spec. Jamais recalculée comme le code la calcule.
+- `npm run verify` est la seule porte : typecheck, lint, cas de l'oracle, Vitest, build, Playwright. Elle tourne en CI à chaque pull request et sur `main`.
+- Déterminisme : le moteur (`app/src/moteur/`) ne lit ni l'horloge ni le hasard ; une date ou une graine est une entrée. Fuseau, langue et graine de fast-check sont fixés par la configuration de Vitest (ADR 0013).
+
+### Ajouter un cas d'oracle
+1. Écrire le calcul dans `oracle/oracle/` à partir de la note de recherche, sans lire le code TypeScript.
+2. Déclarer le cas dans `oracle/oracle/cas.py` : chemin du fichier, `nom`, `fonction`, `entree`, `attendu` (montants en chaîne au centime).
+3. `npm run oracle`, puis commiter les fichiers de `oracle/cas/`.
+4. Si `fonction` est nouvelle, l'associer au moteur dans `app/test/oracle/harnais.ts`. Le moteur doit reproduire chaque champ attendu au centime.
+
+### Ajouter un invariant
+Dans `app/test/invariants.test.ts`, une propriété fast-check sur l'interface publique du moteur, toujours avec `await fc.assert(...)` : fast-check 5 est asynchrone et un `assert` sans `await` ne fait jamais échouer le test.
+
+### Ajouter une capture
+1. Dans `app/e2e/captures.spec.ts`, ouvrir l'écran avec l'horloge figée des fixtures, attendre `document.fonts.ready`, puis `expect(page).toHaveScreenshot(...)`. Chaque capture est prise à 390, 768 et 1440px.
+2. Pousser la branche, puis `npm run captures:maj` ; relire les images de `app/e2e/__screenshots__/` avant de les commiter. Les captures ne sont comparées qu'en CI (ADR 0012).
+
+## Pull requests
+- Toute pull request, création comme description, passe par le skill `/pr`.
+- Chaque ticket traité par une pull request y est lié par `Closes #n` dans sa description, pour être fermé à la fusion.

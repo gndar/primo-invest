@@ -1,0 +1,99 @@
+.root {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.legend {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.rail {
+  position: relative;
+  display: flex;
+  align-items: center;
+  block-size: var(--control-height);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-inner);
+  background-color: var(--color-surface-2);
+}
+
+.fill .segment {
+  flex: 1;
+}
+
+.segment {
+  position: relative;
+  display: grid;
+  place-items: center;
+  block-size: var(--control-segment);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-segment);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition-property: color;
+  transition-duration: var(--motion-duration-base);
+  transition-timing-function: var(--motion-ease-out);
+}
+
+.segment::before {
+  content: "";
+  position: absolute;
+  inset-block: calc((var(--control-segment) - var(--tap-target)) / 2);
+  inset-inline: 0;
+}
+
+.text {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.text::after {
+  content: attr(data-text);
+  font-weight: var(--weight-strong);
+  visibility: hidden;
+  block-size: 0;
+  overflow: hidden;
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.thumb {
+  position: absolute;
+  inset-block-start: calc((var(--control-height) - var(--control-segment)) / 2);
+  inset-inline-start: 0;
+  inline-size: calc(var(--local-thumb-size) * 1px);
+  block-size: var(--control-segment);
+  border-radius: var(--radius-segment);
+  background-color: var(--color-accent);
+  translate: calc(var(--local-thumb-start) * 1px) 0;
+  transition-property: translate;
+  transition-duration: var(--motion-duration-base);
+  transition-timing-function: var(--motion-ease-out);
+}
+
+.segment:has(:checked) {
+  color: var(--color-accent-contrast);
+  font-weight: var(--weight-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumb {
+    transition-property: none;
+  }
+}

@@ -1,0 +1,251 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { ouvrirOnglet } from './remplir';
+import { bords, debordement, ecart, textesSous12px } from './outils';
+
+const HORIZON = 2059;
+const SCENARIOS = [
+  'Rester locataire',
+  'Acheter la résidence principale',
+  'Locataire + bien locatif',
+  'Louer puis acheter',
+  'Investir avant d’habiter',
+  'Résidence principale puis locatif',
+  'Acheter puis louer la résidence principale',
+];
+const COURBES_MAX = 3;
+const MONTANT = /^−?\d+(,\d+)?[kM]?€$/;
+
+const ouvrir = (page: Page) => ouvrirOnglet(page, 'Synthèse');
+
+const classement = (page: Page) => page.getByRole('list', { name: 'Scénarios' });
+const ligne = (page: Page, nom: string) => classement(page).getByRole('button', { name: new RegExp(`^\\d\\s*${nom.replace(/[+]/g, '\\+')}`) });
+const carte = (page: Page) => page.getByRole('region', { name: /^Meilleur scénario en/ });
+const legendeCourbes = (page: Page) => page.getByRole('list', { name: 'Courbes affichées' });
+
+
+test('affiche le meilleur scénario l’année de la retraite', async ({ page }) => {
+  await ouvrir(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Synthèse');
+  await expect(carte(page)).toContainText(`Meilleur scénario en ${HORIZON}`);
+  await expect(page.getByLabel('Horizon')).toHaveValue(String(HORIZON));
+  await expect(page.getByText(/avant la retraite/)).toHaveCount(0);
+  const premier = classement(page).getByRole('listitem').first();
+  const nom = await premier.locator('[data-nom]').innerText();
+  const valeur = await premier.locator('[data-valeur]').innerText();
+  expect(SCENARIOS).toContain(nom);
+  expect(valeur.replace(/\u202f/g, '')).toMatch(MONTANT);
+  await expect(carte(page).locator('[data-nom]')).toHaveText(nom);
+  await expect(carte(page).locator('[data-valeur]')).toHaveText(valeur);
+  await expect(page.getByText(/écart|référence|bascule|simulation indicative/i)).toHaveCount(0);
+});
+
+test('classe les scénarios à l’horizon choisi', async ({ page }) => {
+  await ouvrir(page);
+  await page.getByLabel('Horizon').fill('2037');
+  await expect(carte(page)).toContainText('Meilleur scénario en 2037');
+  await expect(page.getByRole('region', { name: 'Classement en 2037' })).toBeVisible();
+  await expect(page.getByText('Patrimoine net liquidable en 2037')).toBeVisible();
+});
+
+test('compare les scénarios pendant la retraite', async ({ page }) => {
+  await ouvrir(page);
+  await page.getByLabel('Horizon').fill('2070');
+  await expect(carte(page)).toContainText('Meilleur scénario en 2070');
+  await expect(page.getByText('Patrimoine net liquidable en 2070')).toBeVisible();
+  const valeur = await carte(page).locator('[data-valeur]').innerText();
+  expect(valeur.replace(/\u202f/g, '')).toMatch(MONTANT);
+});
+
+test('passe des euros constants aux euros courants', async ({ page }) => {
+  await ouvrir(page);
+  const lire = async () => Number((await carte(page).locator('[data-valeur]').getAttribute('data-valeur')) ?? NaN);
+  const constants = await lire();
+  await page.getByRole('radio', { name: '€ courants' }).check();
+  await expect.poll(lire).toBeGreaterThan(constants);
+});
+
+test('aligne au pixel près les colonnes de la carte, du classement et de la légende', async ({ page }) => {
+  await ouvrir(page);
+  const ligneHypotheses = page.getByRole('button', { name: /^Hypothèses de marché/ });
+  const valeurHypotheses = (await bords(ligneHypotheses.locator('[data-valeur-liste]')))[0]!;
+  const lignesValeurs = await bords(page.locator('[data-liste] [data-valeur]'));
+  expect(lignesValeurs.length).toBeGreaterThanOrEqual(4);
+  expect(ecart([...lignesValeurs.map((r) => r.right), valeurHypotheses.right])).toBe(0);
+
+  const chevrons = await bords(page.locator('main [data-chevron] svg'));
+  expect(chevrons.length).toBe(SCENARIOS.length + 1);
+  expect(ecart(chevrons.map((r) => r.left))).toBe(0);
+
+  const noms = await bords(classement(page).locator('[data-nom]'));
+  const barres = await bords(classement(page).locator('[data-barre]'));
+  const legende = await bords(page.locator('[data-parts]'));
+  const nomsCourbes = await bords(legendeCourbes(page).locator('[data-nom]'));
+  expect(ecart([...noms, ...barres, ...legende, ...nomsCourbes].map((r) => r.left))).toBe(0);
+  const valeursClassement = await bords(classement(page).locator('[data-valeur]'));
+  barres.forEach((b, i) => expect(Math.abs(b.right - valeursClassement[i]!.right)).toBe(0));
+
+  const cle = (await bords(page.locator('[data-cle]')))[0]!;
+  const hypotheses = (await bords(ligneHypotheses))[0]!;
+  expect(Math.abs(cle.left - hypotheses.left)).toBe(0);
+});
+
+test('ajoute ou retire une courbe d’un toucher court, trois au plus', async ({ page }) => {
+  await ouvrir(page);
+  const courbes = page.locator('main figure .recharts-line');
+  await expect(courbes).toHaveCount(COURBES_MAX);
+  const ids = await classement(page)
+    .locator('li[data-id]')
+    .evaluateAll((lignes) => lignes.map((l) => (l as HTMLElement).dataset.id ?? ''));
+  const achat = ligne(page, ids[1]!);
+  await expect(achat).toHaveAttribute('aria-pressed', 'true');
+  await achat.click();
+  await expect(achat).toHaveAttribute('aria-pressed', 'false');
+  await expect(courbes).toHaveCount(COURBES_MAX - 1);
+  await expect(legendeCourbes(page).getByRole('listitem')).toHaveCount(COURBES_MAX - 1);
+  await ligne(page, ids[2]!).click();
+  await expect(courbes).toHaveCount(1);
+  const seule = ligne(page, ids[0]!);
+  await seule.click();
+  await expect(seule).toHaveAttribute('aria-pressed', 'true');
+  await expect(courbes).toHaveCount(1);
+  await achat.click();
+  await ligne(page, ids[2]!).click();
+  await ligne(page, ids[3]!).click();
+  await expect(ligne(page, ids[3]!)).toHaveAttribute('aria-pressed', 'true');
+  await expect(courbes).toHaveCount(COURBES_MAX);
+  await expect(classement(page).locator('[aria-pressed="true"]')).toHaveCount(COURBES_MAX);
+  await expect(legendeCourbes(page).getByRole('listitem')).toHaveCount(COURBES_MAX);
+});
+
+test('centre le repère coloré sur la ligne sélectionnée', async ({ page }) => {
+  await ouvrir(page);
+  const choisies = await classement(page)
+    .locator('li[data-id]')
+    .evaluateAll((lignes, n) => lignes.slice(0, n).map((l) => (l as HTMLElement).dataset.id ?? ''), COURBES_MAX);
+  expect(choisies).toHaveLength(COURBES_MAX);
+  for (const nom of choisies) {
+    const l = ligne(page, nom);
+    const [repere] = await bords(l.locator('[data-repere]'));
+    const [rang] = await bords(l.locator('[data-rang]'));
+    expect(repere, nom).toBeDefined();
+    expect(Math.abs((repere!.top + repere!.bottom) / 2 - (rang!.top + rang!.bottom) / 2), nom).toBe(0);
+  }
+});
+
+test('détaille la barre au survol et atténue les autres lignes, sans infobulle', async ({ page }) => {
+  await ouvrir(page);
+  const parts = page.locator('[data-parts]');
+  await expect(parts).toHaveText('LiquideImmobilier');
+  const achat = classement(page).locator(`li[data-id="${SCENARIOS[1]}"]`);
+  const autre = classement(page).locator(`li[data-id="${SCENARIOS[0]}"]`);
+  await ligne(page, SCENARIOS[1]!).hover();
+  await expect(parts).toHaveText(/^Liquide\d.*€Immobilier−?\d.*€$/);
+  await expect.poll(() => autre.evaluate((e) => getComputedStyle(e).opacity)).toBe('0.5');
+  await expect.poll(() => achat.evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
+  await expect(page.locator('[role="tooltip"], .recharts-tooltip-wrapper')).toHaveCount(0);
+  await page.mouse.move(0, 0);
+  await expect(parts).toHaveText('LiquideImmobilier');
+});
+
+test('détaille la barre pendant un appui au doigt', async ({ page }) => {
+  await ouvrir(page);
+  const parts = page.locator('[data-parts]');
+  const l = ligne(page, SCENARIOS[0]!);
+  await l.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true });
+  await expect(parts).toHaveText(/^Liquide\d.*€Immobilier.*€$/);
+  await l.dispatchEvent('pointerup', { pointerType: 'touch', isPrimary: true });
+  await expect(parts).toHaveText('LiquideImmobilier');
+});
+
+test('lit la courbe au survol et revient à l’horizon en la quittant', async ({ page }) => {
+  await ouvrir(page);
+  const legende = page.getByText(/^Patrimoine net liquidable en \d{4}$/);
+  await expect(legende).toHaveText(`Patrimoine net liquidable en ${HORIZON}`);
+  const valeur = legendeCourbes(page).locator('[data-valeur]').first();
+  const avant = await valeur.innerText();
+  const figure = page.locator('main figure');
+  await figure.scrollIntoViewIfNeeded();
+  const boite = (await figure.boundingBox())!;
+  await page.mouse.move(boite.x + boite.width / 2, boite.y + boite.height / 2);
+  await expect(legende).not.toHaveText(`Patrimoine net liquidable en ${HORIZON}`);
+  await expect(valeur).not.toHaveText(avant);
+  await page.mouse.move(boite.x + boite.width / 2, boite.y - 40);
+  await expect(legende).toHaveText(`Patrimoine net liquidable en ${HORIZON}`);
+  await expect(valeur).toHaveText(avant);
+});
+
+test('ouvre la feuille de détail d’un scénario', async ({ page }) => {
+  await ouvrir(page);
+  await page.getByRole('button', { name: `Détail\u202f: ${SCENARIOS[1]}` }).click();
+  const feuille = page.getByRole('dialog', { name: SCENARIOS[1]! });
+  await expect(feuille).toBeVisible();
+  await expect(feuille.locator('.recharts-area')).toHaveCount(2);
+  for (const titre of [`En ${HORIZON}`, 'Chronologie', 'Achat en 2027\u202f: Résidence principale', 'Placements']) {
+    await expect(feuille.getByRole('heading', { level: 3, name: titre })).toBeVisible();
+  }
+  await expect(feuille.getByText('Patrimoine net liquidable', { exact: true })).toBeVisible();
+  await expect(feuille.getByText('Mensualité avec assurance').first()).toBeVisible();
+  const debord = await feuille.evaluate((d) => d.scrollWidth - d.clientWidth);
+  expect(debord).toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(feuille).toBeHidden();
+});
+
+test('choisit le profil d’hypothèses', async ({ page }) => {
+  await ouvrir(page);
+  const ligneHypotheses = page.getByRole('button', { name: /^Hypothèses de marché/ });
+  await expect(ligneHypotheses).toContainText('Central');
+  const avant = await carte(page).locator('[data-valeur]').innerText();
+  await ligneHypotheses.click();
+  await page.getByRole('dialog', { name: 'Hypothèses de marché' }).getByRole('radio', { name: 'Prudent' }).check();
+  await page.keyboard.press('Escape');
+  await expect(ligneHypotheses).toContainText('Prudent');
+  await expect(carte(page).locator('[data-valeur]')).not.toHaveText(avant);
+});
+
+test('ne déborde pas et n’écrit aucun texte sous 12px', async ({ page }) => {
+  await ouvrir(page);
+  expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+  expect(await textesSous12px(page)).toBe(0);
+});
+
+test('anime barres et feuille selon la charte', async ({ page }) => {
+  await ouvrir(page);
+  await page.getByLabel('Horizon').fill('2040');
+  const barres = await page.evaluate(() => document.getAnimations().map((a) => ((a.effect as KeyframeEffect).getKeyframes()[1] ?? {})).filter((k) => 'inlineSize' in k || 'width' in k).length);
+  expect(barres).toBeGreaterThan(0);
+  await page.getByRole('button', { name: `Détail\u202f: ${SCENARIOS[0]}` }).click();
+  const proprietes = await page.evaluate(() => document.getAnimations().flatMap((a) => Object.keys((a.effect as KeyframeEffect).getKeyframes()[1] ?? {})));
+  expect(proprietes).toContain('translate');
+});
+
+test('coupe le mouvement quand il est réduit @reduce', async ({ page }) => {
+  await ouvrir(page);
+  await page.getByLabel('Horizon').fill('2040');
+  await ligne(page, SCENARIOS[0]!).click();
+  const mouvements = await page.evaluate(() => document.getAnimations().flatMap((a) => Object.keys((a.effect as KeyframeEffect).getKeyframes()[1] ?? {})).filter((k) => ['translate', 'inlineSize', 'width'].includes(k)));
+  expect(mouvements).toEqual([]);
+  await page.getByRole('button', { name: `Détail\u202f: ${SCENARIOS[0]}` }).click();
+  const feuille = await page.evaluate(() => document.getAnimations().flatMap((a) => Object.keys((a.effect as KeyframeEffect).getKeyframes()[1] ?? {})).filter((k) => k !== 'offset' && k !== 'easing' && k !== 'composite' && k !== 'computedOffset'));
+  expect(feuille).not.toContain('translate');
+  expect(feuille).toContain('opacity');
+  const transition = await page.locator('[data-liste] > li').first().evaluate((e) => getComputedStyle(e).transitionDuration);
+  expect(transition).toBe('0s');
+});
+
+test('propose et classe tous les modèles de scénario d’une saisie complète', async ({ page }) => {
+  await ouvrir(page);
+  await expect(page.getByText(/non proposé|impossible/)).toHaveCount(0);
+  await expect(classement(page).getByRole('listitem')).toHaveCount(SCENARIOS.length);
+});
+
+test('détaille la revente de la résidence principale et le rachat d’un bien plus grand', async ({ page }) => {
+  await ouvrir(page);
+  await page.getByRole('button', { name: 'Détail\u202f: Acheter la résidence principale' }).click();
+  const feuille = page.getByRole('dialog', { name: 'Acheter la résidence principale' });
+  for (const titre of ['Achat en 2027\u202f: Résidence principale', 'Achat en 2035\u202f: Résidence suivante']) {
+    await expect(feuille.getByRole('heading', { level: 3, name: titre })).toBeVisible();
+  }
+  await expect(feuille.getByText('Revente\u202f: Résidence principale', { exact: true })).toBeVisible();
+});

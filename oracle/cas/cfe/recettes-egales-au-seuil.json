@@ -1,0 +1,199 @@
+{
+  "format": 1,
+  "nom": "Recettes meublées de 5000€ exactement chaque année, sans inflation : la cotisation foncière n'est jamais due",
+  "fonction": "simuler",
+  "entree": {
+    "anneeDepart": 2027,
+    "menage": {
+      "personnes": 1,
+      "trancheMarginale": 0.3,
+      "budgetMensuel": 1900,
+      "epargne": 60000,
+      "epargnePrecaution": 10000,
+      "revenusMensuels": [
+        4000
+      ]
+    },
+    "logement": {
+      "loyerMensuel": 950,
+      "chargesMensuelles": 80
+    },
+    "biens": [
+      {
+        "nom": "Petit appartement",
+        "prix": 90000,
+        "taxeFonciere": 400,
+        "copropriete": 300,
+        "entretien": 200,
+        "assuranceHabitation": 0,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      }
+    ],
+    "hypotheses": [
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.0,
+        "hausseLoyers": 0.0,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.0,
+        "hausseLoyers": 0.0,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.0,
+        "hausseLoyers": 0.0,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.0,
+        "hausseLoyers": 0.0,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      }
+    ],
+    "scenarios": [
+      {
+        "nom": "Petit appartement au micro-BIC",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Petit appartement",
+            "apport": 20000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "Petit appartement",
+            "loyerMensuel": 400,
+            "chargesRecuperables": 200,
+            "vacance": 0.0,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            },
+            "regime": "micro-bic",
+            "meublee": {
+              "mobilier": 3000,
+              "dureeMobilier": 7,
+              "partTerrain": 0.1,
+              "tourisme": false,
+              "cfe": 170
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "attendu": {
+    "Petit appartement au micro-BIC.faits.anneePlafondPea": "aucune",
+    "Petit appartement au micro-BIC.faits.placements.versementMensuelMoyen": "666.49",
+    "Petit appartement au micro-BIC.faits.placements.rendementAnnuelMoyenPourcent": "5.00",
+    "Petit appartement au micro-BIC.faits.biens.Petit appartement.achat.prix": "90000.00",
+    "Petit appartement au micro-BIC.faits.biens.Petit appartement.achat.fraisNotaire": "8316.27",
+    "Petit appartement au micro-BIC.faits.biens.Petit appartement.achat.fraisGarantie": "2300.00",
+    "Petit appartement au micro-BIC.faits.biens.Petit appartement.achat.apport": "20000.00",
+    "Petit appartement au micro-BIC.faits.biens.Petit appartement.achat.emprunt": "80616.27",
+    "Petit appartement au micro-BIC.faits.biens.Petit appartement.achat.mensualite": "399.27",
+    "Petit appartement au micro-BIC.faits.biens.Petit appartement.achat.assuranceMensuelle": "20.15",
+    "Petit appartement au micro-BIC.faits.biens.Petit appartement.achat.tauxEndettementPourcent": "9.80",
+    "Petit appartement au micro-BIC.faits.biens.Petit appartement.grosTravaux": "0.00",
+    "Petit appartement au micro-BIC.faits.biens.Petit appartement.location.regime": "micro-bic",
+    "Petit appartement au micro-BIC.faits.biens.Petit appartement.location.loyersAnnuels": "4800.00",
+    "Petit appartement au micro-BIC.faits.biens.Petit appartement.location.chargesAnnuelles": "1186.00",
+    "Petit appartement au micro-BIC.2027.versements": "36020.87",
+    "Petit appartement au micro-BIC.2027.grosTravaux": "0.00",
+    "Petit appartement au micro-BIC.2027.impots": "1664.04",
+    "Petit appartement au micro-BIC.2027.impotsPayes.courants": "1164.00",
+    "Petit appartement au micro-BIC.2027.impotsPayes.constants": "1164.00",
+    "Petit appartement au micro-BIC.2027.courants.liquide": "46119.32",
+    "Petit appartement au micro-BIC.2027.courants.immobilier": "7341.24",
+    "Petit appartement au micro-BIC.2027.courants.netLiquidable": "53460.56",
+    "Petit appartement au micro-BIC.2027.constants.liquide": "46119.32",
+    "Petit appartement au micro-BIC.2027.constants.immobilier": "7341.24",
+    "Petit appartement au micro-BIC.2027.constants.netLiquidable": "53460.56",
+    "Petit appartement au micro-BIC.2027.location.impotRevente": "0.00",
+    "Petit appartement au micro-BIC.2027.location.meublee.regime": "micro-bic",
+    "Petit appartement au micro-BIC.2027.location.meublee.impotBic": "1164.00",
+    "Petit appartement au micro-BIC.2027.location.meublee.cfe": "0.00",
+    "Petit appartement au micro-BIC.2027.location.meublee.deficitReportable": "0.00",
+    "Petit appartement au micro-BIC.2027.location.meublee.amortissementsDeduits": "0.00",
+    "Petit appartement au micro-BIC.2027.location.meublee.amortissementsPerdus": "0.00",
+    "Petit appartement au micro-BIC.2028.versements": "7856.87",
+    "Petit appartement au micro-BIC.2028.grosTravaux": "0.00",
+    "Petit appartement au micro-BIC.2028.impots": "2320.89",
+    "Petit appartement au micro-BIC.2028.impotsPayes.courants": "2328.00",
+    "Petit appartement au micro-BIC.2028.impotsPayes.constants": "2328.00",
+    "Petit appartement au micro-BIC.2028.courants.liquide": "55584.11",
+    "Petit appartement au micro-BIC.2028.courants.immobilier": "11276.57",
+    "Petit appartement au micro-BIC.2028.courants.netLiquidable": "66860.68",
+    "Petit appartement au micro-BIC.2028.constants.liquide": "55584.11",
+    "Petit appartement au micro-BIC.2028.constants.immobilier": "11276.57",
+    "Petit appartement au micro-BIC.2028.constants.netLiquidable": "66860.68",
+    "Petit appartement au micro-BIC.2028.location.impotRevente": "0.00",
+    "Petit appartement au micro-BIC.2028.location.meublee.regime": "micro-bic",
+    "Petit appartement au micro-BIC.2028.location.meublee.impotBic": "1164.00",
+    "Petit appartement au micro-BIC.2028.location.meublee.cfe": "0.00",
+    "Petit appartement au micro-BIC.2028.location.meublee.deficitReportable": "0.00",
+    "Petit appartement au micro-BIC.2028.location.meublee.amortissementsDeduits": "0.00",
+    "Petit appartement au micro-BIC.2028.location.meublee.amortissementsPerdus": "0.00",
+    "Petit appartement au micro-BIC.2029.versements": "7256.87",
+    "Petit appartement au micro-BIC.2029.grosTravaux": "0.00",
+    "Petit appartement au micro-BIC.2029.impots": "3128.87",
+    "Petit appartement au micro-BIC.2029.impotsPayes.courants": "3492.00",
+    "Petit appartement au micro-BIC.2029.impotsPayes.constants": "3492.00",
+    "Petit appartement au micro-BIC.2029.courants.liquide": "64782.01",
+    "Petit appartement au micro-BIC.2029.courants.immobilier": "15322.46",
+    "Petit appartement au micro-BIC.2029.courants.netLiquidable": "80104.46",
+    "Petit appartement au micro-BIC.2029.constants.liquide": "64782.01",
+    "Petit appartement au micro-BIC.2029.constants.immobilier": "15322.46",
+    "Petit appartement au micro-BIC.2029.constants.netLiquidable": "80104.46",
+    "Petit appartement au micro-BIC.2029.location.impotRevente": "0.00",
+    "Petit appartement au micro-BIC.2029.location.meublee.regime": "micro-bic",
+    "Petit appartement au micro-BIC.2029.location.meublee.impotBic": "1164.00",
+    "Petit appartement au micro-BIC.2029.location.meublee.cfe": "0.00",
+    "Petit appartement au micro-BIC.2029.location.meublee.deficitReportable": "0.00",
+    "Petit appartement au micro-BIC.2029.location.meublee.amortissementsDeduits": "0.00",
+    "Petit appartement au micro-BIC.2029.location.meublee.amortissementsPerdus": "0.00",
+    "Petit appartement au micro-BIC.2030.versements": "7856.87",
+    "Petit appartement au micro-BIC.2030.grosTravaux": "0.00",
+    "Petit appartement au micro-BIC.2030.impots": "4096.24",
+    "Petit appartement au micro-BIC.2030.impotsPayes.courants": "4656.00",
+    "Petit appartement au micro-BIC.2030.impotsPayes.constants": "4656.00",
+    "Petit appartement au micro-BIC.2030.courants.liquide": "74931.13",
+    "Petit appartement au micro-BIC.2030.courants.immobilier": "19482.21",
+    "Petit appartement au micro-BIC.2030.courants.netLiquidable": "94413.34",
+    "Petit appartement au micro-BIC.2030.constants.liquide": "74931.13",
+    "Petit appartement au micro-BIC.2030.constants.immobilier": "19482.21",
+    "Petit appartement au micro-BIC.2030.constants.netLiquidable": "94413.34",
+    "Petit appartement au micro-BIC.2030.location.impotRevente": "0.00",
+    "Petit appartement au micro-BIC.2030.location.meublee.regime": "micro-bic",
+    "Petit appartement au micro-BIC.2030.location.meublee.impotBic": "1164.00",
+    "Petit appartement au micro-BIC.2030.location.meublee.cfe": "0.00",
+    "Petit appartement au micro-BIC.2030.location.meublee.deficitReportable": "0.00",
+    "Petit appartement au micro-BIC.2030.location.meublee.amortissementsDeduits": "0.00",
+    "Petit appartement au micro-BIC.2030.location.meublee.amortissementsPerdus": "0.00"
+  }
+}

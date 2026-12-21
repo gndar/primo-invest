@@ -1,0 +1,152 @@
+{
+  "format": 1,
+  "nom": "Achats différés infaisables : épargne inférieure aux frais, endettement au-delà de 35%",
+  "fonction": "simuler",
+  "entree": {
+    "anneeDepart": 2027,
+    "menage": {
+      "personnes": 1,
+      "trancheMarginale": 0.3,
+      "budgetMensuel": 1900,
+      "epargne": 12000,
+      "epargnePrecaution": 10000,
+      "revenusMensuels": [
+        4000
+      ]
+    },
+    "logement": {
+      "loyerMensuel": 950,
+      "chargesMensuelles": 80
+    },
+    "biens": [
+      {
+        "nom": "Appartement T3",
+        "prix": 230000,
+        "taxeFonciere": 1100,
+        "copropriete": 1200,
+        "entretien": 900,
+        "assuranceHabitation": 250,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      },
+      {
+        "nom": "Appartement cher",
+        "prix": 400000,
+        "taxeFonciere": 1100,
+        "copropriete": 1200,
+        "entretien": 900,
+        "assuranceHabitation": 250,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      }
+    ],
+    "hypotheses": [
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      }
+    ],
+    "scenarios": [
+      {
+        "nom": "Épargne inférieure aux frais",
+        "enveloppe": "assurance-vie",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2028,
+            "bien": "Appartement T3",
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.036,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "nom": "Endettement au-delà de 35%",
+        "enveloppe": "assurance-vie",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2032,
+            "bien": "Appartement cher",
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.036,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "attendu": {
+    "Épargne inférieure aux frais.raison.code": "apport-inferieur-aux-frais",
+    "Épargne inférieure aux frais.raison.annee": "2028",
+    "Endettement au-delà de 35%.raison.code": "taux-endettement-hcsf",
+    "Endettement au-delà de 35%.raison.annee": "2032"
+  }
+}

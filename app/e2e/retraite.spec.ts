@@ -1,0 +1,253 @@
+import type { Locator, Page } from '@playwright/test';
+import { euros } from '../src/format';
+import { simulerExemple } from '../test/exemples';
+import { expect, FROZEN_NOW, test } from './fixtures';
+import { ouvrirOnglet } from './remplir';
+import { bords, debordement, ecart, proprietesAnimees, textesSous12px } from './outils';
+
+const DEPART = 2059;
+const FIN = 2083;
+const SCENARIOS = [
+  'Rester locataire',
+  'Acheter la résidence principale',
+  'Locataire + bien locatif',
+  'Louer puis acheter',
+  'Investir avant d’habiter',
+  'Résidence principale puis locatif',
+  'Acheter puis louer la résidence principale',
+];
+const COURBES_MAX = 3;
+const resultatExemple = () => simulerExemple(FROZEN_NOW.getFullYear(), 'central').resultat;
+const PAR_MOIS = /^−?\d{1,3}( \d{3})*€\/mois$/;
+
+const ouvrir = (page: Page) => ouvrirOnglet(page, 'Retraite');
+
+const sansFines = (t: string) => t.replace(/[\u202f\u00a0]/g, ' ');
+const classement = (page: Page) => page.getByRole('list', { name: 'Scénarios' });
+const ligne = (page: Page, nom: string) => classement(page).getByRole('button', { name: new RegExp(`^\\d\\s*${nom.replace(/[+]/g, '\\+')}`) });
+const carte = (page: Page) => page.getByRole('region', { name: 'Meilleur reste à vivre à la retraite' });
+const ligneMode = (page: Page) => page.getByRole('button', { name: /^Mode/ });
+const legendeCourbes = (page: Page) => page.getByRole('list', { name: 'Courbes affichées' });
+const legendeCapital = (page: Page) => page.getByText(/^Capital restant en \d{4} en euros constants$/);
+
+test('affiche le meilleur reste à vivre à la retraite en euros par mois', async ({ page }) => {
+  await ouvrir(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Retraite');
+  await expect(carte(page)).toContainText('Meilleur reste à vivre à la retraite');
+  const premier = classement(page).getByRole('listitem').first();
+  const nom = await premier.locator('[data-nom]').innerText();
+  const valeur = await premier.locator('[data-valeur]').innerText();
+  expect(SCENARIOS).toContain(nom);
+  expect(sansFines(valeur)).toMatch(PAR_MOIS);
+  await expect(carte(page).locator('[data-nom]')).toHaveText(nom);
+  await expect(carte(page).locator('[data-valeur]')).toHaveText(valeur);
+  await expect(page.getByText(`Reste à vivre à la retraite en moyenne de ${DEPART} à ${FIN}`)).toBeVisible();
+  await expect(page.getByText(/revenu de retraite|écart|référence|bascule|simulation indicative/i)).toHaveCount(0);
+});
+
+test('classe par reste à vivre avec des barres dont les parts ont la longueur des montants', async ({ page }) => {
+  await ouvrir(page);
+  await expect(page.locator('[data-parts]')).toHaveText('PensionRevenu du patrimoineLoyers netsCoût du logement');
+  const valeurs = await classement(page).locator('[data-valeur]').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-valeur'))));
+  expect(valeurs).toHaveLength(SCENARIOS.length);
+  expect([...valeurs].sort((a, b) => b - a)).toEqual(valeurs);
+  const lignes = resultatExemple().scenarios.flatMap((s) => (s.faisable && s.retraite ? [s.retraite.resteAVivre] : []));
+  const largeur = async (barre: Locator, i: number) => (await barre.locator('> span').nth(i).boundingBox())!.width;
+  const barres = await classement(page).locator('[data-barre]').all();
+  const totaux = await classement(page).locator('[data-valeur]').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-valeur'))));
+  for (const [k, barre] of barres.entries()) {
+    await expect(barre.locator('> span')).toHaveCount(4);
+    const r = lignes.find((x) => x.total === totaux[k])!;
+    const echelle = (await largeur(barre, 0)) / r.pension;
+    expect(Math.abs((await largeur(barre, 1)) - Math.max(0, r.revenuPatrimoine) * echelle)).toBeLessThan(1);
+    expect(Math.abs((await largeur(barre, 3)) - (r.coutLogement + Math.max(0, -r.loyersNets)) * echelle)).toBeLessThan(1);
+  }
+});
+
+test('change le mode, l’âge de départ et la durée dans la feuille Mode', async ({ page }) => {
+  await ouvrir(page);
+  await expect(ligneMode(page)).toContainText('Rente');
+  const avant = await carte(page).locator('[data-valeur]').innerText();
+  await ligneMode(page).click();
+  const feuille = page.getByRole('dialog', { name: 'Mode' });
+  await feuille.getByRole('radio', { name: 'Capital préservé' }).check();
+  await expect(feuille.getByText(`64\u00a0ans, départ en ${DEPART}`)).toBeVisible();
+  const age = feuille.getByRole('slider', { name: 'Âge de départ' });
+  await expect(age).toHaveAttribute('min', '55');
+  await expect(age).toHaveAttribute('max', '70');
+  await age.fill('67');
+  await expect(feuille.getByText('67\u00a0ans, départ en 2062')).toBeVisible();
+  await feuille.getByRole('slider', { name: 'Durée de la retraite' }).fill('20');
+  await expect(feuille.getByText('20\u00a0ans', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(feuille).toBeHidden();
+  await expect(ligneMode(page)).toContainText('Capital préservé');
+  await expect(carte(page).locator('[data-valeur]')).not.toHaveText(avant);
+  await expect(page.getByText('Reste à vivre à la retraite en moyenne de 2062 à 2081')).toBeVisible();
+  await expect(legendeCapital(page)).toHaveText('Capital restant en 2062 en euros constants');
+  await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('button', { name: 'Synthèse' }).click();
+  await expect(page.getByLabel('Horizon')).toHaveValue('2062');
+});
+
+test('aligne au pixel près les colonnes de la carte, du classement et de la légende', async ({ page }) => {
+  await ouvrir(page);
+  const valeurMode = (await bords(ligneMode(page).locator('[data-valeur-liste]')))[0]!;
+  const lignesValeurs = await bords(page.locator('[data-liste] [data-valeur]'));
+  expect(lignesValeurs.length).toBeGreaterThanOrEqual(4);
+  expect(ecart([...lignesValeurs.map((r) => r.right), valeurMode.right])).toBe(0);
+
+  const chevrons = await bords(page.locator('main [data-chevron] svg'));
+  expect(chevrons.length).toBe(SCENARIOS.length + 1);
+  expect(ecart(chevrons.map((r) => r.left))).toBe(0);
+
+  const noms = await bords(classement(page).locator('[data-nom]'));
+  const barres = await bords(classement(page).locator('[data-barre]'));
+  const legende = await bords(page.locator('[data-parts]'));
+  const nomsCourbes = await bords(legendeCourbes(page).locator('[data-nom]'));
+  expect(ecart([...noms, ...barres, ...legende, ...nomsCourbes].map((r) => r.left))).toBe(0);
+  const valeursClassement = await bords(classement(page).locator('[data-valeur]'));
+  barres.forEach((b, i) => expect(Math.abs(b.right - valeursClassement[i]!.right)).toBe(0));
+
+  const cle = (await bords(page.locator('[data-cle]')))[0]!;
+  const mode = (await bords(ligneMode(page)))[0]!;
+  expect(Math.abs(cle.left - mode.left)).toBe(0);
+});
+
+test('ajoute ou retire une courbe du capital d’un toucher court', async ({ page }) => {
+  await ouvrir(page);
+  const courbes = page.locator('main figure .recharts-line');
+  await expect(courbes).toHaveCount(COURBES_MAX);
+  const ids = await classement(page)
+    .locator('li[data-id]')
+    .evaluateAll((lignes) => lignes.map((l) => (l as HTMLElement).dataset.id ?? ''));
+  const achat = ligne(page, ids[1]!);
+  await expect(achat).toHaveAttribute('aria-pressed', 'true');
+  await achat.click();
+  await expect(achat).toHaveAttribute('aria-pressed', 'false');
+  await expect(courbes).toHaveCount(COURBES_MAX - 1);
+  await expect(legendeCourbes(page).getByRole('listitem')).toHaveCount(COURBES_MAX - 1);
+  await ligne(page, ids[2]!).click();
+  await expect(courbes).toHaveCount(1);
+  const seule = ligne(page, ids[0]!);
+  await seule.click();
+  await expect(seule).toHaveAttribute('aria-pressed', 'true');
+  await expect(courbes).toHaveCount(1);
+  await achat.click();
+  await ligne(page, ids[2]!).click();
+  await ligne(page, ids[3]!).click();
+  await expect(ligne(page, ids[3]!)).toHaveAttribute('aria-pressed', 'true');
+  await expect(courbes).toHaveCount(COURBES_MAX);
+  await expect(classement(page).locator('[aria-pressed="true"]')).toHaveCount(COURBES_MAX);
+  await expect(legendeCourbes(page).getByRole('listitem')).toHaveCount(COURBES_MAX);
+});
+
+test('centre le repère coloré sur la ligne sélectionnée', async ({ page }) => {
+  await ouvrir(page);
+  const choisies = await classement(page)
+    .locator('li[data-id]')
+    .evaluateAll((lignes, n) => lignes.slice(0, n).map((l) => (l as HTMLElement).dataset.id ?? ''), COURBES_MAX);
+  expect(choisies).toHaveLength(COURBES_MAX);
+  for (const nom of choisies) {
+    const l = ligne(page, nom);
+    const [repere] = await bords(l.locator('[data-repere]'));
+    const [rang] = await bords(l.locator('[data-rang]'));
+    expect(repere, nom).toBeDefined();
+    expect(Math.abs((repere!.top + repere!.bottom) / 2 - (rang!.top + rang!.bottom) / 2), nom).toBe(0);
+  }
+});
+
+test('détaille la barre au survol et atténue les autres lignes, sans infobulle', async ({ page }) => {
+  await ouvrir(page);
+  const parts = page.locator('[data-parts]');
+  const autre = classement(page).locator(`li[data-id="${SCENARIOS[0]}"]`);
+  await ligne(page, SCENARIOS[1]!).hover();
+  await expect(parts).toHaveText(/^Pension\d.*€Revenu du patrimoine−?\d.*€Loyers nets−?\d.*€Coût du logement\d.*€$/);
+  await expect.poll(() => autre.evaluate((e) => getComputedStyle(e).opacity)).toBe('0.5');
+  await expect(page.locator('[role="tooltip"], .recharts-tooltip-wrapper')).toHaveCount(0);
+  await page.mouse.move(0, 0);
+  await expect(parts).toHaveText('PensionRevenu du patrimoineLoyers netsCoût du logement');
+});
+
+test('détaille la barre pendant un appui au doigt', async ({ page }) => {
+  await ouvrir(page);
+  const parts = page.locator('[data-parts]');
+  const l = ligne(page, SCENARIOS[0]!);
+  await l.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true });
+  await expect(parts).toHaveText(/^Pension\d.*€Revenu du patrimoine.*€Loyers nets.*€Coût du logement.*€$/);
+  await l.dispatchEvent('pointerup', { pointerType: 'touch', isPrimary: true });
+  await expect(parts).toHaveText('PensionRevenu du patrimoineLoyers netsCoût du logement');
+});
+
+test('lit la courbe du capital au survol et revient au départ en la quittant', async ({ page }) => {
+  await ouvrir(page);
+  await expect(legendeCapital(page)).toHaveText(`Capital restant en ${DEPART} en euros constants`);
+  const valeur = legendeCourbes(page).locator('[data-valeur]').first();
+  const avant = await valeur.innerText();
+  const figure = page.locator('main figure');
+  await figure.scrollIntoViewIfNeeded();
+  const boite = (await figure.boundingBox())!;
+  await page.mouse.move(boite.x + boite.width / 2, boite.y + boite.height / 2);
+  await expect(legendeCapital(page)).not.toHaveText(`Capital restant en ${DEPART} en euros constants`);
+  await expect(valeur).not.toHaveText(avant);
+  await page.mouse.move(boite.x + boite.width / 2, boite.y - 40);
+  await expect(legendeCapital(page)).toHaveText(`Capital restant en ${DEPART} en euros constants`);
+  await expect(valeur).toHaveText(avant);
+});
+
+test('affiche dans la part loyers nets la valeur du moteur pour le bien loué', async ({ page }) => {
+  await ouvrir(page);
+  const { resultat } = simulerExemple(FROZEN_NOW.getFullYear(), 'central');
+  const locatif = resultat.scenarios.find((s) => s.nom === SCENARIOS[2]);
+  if (!locatif?.faisable || !locatif.retraite) throw new Error(SCENARIOS[2]);
+  const attendu = euros(locatif.retraite.resteAVivre.loyersNets);
+  expect(locatif.retraite.resteAVivre.loyersNets).toBeGreaterThan(0);
+  await ligne(page, SCENARIOS[2]!).hover();
+  await expect(page.locator('[data-parts]')).toHaveText(new RegExp(`Loyers nets${attendu}Coût du logement`));
+  await page.getByRole('button', { name: `Détail\u202f: ${SCENARIOS[2]}` }).click();
+  const feuille = page.getByRole('dialog', { name: SCENARIOS[2]! });
+  await expect(feuille.getByText(`${attendu}/mois`, { exact: true }).first()).toBeVisible();
+});
+
+test('ouvre la feuille de détail du reste à vivre d’un scénario', async ({ page }) => {
+  await ouvrir(page);
+  await page.getByRole('button', { name: `Détail\u202f: ${SCENARIOS[1]}` }).click();
+  const feuille = page.getByRole('dialog', { name: SCENARIOS[1]! });
+  await expect(feuille).toBeVisible();
+  await expect(feuille.getByRole('heading', { level: 3, name: `Par mois de ${DEPART} à ${FIN} en euros constants` })).toBeVisible();
+  for (const libelle of ['Pension', 'Revenu du patrimoine', 'Loyers nets', 'Coût du logement', 'Reste à vivre à la retraite']) {
+    await expect(feuille.getByText(libelle, { exact: true })).toBeVisible();
+  }
+  expect(await feuille.evaluate((d) => d.scrollWidth - d.clientWidth)).toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(feuille).toBeHidden();
+});
+
+test('ne déborde pas et n’écrit aucun texte sous 12px', async ({ page }) => {
+  await ouvrir(page);
+  expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+  expect(await textesSous12px(page)).toBe(0);
+  await ligneMode(page).click();
+  const feuille = page.getByRole('dialog', { name: 'Mode' });
+  await expect(feuille).toBeVisible();
+  expect(await feuille.evaluate((d) => d.scrollWidth - d.clientWidth)).toBe(0);
+});
+
+test('anime feuille et barres selon la charte', async ({ page }) => {
+  await ouvrir(page);
+  await ligneMode(page).click();
+  expect(await proprietesAnimees(page)).toContain('translate');
+  await page.getByRole('dialog', { name: 'Mode' }).getByRole('radio', { name: 'Capital préservé' }).check();
+  expect((await proprietesAnimees(page)).filter((k) => k === 'inlineSize' || k === 'width').length).toBeGreaterThan(0);
+});
+
+test('coupe le mouvement quand il est réduit @reduce', async ({ page }) => {
+  await ouvrir(page);
+  await ligneMode(page).click();
+  const feuille = await proprietesAnimees(page);
+  expect(feuille).not.toContain('translate');
+  expect(feuille).toContain('opacity');
+  await page.getByRole('dialog', { name: 'Mode' }).getByRole('radio', { name: 'Capital préservé' }).check();
+  expect((await proprietesAnimees(page)).filter((k) => ['translate', 'inlineSize', 'width'].includes(k))).toEqual([]);
+  const transition = await page.locator('[data-liste] > li').first().evaluate((e) => getComputedStyle(e).transitionDuration);
+  expect(transition).toBe('0s');
+});

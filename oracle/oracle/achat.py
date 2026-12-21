@@ -1,0 +1,204 @@
+from decimal import Decimal
+
+from oracle.locataire import Placements, SaisieInvalide, UN, ZERO, impot_liquidation, produit
+from oracle.pret import mensualite
+from oracle.retraite import annees_activite, vivre_retraite
+
+DOUZE = Decimal(12)
+
+TAXE_DEPARTEMENTALE = Decimal("0.045")
+TAXE_COMMUNALE = Decimal("0.012")
+FRAIS_ASSIETTE = Decimal("0.0237")
+TRANCHES_EMOLUMENT = [
+    (Decimal(6500), Decimal("0.0387")),
+    (Decimal(17000), Decimal("0.01596")),
+    (Decimal(60000), Decimal("0.01064")),
+    (None, Decimal("0.00799")),
+]
+TVA = Decimal("0.20")
+CSI_TAUX = Decimal("0.001")
+CSI_MINIMUM = Decimal(15)
+TAUX_EFFORT_MAX = Decimal("0.35")
+DUREE_MAX_MOIS = 300
+IRA_PLAFOND_CAPITAL = Decimal("0.03")
+
+
+def droits_mutation(prix: Decimal) -> Decimal:
+    return prix * TAXE_DEPARTEMENTALE + prix * TAXE_COMMUNALE + prix * TAXE_DEPARTEMENTALE * FRAIS_ASSIETTE
+
+
+def emolument_vente(prix: Decimal) -> Decimal:
+    total = ZERO
+    bas = ZERO
+    for haut, taux in TRANCHES_EMOLUMENT:
+        if prix <= bas:
+            break
+        tranche = prix - bas if haut is None else min(prix, haut) - bas
+        total += tranche * taux
+        if haut is None:
+            break
+        bas = haut
+    return total
+
+
+def frais_notaire(prix: Decimal, formalites: Decimal) -> Decimal:
+    csi = max(CSI_MINIMUM, prix * CSI_TAUX)
+    return droits_mutation(prix) + emolument_vente(prix) * (UN + TVA) + csi + formalites
+
+
+def indemnites(crd: Decimal, taux: Decimal) -> Decimal:
+    return min(crd * taux / 2, IRA_PLAFOND_CAPITAL * crd)
+
+
+def infaisable(nom: str, code: str, annee: int) -> dict:
+    return {"nom": nom, "faisable": False, "raison": {"code": code, "annee": annee}}
+
+
+def valider_achat(entree: dict, scenario: dict) -> tuple[dict, dict]:
+    achats = [e for e in scenario["evenements"] if e["type"] == "acheter"]
+    if len(achats) != 1:
+        raise SaisieInvalide("un seul achat par scénario")
+    if any(e["type"] == "demenager" for e in scenario["evenements"]):
+        raise SaisieInvalide("déménagement après un achat non pris en charge")
+    achat = achats[0]
+    if achat["annee"] != entree["anneeDepart"]:
+        raise SaisieInvalide("achat après l'année de départ non pris en charge")
+    biens = {b["nom"]: b for b in entree.get("biens", [])}
+    if achat["bien"] not in biens:
+        raise SaisieInvalide(f"bien inconnu : {achat['bien']}")
+    menage = entree["menage"]
+    if len(menage.get("revenusMensuels", [])) != menage["personnes"]:
+        raise SaisieInvalide("un revenu par personne du ménage")
+    if len(achat["assurances"]) != menage["personnes"]:
+        raise SaisieInvalide("une assurance emprunteur par personne du ménage")
+    for a in achat["assurances"]:
+        if not ZERO <= a["quotite"] <= UN:
+            raise SaisieInvalide("quotité hors de [0, 1]")
+    if any("haussePrixImmobilier" not in h for h in entree["hypotheses"]):
+        raise SaisieInvalide("hausse des prix immobiliers manquante")
+    return achat, biens[achat["bien"]]
+
+
+def simuler_achat(entree: dict, scenario: dict) -> dict:
+    achat, bien = valider_achat(entree, scenario)
+    nom = scenario["nom"]
+    depart = entree["anneeDepart"]
+    menage = entree["menage"]
+    hypotheses = entree["hypotheses"]
+    prix = bien["prix"]
+    notaire = frais_notaire(prix, achat["fraisFormalites"])
+    frais = notaire + achat["fraisGarantie"]
+    apport = achat["apport"]
+    if apport > prix + frais:
+        raise SaisieInvalide("apport supérieur au coût de l'achat")
+    disponible = menage["epargne"] - menage["epargnePrecaution"]
+    if apport > disponible:
+        return infaisable(nom, "apport-superieur-a-l-epargne", depart)
+    if apport < frais:
+        return infaisable(nom, "apport-inferieur-aux-frais", depart)
+    emprunt = prix + frais - apport
+    taux = achat["tauxAnnuel"]
+    duree = achat["dureeMois"]
+    if emprunt > 0:
+        if duree > DUREE_MAX_MOIS:
+            return infaisable(nom, "duree-hcsf", depart)
+        m = mensualite(emprunt, taux, duree)
+        assurance = emprunt * sum((a["taux"] * a["quotite"] for a in achat["assurances"]), ZERO) / DOUZE
+        revenus = sum(menage["revenusMensuels"], ZERO)
+        taux_endettement = (m + assurance) / revenus if revenus > 0 else None
+        if taux_endettement is None or taux_endettement > TAUX_EFFORT_MAX:
+            return infaisable(nom, "taux-endettement-hcsf", depart)
+    else:
+        duree, m, assurance, taux_endettement = 0, ZERO, ZERO, ZERO
+
+    charges_annuelles = bien["taxeFonciere"] + bien["copropriete"] + bien["entretien"] + bien["assuranceHabitation"]
+    placements = Placements(scenario["enveloppe"], menage["personnes"])
+    livrets = menage["epargnePrecaution"]
+    capital_depart = disponible - apport
+    placements.verser(capital_depart, depart)
+    crd = emprunt
+    echeances = 0
+    trajectoire = []
+    for i, h in enumerate(hypotheses[: annees_activite(entree)]):
+        annee = depart + i
+        inflation_passee = produit([x["inflation"] for x in hypotheses[:i]])
+        budget = menage["budgetMensuel"] * inflation_passee
+        gros_travaux = bien["grosTravaux"] * inflation_passee
+        charges = (charges_annuelles + bien["grosTravaux"]) * inflation_passee / DOUZE
+        facteur = (UN + h["rendementPlacements"]) ** (UN / 12)
+        verse = ZERO
+        for _ in range(12):
+            credit = ZERO
+            if echeances < duree:
+                credit = m + assurance
+                echeances += 1
+                crd = ZERO if echeances == duree else crd * (UN + taux / DOUZE) - m
+            versement = budget - credit - charges
+            if versement < 0:
+                return infaisable(nom, "cout-logement-superieur-au-budget", annee)
+            placements.verser(versement, annee)
+            placements.croitre(facteur)
+            verse += versement
+        livrets *= UN + h["tauxLivret"]
+        impots = impot_liquidation(placements, i + 1, menage["trancheMarginale"])
+        liquide = placements.valeur - impots + livrets
+        valeur = prix * produit([x["haussePrixImmobilier"] for x in hypotheses[: i + 1]])
+        immobilier = valeur * (UN - bien["fraisRevente"]) - crd - indemnites(crd, taux)
+        net = liquide + immobilier
+        deflateur = produit([x["inflation"] for x in hypotheses[: i + 1]])
+        trajectoire.append(
+            {
+                "annee": annee,
+                "versements": verse + (capital_depart if i == 0 else ZERO),
+                "versementsMensuels": verse,
+                "grosTravaux": gros_travaux,
+                "impots": impots,
+                "impotsAnnee": ZERO,
+                "courants": {"liquide": liquide, "immobilier": immobilier, "netLiquidable": net},
+                "constants": {"liquide": liquide / deflateur, "immobilier": immobilier / deflateur, "netLiquidable": net / deflateur},
+            }
+        )
+    def cout_logement(i: int) -> Decimal:
+        nonlocal crd, echeances
+        credits = ZERO
+        for _ in range(12):
+            if echeances < duree:
+                credits += m + assurance
+                echeances += 1
+                crd = ZERO if echeances == duree else crd * (UN + taux / DOUZE) - m
+        return (charges_annuelles + bien["grosTravaux"]) * produit([x["inflation"] for x in hypotheses[:i]]) + credits
+
+    def immobilier_retraite(i: int) -> Decimal:
+        valeur = prix * produit([x["haussePrixImmobilier"] for x in hypotheses[: i + 1]])
+        return valeur * (UN - bien["fraisRevente"]) - crd - indemnites(crd, taux)
+
+    retraite = None
+    if "retraite" in entree:
+        retraite, patrimoine = vivre_retraite(entree, placements, livrets, cout_logement, immobilier_retraite, gros_travaux=lambda i: bien["grosTravaux"] * produit([x["inflation"] for x in hypotheses[:i]]))
+        trajectoire.extend(patrimoine)
+    return {
+        "nom": nom,
+        "faisable": True,
+        "retraite": retraite,
+        "trajectoire": trajectoire,
+        "faits": {
+            "anneePlafondPea": placements.annee_plafond,
+            "biens": [
+                {
+                    "bien": bien["nom"],
+                    "achat": {
+                        "prix": prix,
+                        "fraisNotaire": notaire,
+                        "fraisGarantie": achat["fraisGarantie"],
+                        "apport": apport,
+                        "emprunt": emprunt,
+                        "mensualite": m,
+                        "assuranceMensuelle": assurance,
+                        "tauxEndettement": taux_endettement,
+                    },
+                    "location": None,
+                    "grosTravaux": bien["grosTravaux"],
+                }
+            ],
+        },
+    }

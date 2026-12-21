@@ -1,0 +1,302 @@
+{
+  "format": 1,
+  "nom": "Grosse épargne en assurance vie : résidence principale en 2027, revente en 2031 et rachat comptant d'un T4",
+  "fonction": "simuler",
+  "entree": {
+    "anneeDepart": 2027,
+    "menage": {
+      "personnes": 2,
+      "trancheMarginale": 0.41,
+      "budgetMensuel": 4500,
+      "epargne": 250000,
+      "epargnePrecaution": 30000,
+      "revenusMensuels": [
+        5200,
+        4300
+      ]
+    },
+    "logement": {
+      "loyerMensuel": 1100,
+      "chargesMensuelles": 90
+    },
+    "biens": [
+      {
+        "nom": "Appartement T3",
+        "prix": 230000,
+        "taxeFonciere": 1100,
+        "copropriete": 1200,
+        "entretien": 900,
+        "assuranceHabitation": 250,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      },
+      {
+        "nom": "Appartement T4",
+        "prix": 320000,
+        "taxeFonciere": 1500,
+        "copropriete": 1800,
+        "entretien": 1200,
+        "assuranceHabitation": 300,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      }
+    ],
+    "hypotheses": [
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      }
+    ],
+    "scenarios": [
+      {
+        "nom": "Revendre et racheter comptant",
+        "enveloppe": "assurance-vie",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement T3",
+            "apport": 150000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.0025,
+                "quotite": 0.5
+              },
+              {
+                "taux": 0.003,
+                "quotite": 0.5
+              }
+            ]
+          },
+          {
+            "type": "revendre",
+            "annee": 2031,
+            "bien": "Appartement T3"
+          },
+          {
+            "type": "acheter",
+            "annee": 2031,
+            "bien": "Appartement T4",
+            "fraisGarantie": 3000,
+            "fraisFormalites": 1300,
+            "tauxAnnuel": 0.036,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.0025,
+                "quotite": 0.5
+              },
+              {
+                "taux": 0.003,
+                "quotite": 0.5
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "attendu": {
+    "Revendre et racheter comptant.faits.anneePlafondPea": "aucune",
+    "Revendre et racheter comptant.faits.placements.versementMensuelMoyen": "4328.96",
+    "Revendre et racheter comptant.faits.placements.rendementAnnuelMoyenPourcent": "5.00",
+    "Revendre et racheter comptant.faits.biens.Appartement T3.achat.prix": "230000.00",
+    "Revendre et racheter comptant.faits.biens.Appartement T3.achat.fraisNotaire": "17467.24",
+    "Revendre et racheter comptant.faits.biens.Appartement T3.achat.fraisGarantie": "2300.00",
+    "Revendre et racheter comptant.faits.biens.Appartement T3.achat.apport": "150000.00",
+    "Revendre et racheter comptant.faits.biens.Appartement T3.achat.emprunt": "99767.24",
+    "Revendre et racheter comptant.faits.biens.Appartement T3.achat.mensualite": "494.12",
+    "Revendre et racheter comptant.faits.biens.Appartement T3.achat.assuranceMensuelle": "22.86",
+    "Revendre et racheter comptant.faits.biens.Appartement T3.achat.tauxEndettementPourcent": "5.44",
+    "Revendre et racheter comptant.faits.biens.Appartement T3.grosTravaux": "0.00",
+    "Revendre et racheter comptant.faits.biens.Appartement T4.achat.prix": "346378.29",
+    "Revendre et racheter comptant.faits.biens.Appartement T4.achat.fraisNotaire": "25664.29",
+    "Revendre et racheter comptant.faits.biens.Appartement T4.achat.fraisGarantie": "0.00",
+    "Revendre et racheter comptant.faits.biens.Appartement T4.achat.apport": "372042.58",
+    "Revendre et racheter comptant.faits.biens.Appartement T4.achat.emprunt": "0.00",
+    "Revendre et racheter comptant.faits.biens.Appartement T4.achat.mensualite": "0.00",
+    "Revendre et racheter comptant.faits.biens.Appartement T4.achat.assuranceMensuelle": "0.00",
+    "Revendre et racheter comptant.faits.biens.Appartement T4.achat.tauxEndettementPourcent": "0.00",
+    "Revendre et racheter comptant.faits.biens.Appartement T4.grosTravaux": "0.00",
+    "Revendre et racheter comptant.2027.versements": "114346.16",
+    "Revendre et racheter comptant.2027.grosTravaux": "0.00",
+    "Revendre et racheter comptant.2027.impots": "1407.63",
+    "Revendre et racheter comptant.2027.impotsPayes.courants": "0.00",
+    "Revendre et racheter comptant.2027.impotsPayes.constants": "0.00",
+    "Revendre et racheter comptant.2027.courants.liquide": "148140.62",
+    "Revendre et racheter comptant.2027.courants.immobilier": "124027.85",
+    "Revendre et racheter comptant.2027.courants.netLiquidable": "272168.47",
+    "Revendre et racheter comptant.2027.constants.liquide": "145235.90",
+    "Revendre et racheter comptant.2027.constants.immobilier": "121595.93",
+    "Revendre et racheter comptant.2027.constants.netLiquidable": "266831.83",
+    "Revendre et racheter comptant.2028.versements": "45357.16",
+    "Revendre et racheter comptant.2028.grosTravaux": "0.00",
+    "Revendre et racheter comptant.2028.impots": "3558.98",
+    "Revendre et racheter comptant.2028.impotsPayes.courants": "0.00",
+    "Revendre et racheter comptant.2028.impotsPayes.constants": "0.00",
+    "Revendre et racheter comptant.2028.courants.liquide": "199036.27",
+    "Revendre et racheter comptant.2028.courants.immobilier": "131196.90",
+    "Revendre et racheter comptant.2028.courants.netLiquidable": "330233.17",
+    "Revendre et racheter comptant.2028.constants.liquide": "191307.45",
+    "Revendre et racheter comptant.2028.constants.immobilier": "126102.36",
+    "Revendre et racheter comptant.2028.constants.netLiquidable": "317409.81",
+    "Revendre et racheter comptant.2029.versements": "46388.38",
+    "Revendre et racheter comptant.2029.grosTravaux": "0.00",
+    "Revendre et racheter comptant.2029.impots": "6506.58",
+    "Revendre et racheter comptant.2029.impotsPayes.courants": "0.00",
+    "Revendre et racheter comptant.2029.impotsPayes.constants": "0.00",
+    "Revendre et racheter comptant.2029.courants.liquide": "252829.86",
+    "Revendre et racheter comptant.2029.courants.immobilier": "138548.74",
+    "Revendre et racheter comptant.2029.courants.netLiquidable": "391378.60",
+    "Revendre et racheter comptant.2029.constants.liquide": "238247.22",
+    "Revendre et racheter comptant.2029.constants.immobilier": "130557.58",
+    "Revendre et racheter comptant.2029.constants.netLiquidable": "368804.80",
+    "Revendre et racheter comptant.2030.versements": "47440.22",
+    "Revendre et racheter comptant.2030.grosTravaux": "0.00",
+    "Revendre et racheter comptant.2030.impots": "10305.86",
+    "Revendre et racheter comptant.2030.impotsPayes.courants": "0.00",
+    "Revendre et racheter comptant.2030.impotsPayes.constants": "0.00",
+    "Revendre et racheter comptant.2030.courants.liquide": "309671.52",
+    "Revendre et racheter comptant.2030.courants.immobilier": "146088.40",
+    "Revendre et racheter comptant.2030.courants.netLiquidable": "455759.92",
+    "Revendre et racheter comptant.2030.constants.liquide": "286088.62",
+    "Revendre et racheter comptant.2030.constants.immobilier": "134963.10",
+    "Revendre et racheter comptant.2030.constants.netLiquidable": "421051.72",
+    "Revendre et racheter comptant.2031.versements": "53255.66",
+    "Revendre et racheter comptant.2031.grosTravaux": "0.00",
+    "Revendre et racheter comptant.2031.impots": "1203.85",
+    "Revendre et racheter comptant.2031.impotsPayes.courants": "10305.86",
+    "Revendre et racheter comptant.2031.impotsPayes.constants": "9334.33",
+    "Revendre et racheter comptant.2031.courants.liquide": "140327.56",
+    "Revendre et racheter comptant.2031.courants.immobilier": "335640.56",
+    "Revendre et racheter comptant.2031.courants.netLiquidable": "475968.12",
+    "Revendre et racheter comptant.2031.constants.liquide": "127098.99",
+    "Revendre et racheter comptant.2031.constants.immobilier": "304000.00",
+    "Revendre et racheter comptant.2031.constants.netLiquidable": "431098.99",
+    "Revendre et racheter comptant.2032.versements": "54320.78",
+    "Revendre et racheter comptant.2032.grosTravaux": "0.00",
+    "Revendre et racheter comptant.2032.impots": "3275.31",
+    "Revendre et racheter comptant.2032.impotsPayes.courants": "10305.86",
+    "Revendre et racheter comptant.2032.impotsPayes.constants": "9334.33",
+    "Revendre et racheter comptant.2032.courants.liquide": "200036.60",
+    "Revendre et racheter comptant.2032.courants.immobilier": "342353.38",
+    "Revendre et racheter comptant.2032.courants.netLiquidable": "542389.98",
+    "Revendre et racheter comptant.2032.constants.liquide": "177626.78",
+    "Revendre et racheter comptant.2032.constants.immobilier": "304000.00",
+    "Revendre et racheter comptant.2032.constants.netLiquidable": "481626.78",
+    "Revendre et racheter comptant.2033.versements": "55407.19",
+    "Revendre et racheter comptant.2033.grosTravaux": "0.00",
+    "Revendre et racheter comptant.2033.impots": "6273.92",
+    "Revendre et racheter comptant.2033.impotsPayes.courants": "10305.86",
+    "Revendre et racheter comptant.2033.impotsPayes.constants": "9334.33",
+    "Revendre et racheter comptant.2033.courants.liquide": "263004.83",
+    "Revendre et racheter comptant.2033.courants.immobilier": "349200.44",
+    "Revendre et racheter comptant.2033.courants.netLiquidable": "612205.28",
+    "Revendre et racheter comptant.2033.constants.liquide": "228961.53",
+    "Revendre et racheter comptant.2033.constants.immobilier": "304000.00",
+    "Revendre et racheter comptant.2033.constants.netLiquidable": "532961.53",
+    "Revendre et racheter comptant.2034.versements": "56515.33",
+    "Revendre et racheter comptant.2034.grosTravaux": "0.00",
+    "Revendre et racheter comptant.2034.impots": "10262.51",
+    "Revendre et racheter comptant.2034.impotsPayes.courants": "10305.86",
+    "Revendre et racheter comptant.2034.impotsPayes.constants": "9334.33",
+    "Revendre et racheter comptant.2034.courants.liquide": "329400.74",
+    "Revendre et racheter comptant.2034.courants.immobilier": "356184.45",
+    "Revendre et racheter comptant.2034.courants.netLiquidable": "685585.19",
+    "Revendre et racheter comptant.2034.constants.liquide": "281140.36",
+    "Revendre et racheter comptant.2034.constants.immobilier": "304000.00",
+    "Revendre et racheter comptant.2034.constants.netLiquidable": "585140.36",
+    "Revendre et racheter comptant.2035.versements": "57645.64",
+    "Revendre et racheter comptant.2035.grosTravaux": "0.00",
+    "Revendre et racheter comptant.2035.impots": "15307.37",
+    "Revendre et racheter comptant.2035.impotsPayes.courants": "10305.86",
+    "Revendre et racheter comptant.2035.impotsPayes.constants": "9334.33",
+    "Revendre et racheter comptant.2035.courants.liquide": "399401.36",
+    "Revendre et racheter comptant.2035.courants.immobilier": "363308.14",
+    "Revendre et racheter comptant.2035.courants.netLiquidable": "762709.50",
+    "Revendre et racheter comptant.2035.constants.liquide": "334201.19",
+    "Revendre et racheter comptant.2035.constants.immobilier": "304000.00",
+    "Revendre et racheter comptant.2035.constants.netLiquidable": "638201.19",
+    "Revendre et racheter comptant.2036.versements": "58798.55",
+    "Revendre et racheter comptant.2036.grosTravaux": "0.00",
+    "Revendre et racheter comptant.2036.impots": "21478.46",
+    "Revendre et racheter comptant.2036.impotsPayes.courants": "10305.86",
+    "Revendre et racheter comptant.2036.impotsPayes.constants": "9334.33",
+    "Revendre et racheter comptant.2036.courants.liquide": "473192.66",
+    "Revendre et racheter comptant.2036.courants.immobilier": "370574.30",
+    "Revendre et racheter comptant.2036.courants.netLiquidable": "843766.97",
+    "Revendre et racheter comptant.2036.constants.liquide": "388182.80",
+    "Revendre et racheter comptant.2036.constants.immobilier": "304000.00",
+    "Revendre et racheter comptant.2036.constants.netLiquidable": "692182.80"
+  }
+}

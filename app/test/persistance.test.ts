@@ -1,0 +1,259 @@
+import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import * as fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { creerStockage } from '../src/persistance/stockage';
+import { creerLien, lireLien } from '../src/persistance/lien';
+import { champsDe } from '../src/saisie/champs';
+import { lireNombre } from '../src/saisie/controle';
+import { ajouterLocatif, SAISIE_VIDE, type Saisie, type Valeur } from '../src/saisie/saisie';
+import { calculer } from '../src/saisie/simulation';
+import { SAISIE_COMPLETE } from './exemples';
+
+const EPARGNE = champsDe(SAISIE_VIDE).find((c) => c.id === 'menage.epargne')!;
+const ORIGINE = 'https://exemple.test';
+
+const lienDe = async (s: Saisie) => {
+  const l = await creerLien(s, ORIGINE);
+  if ('refus' in l) throw new Error(l.refus);
+  return l.lien;
+};
+const fragmentDe = async (s: Saisie) => new URL(await lienDe(s)).hash;
+
+const nombre = fc.double({ noNaN: true, noDefaultInfinity: true }).map((v) => v + 0);
+const valeur: fc.Arbitrary<Valeur> = fc.oneof(fc.constant(null), nombre, fc.integer({ min: 0, max: 5_000_000 }), fc.string({ unit: 'binary', maxLength: 40 }));
+const groupe = <G extends object, V>(modele: G, v: fc.Arbitrary<V>) => fc.record(Object.fromEntries(Object.keys(modele).map((c) => [c, v]))) as unknown as fc.Arbitrary<G>;
+const { valeurs } = SAISIE_VIDE.marche;
+const avancees = Object.fromEntries(Object.entries(SAISIE_VIDE.marche).filter(([, v]) => typeof v === 'number')) as Omit<Saisie['marche'], 'valeurs' | 'stressTests'>;
+const stress = fc.oneof(fc.record({ type: fc.constant('krach' as const), annee: nombre }), fc.record({ type: fc.constant('stagnation' as const), debut: nombre, duree: nombre }));
+const saisies: fc.Arbitrary<Saisie> = fc.record({
+  menage: groupe(SAISIE_VIDE.menage, valeur),
+  residence: groupe(SAISIE_VIDE.residence, valeur),
+  suivante: groupe(SAISIE_VIDE.suivante, valeur),
+  locatifs: fc.array(groupe(ajouterLocatif(SAISIE_VIDE).locatifs[0]!, valeur), { maxLength: 3 }),
+  marche: fc.tuple(groupe(avancees, valeur), groupe(valeurs, valeur), fc.array(stress, { maxLength: 2 })).map(([a, v, stressTests]) => ({ ...a, valeurs: v, stressTests })),
+});
+
+describe('partage par lien', () => {
+  it('restitue sans perte toute saisie, même incomplète ou invalide', async () => {
+    await fc.assert(
+      fc.asyncProperty(saisies, async (s) => {
+        expect(await lireLien(await fragmentDe(s))).toEqual({ saisie: s });
+      }),
+    );
+  });
+
+  it('place la saisie dans le fragment seulement', async () => {
+    const url = new URL(await lienDe(SAISIE_COMPLETE));
+    expect(url.origin + url.pathname + url.search).toBe(`${ORIGINE}/`);
+    expect(url.hash).toMatch(/^#simulation=[\w-]+$/);
+    expect(url.href.length).toBeLessThan(2000);
+  });
+
+  it('restitue tout ce qui se tape dans un champ numérique', async () => {
+    const textes = fc.oneof(fc.string(), fc.stringMatching(/^-?\d{1,400}([.,]\d{0,20})?$/), fc.constant('-0'));
+    await fc.assert(
+      fc.asyncProperty(textes, async (t) => {
+        const s = { ...SAISIE_VIDE, menage: { ...SAISIE_VIDE.menage, epargne: lireNombre(t, EPARGNE) } };
+        expect(await lireLien(await fragmentDe(s))).toEqual({ saisie: s });
+      }),
+    );
+  });
+});
+
+const fragment = (contenu: unknown) => `#simulation=${gzipSync(typeof contenu === 'string' ? contenu : JSON.stringify(contenu)).toString('base64url')}`;
+const refusDe = (l: object) => ('refus' in l ? String(l.refus).replace(/\u202f/g, ' ') : null);
+
+type Brut = Record<string, unknown>;
+const contenuModifie = (chemin: readonly (string | number)[], modifier: (parent: Brut, cle: string) => void) => {
+  const contenu = JSON.parse(JSON.stringify({ version: 1, saisie: { ...SAISIE_COMPLETE, marche: { ...SAISIE_COMPLETE.marche, stressTests: [{ type: 'krach', annee: 2040 }] } } })) as Brut;
+  const parent = chemin.slice(0, -1).reduce((o, c) => o[c] as Brut, contenu);
+  modifier(parent, String(chemin.at(-1)));
+  return contenu;
+};
+const poser = (v: unknown) => (parent: Brut, cle: string) => void Object.defineProperty(parent, cle, { value: v, enumerable: true, configurable: true });
+const oter = (parent: Brut, cle: string) => void delete parent[cle];
+
+const REFUS: readonly [string, unknown, string][] = [
+  ['une version ultérieure', contenuModifie(['version'], poser(2)), 'Version 2 inconnue, cette application lit la version 1'],
+  ['une version illisible', contenuModifie(['version'], poser('1')), 'Format inconnu'],
+  ['un contenu sans version', contenuModifie(['version'], oter), 'Format inconnu'],
+  ['un contenu qui n’est pas un objet', 'null', 'Format inconnu'],
+  ['un JSON tronqué', '{"version":1,"saisie":', 'Contenu abîmé'],
+  ['une saisie absente', contenuModifie(['saisie'], oter), 'Champ manquant : saisie'],
+  ['un champ manquant', contenuModifie(['saisie', 'menage', 'age'], oter), 'Champ manquant : saisie.menage.age'],
+  ['un champ manquant dans un bien locatif', contenuModifie(['saisie', 'locatifs', 0, 'nom'], oter), 'Champ manquant : saisie.locatifs.0.nom'],
+  ['une hypothèse manquante', contenuModifie(['saisie', 'marche', 'valeurs', 'inflation'], oter), 'Champ manquant : saisie.marche.valeurs.inflation'],
+  ['un champ inconnu', contenuModifie(['saisie', 'menage', 'autre'], poser(1)), 'Champ inconnu dans saisie.menage'],
+  ['un champ __proto__', contenuModifie(['saisie', 'menage', '__proto__'], poser({ age: 1 })), 'Champ inconnu dans saisie.menage'],
+  ['un champ inconnu à côté de la saisie', contenuModifie(['autre'], poser(1)), 'Champ inconnu dans le contenu'],
+  ['un booléen', contenuModifie(['saisie', 'menage', 'age'], poser(true)), 'Valeur inattendue : saisie.menage.age'],
+  ['un objet à la place d’une valeur', contenuModifie(['saisie', 'residence', 'ville'], poser({})), 'Valeur inattendue : saisie.residence.ville'],
+  ['un tableau à la place d’un groupe', contenuModifie(['saisie', 'menage'], poser([])), 'Valeur inattendue : saisie.menage'],
+  ['un groupe à la place des biens', contenuModifie(['saisie', 'locatifs'], poser({})), 'Valeur inattendue : saisie.locatifs'],
+  ['une hypothèse d’un autre type', contenuModifie(['saisie', 'marche', 'vacance'], poser(true)), 'Valeur inattendue : saisie.marche.vacance'],
+  ['un nombre infini', JSON.stringify(contenuModifie([], () => undefined)).replace('60000', '1e999'), 'Valeur inattendue : saisie.menage.epargne'],
+  ['un stress test inconnu', contenuModifie(['saisie', 'marche', 'stressTests', 0, 'type'], poser('crise')), 'Valeur inattendue : saisie.marche.stressTests.0'],
+  ['un stress test incomplet', contenuModifie(['saisie', 'marche', 'stressTests', 0, 'annee'], oter), 'Valeur inattendue : saisie.marche.stressTests.0'],
+];
+
+describe('refus d’un lien', () => {
+  it.each(REFUS)('refuse %s', async (_, contenu, message) => {
+    expect(refusDe(await lireLien(fragment(contenu)))).toBe(message);
+  });
+
+  it.each([
+    ['vide', '#simulation='],
+    ['d’une autre clé', '#autre=abc'],
+    ['hors de l’alphabet attendu', '#simulation=abc%20def'],
+    ['non compressé', `#simulation=${Buffer.from('{"version":1}').toString('base64url')}`],
+    ['suivi de texte', `${fragment({ version: 1 })}.`],
+  ])('refuse un fragment %s', async (_, f) => {
+    expect(refusDe(await lireLien(f))).toBe('Lien incomplet ou abîmé');
+  });
+
+  it('refuse un lien tronqué, où qu’il soit coupé', async () => {
+    const f = await fragmentDe(SAISIE_COMPLETE);
+    for (let n = 0; n < f.length; n++) expect(refusDe(await lireLien(f.slice(0, n))), String(n)).toBe('Lien incomplet ou abîmé');
+  });
+
+  it('ne lit jamais une autre saisie quand un caractère du lien change', async () => {
+    const f = await fragmentDe(SAISIE_COMPLETE);
+    await fc.assert(
+      fc.asyncProperty(fc.integer({ min: '#simulation='.length, max: f.length - 1 }), fc.constantFrom(...'ABCXYZabcxyz0189-_'), async (i, c) => {
+        const lu = await lireLien(f.slice(0, i) + c + f.slice(i + 1));
+        if ('saisie' in lu) expect(lu.saisie).toEqual(SAISIE_COMPLETE);
+        else expect(lu.refus).toBe('Lien incomplet ou abîmé');
+      }),
+      { numRuns: 1000 },
+    );
+  });
+
+  it('refuse un contenu démesuré', async () => {
+    const bombe = fragment(' '.repeat(40_000_000));
+    expect(bombe.length).toBeLessThan(65_000);
+    expect(refusDe(await lireLien(bombe))).toBe('Contenu trop volumineux');
+    expect(refusDe(await lireLien(`#simulation=${'A'.repeat(1_000_000)}`))).toBe('Contenu trop volumineux');
+  });
+
+  it('refuse de créer un lien que la lecture refuserait', async () => {
+    const nommee = (nom: string) => creerLien(ajouterLocatif(SAISIE_VIDE, { nom }), ORIGINE);
+    expect(refusDe(await nommee('é'.repeat(40_000)))).toBe('Contenu trop volumineux');
+    const illisible = { ...SAISIE_VIDE, marche: { ...SAISIE_VIDE.marche, vacance: Infinity } };
+    expect(refusDe(await creerLien(illisible, ORIGINE))).toBe('Valeur inattendue : saisie.marche.vacance');
+  });
+});
+
+describe('format', () => {
+  it('lit encore un lien déjà partagé en version 1', async () => {
+    const lire = (nom: string) => readFileSync(new URL(`fixtures/partage/${nom}`, import.meta.url), 'utf8').trim();
+    expect(await lireLien(lire('v1.txt'))).toEqual({ saisie: JSON.parse(lire('v1.json')) });
+  });
+
+  it('ne fait jamais planter le calcul, quelle que soit la saisie reçue', async () => {
+    await fc.assert(
+      fc.property(saisies, (s) => {
+        expect(() => calculer(s, 2027)).not.toThrow();
+      }),
+    );
+  });
+});
+
+class StockageFactice implements Storage {
+  [cle: string]: unknown;
+  readonly #valeurs = new Map<string, string>();
+  capacite = Infinity;
+  get length() {
+    return this.#valeurs.size;
+  }
+  key = (i: number) => [...this.#valeurs.keys()][i] ?? null;
+  getItem = (c: string) => this.#valeurs.get(c) ?? null;
+  removeItem = (c: string) => void this.#valeurs.delete(c);
+  clear = () => this.#valeurs.clear();
+  setItem = (c: string, v: string) => {
+    if (v.length > this.capacite) throw new DOMException('plein', 'QuotaExceededError');
+    this.#valeurs.set(c, v);
+  };
+  contenu = () => [...this.#valeurs.values()];
+}
+
+const autre: Saisie = { ...SAISIE_COMPLETE, menage: { ...SAISIE_COMPLETE.menage, age: 45 } };
+const appareil = () => {
+  const memoire = new StockageFactice();
+  return { memoire, ouvrir: () => creerStockage(() => memoire) };
+};
+
+describe('stockage sur l’appareil', () => {
+  it('est vide au premier lancement', () => {
+    expect(appareil().ouvrir().lire()).toEqual({ vide: true });
+  });
+
+  it('retrouve toute saisie à l’ouverture suivante', async () => {
+    await fc.assert(
+      fc.property(saisies, (s) => {
+        const { ouvrir } = appareil();
+        expect(ouvrir().enregistrer(s)).toBeNull();
+        expect(ouvrir().lire()).toEqual({ saisie: s });
+      }),
+    );
+  });
+
+  it.each(REFUS)('refuse %s sans l’effacer', (_, contenu, message) => {
+    const { memoire, ouvrir } = appareil();
+    ouvrir().enregistrer(SAISIE_COMPLETE);
+    const texte = typeof contenu === 'string' ? contenu : JSON.stringify(contenu);
+    memoire.setItem(memoire.key(0)!, texte);
+    const stockage = ouvrir();
+    expect(refusDe(stockage.lire())).toBe(message);
+    expect(stockage.enregistrer(autre)).toBe('saisie précédente illisible');
+    expect(memoire.contenu()).toEqual([texte]);
+    expect(stockage.remplacer(autre)).toBeNull();
+    expect(ouvrir().lire()).toEqual({ saisie: autre });
+  });
+
+  it('efface sur demande une saisie illisible', () => {
+    const { memoire, ouvrir } = appareil();
+    ouvrir().enregistrer(SAISIE_COMPLETE);
+    memoire.setItem(memoire.key(0)!, '{');
+    const stockage = ouvrir();
+    stockage.lire();
+    expect(stockage.effacer()).toBeNull();
+    expect(stockage.lire()).toEqual({ vide: true });
+    expect(stockage.enregistrer(autre)).toBeNull();
+  });
+
+  it('signale un espace plein et garde la saisie précédente', () => {
+    const { memoire, ouvrir } = appareil();
+    const stockage = ouvrir();
+    stockage.enregistrer(SAISIE_COMPLETE);
+    memoire.capacite = 10;
+    expect(stockage.enregistrer(autre)).toBe('espace de stockage plein');
+    expect(stockage.relire()).toBeNull();
+    expect(ouvrir().lire()).toEqual({ saisie: SAISIE_COMPLETE });
+  });
+
+  it('signale une saisie trop volumineuse pour être relue', () => {
+    const { ouvrir } = appareil();
+    expect(ouvrir().enregistrer(ajouterLocatif(SAISIE_VIDE, { nom: 'x'.repeat(70_000) }))).toBe('contenu trop volumineux');
+    expect(ouvrir().lire()).toEqual({ vide: true });
+  });
+
+  it('signale un stockage interdit par le navigateur', () => {
+    const stockage = creerStockage(() => {
+      throw new DOMException('interdit', 'SecurityError');
+    });
+    expect(stockage.lire()).toEqual({ indisponible: 'stockage indisponible dans ce navigateur' });
+    expect(stockage.enregistrer(SAISIE_COMPLETE)).toBe('stockage indisponible dans ce navigateur');
+  });
+
+  it('voit la saisie changée par une autre fenêtre, une seule fois', () => {
+    const { ouvrir } = appareil();
+    const [ici, ailleurs] = [ouvrir(), ouvrir()];
+    ici.enregistrer(SAISIE_COMPLETE);
+    expect(ici.relire()).toBeNull();
+    ailleurs.lire();
+    ailleurs.enregistrer(autre);
+    expect(ici.relire()).toEqual({ saisie: autre });
+    expect(ici.relire()).toBeNull();
+  });
+});

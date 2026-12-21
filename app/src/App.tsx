@@ -1,0 +1,115 @@
+import { useMemo, useState } from 'react';
+import styles from './App.module.css';
+import { Invitation } from './formulaire/Invitation';
+import { Parcours } from './formulaire/Parcours';
+import { Saisie } from './formulaire/Saisie';
+import { Alerte, EcranAvis } from './partage/Avis';
+import { useConservation } from './partage/useConservation';
+import { Retraite } from './retraite/Retraite';
+import type { Onglet } from './saisie/champs';
+import { questions } from './saisie/parcours';
+import { SAISIE_VIDE, type Saisie as SaisieMenage } from './saisie/saisie';
+import { calculer, type ChoixRetraite } from './saisie/simulation';
+import { fenetreDe, limitesRetraite, verifier, type IdErreur } from './saisie/verifier';
+import type { Unite } from './synthese/donnees';
+import { Synthese } from './synthese/Synthese';
+import { Entete } from './ui/Entete';
+import { TabBar, type TabItem } from './ui/TabBar';
+
+type Tab = 'synthese' | 'retraite' | 'saisie';
+
+const tabs: readonly TabItem<Tab>[] = [
+  { value: 'synthese', label: 'Synthèse', icon: 'synthese' },
+  { value: 'retraite', label: 'Retraite', icon: 'retraite' },
+  { value: 'saisie', label: 'Saisie', icon: 'saisie' },
+];
+
+const TITRES = { synthese: 'Synthèse', retraite: 'Retraite' } as const;
+
+function avecRetraite(s: SaisieMenage, avant: ChoixRetraite | undefined, { mode, ageDepart, duree }: ChoixRetraite): SaisieMenage {
+  const menage = { ...s.menage };
+  if (mode !== avant?.mode) menage.mode = mode;
+  if (ageDepart !== avant?.ageDepart) menage.depart = ageDepart;
+  if (duree !== avant?.duree) menage.duree = duree;
+  return { ...s, menage };
+}
+
+export function App() {
+  const [anneeDepart] = useState(() => new Date().getFullYear());
+  const [tab, setTab] = useState<Tab>('synthese');
+  const [onglet, setOnglet] = useState<Onglet>('menage');
+  const [unite, setUnite] = useState<Unite>('constants');
+  const ouvrirSynthese = () => {
+    setParcours(false);
+    setTab('synthese');
+    window.scrollTo({ top: 0 });
+  };
+  const { saisie, modifier, alerte, avis } = useConservation({ onOuvrir: ouvrirSynthese, onEffacer: () => setParcours(true) });
+  const [parcours, setParcours] = useState(saisie === SAISIE_VIDE);
+  const erreurs = useMemo(() => verifier(saisie, anneeDepart), [saisie, anneeDepart]);
+  const affichee = !avis && !parcours && tab !== 'saisie';
+  const calcul = useMemo(() => (affichee ? calculer(saisie, anneeDepart) : null), [affichee, saisie, anneeDepart]);
+  const simulation = calcul && 'simulation' in calcul ? calcul.simulation : null;
+  const select = (next: Tab) => {
+    setTab(next);
+    window.scrollTo({ top: 0 });
+  };
+  if (avis) {
+    return (
+      <div className={styles.shell}>
+        <main className={styles.page}>
+          <EcranAvis avis={avis} />
+        </main>
+      </div>
+    );
+  }
+  if (parcours) {
+    return (
+      <div className={styles.shell}>
+        <main className={styles.page}>
+          {alerte !== null && <Alerte raison={alerte} />}
+          <Parcours saisie={saisie} erreurs={erreurs} onSaisie={modifier} onTerminer={ouvrirSynthese} onQuitter={ouvrirSynthese} />
+        </main>
+      </div>
+    );
+  }
+  const guidees = new Set<IdErreur>(questions(saisie).map((c) => c.id));
+  const vide = saisie === SAISIE_VIDE;
+  const aGuider = erreurs.some((e) => e.manquant && guidees.has(e.id));
+  const remplir = () => {
+    window.scrollTo({ top: 0 });
+    if (aGuider) setParcours(true);
+    else {
+      setOnglet(erreurs[0]?.onglet ?? 'menage');
+      setTab('saisie');
+    }
+  };
+  return (
+    <div className={styles.shell}>
+      <main className={styles.page}>
+        {alerte !== null && <Alerte raison={alerte} />}
+        {((tab === 'synthese' && vide) || (tab === 'retraite' && !simulation)) && (
+          <>
+            <Entete titre={TITRES[tab]} />
+            <Invitation vide={vide} erreurs={erreurs} onRemplir={remplir} />
+          </>
+        )}
+        {tab === 'synthese' && !vide && (
+          <Synthese
+            simulation={simulation}
+            erreurs={erreurs}
+            periode={fenetreDe(saisie, anneeDepart)}
+            unite={unite}
+            onUnite={setUnite}
+            marche={saisie.marche}
+            onMarche={(marche) => modifier({ ...saisie, marche })}
+            onRemplir={remplir}
+          />
+        )}
+        {tab === 'retraite' && simulation && <Retraite simulation={simulation} limites={limitesRetraite(saisie, anneeDepart)} onChoix={(c) => modifier(avecRetraite(saisie, simulation.entree.retraite, c))} />}
+        {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} anneeDepart={anneeDepart} ongletInitial={onglet} onSaisie={modifier} />}
+      </main>
+      <TabBar items={tabs} current={tab} onSelect={select} />
+    </div>
+  );
+}

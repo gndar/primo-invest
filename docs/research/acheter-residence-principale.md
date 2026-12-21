@@ -1,0 +1,82 @@
+# Acheter la résidence principale : frais, prêt, règles HCSF
+
+État au 21 décembre 2026. Complète `rester-locataire.md` et `fiscalite-2027.md` (§ 5) pour le scénario « Acheter la résidence principale ». Ni la loi de finances ni la LFSS pour 2027 ne modifient les règles ci-dessous (`fiscalite-2027.md`, § 4 et § 5) : les valeurs en vigueur fin 2026 s'appliquent à toutes les années simulées (ADR 0007). Légifrance, economie.gouv.fr et le site de la Banque de France refusent l'accès automatisé : les textes sont cités tels que les fiches officielles ou des sources secondaires les donnent ; chaque source secondaire est signalée.
+
+La partie A rassemble les règles de droit, la partie B les conventions de modèle propres au simulateur. L'oracle (`oracle/oracle/achat.py`) et le moteur appliquent toutes deux.
+
+## A. Règles de droit
+
+### A.1 Droits de mutation (bien ancien)
+
+| Règle | Valeur | Source |
+|---|---|---|
+| Taxe départementale | 3,80% de droit commun, modulable de 1,20% à 4,50% par le département | CGI 1594 D ; https://www.legifiscal.fr/reperes-fiscaux/droits-mutation-titre-onereux-dmto-taux.html (source secondaire, mise à jour du 04/12/2026) |
+| Majoration temporaire | Jusqu'à 5% sur délibération du département, pour les actes passés entre le 01/04/2025 et le 31/03/2028 | CGI 1594 D ; loi n° 2025-127 du 14/02/2025 de finances pour 2025, art. 116 ; legifiscal (idem) |
+| Primo-accédant | La majoration ne s'applique pas à l'acquisition d'une première résidence principale au sens du prêt à taux zéro (CCH L31-10-3) ; le taux de base reste dû. Le département peut aussi réduire ou exonérer, aucun ne l'avait voté au 01/06/2026 | LF 2025, art. 116 ; question écrite AN n° 4883 (https://www.assemblee-nationale.fr/dyn/17/questions/QANR5L17QE4883.pdf) ; legifiscal |
+| Taxe communale additionnelle | 1,20% | CGI 1584 ; legifiscal |
+| Frais d'assiette et de recouvrement | 2,37% du montant de la taxe départementale | CGI 1647, V ; legifiscal |
+| Assiette | Prix stipulé du bien (hors mobilier) | CGI 683 |
+
+Au taux de 4,50%, les droits valent 4,50% + 1,20% + 2,37% × 4,50% = 5,80665% du prix.
+
+### A.2 Émoluments et contribution de sécurité immobilière
+
+| Règle | Valeur | Source |
+|---|---|---|
+| Émolument proportionnel de vente (HT), par tranche du prix | 3,870% de 0 à 6 500€ ; 1,596% de 6 500 à 17 000€ ; 1,064% de 17 000 à 60 000€ ; 0,799% au-delà | C. com. A444-91, rédaction de l'arrêté du 28/02/2020, art. 35 (NOR ECOC2003886A), en vigueur depuis le 01/03/2020 : base officielle LEGI de la DILA, export du 08/11/2026, LEGIARTI000041684370, https://echanges.dila.gouv.fr/OPENDATA/LEGI/. Tarif prolongé jusqu'au 29/02/2028 par l'arrêté du 25/02/2026, art. 2 (NOR ECOC2604872A, JO du 28/02/2026), qui ne modifie pas A444-91 : base officielle JORF, même date, JORFTEXT000053593921, https://echanges.dila.gouv.fr/OPENDATA/JORF/ |
+| TVA sur les émoluments | 20% | CGI 278 |
+| Remise | Facultative, sur la part d'émolument afférente à une assiette d'au moins 100 000€ | C. com. L444-2 ; non appliquée (B.3) |
+| Contribution de sécurité immobilière | 0,10% du prix, minimum 15€ | CGI 879 |
+| Émoluments de formalités et débours | Montants fixes par formalité et frais avancés par le notaire (cadastre, état hypothécaire, syndic) | C. com. A444-1 et suivants ; saisis (B.3) |
+
+Exemple de contrôle : émolument proportionnel sur 200 000€ = 251,55 + 167,58 + 457,52 + 1 118,60 = 1 995,25€ HT (https://www.empruntis.com/financement/simulation-frais-notaire/frais-d-acquisition/frais-notaire-honoraires/, source secondaire).
+
+### A.3 Garantie et assurance emprunteur
+
+| Règle | Valeur | Source |
+|---|---|---|
+| Garantie | Caution d'un organisme (tarif libre), hypothèque ou privilège de prêteur de deniers (émoluments réglementés, taxe de publicité foncière). Pas de barème unique | C. com. A444-103 et suivants (hypothèque) ; tarif des sociétés de caution |
+| Assurance emprunteur | Non obligatoire légalement, exigée en pratique ; tarif libre, par tête, quotité par emprunteur ; résiliable à tout moment depuis la loi Lemoine | C. consommation L313-30 ; loi n° 2022-270 du 28/02/2022 |
+
+### A.4 Règles du HCSF (décision D-HCSF-2021-7)
+
+| Règle | Valeur | Source |
+|---|---|---|
+| Fondement et date | Décision du 29/09/2021, en vigueur le 01/01/2022, juridiquement contraignante pour les établissements de crédit | CMF L631-2-1 ; https://www.economie.gouv.fr/hcsf/mesures/mesure-relative-loctroi-de-credits-immobiliers (accès refusé ; repris des extraits de recherche) |
+| Taux d'effort | Charges d'emprunt rapportées aux revenus nets de l'emprunteur, au plus 35%, assurance emprunteur comprise | D-HCSF-2021-7 ; question écrite AN n° 13695 (https://www.assemblee-nationale.fr/dyn/16/questions/QANR5L16QE13695.pdf) |
+| Numérateur | Charges des crédits seulement : le loyer n'en fait pas partie ; un ménage qui achète sa résidence principale ne paie plus de loyer | D-HCSF-2021-7 (même source) |
+| Revenus | Revenus nets avant impôt sur le revenu (avant prélèvement à la source) ; loyers perçus pondérés, en pratique à 70% | Pratique bancaire : https://www.cafpi.fr/credit-immobilier/simulateur/hcsf ; https://e-immobilier.credit-agricole.fr/conseils/financement/comment-calculer-son-taux-d-endettement (sources secondaires) |
+| Durée | 25 ans au plus ; 27 ans quand l'entrée en jouissance est différée (neuf, travaux d'au moins 10% du coût total de l'opération) avec un différé d'amortissement de 2 ans au plus | D-HCSF-2021-7, modifiée par D-HCSF-2023-6 du 18/12/2023 (25% auparavant) ; rapport AN n° 2983, https://www.assemblee-nationale.fr/dyn/opendata/RINFANR5L17B2983.html ; question écrite AN n° 13695 |
+| Flexibilité | Jusqu'à 20% de la production trimestrielle peut déroger, dont au moins 70% réservés aux résidences principales et 30% aux primo-accédants | D-HCSF-2023 (juin 2023) ; question écrite AN (idem) |
+
+### A.5 Revente et remboursement anticipé
+
+| Règle | Valeur | Source |
+|---|---|---|
+| Plus-value de la résidence principale | Exonérée d'impôt sur le revenu et de prélèvements sociaux | CGI 150 U, II, 1° ; https://www.service-public.gouv.fr/particuliers/vosdroits/F10864 |
+| Indemnités de remboursement anticipé, prêt à taux fixe | Au plus le moins élevé de : 6 mois d'intérêts sur le capital remboursé au taux moyen du prêt ; 3% du capital restant dû avant le remboursement | C. consommation L313-47 à L313-49 et R313-25 ; https://www.service-public.gouv.fr/particuliers/vosdroits/F1669 (vérifié le 16/09/2026) |
+| Exonération des indemnités | Vente liée à une mutation professionnelle, à la cessation forcée de l'activité ou au décès de l'emprunteur ou de son conjoint | C. consommation L313-48 ; F1669 |
+
+## B. Conventions du simulateur
+
+1. **Date de l'achat.** Le bien est acheté le 1er janvier de l'année de départ, avant le placement de l'épargne. Un achat à une autre date (« Louer puis acheter ») suppose de liquider des placements en cours et relève d'un autre ticket : la saisie est refusée. Un déménagement dans un scénario qui achète est refusé pour la même raison (revente).
+2. **Logement équivalent.** Le bien acheté est le logement que le ménage occupe : le scénario « Rester locataire » loue ce même logement au loyer saisi (ADR 0004). Le loyer et les charges locatives disparaissent du budget de l'acheteur.
+3. **Frais de notaire.** Droits de mutation (A.1) au taux départemental de 4,50% pour un primo-accédant (le taux réel peut être plus bas dans quelques départements), émolument proportionnel (A.2) sans remise, TVA de 20%, contribution de sécurité immobilière, plus les émoluments de formalités et débours saisis en euros, toutes taxes comprises. Un couple est supposé primo-accédant pour la totalité.
+4. **Garantie.** Les frais de garantie sont saisis en euros : aucun barème ne les fixe.
+5. **Apport et emprunt.** Apport saisi. Emprunt = prix + frais de notaire + frais de garantie − apport. Infaisable si l'apport est inférieur aux frais (notaire et garantie) : `apport-inferieur-aux-frais` ; infaisable si l'apport dépasse l'épargne diminuée de l'épargne de précaution : `apport-superieur-a-l-epargne`. Un apport supérieur au coût total est refusé à la saisie. Un emprunt nul est un achat comptant.
+6. **Prêt.** Taux fixe, mensualités constantes, première échéance fin janvier de l'année d'achat. Capital restant dû après chaque échéance : capital × (1 + taux/12) − mensualité, ramené à zéro à la dernière échéance.
+7. **Assurance emprunteur.** Une ligne par personne : taux annuel sur le capital emprunté et quotité (entre 0 et 100%). Cotisation mensuelle constante pendant la durée du prêt = emprunt × Σ (taux × quotité) / 12.
+8. **HCSF.** Taux d'endettement = (mensualité + cotisation d'assurance) / somme des revenus nets mensuels avant impôt des personnes du ménage, saisis en euros de l'année de départ. Infaisable au-delà de 35% (`taux-endettement-hcsf`) ou au-delà de 300 mois (`duree-hcsf`). Le simulateur n'utilise ni la marge de flexibilité ni le différé : un achat dans l'ancien entre en jouissance tout de suite.
+9. **Charges du propriétaire.** Taxe foncière, copropriété, entretien et assurance habitation sont saisis par an en euros de l'année de départ, indexés sur l'inflation comme le budget, et payés par douzièmes.
+10. **Budget égal.** Chaque mois : versement = budget − mensualité − cotisation d'assurance (tant que le prêt court) − charges du propriétaire. Un versement négatif rend le scénario infaisable (`cout-logement-superieur-au-budget`, première année concernée). Le versement est placé selon `rester-locataire.md` (B.1), l'épargne de départ diminuée de l'apport et de l'épargne de précaution aussi.
+11. **Valeur du bien.** Prix × produit des `(1 + hausse des prix immobiliers)` des années 0 à `a` au 31 décembre de l'année `a`.
+12. **Patrimoine immobilier.** Valeur × (1 − frais de revente) − capital restant dû − indemnités de remboursement anticipé, avec indemnités = min(capital restant dû × taux / 2 ; 3% × capital restant dû), le plafond légal (A.5) sans exonération. Plus-value exonérée (A.5). Patrimoine net liquidable = patrimoine liquide (`rester-locataire.md`, B.11) + patrimoine immobilier. Euros constants : `rester-locataire.md`, B.12.
+
+## Points ouverts
+
+1. **Texte du HCSF** : décision, FAQ et définition exacte des revenus non lues à la source (accès refusé). Assurance comprise et revenus avant impôt viennent de sources secondaires concordantes.
+2. **Taux départemental** : 4,50% retenu pour tous ; quelques départements appliquent moins (3,80%), aucun département n'exonérait les primo-accédants au 01/06/2026. À rendre saisissable si une ville type l'exige.
+3. **Indemnités de remboursement anticipé** : le plafond légal est retenu ; beaucoup de contrats les réduisent ou les suppriment en cas de vente. Hypothèse prudente.
+4. **Remise sur émoluments** : facultative, non appliquée.
+5. **Articles du CGI** non lus sur Légifrance (accès refusé). Le tarif des notaires est tranché : l'arrêté du 25/02/2026, lu dans la base JORF de la DILA, prolonge le tarif de 2020 (art. 2) et ne remplace que deux tableaux propres à l'Alsace-Moselle (art. 3 et 4). La baisse de 2% annoncée par une source privée (Hagnère Patrimoine) n'y figure pas.
+6. **Assurance habitation du locataire** : obligatoire (loi n° 89-462, art. 7, g) ; à inclure dans les charges locatives saisies pour que la comparaison reste à coût égal, le simulateur ne l’ajoute pas de lui-même.

@@ -1,0 +1,271 @@
+{
+  "format": 1,
+  "nom": "Biens locatifs infaisables : apport, endettement malgré les loyers, durée, budget",
+  "fonction": "simuler",
+  "entree": {
+    "anneeDepart": 2027,
+    "menage": {
+      "personnes": 1,
+      "trancheMarginale": 0.3,
+      "budgetMensuel": 1900,
+      "epargne": 60000,
+      "epargnePrecaution": 10000,
+      "revenusMensuels": [
+        4000
+      ]
+    },
+    "logement": {
+      "loyerMensuel": 950,
+      "chargesMensuelles": 80
+    },
+    "biens": [
+      {
+        "nom": "Studio",
+        "prix": 150000,
+        "taxeFonciere": 750,
+        "copropriete": 1100,
+        "entretien": 500,
+        "assuranceHabitation": 0,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      },
+      {
+        "nom": "T2",
+        "prix": 320000,
+        "taxeFonciere": 1500,
+        "copropriete": 2000,
+        "entretien": 1200,
+        "assuranceHabitation": 0,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      },
+      {
+        "nom": "Appartement à rénover",
+        "prix": 170000,
+        "taxeFonciere": 1400,
+        "copropriete": 3000,
+        "entretien": 9000,
+        "assuranceHabitation": 0,
+        "fraisRevente": 0.06,
+        "grosTravaux": 0
+      }
+    ],
+    "hypotheses": [
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      }
+    ],
+    "scenarios": [
+      {
+        "nom": "Apport inférieur aux frais",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Studio",
+            "apport": 8000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "Studio",
+            "loyerMensuel": 680,
+            "chargesRecuperables": 600,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            }
+          }
+        ]
+      },
+      {
+        "nom": "Apport supérieur à l'épargne",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Studio",
+            "apport": 55000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "Studio",
+            "loyerMensuel": 680,
+            "chargesRecuperables": 600,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            }
+          }
+        ]
+      },
+      {
+        "nom": "Endettement au-delà de 35% malgré les loyers",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "T2",
+            "apport": 40000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "T2",
+            "loyerMensuel": 700,
+            "chargesRecuperables": 600,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            }
+          }
+        ]
+      },
+      {
+        "nom": "Durée au-delà de 25 ans",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Studio",
+            "apport": 20000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 360,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "Studio",
+            "loyerMensuel": 680,
+            "chargesRecuperables": 600,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            }
+          }
+        ]
+      },
+      {
+        "nom": "Coût au-delà du budget",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement à rénover",
+            "apport": 25000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "Appartement à rénover",
+            "loyerMensuel": 300,
+            "chargesRecuperables": 0,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "attendu": {
+    "Apport inférieur aux frais.raison.code": "apport-inferieur-aux-frais",
+    "Apport inférieur aux frais.raison.annee": "2027",
+    "Apport supérieur à l'épargne.raison.code": "apport-superieur-a-l-epargne",
+    "Apport supérieur à l'épargne.raison.annee": "2027",
+    "Endettement au-delà de 35% malgré les loyers.raison.code": "taux-endettement-hcsf",
+    "Endettement au-delà de 35% malgré les loyers.raison.annee": "2027",
+    "Durée au-delà de 25 ans.raison.code": "duree-hcsf",
+    "Durée au-delà de 25 ans.raison.annee": "2027",
+    "Coût au-delà du budget.raison.code": "cout-logement-superieur-au-budget",
+    "Coût au-delà du budget.raison.annee": "2027"
+  }
+}

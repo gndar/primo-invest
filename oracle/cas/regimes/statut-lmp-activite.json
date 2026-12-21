@@ -1,0 +1,366 @@
+{
+  "format": 1,
+  "nom": "Personne seule aux revenus de 2200€ par mois : recettes meublées au-delà de 23000€ qui dépassent en 2029 les revenus d'activité diminués de 10% (loyers +3%, inflation +2%), refus du statut de LMP ; la location nue reste possible",
+  "fonction": "simuler",
+  "entree": {
+    "anneeDepart": 2027,
+    "menage": {
+      "personnes": 1,
+      "trancheMarginale": 0.3,
+      "budgetMensuel": 1800,
+      "epargne": 200000,
+      "epargnePrecaution": 20000,
+      "revenusMensuels": [
+        2200
+      ]
+    },
+    "logement": {
+      "loyerMensuel": 950,
+      "chargesMensuelles": 80
+    },
+    "biens": [
+      {
+        "nom": "T2 meublé",
+        "prix": 240000,
+        "taxeFonciere": 1300,
+        "copropriete": 1800,
+        "entretien": 900,
+        "assuranceHabitation": 0,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      }
+    ],
+    "hypotheses": [
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.03,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.03,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.03,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.03,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.03,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.03,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.03,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.03,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      }
+    ],
+    "scenarios": [
+      {
+        "nom": "T2 meublé au micro-BIC",
+        "enveloppe": "assurance-vie",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "T2 meublé",
+            "apport": 120000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "T2 meublé",
+            "loyerMensuel": 1900,
+            "chargesRecuperables": 600,
+            "vacance": 0.0,
+            "gestion": 0.0,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            },
+            "regime": "micro-bic",
+            "meublee": {
+              "mobilier": 5000,
+              "dureeMobilier": 7,
+              "partTerrain": 0.15,
+              "tourisme": false,
+              "cfe": 0
+            }
+          }
+        ]
+      },
+      {
+        "nom": "T2 meublé au LMNP réel",
+        "enveloppe": "assurance-vie",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "T2 meublé",
+            "apport": 120000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "T2 meublé",
+            "loyerMensuel": 1900,
+            "chargesRecuperables": 600,
+            "vacance": 0.0,
+            "gestion": 0.0,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            },
+            "regime": "lmnp-reel",
+            "meublee": {
+              "mobilier": 5000,
+              "dureeMobilier": 7,
+              "partTerrain": 0.15,
+              "tourisme": false,
+              "cfe": 0
+            }
+          }
+        ]
+      },
+      {
+        "nom": "T2 au régime le plus avantageux, loué nu",
+        "enveloppe": "assurance-vie",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "T2 meublé",
+            "apport": 120000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "T2 meublé",
+            "loyerMensuel": 1900,
+            "chargesRecuperables": 600,
+            "vacance": 0.0,
+            "gestion": 0.0,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            },
+            "meublee": {
+              "mobilier": 5000,
+              "dureeMobilier": 7,
+              "partTerrain": 0.15,
+              "tourisme": false,
+              "cfe": 0
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "attendu": {
+    "T2 meublé au micro-BIC.raison.code": "statut-lmp",
+    "T2 meublé au micro-BIC.raison.annee": "2029",
+    "T2 meublé au LMNP réel.raison.code": "statut-lmp",
+    "T2 meublé au LMNP réel.raison.annee": "2029",
+    "T2 au régime le plus avantageux, loué nu.faits.anneePlafondPea": "aucune",
+    "T2 au régime le plus avantageux, loué nu.faits.placements.versementMensuelMoyen": "1310.74",
+    "T2 au régime le plus avantageux, loué nu.faits.placements.rendementAnnuelMoyenPourcent": "5.00",
+    "T2 au régime le plus avantageux, loué nu.faits.biens.T2 meublé.achat.prix": "240000.00",
+    "T2 au régime le plus avantageux, loué nu.faits.biens.T2 meublé.achat.fraisNotaire": "19382.22",
+    "T2 au régime le plus avantageux, loué nu.faits.biens.T2 meublé.achat.fraisGarantie": "2300.00",
+    "T2 au régime le plus avantageux, loué nu.faits.biens.T2 meublé.achat.apport": "120000.00",
+    "T2 au régime le plus avantageux, loué nu.faits.biens.T2 meublé.achat.emprunt": "141682.22",
+    "T2 au régime le plus avantageux, loué nu.faits.biens.T2 meublé.achat.mensualite": "701.72",
+    "T2 au régime le plus avantageux, loué nu.faits.biens.T2 meublé.achat.assuranceMensuelle": "35.42",
+    "T2 au régime le plus avantageux, loué nu.faits.biens.T2 meublé.achat.tauxEndettementPourcent": "20.88",
+    "T2 au régime le plus avantageux, loué nu.faits.biens.T2 meublé.grosTravaux": "0.00",
+    "T2 au régime le plus avantageux, loué nu.faits.biens.T2 meublé.location.regime": "micro-foncier",
+    "T2 au régime le plus avantageux, loué nu.faits.biens.T2 meublé.location.loyersAnnuels": "22800.00",
+    "T2 au régime le plus avantageux, loué nu.faits.biens.T2 meublé.location.chargesAnnuelles": "3550.00",
+    "T2 au régime le plus avantageux, loué nu.2027.versements": "79644.33",
+    "T2 au régime le plus avantageux, loué nu.2027.grosTravaux": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2027.impots": "6362.21",
+    "T2 au régime le plus avantageux, loué nu.2027.impotsPayes.courants": "5303.79",
+    "T2 au régime le plus avantageux, loué nu.2027.impotsPayes.constants": "5199.80",
+    "T2 au régime le plus avantageux, loué nu.2027.courants.liquide": "97150.19",
+    "T2 au régime le plus avantageux, loué nu.2027.courants.immobilier": "92191.52",
+    "T2 au régime le plus avantageux, loué nu.2027.courants.netLiquidable": "189341.71",
+    "T2 au régime le plus avantageux, loué nu.2027.constants.liquide": "95245.28",
+    "T2 au régime le plus avantageux, loué nu.2027.constants.immobilier": "90383.84",
+    "T2 au régime le plus avantageux, loué nu.2027.constants.netLiquidable": "185629.12",
+    "T2 au régime le plus avantageux, loué nu.2027.location.impotRevente": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2027.location.nue.regime": "reel-foncier",
+    "T2 au régime le plus avantageux, loué nu.2027.location.nue.impotRevenusFonciers": "5303.79",
+    "T2 au régime le plus avantageux, loué nu.2027.location.nue.deficitReportable": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2028.versements": "15024.34",
+    "T2 au régime le plus avantageux, loué nu.2028.grosTravaux": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2028.impots": "9103.55",
+    "T2 au régime le plus avantageux, loué nu.2028.impotsPayes.courants": "11980.18",
+    "T2 au régime le plus avantageux, loué nu.2028.impotsPayes.constants": "11616.93",
+    "T2 au régime le plus avantageux, loué nu.2028.courants.liquide": "114341.46",
+    "T2 au régime le plus avantageux, loué nu.2028.courants.immobilier": "100693.61",
+    "T2 au régime le plus avantageux, loué nu.2028.courants.netLiquidable": "215035.07",
+    "T2 au régime le plus avantageux, loué nu.2028.constants.liquide": "109901.44",
+    "T2 au régime le plus avantageux, loué nu.2028.constants.immobilier": "96783.55",
+    "T2 au régime le plus avantageux, loué nu.2028.constants.netLiquidable": "206684.99",
+    "T2 au régime le plus avantageux, loué nu.2028.location.impotRevente": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2028.location.nue.regime": "reel-foncier",
+    "T2 au régime le plus avantageux, loué nu.2028.location.nue.impotRevenusFonciers": "6676.39",
+    "T2 au régime le plus avantageux, loué nu.2028.location.nue.deficitReportable": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2029.versements": "13728.40",
+    "T2 au régime le plus avantageux, loué nu.2029.grosTravaux": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2029.impots": "10818.26",
+    "T2 au régime le plus avantageux, loué nu.2029.impotsPayes.courants": "18719.17",
+    "T2 au régime le plus avantageux, loué nu.2029.impotsPayes.constants": "17967.23",
+    "T2 au régime le plus avantageux, loué nu.2029.courants.liquide": "132213.81",
+    "T2 au régime le plus avantageux, loué nu.2029.courants.immobilier": "109421.71",
+    "T2 au régime le plus avantageux, loué nu.2029.courants.netLiquidable": "241635.52",
+    "T2 au régime le plus avantageux, loué nu.2029.constants.liquide": "124588.03",
+    "T2 au régime le plus avantageux, loué nu.2029.constants.immobilier": "103110.52",
+    "T2 au régime le plus avantageux, loué nu.2029.constants.netLiquidable": "227698.55",
+    "T2 au régime le plus avantageux, loué nu.2029.location.impotRevente": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2029.location.nue.regime": "reel-foncier",
+    "T2 au régime le plus avantageux, loué nu.2029.location.nue.impotRevenusFonciers": "6738.99",
+    "T2 au régime le plus avantageux, loué nu.2029.location.nue.deficitReportable": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2030.versements": "15008.47",
+    "T2 au régime le plus avantageux, loué nu.2030.grosTravaux": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2030.impots": "13406.56",
+    "T2 au régime le plus avantageux, loué nu.2030.impotsPayes.courants": "26095.50",
+    "T2 au régime le plus avantageux, loué nu.2030.impotsPayes.constants": "24781.82",
+    "T2 au régime le plus avantageux, loué nu.2030.courants.liquide": "151494.80",
+    "T2 au régime le plus avantageux, loué nu.2030.courants.immobilier": "118382.28",
+    "T2 au régime le plus avantageux, loué nu.2030.courants.netLiquidable": "269877.08",
+    "T2 au régime le plus avantageux, loué nu.2030.constants.liquide": "139957.78",
+    "T2 au régime le plus avantageux, loué nu.2030.constants.immobilier": "109366.93",
+    "T2 au régime le plus avantageux, loué nu.2030.constants.netLiquidable": "249324.71",
+    "T2 au régime le plus avantageux, loué nu.2030.location.impotRevente": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2030.location.nue.regime": "reel-foncier",
+    "T2 au régime le plus avantageux, loué nu.2030.location.nue.impotRevenusFonciers": "7376.34",
+    "T2 au régime le plus avantageux, loué nu.2030.location.nue.deficitReportable": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2031.versements": "15107.56",
+    "T2 au régime le plus avantageux, loué nu.2031.grosTravaux": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2031.impots": "16047.70",
+    "T2 au régime le plus avantageux, loué nu.2031.impotsPayes.courants": "33838.55",
+    "T2 au régime le plus avantageux, loué nu.2031.impotsPayes.constants": "31794.94",
+    "T2 au régime le plus avantageux, loué nu.2031.courants.liquide": "171906.36",
+    "T2 au régime le plus avantageux, loué nu.2031.courants.immobilier": "127581.97",
+    "T2 au régime le plus avantageux, loué nu.2031.courants.netLiquidable": "299488.33",
+    "T2 au régime le plus avantageux, loué nu.2031.constants.liquide": "155700.88",
+    "T2 au régime le plus avantageux, loué nu.2031.constants.immobilier": "115554.92",
+    "T2 au régime le plus avantageux, loué nu.2031.constants.netLiquidable": "271255.80",
+    "T2 au régime le plus avantageux, loué nu.2031.location.impotRevente": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2031.location.nue.regime": "reel-foncier",
+    "T2 au régime le plus avantageux, loué nu.2031.location.nue.impotRevenusFonciers": "7743.05",
+    "T2 au régime le plus avantageux, loué nu.2031.location.nue.deficitReportable": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2032.versements": "14833.29",
+    "T2 au régime le plus avantageux, loué nu.2032.grosTravaux": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2032.impots": "18739.44",
+    "T2 au régime le plus avantageux, loué nu.2032.impotsPayes.courants": "41660.79",
+    "T2 au régime le plus avantageux, loué nu.2032.impotsPayes.constants": "38740.86",
+    "T2 au régime le plus avantageux, loué nu.2032.courants.liquide": "193126.32",
+    "T2 au régime le plus avantageux, loué nu.2032.courants.immobilier": "137027.62",
+    "T2 au régime le plus avantageux, loué nu.2032.courants.netLiquidable": "330153.94",
+    "T2 au régime le plus avantageux, loué nu.2032.constants.liquide": "171490.65",
+    "T2 au régime le plus avantageux, loué nu.2032.constants.immobilier": "121676.61",
+    "T2 au régime le plus avantageux, loué nu.2032.constants.netLiquidable": "293167.25",
+    "T2 au régime le plus avantageux, loué nu.2032.location.impotRevente": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2032.location.nue.regime": "reel-foncier",
+    "T2 au régime le plus avantageux, loué nu.2032.location.nue.impotRevenusFonciers": "7822.23",
+    "T2 au régime le plus avantageux, loué nu.2032.location.nue.deficitReportable": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2033.versements": "16190.41",
+    "T2 au régime le plus avantageux, loué nu.2033.grosTravaux": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2033.impots": "22405.56",
+    "T2 au régime le plus avantageux, loué nu.2033.impotsPayes.courants": "50172.52",
+    "T2 au régime le plus avantageux, loué nu.2033.impotsPayes.constants": "46150.84",
+    "T2 au régime le plus avantageux, loué nu.2033.courants.liquide": "215948.87",
+    "T2 au régime le plus avantageux, loué nu.2033.courants.immobilier": "146726.30",
+    "T2 au régime le plus avantageux, loué nu.2033.courants.netLiquidable": "362675.17",
+    "T2 au régime le plus avantageux, loué nu.2033.constants.liquide": "187996.49",
+    "T2 au régime le plus avantageux, loué nu.2033.constants.immobilier": "127734.07",
+    "T2 au régime le plus avantageux, loué nu.2033.constants.netLiquidable": "315730.56",
+    "T2 au régime le plus avantageux, loué nu.2033.location.impotRevente": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2033.location.nue.regime": "reel-foncier",
+    "T2 au régime le plus avantageux, loué nu.2033.location.nue.impotRevenusFonciers": "8511.73",
+    "T2 au régime le plus avantageux, loué nu.2033.location.nue.deficitReportable": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2034.versements": "16294.20",
+    "T2 au régime le plus avantageux, loué nu.2034.grosTravaux": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2034.impots": "23370.67",
+    "T2 au régime le plus avantageux, loué nu.2034.impotsPayes.courants": "59086.96",
+    "T2 au régime le plus avantageux, loué nu.2034.impotsPayes.constants": "53759.22",
+    "T2 au régime le plus avantageux, loué nu.2034.courants.liquide": "242891.03",
+    "T2 au régime le plus avantageux, loué nu.2034.courants.immobilier": "156685.28",
+    "T2 au régime le plus avantageux, loué nu.2034.courants.netLiquidable": "399576.32",
+    "T2 au régime le plus avantageux, loué nu.2034.constants.liquide": "207305.16",
+    "T2 au régime le plus avantageux, loué nu.2034.constants.immobilier": "133729.38",
+    "T2 au régime le plus avantageux, loué nu.2034.constants.netLiquidable": "341034.54",
+    "T2 au régime le plus avantageux, loué nu.2034.location.impotRevente": "0.00",
+    "T2 au régime le plus avantageux, loué nu.2034.location.nue.regime": "reel-foncier",
+    "T2 au régime le plus avantageux, loué nu.2034.location.nue.impotRevenusFonciers": "8914.44",
+    "T2 au régime le plus avantageux, loué nu.2034.location.nue.deficitReportable": "0.00"
+  }
+}

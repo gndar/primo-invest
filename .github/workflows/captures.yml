@@ -1,0 +1,36 @@
+name: Captures de référence
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: app
+
+jobs:
+  captures:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'captures'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --ipc=host
+    env:
+      CI: '1'
+      PRIMO_CAPTURES: '1'
+      HOME: /root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: rm -rf e2e/__screenshots__ && npx playwright test captures --update-snapshots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: captures
+          path: app/e2e/__screenshots__/
+          retention-days: 7

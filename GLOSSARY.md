@@ -1,0 +1,107 @@
+# Primo-invest
+
+Simulateur qui compare, pour un primo-accédant en France, les façons d'utiliser son épargne et son budget mensuel : acheter sa résidence principale, investir en locatif, placer en bourse, ou les combiner dans le temps.
+
+## Langage
+
+### Comparaison
+
+**Scénario** :
+Une suite de décisions patrimoniales (acheter, louer, investir, placer) appliquée au même ménage sur le même horizon.
+_À éviter_ : stratégie, cas, option
+
+**Logement équivalent** :
+Le logement que le ménage occupe, identique dans tous les scénarios à une date donnée, qu'il en soit locataire ou propriétaire.
+_À éviter_ : logement comparable
+
+**Budget mensuel** :
+Le montant que le ménage consacre chaque mois au logement et à l'épargne, identique dans tous les scénarios ; ce qui n'est pas dépensé pour le logement est placé.
+_À éviter_ : capacité d'épargne, enveloppe mensuelle
+
+**Horizon** :
+L'année à laquelle les scénarios sont comparés.
+_À éviter_ : durée, échéance
+
+**Rester locataire** :
+Le scénario où le ménage ne devient jamais propriétaire et place tout son surplus.
+_À éviter_ : référence, scénario de référence, scénario bourse
+
+**Patrimoine liquide** :
+La part du patrimoine net liquidable disponible sans vendre de bien immobilier.
+_À éviter_ : épargne, cash
+
+**Patrimoine net liquidable** :
+Ce que le ménage détiendrait à l'horizon s'il vendait tout, après frais de revente, capital restant dû et impôts.
+_À éviter_ : patrimoine net, patrimoine final, richesse
+
+**Euros constants** :
+Un montant ramené au pouvoir d'achat d'aujourd'hui en retirant l'inflation.
+_À éviter_ : euros d'aujourd'hui, euros réels
+
+**Euros courants** :
+Un montant exprimé en euros de l'année où il est perçu ou détenu.
+_À éviter_ : euros futurs, nominal
+
+**Pension** :
+Le montant net mensuel des retraites obligatoires que le ménage estime percevoir, identique dans tous les scénarios.
+_À éviter_ : retraite, rente
+
+**Revenu du patrimoine** :
+Le revenu mensuel que le patrimoine verse pendant la retraite, soit en rente qui l'épuise sur la durée de la retraite, soit en préservant le capital.
+_À éviter_ : revenu de retraite, rente
+
+**Coût du logement** :
+Ce que le ménage paie chaque mois pour se loger : loyer et charges s'il est locataire, taxe foncière, copropriété, entretien, gros travaux et assurance s'il est propriétaire.
+_À éviter_ : charges de logement
+
+**Reste à vivre à la retraite** :
+La pension plus le revenu du patrimoine, moins le coût du logement, par mois en euros constants.
+_À éviter_ : revenu de retraite, revenu disponible
+
+### Saisie
+
+**Saisie** :
+Les réponses du ménage sur sa situation, ses biens et le marché ; incomplète ou invalide, elle ne donne aucun résultat.
+_À éviter_ : formulaire, données, profil utilisateur
+
+**Ville type** :
+Une grande ville, ou la moyenne nationale, dont le prix, le loyer et la taxe foncière au m² servent à proposer des valeurs.
+_À éviter_ : ville de référence, marché
+
+**Valeur proposée** :
+Une valeur affichée avec son origine tant que le ménage n'a pas saisi la sienne ; elle est utilisée dans le calcul, modifiable et rétablissable.
+_À éviter_ : valeur par défaut, préremplissage
+
+**Lien de partage** :
+Une adresse qui contient toute la saisie ; quiconque la reçoit peut la lire.
+_À éviter_ : lien public, export
+
+### Scénarios et événements
+
+**Événement** :
+Une décision datée qui change la situation patrimoniale du ménage : acheter, déménager, mettre en location, revendre.
+_À éviter_ : action, étape, transaction
+
+**Modèle de scénario** :
+Une suite d'événements prête à l'emploi, proposée à l'utilisateur pour construire un scénario.
+_À éviter_ : template, preset
+
+**Ménage** :
+La ou les personnes (une ou deux) qui empruntent, occupent la résidence principale et partagent le budget mensuel.
+_À éviter_ : foyer, utilisateur, emprunteur
+
+**Résidence principale** :
+Le bien que le ménage achète pour l'habiter, même s'il le met en location plus tard.
+_À éviter_ : RP dans l'interface, logement
+
+**Bien locatif** :
+Un bien acheté pour être loué dès l'achat, nommé par l'utilisateur ; trois au plus.
+_À éviter_ : investissement, ville
+
+**Stress test** :
+Une trajectoire de marché défavorable imposée (krach, stagnation) pour voir comment chaque scénario y résiste.
+_À éviter_ : scénario de marché, crise
+
+**Profil** :
+Un jeu d'hypothèses de marché tout fait (rendement des placements, hausse des prix immobiliers, hausse des loyers, inflation) : Prudent, Central ou Favorable ; « Personnalisé » dès qu'une valeur est modifiée.
+_À éviter_ : scénario de marché, preset, jeu d'hypothèses

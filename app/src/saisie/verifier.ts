@@ -1,0 +1,158 @@
+import { euros } from '../format';
+import { coutAchat, REGIMES_MEUBLES, type RegimeFiscal, type StressTest } from '../moteur/simuler';
+import { AGES_DEPART, anneesAvantRetraite, BAREME, champMenage, champsDe, demenage, DUREES_RETRAITE, nomLocatif, valeurEffective, type Champ, type IdChamp, type Onglet } from './champs';
+import { CHAMPS_MARCHE, type IdMarche } from './champsMarche';
+import { refus } from './controle';
+import { LOCATIFS_MAX, type Menage, type Saisie } from './saisie';
+
+export const NOM_RESIDENCE = 'Résidence principale';
+export const NOM_SUIVANTE = 'Résidence suivante';
+
+export type IdErreur = IdChamp | IdMarche | 'locatifs';
+
+export type Erreur = { readonly id: IdErreur; readonly onglet: Onglet; readonly libelle: string; readonly message: string; readonly manquant: boolean };
+
+export const ID_STRESS_TEST: IdMarche = 'marche.stressTests';
+
+const ans = (n: number) => `${n}\u00a0an${n > 1 ? 's' : ''}`;
+
+const finSimulation = (anneeDepart: number, age: number, depart: number, duree: number) => anneeDepart + depart - age + duree - 1;
+
+export type Fenetre = { readonly debut: number; readonly fin: number };
+
+type Bornes = { readonly min: number; readonly max: number };
+
+const anneesDuStress = (t: StressTest) => (t.type === 'krach' ? { debut: t.annee, fin: t.annee } : { debut: t.debut, fin: t.debut + t.duree - 1 });
+
+const nombresMenage = (s: Saisie) => {
+  const lire = (cle: keyof Menage) => {
+    const c = champMenage(s, cle);
+    const v = valeurEffective(s, c);
+    return typeof v === 'number' && refus(c, v) === null ? v : null;
+  };
+  return { age: lire('age'), depart: lire('depart'), duree: lire('duree'), avance: anneesAvantRetraite(valeurEffective(s, champMenage(s, 'enveloppe'))) };
+};
+
+export function fenetreDe(s: Saisie, anneeDepart: number): Fenetre | null {
+  const { age, depart, duree } = nombresMenage(s);
+  return age === null || depart === null || duree === null || depart <= age ? null : { debut: anneeDepart, fin: finSimulation(anneeDepart, age, depart, duree) };
+}
+
+export type LimitesRetraite = { readonly depart: Bornes; readonly duree: Bornes };
+
+export function limitesRetraite(s: Saisie, anneeDepart: number): LimitesRetraite {
+  const { age, depart, duree, avance } = nombresMenage(s);
+  if (age === null || depart === null || duree === null) return { depart: AGES_DEPART, duree: DUREES_RETRAITE };
+  const dernierStress = Math.max(anneeDepart, ...s.marche.stressTests.map((t) => anneesDuStress(t).fin)) - anneeDepart + 1;
+  const demenagement = demenage(s) ? (typeof s.suivante.age === 'number' ? s.suivante.age : age + 1) : age;
+  return {
+    depart: { min: Math.max(AGES_DEPART.min, demenagement + avance, dernierStress - duree + age), max: AGES_DEPART.max },
+    duree: { min: Math.max(DUREES_RETRAITE.min, dernierStress - (depart - age)), max: DUREES_RETRAITE.max },
+  };
+}
+
+function erreurStress(tests: readonly StressTest[], debut: number, fin: number): string | null {
+  const periodes = tests.map(anneesDuStress);
+  if (periodes.some((p) => !Number.isInteger(p.debut) || !Number.isInteger(p.fin) || p.fin < p.debut)) return 'Stress test sans année';
+  if (periodes.some((p) => p.debut < debut || p.fin > fin)) return `Stress test hors de la période de ${debut} à ${fin}`;
+  return periodes.some((p, i) => periodes.some((x, j) => j > i && x.debut <= p.fin && p.debut <= x.fin)) ? 'Deux stress tests la même année' : null;
+}
+
+function contexte(s: Saisie, id: IdErreur): string {
+  if (id.startsWith('suivante.')) return ' du logement à la retraite';
+  const rang = /^locatifs\.(\d+)\./.exec(id)?.[1];
+  return rang === undefined ? '' : ` de « ${nomLocatif(s, Number(rang))} »`;
+}
+
+export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
+  const champs = new Map(champsDe(s).map((c) => [c.id, c]));
+  const erreurs = new Map<IdErreur, Erreur>();
+  const signaler = ({ id, onglet, libelle }: Pick<Erreur, 'id' | 'onglet' | 'libelle'>, message: string, manquant = false) => {
+    if (!erreurs.has(id)) erreurs.set(id, { id, onglet, libelle: `${libelle}${contexte(s, id)}`, message, manquant });
+  };
+  const manquer = (c: Champ) => signaler(c, 'À renseigner', true);
+  const nonDeduits: Champ[] = [];
+  for (const c of champs.values()) {
+    const v = valeurEffective(s, c);
+    const message = v === null ? null : refus(c, v);
+    if (v === null && c.deduit) nonDeduits.push(c);
+    else if (v === null) manquer(c);
+    else if (message !== null) signaler(c, message);
+  }
+  for (const c of CHAMPS_MARCHE) {
+    const v = c.valeur(s.marche);
+    const message = v === null ? 'À renseigner' : refus(c, v);
+    if (message !== null) signaler({ ...c, onglet: 'marche' }, message, v === null);
+  }
+  const refuser = (id: IdChamp, message: string) => {
+    const c = champs.get(id);
+    if (!c) throw new Error(`champ inconnu\u202f: ${id}`);
+    signaler(c, message);
+  };
+  const valide = (id: IdChamp) => {
+    const c = champs.get(id);
+    return c && !erreurs.has(id) ? valeurEffective(s, c) : null;
+  };
+  const croiser = (ids: readonly IdChamp[], controle: (...v: readonly number[]) => void) => {
+    const valeurs = ids.map(valide);
+    if (valeurs.every((v) => typeof v === 'number')) controle(...valeurs);
+  };
+
+  const personnes = valide('menage.personnes');
+  croiser(['menage.epargne', 'menage.precaution'], (epargne = 0, precaution = 0) => {
+    if (precaution > epargne) refuser('menage.precaution', `Au plus votre épargne, ${euros(epargne)}`);
+    const plafond = (BAREME.plafondLivretA.valeur + BAREME.plafondLdds.valeur) * Number(personnes ?? 1);
+    if (personnes !== null && precaution > plafond) refuser('menage.precaution', `Au plus ${euros(plafond)}, plafond du Livret A et du LDDS`);
+  });
+  if (personnes !== null) {
+    croiser(['menage.budget', 'menage.revenu1', ...(personnes === '2' ? (['menage.revenu2'] as const) : [])], (budget = 0, ...revenus) => {
+      const total = revenus.reduce((a, b) => a + b, 0);
+      if (budget > total) refuser('menage.budget', `Au plus vos revenus, ${euros(total)} par mois`);
+    });
+  }
+  const enveloppe = valide('menage.enveloppe');
+  const avance = anneesAvantRetraite(enveloppe);
+  const condition = enveloppe === 'pea' ? ' avec un PEA' : '';
+  croiser(['menage.age', 'menage.depart'], (age = 0, depart = 0) => {
+    if (depart < age + avance) refuser('menage.depart', `Au moins ${ans(avance)} après votre âge actuel${condition}`);
+  });
+  if (demenage(s)) {
+    croiser(['suivante.age', 'menage.age', 'menage.depart'], (demenagement = 0, age = 0, depart = 0) => {
+      if (demenagement <= age) refuser('suivante.age', `Après votre âge actuel, ${ans(age)}`);
+      else if (demenagement > depart - avance) refuser('suivante.age', `Au moins ${ans(avance)} avant la retraite${condition}`);
+    });
+  }
+  for (const [groupe, locatif] of [['residence', false] as const, ...s.locatifs.map((_, i) => [`locatifs.${i}` as const, true] as const)]) {
+    croiser([`${groupe}.apport`, `${groupe}.prix`, `${groupe}.garantie`, `${groupe}.formalites`], (apport = 0, prix = 0, fraisGarantie = 0, fraisFormalites = 0) => {
+      const cout = coutAchat({ prix, fraisGarantie, fraisFormalites, locatif, annee: anneeDepart }, BAREME);
+      if (apport > cout) refuser(`${groupe}.apport`, `Au plus le coût de l’achat, ${euros(Math.floor(cout))}`);
+    });
+    croiser([`${groupe}.recuperables`, `${groupe}.copropriete`], (recuperables = 0, copropriete = 0) => {
+      if (recuperables > copropriete) refuser(`${groupe}.recuperables`, `Au plus la copropriété, ${euros(copropriete)}`);
+    });
+  }
+  s.locatifs.forEach((_, i) => {
+    const regime = valide(`locatifs.${i}.regime`);
+    const vacance = erreurs.has('marche.vacance') ? null : s.marche.vacance;
+    croiser([`locatifs.${i}.loyer`, `locatifs.${i}.recuperables`], (loyer = 0, recuperables = 0) => {
+      if (typeof vacance !== 'number') return;
+      const meuble = REGIMES_MEUBLES.includes(regime as RegimeFiscal);
+      const plafond = regime === 'micro-foncier' ? BAREME.plafondMicroFoncier.valeur : regime === 'micro-bic' ? BAREME.plafondMicroBic.valeur : Infinity;
+      const recettes = (12 * loyer + (meuble ? recuperables : 0)) * (1 - vacance);
+      if (recettes > plafond) refuser(`locatifs.${i}.regime`, `Réservé aux ${meuble ? 'recettes' : 'loyers'} de ${euros(plafond)} par an au plus, ici ${euros(Math.ceil(recettes))}`);
+    });
+  });
+  const noms = [NOM_RESIDENCE, NOM_SUIVANTE];
+  s.locatifs.forEach((_, i) => {
+    const nom = String(valide(`locatifs.${i}.nom`) ?? '').trim();
+    if (noms.includes(nom)) refuser(`locatifs.${i}.nom`, 'Nom déjà utilisé');
+    if (nom !== '') noms.push(nom);
+  });
+  if (s.locatifs.length > LOCATIFS_MAX) signaler({ id: 'locatifs', onglet: 'locatifs', libelle: 'Biens locatifs' }, `${LOCATIFS_MAX} biens locatifs au plus`);
+  croiser(['menage.age', 'menage.depart', 'menage.duree'], (age = 0, depart = 0, duree = 0) => {
+    const message = erreurStress(s.marche.stressTests, anneeDepart, finSimulation(anneeDepart, age, depart, duree));
+    if (message !== null) signaler({ id: ID_STRESS_TEST, onglet: 'marche', libelle: 'Stress test' }, message);
+  });
+  if (erreurs.size === 0) nonDeduits.forEach(manquer);
+  return [...erreurs.values()];
+}

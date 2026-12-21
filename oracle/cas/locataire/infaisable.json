@@ -1,0 +1,80 @@
+{
+  "format": 1,
+  "nom": "Loyers plus rapides que le budget : infaisable",
+  "fonction": "simuler",
+  "entree": {
+    "anneeDepart": 2027,
+    "menage": {
+      "personnes": 1,
+      "trancheMarginale": 0.3,
+      "budgetMensuel": 1100,
+      "epargne": 40000,
+      "epargnePrecaution": 10000
+    },
+    "logement": {
+      "loyerMensuel": 1000,
+      "chargesMensuelles": 60
+    },
+    "hypotheses": [
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.01,
+        "hausseLoyers": 0.04,
+        "tauxLivret": 0.017
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.01,
+        "hausseLoyers": 0.04,
+        "tauxLivret": 0.017
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.01,
+        "hausseLoyers": 0.04,
+        "tauxLivret": 0.017
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.01,
+        "hausseLoyers": 0.04,
+        "tauxLivret": 0.017
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.01,
+        "hausseLoyers": 0.04,
+        "tauxLivret": 0.017
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.01,
+        "hausseLoyers": 0.04,
+        "tauxLivret": 0.017
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.01,
+        "hausseLoyers": 0.04,
+        "tauxLivret": 0.017
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.01,
+        "hausseLoyers": 0.04,
+        "tauxLivret": 0.017
+      }
+    ],
+    "scenarios": [
+      {
+        "nom": "Rester locataire en PEA",
+        "enveloppe": "pea",
+        "evenements": []
+      }
+    ]
+  },
+  "attendu": {
+    "Rester locataire en PEA.raison.code": "cout-logement-superieur-au-budget",
+    "Rester locataire en PEA.raison.annee": "2029"
+  }
+}

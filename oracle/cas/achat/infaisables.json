@@ -1,0 +1,201 @@
+{
+  "format": 1,
+  "nom": "Achats infaisables : apport, endettement, durée, budget",
+  "fonction": "simuler",
+  "entree": {
+    "anneeDepart": 2027,
+    "menage": {
+      "personnes": 1,
+      "trancheMarginale": 0.3,
+      "budgetMensuel": 1900,
+      "epargne": 60000,
+      "epargnePrecaution": 10000,
+      "revenusMensuels": [
+        4000
+      ]
+    },
+    "logement": {
+      "loyerMensuel": 950,
+      "chargesMensuelles": 80
+    },
+    "biens": [
+      {
+        "nom": "Appartement T3",
+        "prix": 230000,
+        "taxeFonciere": 1100,
+        "copropriete": 1200,
+        "entretien": 900,
+        "assuranceHabitation": 250,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      },
+      {
+        "nom": "Appartement cher",
+        "prix": 400000,
+        "taxeFonciere": 1100,
+        "copropriete": 1200,
+        "entretien": 900,
+        "assuranceHabitation": 250,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      },
+      {
+        "nom": "Appartement aux charges lourdes",
+        "prix": 260000,
+        "taxeFonciere": 2500,
+        "copropriete": 4800,
+        "entretien": 2000,
+        "assuranceHabitation": 400,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      }
+    ],
+    "hypotheses": [
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      }
+    ],
+    "scenarios": [
+      {
+        "nom": "Apport inférieur aux frais",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement T3",
+            "apport": 10000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "nom": "Apport supérieur à l'épargne",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement T3",
+            "apport": 55000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "nom": "Endettement au-delà de 35%",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement cher",
+            "apport": 40000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "nom": "Durée au-delà de 25 ans",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement T3",
+            "apport": 40000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 360,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "nom": "Coût au-delà du budget",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement aux charges lourdes",
+            "apport": 40000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "attendu": {
+    "Apport inférieur aux frais.raison.code": "apport-inferieur-aux-frais",
+    "Apport inférieur aux frais.raison.annee": "2027",
+    "Apport supérieur à l'épargne.raison.code": "apport-superieur-a-l-epargne",
+    "Apport supérieur à l'épargne.raison.annee": "2027",
+    "Endettement au-delà de 35%.raison.code": "taux-endettement-hcsf",
+    "Endettement au-delà de 35%.raison.annee": "2027",
+    "Durée au-delà de 25 ans.raison.code": "duree-hcsf",
+    "Durée au-delà de 25 ans.raison.annee": "2027",
+    "Coût au-delà du budget.raison.code": "cout-logement-superieur-au-budget",
+    "Coût au-delà du budget.raison.annee": "2027"
+  }
+}

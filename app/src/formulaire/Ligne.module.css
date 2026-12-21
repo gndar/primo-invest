@@ -1,0 +1,134 @@
+.ligne {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  column-gap: var(--space-3);
+  min-block-size: calc(var(--tap-target) + var(--space-4));
+  padding-block: var(--space-2);
+  border-block-end: var(--border-hairline) solid var(--color-border);
+}
+
+.ligne:focus-within {
+  border-color: var(--color-text-secondary);
+}
+
+.intitule {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+  color: var(--color-text-secondary);
+}
+
+.intitule label {
+  display: block;
+}
+
+.origine,
+.erreur,
+.retablir {
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+}
+
+.origine {
+  color: var(--color-text-tertiary);
+}
+
+.erreur {
+  color: var(--state-bad);
+}
+
+.retablir {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.retablir::before {
+  content: "";
+  position: absolute;
+  inset-block: calc(-1 * var(--space-1)) calc(-1 * var(--space-4));
+  inset-inline: 0;
+}
+
+.valeur {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: var(--tap-target);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-primary);
+  font-size: var(--type-input-size);
+  line-height: var(--tap-target);
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.valeur::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+.valeur[aria-invalid="true"] {
+  color: var(--state-bad);
+}
+
+.valeur:focus::placeholder {
+  color: transparent;
+}
+
+.valeur:placeholder-shown:not(:focus) + .unite {
+  display: none;
+}
+
+.ligne[data-propose] .valeur:not([aria-invalid="true"]),
+.ligne[data-manque] .valeur:not([aria-invalid="true"]) {
+  color: var(--color-text-tertiary);
+}
+
+.saisie,
+.texte {
+  display: flex;
+  align-items: center;
+  inline-size: 136px;
+}
+
+.texte {
+  inline-size: 200px;
+}
+
+.unite {
+  flex: none;
+  font-size: var(--type-input-size);
+  line-height: var(--tap-target);
+  white-space: nowrap;
+  color: var(--color-text-tertiary);
+}
+
+.liste {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.liste .unite svg {
+  display: block;
+  margin-inline-end: calc(-1 * var(--space-1));
+  rotate: 90deg;
+}
+
+.liste select {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  opacity: 0;
+  font-size: var(--type-input-size);
+  cursor: pointer;
+}

@@ -1,0 +1,19 @@
+# Persistance et partage : un seul format versionné, refusé dès qu'il diffère
+
+La saisie est conservée dans le stockage local à chaque modification, et partagée par un lien `/#simulation=…`. Les deux portent le même contenu, `{ version, saisie }` en JSON ; le lien le compresse en gzip puis l'écrit en base64url. Le navigateur fournit la compression, sans bibliothèque.
+
+- **Ce qui est partagé.** Tout l'objet `Saisie`, et rien d'autre : ménage, logements, biens, hypothèses de marché, stress test, mode et durée de la retraite. Ces réglages y sont déjà et changent les résultats. L'horizon, l'unité (euros constants ou courants) et les courbes choisies sont des réglages de lecture : ils ne sont ni conservés ni partagés. L'année de départ reste celle de l'appareil : un lien ouvert une autre année est recalculé à partir de cette année-là, et un stress test devenu passé est refusé par `verifier`.
+- **Pas de seconde liste de champs.** Le contenu lu est comparé à `SAISIE_VIDE`, qui sert de modèle : mêmes champs, mêmes types. Tout champ que l'on tape, hypothèses de marché comprises, accepte un nombre, un texte ou `null`. Un champ ajouté à la saisie entre donc dans le format sans autre geste.
+- **Refuser.** Version inconnue, champ manquant ou inconnu, mauvais type, contenu de plus de 64Ko une fois décompressé, lien tronqué ou modifié (somme de contrôle gzip) : rien n'est lu, la raison est affichée. L'écriture passe par le même contrôle, pour ne jamais produire un contenu que la lecture refuserait. Une saisie incomplète ou invalide au sens de `verifier` n'est pas un contenu corrompu : elle se conserve et se partage telle quelle.
+- **Ne rien effacer sans accord.** Une saisie conservée illisible reste en place jusqu'à ce que l'utilisateur demande de l'effacer. Un lien ne remplace une saisie présente et différente qu'après accord. Le fragment est retiré de l'adresse une fois la décision prise. Si l'écriture échoue, un message reste affiché.
+- **Plusieurs fenêtres.** Une fenêtre reprend la saisie changée dans une autre, pour ne pas l'écraser avec la sienne. Si l'autre l'a effacée, elle garde la sienne à l'écran et prévient qu'elle n'est plus conservée, jusqu'à la modification suivante.
+
+## Changer le modèle de la saisie
+
+`app/test/fixtures/partage/v1.txt` est un lien figé qui remplit chaque champ de la version 1. Ajouter, retirer ou renommer un champ fait échouer sa lecture. Si la version 1 a été publiée, passer `VERSION` à 2, convertir le contenu de version 1 dans `lire` (un champ ajouté vaut `null`, « non répondu ») et figer un lien de version 2 à côté du premier. Si elle ne l'a pas été, régénérer le lien.
+
+## Options écartées
+
+- **Base64 sans compression** : lien environ deux fois et demie plus long, plus exposé à être coupé par certaines messageries.
+- **Compléter un champ absent par `null` sans changer de version** : un lien abîmé passerait pour une saisie incomplète.
+- **Ouvrir un lien sans l'enregistrer, à côté de sa propre saisie** : demande de gérer deux saisies, à rouvrir si le besoin apparaît.

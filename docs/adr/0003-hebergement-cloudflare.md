@@ -1,0 +1,15 @@
+# Hébergement sur Cloudflare
+
+L'application est servie par Cloudflare (actifs statiques), pas par Vercel : usage non restreint et bande passante illimitée en gratuit, domaine déjà géré chez Cloudflare, et Workers avec KV/D1 disponibles si un backend léger arrive. Vercel ne l'emporterait que pour un backend en Node.js complet ou en Python.
+
+Le build reste portable : aucun fichier ni service propre à Cloudflare dans l'application statique, pour qu'un changement d'hébergeur ne touche que le déploiement.
+
+Le site est un projet Cloudflare Pages, alimenté par le job `deploiement` de `verification.yml`. Le build a besoin de Chromium pour rendre les icônes (ADR 0011) : la CI l'a déjà, l'image de build de Cloudflare ne le garantit pas. Le job publie donc le `dist/` que `verify` vient de tester, sans second build : `main` en production, chaque pull request du dépôt en aperçu public. Il n'exécute aucun code du dépôt, car il détient les secrets `CLOUDFLARE_ACCOUNT_ID` et `CLOUDFLARE_API_TOKEN`. Les pull requests de forks et de Dependabot n'ont pas d'aperçu.
+
+Sur `main`, une vérification en cours n'est jamais annulée par la suivante, pour ne pas couper une mise en production.
+
+## Options écartées
+
+- **Connexion GitHub de Cloudflare** : aucun secret ni workflow, mais un second build, dans une image où Chromium n'est pas garanti. Un projet Pages alimenté par envoi direct ne peut pas y passer ensuite : il faudrait en créer un autre.
+- **Icônes rendues sans navigateur (`resvg`)** : lèverait la contrainte Chromium, au prix d'une dépendance et d'une réécriture du rendu des icônes.
+- **Workers avec actifs statiques** : recommandé par Cloudflare pour les nouveaux sites, mais sa documentation ne confirme pas le déploiement en CI sans fichier de configuration.

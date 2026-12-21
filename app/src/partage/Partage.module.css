@@ -1,0 +1,57 @@
+.note,
+.refus {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+}
+
+.note {
+  color: var(--color-text-secondary);
+}
+
+.refus {
+  color: var(--state-bad);
+}
+
+.principal,
+.secondaire {
+  min-block-size: calc(var(--tap-target) + var(--space-2));
+  padding: var(--space-3) var(--space-4);
+  border: none;
+  border-radius: var(--radius-inner);
+  background-color: var(--color-surface-2);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.principal {
+  background-color: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-weight: var(--weight-strong);
+}
+
+.principal:disabled {
+  background-color: var(--color-surface-2);
+  color: var(--color-text-tertiary);
+}
+
+.declencheur {
+  flex: none;
+  min-block-size: var(--tap-target);
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: var(--type-label-size);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.lien {
+  inline-size: 100%;
+  block-size: var(--tap-target);
+  padding: 0;
+  border: none;
+  border-block-end: var(--border-hairline) solid var(--color-border);
+  background: none;
+  color: var(--color-text-primary);
+  font-size: var(--type-input-size);
+}

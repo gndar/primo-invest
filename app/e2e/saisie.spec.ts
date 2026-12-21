@@ -1,0 +1,227 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { bords, debordement, ecart, textesSous12px } from './outils';
+import { onglet, remplirParcours, remplirSaisie, repondre, section } from './remplir';
+
+const continuer = (page: Page) => page.getByRole('button', { name: 'Continuer' });
+const champ = (page: Page) => page.getByRole('main').getByRole('textbox');
+const region = (page: Page, nom: string) => page.getByRole('region', { name: nom });
+const ouvrirSaisie = async (page: Page, nom: string) => {
+  await onglet(page, 'Saisie').click();
+  await section(page, nom).check();
+};
+
+test('guide le premier lancement jusqu’à la synthèse, une question par écran', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Combien êtes-vous à acheter/);
+  await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toHaveCount(0);
+  await repondre(page, 1, ['choix', 'Une personne']);
+  await expect(page.getByText('2/10')).toBeVisible();
+  await expect(champ(page)).toHaveValue('');
+  await expect(continuer(page)).toBeDisabled();
+  await page.getByRole('button', { name: 'Question précédente' }).click();
+  await expect(page.getByRole('button', { name: 'Une personne' })).toHaveAttribute('aria-pressed', 'true');
+  await page.evaluate(() => localStorage.clear());
+  await remplirParcours(page);
+  await expect(page.getByRole('region', { name: /^Meilleur scénario en/ })).toBeVisible();
+});
+
+test('montre prix et loyer déduits de la surface avec leur source datée', async ({ page }) => {
+  await page.goto('/');
+  for (const [i, r] of (['Une personne', '40', '4000', '30%', '50000', '10000', '2000', '1500', 'Lyon'] as const).entries()) await repondre(page, i + 1, [/^\d+$/.test(r) ? 'nombre' : 'choix', r]);
+  await champ(page).fill('50');
+  await expect(page.getByRole('definition').nth(0)).toHaveText('223\u202f000€');
+  await expect(page.getByRole('definition').nth(1)).toHaveText('760€/mois');
+  await page.getByText('Sources des valeurs proposées').click();
+  await expect(page.getByText(/demandes de valeurs foncières \(DVF\) 2025, 20\/10\/2026/)).toBeVisible();
+  await expect(page.getByText(/ramenées hors charges par estimation, 11\/12\/2025/)).toBeVisible();
+  await expect(page.getByText(/moyenne 2024, intercommunalité Métropole de Lyon, 05\/2025/)).toBeVisible();
+});
+
+test('refuse dans le parcours un budget supérieur aux revenus', async ({ page }) => {
+  await page.goto('/');
+  for (const [i, r] of ([['choix', 'Une personne'], ['nombre', '32'], ['nombre', '3000'], ['choix', '11%'], ['nombre', '20000'], ['nombre', '5000']] as const).entries()) await repondre(page, i + 1, r);
+  await champ(page).fill('3001');
+  await expect(page.getByRole('alert')).toHaveText('Au plus vos revenus, 3\u202f000€ par mois');
+  await expect(continuer(page)).toBeDisabled();
+  await champ(page).fill('3000');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(continuer(page)).toBeEnabled();
+});
+
+test('invite à remplir la saisie sur la Synthèse et la Retraite tant qu’elle est vide', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Quitter le parcours' }).click();
+  for (const nom of ['Synthèse', 'Retraite']) {
+    await onglet(page, nom).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(nom);
+    await expect(page.getByText('Renseignez votre situation pour comparer les scénarios.')).toBeVisible();
+    await expect(page.locator('[data-valeur]')).toHaveCount(0);
+  }
+  await page.getByRole('button', { name: 'Remplir ma saisie' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Combien êtes-vous à acheter/);
+});
+
+test('retire les résultats dès que la saisie devient invalide et ramène au bon champ', async ({ page }) => {
+  await remplirParcours(page);
+  await ouvrirSaisie(page, 'Résidence');
+  const surface = region(page, 'Logement actuel').getByRole('textbox', { name: 'Surface' });
+  await surface.fill('5');
+  await expect(region(page, 'Logement actuel').getByText('Entre 9\u202fm² et 400\u202fm²')).toBeVisible();
+  for (const nom of ['Synthèse', 'Retraite']) {
+    await onglet(page, nom).click();
+    await expect(page.locator('[data-valeur]')).toHaveCount(0);
+    await expect(page.getByRole('list', { name: 'À corriger' })).toContainText('Surface');
+  }
+  await page.getByRole('button', { name: 'Compléter ma saisie' }).click();
+  await expect(section(page, 'Résidence')).toBeChecked();
+  await expect(surface).toHaveValue('5');
+  await expect(surface).toHaveAttribute('aria-invalid', 'true');
+  await surface.fill('');
+  await onglet(page, 'Synthèse').click();
+  await expect(page.getByText('Il manque\u202f: Surface.')).toBeVisible();
+});
+
+test('ouvre les paramètres avancés quand une réponse y manque ou y est refusée', async ({ page }) => {
+  await remplirParcours(page);
+  await ouvrirSaisie(page, 'Ménage');
+  const menage = region(page, 'Ménage');
+  await expect(menage.getByRole('textbox', { name: 'Départ à la retraite' })).toBeHidden();
+  await menage.getByRole('textbox', { name: 'Âge moyen' }).fill('62');
+  await expect(menage.getByRole('textbox', { name: 'Départ à la retraite' })).toBeVisible();
+  await expect(menage.getByRole('textbox', { name: 'Départ à la retraite' })).toHaveValue('');
+  await menage.getByRole('textbox', { name: 'Départ à la retraite' }).fill('66');
+  await menage.getByRole('combobox', { name: 'Placement boursier' }).selectOption('pea');
+  await expect(menage.getByRole('alert')).toHaveText(/^Au moins 5\u00a0ans après votre âge actuel avec un PEA$/);
+});
+
+test('modifie puis rétablit une valeur proposée', async ({ page }) => {
+  await remplirParcours(page);
+  await ouvrirSaisie(page, 'Résidence');
+  const actuel = region(page, 'Logement actuel');
+  const prix = actuel.getByRole('textbox', { name: 'Prix d’achat' });
+  await expect(prix).toHaveValue('199\u202f000');
+  await expect(actuel.getByText('Moyenne nationale, 3\u202f311€/m², médiane 2025')).toBeVisible();
+  await prix.fill('250000');
+  await actuel.getByRole('button', { name: /^Rétablir 199/ }).click();
+  await expect(prix).toHaveValue('199\u202f000');
+});
+
+test('partage le marché et la retraite entre les feuilles et la saisie', async ({ page }) => {
+  await remplirParcours(page);
+  await page.getByRole('button', { name: /^Hypothèses de marché/ }).click();
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Inflation' }).fill('3');
+  await page.keyboard.press('Escape');
+  await onglet(page, 'Retraite').click();
+  await page.getByRole('button', { name: /^Mode/ }).click();
+  await page.getByRole('slider', { name: 'Âge de départ' }).fill('66');
+  await page.getByRole('radio', { name: 'Capital préservé' }).check();
+  await page.keyboard.press('Escape');
+  await ouvrirSaisie(page, 'Marché');
+  const inflation = page.getByRole('textbox', { name: 'Inflation' });
+  await expect(inflation).toHaveValue('3');
+  await inflation.fill('1');
+  await section(page, 'Ménage').check();
+  await page.getByRole('button', { name: 'Paramètres avancés' }).click();
+  const depart = page.getByRole('textbox', { name: 'Départ à la retraite' });
+  await expect(depart).toHaveValue('66');
+  await expect(page.getByRole('combobox', { name: 'Revenu du patrimoine' })).toHaveValue('capital-preserve');
+  await depart.fill('65');
+  await onglet(page, 'Retraite').click();
+  await page.getByRole('button', { name: /^Mode/ }).click();
+  await expect(page.getByRole('slider', { name: 'Âge de départ' })).toHaveValue('65');
+  await page.keyboard.press('Escape');
+  await onglet(page, 'Synthèse').click();
+  await page.getByRole('button', { name: /^Hypothèses de marché/ }).click();
+  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Inflation' })).toHaveValue('1');
+});
+
+test('ajoute trois biens locatifs au plus et force le régime de l’un d’eux', async ({ page }) => {
+  await remplirSaisie(page);
+  await page.getByRole('combobox', { name: 'Régime fiscal' }).selectOption('reel-foncier');
+  await onglet(page, 'Synthèse').click();
+  await page.getByRole('button', { name: 'Détail\u202f: Locataire + bien locatif' }).click();
+  await expect(page.getByRole('dialog').getByText('Nu, réel', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await ouvrirSaisie(page, 'Locatifs');
+  const ajouter = page.getByRole('button', { name: 'Ajouter un bien locatif' });
+  await ajouter.click();
+  await ajouter.click();
+  await expect(ajouter).toHaveCount(0);
+  await region(page, 'Bien locatif 2').getByRole('button', { name: 'Retirer' }).click();
+  await expect(ajouter).toBeVisible();
+});
+
+test('propose la cotisation foncière d’un meublé et l’affiche dans le détail', async ({ page }) => {
+  await remplirSaisie(page);
+  const studio = region(page, 'Studio');
+  const cfe = studio.getByRole('textbox', { name: 'Cotisation foncière (CFE)' });
+  await expect(cfe).toHaveValue('169');
+  await expect(studio.getByText('Estimation, médiane nationale, jusqu’à 10\u202f000€ de recettes')).toBeVisible();
+  await studio.getByRole('combobox', { name: 'Régime fiscal' }).selectOption('reel-foncier');
+  await expect(cfe).toHaveCount(0);
+  await studio.getByRole('combobox', { name: 'Régime fiscal' }).selectOption('lmnp-reel');
+  await expect(cfe).toHaveValue('169');
+  await onglet(page, 'Synthèse').click();
+  await page.getByRole('button', { name: 'Détail\u202f: Locataire + bien locatif' }).click();
+  await expect(page.getByRole('dialog').getByText('Cotisation foncière en 2e année')).toBeVisible();
+});
+
+test('aligne valeurs et unités sur le bord droit sans déborder', async ({ page }) => {
+  await remplirSaisie(page);
+  for (const nom of ['Ménage', 'Résidence', 'Locatifs', 'Marché']) {
+    await section(page, nom).check();
+    for (const b of await page.getByRole('button', { name: 'Paramètres avancés' }).all()) if ((await b.getAttribute('aria-expanded')) === 'false') await b.click();
+    expect(await debordement(page), nom).toEqual({ scroll: 0, dehors: [] });
+    expect(await textesSous12px(page), nom).toBe(0);
+    const unites = await bords(page.locator('input:visible + [data-unite]'));
+    expect(unites.length, nom).toBeGreaterThan(3);
+    expect(ecart(unites.map((r) => r.right)), nom).toBeLessThan(0.5);
+  }
+});
+
+test('refuse un montant ambigu en montrant l’écriture attendue', async ({ page }) => {
+  await remplirParcours(page);
+  await ouvrirSaisie(page, 'Ménage');
+  const budget = region(page, 'Ménage').getByRole('textbox', { name: 'Budget logement et épargne' });
+  await budget.fill('2.800');
+  await expect(page.getByRole('alert')).toHaveText('Écrivez 2800 ou 2,8');
+  await budget.blur();
+  await expect(budget).toHaveValue('2.800');
+  await budget.fill('2800');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('demande l’âge de départ à 60 ans dans le parcours', async ({ page }) => {
+  await page.goto('/');
+  const reponses = [['choix', 'Une personne'], ['nombre', '60'], ['nombre', '4000'], ['choix', '30%'], ['nombre', '200000'], ['nombre', '10000'], ['nombre', '2000'], ['nombre', '1500'], ['nombre', '66'], ['choix', 'Lyon'], ['nombre', '50']] as const;
+  for (const [i, r] of reponses.entries()) {
+    if (r[1] === '66') await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^À quel âge partirez-vous/);
+    await repondre(page, i + 1, r);
+  }
+  await expect(page.getByRole('region', { name: 'Meilleur scénario en 2033' })).toBeVisible();
+});
+
+test('détaille le taux saisi, le passage au réel et les régimes comparés', async ({ page }) => {
+  await remplirSaisie(page);
+  const studio = region(page, 'Studio');
+  await studio.getByRole('textbox', { name: 'Loyer perçu' }).fill('1300');
+  await studio.getByRole('combobox', { name: 'Régime fiscal' }).selectOption('micro-foncier');
+  await onglet(page, 'Synthèse').click();
+  await page.getByRole('button', { name: 'Détail\u202f: Locataire + bien locatif' }).click();
+  const feuille = page.getByRole('dialog');
+  await expect(feuille.getByText('3,72%', { exact: true })).toBeVisible();
+  await expect(feuille.getByText('Nu, micro-foncier', { exact: true })).toBeVisible();
+  await expect(feuille.getByText('Régime fiscal dès 2028', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByText(/^Résidence principale puis locatif.*au-delà du plafond du micro-foncier/)).toBeVisible();
+  await onglet(page, 'Saisie').click();
+  await section(page, 'Locatifs').check();
+  await studio.getByRole('textbox', { name: 'Loyer perçu' }).fill('1400');
+  await expect(studio.getByRole('alert')).toHaveText(/^Réservé aux loyers de 15\u202f000€ par an au plus/);
+  await studio.getByRole('combobox', { name: 'Régime fiscal' }).selectOption('automatique');
+  await onglet(page, 'Synthèse').click();
+  await page.getByRole('button', { name: 'Détail\u202f: Résidence principale puis locatif' }).click();
+  await expect(feuille.getByText('Nu, réel', { exact: true })).toBeVisible();
+  await expect(feuille.getByText('Nu seulement', { exact: true })).toBeVisible();
+});

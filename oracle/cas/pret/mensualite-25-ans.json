@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "nom": "Mensualité de 200000€ sur 25 ans à 3.5%",
+  "fonction": "mensualite",
+  "entree": {
+    "capital": 200000,
+    "tauxAnnuel": 0.035,
+    "dureeMois": 300
+  },
+  "attendu": {
+    "mensualite": "1001.25"
+  }
+}

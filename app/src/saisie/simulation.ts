@@ -1,0 +1,129 @@
+import { BAREMES, serieHypotheses, simuler, type Bien, type Entree, type Enveloppe, type Logement, type RegimeFiscal, type Resultat, type ResultatScenario, type Retraite } from '../moteur/simuler';
+import { champsDe, demenage, peutEtreMeuble, REGIME_AUTOMATIQUE, valeurEffective, type IdChamp } from './champs';
+import { marcheVerifie } from './champsMarche';
+import { proposer, type Financement, type LocatifSaisi, type Location, type NonPropose, type SaisieModeles } from './modeles';
+import { DUREE_MOBILIER } from './references';
+import { regimesAppliques } from './regimes';
+import type { Saisie } from './saisie';
+import { NOM_RESIDENCE, NOM_SUIVANTE, verifier, type Erreur } from './verifier';
+
+type Habite = 'residence' | 'suivante';
+type Loue = `locatifs.${number}`;
+
+const estHabite = (p: Habite | Loue): p is Habite => p === 'residence' || p === 'suivante';
+
+export type ChoixRetraite = Pick<Retraite, 'mode' | 'ageDepart' | 'duree'>;
+
+export type Simulation = { readonly entree: Entree; readonly resultat: Resultat; readonly nonProposes: readonly NonPropose[] };
+
+export type Calcul = { readonly simulation: Simulation } | { readonly erreurs: readonly Erreur[] };
+
+export function calculer(s: Saisie, anneeDepart: number): Calcul {
+  const erreurs = verifier(s, anneeDepart);
+  return erreurs.length > 0 ? { erreurs } : { simulation: simulerSaisie(s, anneeDepart) };
+}
+
+function plafondDepasse(r: ResultatScenario, { bien, location: { regime } }: LocatifSaisi): boolean {
+  const premier = r.faisable ? regimesAppliques(r, bien)[0] : undefined;
+  return regime !== undefined && premier !== undefined && premier.regime !== regime;
+}
+
+function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
+  const valeurs = new Map(champsDe(s).map((c) => [c.id, valeurEffective(s, c)]));
+  const texte = (id: IdChamp) => {
+    const v = valeurs.get(id);
+    if (v === null || v === undefined) throw new Error(`valeur absente\u202f: ${id}`);
+    return String(v).trim();
+  };
+  const n = (id: IdChamp) => {
+    const v = valeurs.get(id);
+    if (typeof v !== 'number') throw new Error(`nombre absent\u202f: ${id}`);
+    return v;
+  };
+  const marche = marcheVerifie(s.marche);
+  const personnes = texte('menage.personnes') === '2' ? 2 : 1;
+
+  const logement = (p: Habite): Logement => ({ loyerMensuel: n(`${p}.loyer`), chargesMensuelles: n(`${p}.charges`) });
+  const bien = (p: Habite | Loue, nom: string): Bien => ({
+    nom,
+    prix: n(`${p}.prix`),
+    taxeFonciere: n(`${p}.taxe`),
+    copropriete: n(`${p}.copropriete`),
+    entretien: n(`${p}.entretien`),
+    assuranceHabitation: estHabite(p) ? n(`${p}.assuranceHabitation`) : 0,
+    fraisRevente: marche.fraisRevente,
+    grosTravaux: marche.grosTravauxM2 * n(`${p}.surface`),
+    ...(estHabite(p) ? { logementEquivalent: logement(p) } : {}),
+  });
+  const financement = (p: 'residence' | Loue): Financement => ({
+    fraisGarantie: n(`${p}.garantie`),
+    fraisFormalites: n(`${p}.formalites`),
+    dureeMois: 12 * n(`${p}.dureePret`),
+    tauxAnnuel: n(`${p}.taux`) / 100,
+    assurances: Array.from({ length: personnes }, () => ({ taux: n(`${p}.assurance`) / 100, quotite: 1 / personnes })),
+  });
+  const location = (p: 'residence' | Loue): Location => ({
+    loyerMensuel: n(`${p}.loyer`),
+    chargesRecuperables: n(`${p}.recuperables`),
+    vacance: marche.vacance,
+    gestion: marche.gestion,
+    assuranceProprietaire: n(`${p}.assuranceBailleur`),
+    rotation: { annees: n(`${p}.bail`), frais: n(`${p}.relocation`) },
+  });
+
+  const age = n('menage.age');
+  const retraite: Retraite = { mode: texte('menage.mode') as Retraite['mode'], ageDepart: n('menage.depart'), duree: n('menage.duree'), age, pensionMensuelle: n('menage.pension') };
+  const part = demenage(s);
+  const entree: Omit<Entree, 'scenarios'> = {
+    anneeDepart,
+    menage: {
+      personnes,
+      trancheMarginale: Number(texte('menage.tranche')) / 100,
+      budgetMensuel: n('menage.budget'),
+      epargne: n('menage.epargne'),
+      epargnePrecaution: n('menage.precaution'),
+      revenusMensuels: personnes === 2 ? [n('menage.revenu1'), n('menage.revenu2')] : [n('menage.revenu1')],
+    },
+    logement: logement('residence'),
+    biens: [
+      bien('residence', NOM_RESIDENCE),
+      ...(part ? [bien('suivante', NOM_SUIVANTE)] : []),
+      ...s.locatifs.map((_, i) => bien(`locatifs.${i}`, texte(`locatifs.${i}.nom`))),
+    ],
+    retraite,
+    hypotheses: serieHypotheses({ valeurs: marche.valeurs, anneeDepart, annees: retraite.ageDepart - age + retraite.duree, stressTests: marche.stressTests }),
+    baremes: BAREMES,
+  };
+  const locatifs = s.locatifs.map((l, i): LocatifSaisi => {
+    const p = `locatifs.${i}` as const;
+    const regime = texte(`${p}.regime`);
+    return {
+      bien: texte(`${p}.nom`),
+      apport: n(`${p}.apport`),
+      financement: financement(p),
+      location: { ...location(p), ...(regime === REGIME_AUTOMATIQUE ? {} : { regime: regime as RegimeFiscal }) },
+      ...(peutEtreMeuble(l) ? { meublee: { mobilier: marche.mobilier, dureeMobilier: DUREE_MOBILIER.valeur, partTerrain: n(`${p}.terrain`) / 100, tourisme: false, cfe: n(`${p}.cfe`) } } : {}),
+    };
+  });
+  const modeles: SaisieModeles = {
+    anneeDepart,
+    enveloppe: texte('menage.enveloppe') as Enveloppe,
+    residence: {
+      bien: NOM_RESIDENCE,
+      apport: n('residence.apport'),
+      financement: financement('residence'),
+      tauxFutur: n('residence.tauxFutur') / 100,
+      anneesAvantAchat: n('residence.attente'),
+    },
+    locatifs,
+    ...(part ? { demenagement: { annee: anneeDepart + n('suivante.age') - age, logement: logement('suivante'), location: location('residence'), bien: NOM_SUIVANTE } } : {}),
+  };
+  const { scenarios, nonProposes } = proposer(modeles, entree);
+  const { scenarios: resultats } = simuler({ ...entree, scenarios });
+  const horsPlafond = new Set(resultats.filter((r) => locatifs.some((l) => plafondDepasse(r, l))).map((r) => r.nom));
+  return {
+    entree: { ...entree, scenarios: scenarios.filter((x) => !horsPlafond.has(x.nom)) },
+    resultat: { scenarios: resultats.filter((r) => !horsPlafond.has(r.nom)) },
+    nonProposes: [...nonProposes, ...[...horsPlafond].map((nom) => ({ nom, raison: 'plafond-micro-depasse' as const }))],
+  };
+}

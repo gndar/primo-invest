@@ -1,0 +1,382 @@
+{
+  "format": 1,
+  "nom": "Recettes meublées au-delà de 83600€ : le micro-BIC cède au réel après deux années de dépassement ; meublé de tourisme au-delà de 5000€",
+  "fonction": "simuler",
+  "entree": {
+    "anneeDepart": 2027,
+    "menage": {
+      "personnes": 2,
+      "trancheMarginale": 0.45,
+      "budgetMensuel": 9000,
+      "epargne": 400000,
+      "epargnePrecaution": 40000,
+      "revenusMensuels": [
+        12000,
+        11000
+      ]
+    },
+    "logement": {
+      "loyerMensuel": 2000,
+      "chargesMensuelles": 150
+    },
+    "biens": [
+      {
+        "nom": "T2 meublé",
+        "prix": 240000,
+        "taxeFonciere": 1300,
+        "copropriete": 1800,
+        "entretien": 900,
+        "assuranceHabitation": 0,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      },
+      {
+        "nom": "T3 meublé",
+        "prix": 260000,
+        "taxeFonciere": 1500,
+        "copropriete": 2200,
+        "entretien": 1100,
+        "assuranceHabitation": 0,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      },
+      {
+        "nom": "Appartement cher",
+        "prix": 400000,
+        "taxeFonciere": 1100,
+        "copropriete": 1200,
+        "entretien": 900,
+        "assuranceHabitation": 250,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      }
+    ],
+    "hypotheses": [
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.03,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.03,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.03,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.03,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.03,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.03,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      }
+    ],
+    "scenarios": [
+      {
+        "nom": "Trois grands biens au micro-BIC",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "T2 meublé",
+            "apport": 60000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.033,
+            "dureeMois": 240,
+            "assurances": [
+              {
+                "taux": 0.0025,
+                "quotite": 0.5
+              },
+              {
+                "taux": 0.003,
+                "quotite": 0.5
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "T2 meublé",
+            "loyerMensuel": 2300,
+            "chargesRecuperables": 600,
+            "vacance": 0.0,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            },
+            "regime": "micro-bic",
+            "meublee": {
+              "mobilier": 5000,
+              "dureeMobilier": 5,
+              "partTerrain": 0.1,
+              "tourisme": false,
+              "cfe": 0
+            }
+          },
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "T3 meublé",
+            "apport": 60000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.033,
+            "dureeMois": 240,
+            "assurances": [
+              {
+                "taux": 0.0025,
+                "quotite": 0.5
+              },
+              {
+                "taux": 0.003,
+                "quotite": 0.5
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "T3 meublé",
+            "loyerMensuel": 2400,
+            "chargesRecuperables": 600,
+            "vacance": 0.0,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            },
+            "regime": "micro-bic",
+            "meublee": {
+              "mobilier": 5000,
+              "dureeMobilier": 5,
+              "partTerrain": 0.1,
+              "tourisme": false,
+              "cfe": 0
+            }
+          },
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement cher",
+            "apport": 80000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.033,
+            "dureeMois": 240,
+            "assurances": [
+              {
+                "taux": 0.0025,
+                "quotite": 0.5
+              },
+              {
+                "taux": 0.003,
+                "quotite": 0.5
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "Appartement cher",
+            "loyerMensuel": 2500,
+            "chargesRecuperables": 600,
+            "vacance": 0.0,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            },
+            "regime": "micro-bic",
+            "meublee": {
+              "mobilier": 5000,
+              "dureeMobilier": 5,
+              "partTerrain": 0.1,
+              "tourisme": true,
+              "cfe": 0
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "attendu": {
+    "Trois grands biens au micro-BIC.faits.anneePlafondPea": "2028",
+    "Trois grands biens au micro-BIC.faits.placements.versementMensuelMoyen": "7046.05",
+    "Trois grands biens au micro-BIC.faits.placements.rendementAnnuelMoyenPourcent": "5.00",
+    "Trois grands biens au micro-BIC.faits.biens.T2 meublé.achat.prix": "240000.00",
+    "Trois grands biens au micro-BIC.faits.biens.T2 meublé.achat.fraisNotaire": "19382.22",
+    "Trois grands biens au micro-BIC.faits.biens.T2 meublé.achat.fraisGarantie": "2300.00",
+    "Trois grands biens au micro-BIC.faits.biens.T2 meublé.achat.apport": "60000.00",
+    "Trois grands biens au micro-BIC.faits.biens.T2 meublé.achat.emprunt": "201682.22",
+    "Trois grands biens au micro-BIC.faits.biens.T2 meublé.achat.mensualite": "1149.05",
+    "Trois grands biens au micro-BIC.faits.biens.T2 meublé.achat.assuranceMensuelle": "46.22",
+    "Trois grands biens au micro-BIC.faits.biens.T2 meublé.achat.tauxEndettementPourcent": "4.86",
+    "Trois grands biens au micro-BIC.faits.biens.T2 meublé.grosTravaux": "0.00",
+    "Trois grands biens au micro-BIC.faits.biens.T2 meublé.location.regime": "micro-bic",
+    "Trois grands biens au micro-BIC.faits.biens.T2 meublé.location.loyersAnnuels": "27600.00",
+    "Trois grands biens au micro-BIC.faits.biens.T2 meublé.location.chargesAnnuelles": "5482.00",
+    "Trois grands biens au micro-BIC.faits.biens.T3 meublé.achat.prix": "260000.00",
+    "Trois grands biens au micro-BIC.faits.biens.T3 meublé.achat.fraisNotaire": "20857.68",
+    "Trois grands biens au micro-BIC.faits.biens.T3 meublé.achat.fraisGarantie": "2300.00",
+    "Trois grands biens au micro-BIC.faits.biens.T3 meublé.achat.apport": "60000.00",
+    "Trois grands biens au micro-BIC.faits.biens.T3 meublé.achat.emprunt": "223157.68",
+    "Trois grands biens au micro-BIC.faits.biens.T3 meublé.achat.mensualite": "1271.41",
+    "Trois grands biens au micro-BIC.faits.biens.T3 meublé.achat.assuranceMensuelle": "51.14",
+    "Trois grands biens au micro-BIC.faits.biens.T3 meublé.achat.tauxEndettementPourcent": "9.58",
+    "Trois grands biens au micro-BIC.faits.biens.T3 meublé.grosTravaux": "0.00",
+    "Trois grands biens au micro-BIC.faits.biens.T3 meublé.location.regime": "micro-bic",
+    "Trois grands biens au micro-BIC.faits.biens.T3 meublé.location.loyersAnnuels": "28800.00",
+    "Trois grands biens au micro-BIC.faits.biens.T3 meublé.location.chargesAnnuelles": "6366.00",
+    "Trois grands biens au micro-BIC.faits.biens.Appartement cher.achat.prix": "400000.00",
+    "Trois grands biens au micro-BIC.faits.biens.Appartement cher.achat.fraisNotaire": "31185.90",
+    "Trois grands biens au micro-BIC.faits.biens.Appartement cher.achat.fraisGarantie": "2300.00",
+    "Trois grands biens au micro-BIC.faits.biens.Appartement cher.achat.apport": "80000.00",
+    "Trois grands biens au micro-BIC.faits.biens.Appartement cher.achat.emprunt": "353485.90",
+    "Trois grands biens au micro-BIC.faits.biens.Appartement cher.achat.mensualite": "2013.93",
+    "Trois grands biens au micro-BIC.faits.biens.Appartement cher.achat.assuranceMensuelle": "81.01",
+    "Trois grands biens au micro-BIC.faits.biens.Appartement cher.achat.tauxEndettementPourcent": "16.45",
+    "Trois grands biens au micro-BIC.faits.biens.Appartement cher.grosTravaux": "0.00",
+    "Trois grands biens au micro-BIC.faits.biens.Appartement cher.location.regime": "micro-bic",
+    "Trois grands biens au micro-BIC.faits.biens.Appartement cher.location.loyersAnnuels": "30000.00",
+    "Trois grands biens au micro-BIC.faits.biens.Appartement cher.location.chargesAnnuelles": "4850.00",
+    "Trois grands biens au micro-BIC.2027.versements": "241548.84",
+    "Trois grands biens au micro-BIC.2027.grosTravaux": "0.00",
+    "Trois grands biens au micro-BIC.2027.impots": "29789.59",
+    "Trois grands biens au micro-BIC.2027.impotsPayes.courants": "26698.14",
+    "Trois grands biens au micro-BIC.2027.impotsPayes.constants": "26174.65",
+    "Trois grands biens au micro-BIC.2027.courants.liquide": "262284.63",
+    "Trois grands biens au micro-BIC.2027.courants.immobilier": "109341.18",
+    "Trois grands biens au micro-BIC.2027.courants.netLiquidable": "371625.81",
+    "Trois grands biens au micro-BIC.2027.constants.liquide": "257141.79",
+    "Trois grands biens au micro-BIC.2027.constants.immobilier": "107197.24",
+    "Trois grands biens au micro-BIC.2027.constants.netLiquidable": "364339.03",
+    "Trois grands biens au micro-BIC.2027.location.impotRevente": "0.00",
+    "Trois grands biens au micro-BIC.2027.location.meublee.regime": "micro-bic",
+    "Trois grands biens au micro-BIC.2027.location.meublee.impotBic": "26698.14",
+    "Trois grands biens au micro-BIC.2027.location.meublee.cfe": "0.00",
+    "Trois grands biens au micro-BIC.2027.location.meublee.deficitReportable": "0.00",
+    "Trois grands biens au micro-BIC.2027.location.meublee.amortissementsDeduits": "0.00",
+    "Trois grands biens au micro-BIC.2027.location.meublee.amortissementsPerdus": "0.00",
+    "Trois grands biens au micro-BIC.2028.versements": "73452.26",
+    "Trois grands biens au micro-BIC.2028.grosTravaux": "0.00",
+    "Trois grands biens au micro-BIC.2028.impots": "35151.97",
+    "Trois grands biens au micro-BIC.2028.impotsPayes.courants": "54191.78",
+    "Trois grands biens au micro-BIC.2028.impotsPayes.constants": "52600.67",
+    "Trois grands biens au micro-BIC.2028.courants.liquide": "345610.28",
+    "Trois grands biens au micro-BIC.2028.courants.immobilier": "156144.36",
+    "Trois grands biens au micro-BIC.2028.courants.netLiquidable": "501754.65",
+    "Trois grands biens au micro-BIC.2028.constants.liquide": "332189.81",
+    "Trois grands biens au micro-BIC.2028.constants.immobilier": "150081.09",
+    "Trois grands biens au micro-BIC.2028.constants.netLiquidable": "482270.90",
+    "Trois grands biens au micro-BIC.2028.location.impotRevente": "0.00",
+    "Trois grands biens au micro-BIC.2028.location.meublee.regime": "micro-bic",
+    "Trois grands biens au micro-BIC.2028.location.meublee.impotBic": "27493.64",
+    "Trois grands biens au micro-BIC.2028.location.meublee.cfe": "0.00",
+    "Trois grands biens au micro-BIC.2028.location.meublee.deficitReportable": "0.00",
+    "Trois grands biens au micro-BIC.2028.location.meublee.amortissementsDeduits": "0.00",
+    "Trois grands biens au micro-BIC.2028.location.meublee.amortissementsPerdus": "0.00",
+    "Trois grands biens au micro-BIC.2029.versements": "74474.54",
+    "Trois grands biens au micro-BIC.2029.grosTravaux": "0.00",
+    "Trois grands biens au micro-BIC.2029.impots": "34072.84",
+    "Trois grands biens au micro-BIC.2029.impotsPayes.courants": "74649.22",
+    "Trois grands biens au micro-BIC.2029.impotsPayes.constants": "71878.18",
+    "Trois grands biens au micro-BIC.2029.courants.liquide": "440838.79",
+    "Trois grands biens au micro-BIC.2029.courants.immobilier": "204280.09",
+    "Trois grands biens au micro-BIC.2029.courants.netLiquidable": "645118.88",
+    "Trois grands biens au micro-BIC.2029.constants.liquide": "415412.24",
+    "Trois grands biens au micro-BIC.2029.constants.immobilier": "192497.69",
+    "Trois grands biens au micro-BIC.2029.constants.netLiquidable": "607909.93",
+    "Trois grands biens au micro-BIC.2029.location.impotRevente": "0.00",
+    "Trois grands biens au micro-BIC.2029.location.meublee.regime": "lmnp-reel",
+    "Trois grands biens au micro-BIC.2029.location.meublee.impotBic": "20457.45",
+    "Trois grands biens au micro-BIC.2029.location.meublee.cfe": "0.00",
+    "Trois grands biens au micro-BIC.2029.location.meublee.deficitReportable": "0.00",
+    "Trois grands biens au micro-BIC.2029.location.meublee.amortissementsDeduits": "10000.00",
+    "Trois grands biens au micro-BIC.2029.location.meublee.amortissementsPerdus": "7976.41",
+    "Trois grands biens au micro-BIC.2030.versements": "87165.17",
+    "Trois grands biens au micro-BIC.2030.grosTravaux": "0.00",
+    "Trois grands biens au micro-BIC.2030.impots": "44757.43",
+    "Trois grands biens au micro-BIC.2030.impotsPayes.courants": "98259.98",
+    "Trois grands biens au micro-BIC.2030.impotsPayes.constants": "93690.87",
+    "Trois grands biens au micro-BIC.2030.courants.liquide": "542019.60",
+    "Trois grands biens au micro-BIC.2030.courants.immobilier": "253788.30",
+    "Trois grands biens au micro-BIC.2030.courants.netLiquidable": "795807.91",
+    "Trois grands biens au micro-BIC.2030.constants.liquide": "500742.33",
+    "Trois grands biens au micro-BIC.2030.constants.immobilier": "234461.16",
+    "Trois grands biens au micro-BIC.2030.constants.netLiquidable": "735203.50",
+    "Trois grands biens au micro-BIC.2030.location.impotRevente": "0.00",
+    "Trois grands biens au micro-BIC.2030.location.meublee.regime": "lmnp-reel",
+    "Trois grands biens au micro-BIC.2030.location.meublee.impotBic": "23610.76",
+    "Trois grands biens au micro-BIC.2030.location.meublee.cfe": "0.00",
+    "Trois grands biens au micro-BIC.2030.location.meublee.deficitReportable": "0.00",
+    "Trois grands biens au micro-BIC.2030.location.meublee.amortissementsDeduits": "20000.00",
+    "Trois grands biens au micro-BIC.2030.location.meublee.amortissementsPerdus": "15952.81",
+    "Trois grands biens au micro-BIC.2031.versements": "87887.15",
+    "Trois grands biens au micro-BIC.2031.grosTravaux": "0.00",
+    "Trois grands biens au micro-BIC.2031.impots": "48447.51",
+    "Trois grands biens au micro-BIC.2031.impotsPayes.courants": "123954.36",
+    "Trois grands biens au micro-BIC.2031.impotsPayes.constants": "116963.06",
+    "Trois grands biens au micro-BIC.2031.courants.liquide": "658480.65",
+    "Trois grands biens au micro-BIC.2031.courants.immobilier": "302735.51",
+    "Trois grands biens au micro-BIC.2031.courants.netLiquidable": "961216.16",
+    "Trois grands biens au micro-BIC.2031.constants.liquide": "596406.21",
+    "Trois grands biens au micro-BIC.2031.constants.immobilier": "274196.88",
+    "Trois grands biens au micro-BIC.2031.constants.netLiquidable": "870603.09",
+    "Trois grands biens au micro-BIC.2031.location.impotRevente": "1974.67",
+    "Trois grands biens au micro-BIC.2031.location.meublee.regime": "lmnp-reel",
+    "Trois grands biens au micro-BIC.2031.location.meublee.impotBic": "25694.38",
+    "Trois grands biens au micro-BIC.2031.location.meublee.cfe": "0.00",
+    "Trois grands biens au micro-BIC.2031.location.meublee.deficitReportable": "0.00",
+    "Trois grands biens au micro-BIC.2031.location.meublee.amortissementsDeduits": "30000.00",
+    "Trois grands biens au micro-BIC.2031.location.meublee.amortissementsPerdus": "23929.22",
+    "Trois grands biens au micro-BIC.2032.versements": "87787.45",
+    "Trois grands biens au micro-BIC.2032.grosTravaux": "0.00",
+    "Trois grands biens au micro-BIC.2032.impots": "56142.39",
+    "Trois grands biens au micro-BIC.2032.impotsPayes.courants": "150595.29",
+    "Trois grands biens au micro-BIC.2032.impotsPayes.constants": "140619.44",
+    "Trois grands biens au micro-BIC.2032.courants.liquide": "772769.99",
+    "Trois grands biens au micro-BIC.2032.courants.immobilier": "357088.18",
+    "Trois grands biens au micro-BIC.2032.courants.netLiquidable": "1129858.17",
+    "Trois grands biens au micro-BIC.2032.constants.liquide": "686197.64",
+    "Trois grands biens au micro-BIC.2032.constants.immobilier": "317084.08",
+    "Trois grands biens au micro-BIC.2032.constants.netLiquidable": "1003281.72",
+    "Trois grands biens au micro-BIC.2032.location.impotRevente": "0.00",
+    "Trois grands biens au micro-BIC.2032.location.meublee.regime": "lmnp-reel",
+    "Trois grands biens au micro-BIC.2032.location.meublee.impotBic": "26640.93",
+    "Trois grands biens au micro-BIC.2032.location.meublee.cfe": "0.00",
+    "Trois grands biens au micro-BIC.2032.location.meublee.deficitReportable": "0.00",
+    "Trois grands biens au micro-BIC.2032.location.meublee.amortissementsDeduits": "40000.00",
+    "Trois grands biens au micro-BIC.2032.location.meublee.amortissementsPerdus": "31905.63"
+  }
+}

@@ -1,0 +1,461 @@
+import * as fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import type { RegimeFiscal } from '../src/moteur/simuler';
+import { CHAMPS_MARCHE } from '../src/saisie/champsMarche';
+import { lireNombre } from '../src/saisie/controle';
+import { champsDe, champsLocatif, champsResidence, champsSuivante, demenage, valeurEffective } from '../src/saisie/champs';
+import { marcheDuProfil } from '../src/saisie/marche';
+import { questions } from '../src/saisie/parcours';
+import { ajouterLocatif, retirerLocatif, SAISIE_VIDE, type Menage, type Saisie, type Valeur } from '../src/saisie/saisie';
+import { calculer, type Simulation } from '../src/saisie/simulation';
+import { regimesAppliques } from '../src/saisie/regimes';
+import { limitesRetraite, verifier } from '../src/saisie/verifier';
+import { VILLES } from '../src/saisie/villes';
+import { SAISIE_COMPLETE, SAISIE_ESSENTIELLE } from './exemples';
+
+const ANNEE = 2027;
+
+const ecrire = (s: Saisie, id: string, v: Valeur): Saisie => {
+  const c = champsDe(s).find((x) => x.id === id);
+  if (!c) throw new Error(id);
+  return c.ecrire(s, v);
+};
+const menage = (m: Partial<Menage>, s = SAISIE_ESSENTIELLE): Saisie => ({ ...s, menage: { ...s.menage, ...m } });
+const refus = (s: Saisie) => verifier(s, ANNEE).map((e) => [e.id, e.message.replace(/[\u00a0\u202f]/g, ' ')]);
+const simulation = (s: Saisie): Simulation => {
+  const c = calculer(s, ANNEE);
+  if ('erreurs' in c) throw new Error(JSON.stringify(c.erreurs));
+  return c.simulation;
+};
+const proposee = (s: Saisie, id: string) => champsDe(s).find((c) => c.id === id)?.proposition(s);
+
+describe('saisie vide', () => {
+  it('ne propose aucune valeur que le parcours demande', () => {
+    for (const c of questions(SAISIE_VIDE)) expect(valeurEffective(SAISIE_VIDE, c), c.id).toBeNull();
+  });
+
+  it('signale chaque réponse manquante et ne donne aucun résultat', () => {
+    const c = calculer(SAISIE_VIDE, ANNEE);
+    if (!('erreurs' in c)) throw new Error('résultat inattendu');
+    expect(c.erreurs.every((e) => e.manquant)).toBe(true);
+    expect(c.erreurs.map((e) => e.id)).toEqual(questions(SAISIE_VIDE).map((q) => q.id));
+  });
+});
+
+describe('ménage', () => {
+  it('demande le second revenu à un ménage de deux personnes seulement', () => {
+    expect(questions(menage({ personnes: '1' })).map((c) => c.id)).not.toContain('menage.revenu2');
+    expect(questions(menage({ personnes: '2' })).map((c) => c.id)).toContain('menage.revenu2');
+    expect(refus(menage({ revenu2: null }))).toEqual([['menage.revenu2', 'À renseigner']]);
+  });
+
+  it('transmet au moteur la situation saisie', () => {
+    const { entree } = simulation(SAISIE_ESSENTIELLE);
+    expect(entree.menage).toEqual({ personnes: 2, trancheMarginale: 0.3, budgetMensuel: 2400, epargne: 60000, epargnePrecaution: 15000, revenusMensuels: [3000, 2800] });
+    expect(entree.retraite).toEqual({ mode: 'rente', age: 32, ageDepart: 64, duree: 25, pensionMensuelle: 2800 });
+  });
+
+  it('ignore le second revenu d’un ménage redevenu une personne', () => {
+    expect(simulation(menage({ personnes: '1' })).entree.menage.revenusMensuels).toEqual([3000]);
+  });
+
+  it.each<[string, Partial<Menage>, string, string]>([
+    ['un âge non entier', { age: 32.5 }, 'menage.age', 'Nombre entier attendu'],
+    ['un âge hors bornes', { age: 12 }, 'menage.age', 'Entre 18 ans et 69 ans'],
+    ['un nombre illisible', { epargne: '12abc' }, 'menage.epargne', 'Nombre attendu'],
+    ['une tranche inconnue', { tranche: '33' }, 'menage.tranche', 'Choix inconnu'],
+    ['une précaution supérieure à l’épargne', { precaution: 60001 }, 'menage.precaution', 'Au plus votre épargne, 60 000€'],
+    ['une précaution au-delà des livrets', { epargne: 90000, precaution: 69901 }, 'menage.precaution', 'Au plus 69 900€, plafond du Livret A et du LDDS'],
+    ['un budget supérieur aux revenus', { budget: 5801 }, 'menage.budget', 'Au plus vos revenus, 5 800€ par mois'],
+    ['une retraite trop proche avec un PEA', { age: 60, depart: 64, enveloppe: 'pea' }, 'menage.depart', 'Au moins 5 ans après votre âge actuel avec un PEA'],
+  ])('refuse %s', (_, m, id, message) => {
+    expect(refus(menage(m))).toEqual([[id, message]]);
+    expect(calculer(menage(m), ANNEE)).toHaveProperty('erreurs');
+  });
+
+  it('accepte une retraite proche sans PEA', () => {
+    expect(refus(menage({ age: 63, enveloppe: 'compte-titres' }))).toEqual([]);
+  });
+});
+
+describe('nombres tapés', () => {
+  const budget = champsDe(SAISIE_VIDE).find((c) => c.id === 'menage.budget')!;
+  const taux = champsDe(SAISIE_VIDE).find((c) => c.id === 'residence.taux')!;
+  const refusDuTexte = (id: string, texte: string) => {
+    const c = champsDe(SAISIE_COMPLETE).find((x) => x.id === id)!;
+    return refus(c.ecrire(SAISIE_COMPLETE, lireNombre(texte, c)));
+  };
+
+  it.each([
+    ['2.800', 'Écrivez 2800 ou 2,8'],
+    ['2,800', 'Écrivez 2800 ou 2,8'],
+    ['1.234,56', 'Écrivez 1234,56'],
+    ['1,234.56', 'Écrivez 1234,56'],
+    ['1.234.567', 'Écrivez 1234567'],
+  ])('refuse « %s », ambigu entre milliers et décimales', (texte, message) => {
+    expect(refusDuTexte('menage.budget', texte)).toEqual([['menage.budget', message]]);
+  });
+
+  it('refuse l’ambiguïté dans chaque champ, marché compris, où les deux lectures sont possibles', () => {
+    for (const c of [...champsDe(SAISIE_COMPLETE), ...CHAMPS_MARCHE]) {
+      if (c.type !== 'nombre') continue;
+      expect(typeof lireNombre('2.800', c), c.id).toBe(c.bornes.max >= 2800 ? 'string' : 'number');
+    }
+  });
+
+  it.each([
+    ['3.4', 3.4],
+    ['0,125', 0.125],
+    ['3,125', 3.125],
+    [',5', 0.5],
+  ])('accepte le taux « %s »', (texte, n) => {
+    expect(lireNombre(texte, taux)).toBe(n);
+  });
+
+  it.each([
+    ['2 800', 2800],
+    ['2\u202f800,5', 2800.5],
+    ['2800.75', 2800.75],
+    ['0.125', 0.125],
+    ['1234.567', 1234.567],
+  ])('accepte le montant « %s »', (texte, n) => {
+    expect(lireNombre(texte, budget)).toBe(n);
+  });
+});
+
+describe('valeurs proposées', () => {
+  const repondre = (s: Saisie): Saisie => {
+    const question = questions(s).find((c) => c.valeur(s) === null);
+    if (!question) return s;
+    const reponse = question.id === 'menage.depart' ? 70 : question.id === 'menage.enveloppe' ? 'compte-titres' : null;
+    if (reponse === null) throw new Error(question.id);
+    return repondre(question.ecrire(s, reponse));
+  };
+
+  it('garde 64 ans et le PEA tant qu’ils sont acceptables', () => {
+    expect(questions(menage({ age: 59 })).map((c) => c.id)).toEqual(questions(SAISIE_ESSENTIELLE).map((c) => c.id));
+    expect(refus(menage({ age: 59 }))).toEqual([]);
+  });
+
+  it('demande l’âge de départ à 60 ans, puis le placement si 64 ans est choisi', () => {
+    expect(questions(menage({ age: 60 })).map((c) => c.id)).toContain('menage.depart');
+    expect(refus(menage({ age: 60 }))).toEqual([['menage.depart', 'À renseigner']]);
+    expect(refus(menage({ age: 60, depart: 65 }))).toEqual([]);
+    expect(questions(menage({ age: 60, depart: 64 })).map((c) => c.id)).toContain('menage.enveloppe');
+    expect(refus(menage({ age: 60, depart: 64 }))).toEqual([['menage.enveloppe', 'À renseigner']]);
+  });
+
+  it('donne un résultat à tout âge une fois le parcours rempli', async () => {
+    await fc.assert(
+      fc.property(fc.integer({ min: 18, max: 69 }), fc.constantFrom<Valeur>(null, 'pea', 'assurance-vie', 'compte-titres'), fc.option(fc.integer({ min: 55, max: 70 })), (age, enveloppe, depart) => {
+        const s = menage({ age, enveloppe, depart, duree: null });
+        fc.pre(!(enveloppe === 'pea' && (depart ?? 70) < age + 5) && (depart ?? 70) > age);
+        expect(refus(repondre(s))).toEqual([]);
+      }),
+    );
+  });
+
+  it('ne refuse jamais une valeur proposée, à aucun âge', async () => {
+    await fc.assert(
+      fc.property(fc.integer({ min: 18, max: 69 }), fc.option(fc.integer({ min: 55, max: 70 })), fc.constantFrom<Valeur>(null, 'pea', 'compte-titres'), fc.option(fc.integer({ min: 9, max: 400 })), fc.boolean(), (age, depart, enveloppe, surface, avecBien) => {
+        const base = menage({ age, depart, enveloppe, duree: null }, avecBien ? ajouterLocatif(ajouterLocatif(SAISIE_ESSENTIELLE, { nom: 'Bien locatif 2', ville: 'Paris', surface: 20 }), { ville: 'Reims', surface: 9 }) : SAISIE_ESSENTIELLE);
+        const s = { ...base, suivante: { ...base.suivante, surface } };
+        const proposes = new Set(champsDe(s).filter((c) => c.valeur(s) === null).map((c) => c.id as string));
+        expect(verifier(s, ANNEE).filter((e) => !e.manquant && proposes.has(e.id))).toEqual([]);
+      }),
+      { numRuns: 1000 },
+    );
+  });
+
+  it('n’affiche jamais « valeur par défaut », terme écarté par le glossaire', () => {
+    const s = ajouterLocatif(SAISIE_COMPLETE);
+    for (const c of champsDe(s)) expect(c.proposition(s)?.origine ?? '', c.id).not.toMatch(/par défaut/i);
+  });
+
+  it.each([
+    ['100 000€', 115858, 1650],
+    ['200 000€', 16858, 2650],
+  ])('propose pour %s empruntés les frais de garantie de docs/research/valeurs-proposees.md B.3', (_, apport, garantie) => {
+    const s: Saisie = { ...SAISIE_ESSENTIELLE, residence: { ...SAISIE_ESSENTIELLE.residence, prix: 200000, formalites: 0, apport } };
+    expect(proposee(s, 'residence.garantie')?.valeur).toBe(garantie);
+    expect(simulation(menage({ epargne: 150000 }, s)).resultat.scenarios.find((x) => x.nom === 'Acheter la résidence principale')).toMatchObject({ faisable: true });
+  });
+});
+
+describe('résidence principale', () => {
+  const sansMontants = (ville: string, surface: number): Saisie => ({ ...SAISIE_ESSENTIELLE, residence: { ...SAISIE_VIDE.residence, ville, surface } });
+
+  it('déduit prix, loyer et taxe foncière de la ville type et de la surface', () => {
+    const s = sansMontants('Lyon', 50);
+    expect(['prix', 'loyer', 'taxe'].map((c) => proposee(s, `residence.${c}`)?.valeur)).toEqual([223000, 760, 660]);
+  });
+
+  it('accepte chaque ville type sans autre réponse', () => {
+    for (const ville of Object.keys(VILLES)) expect(refus(sansMontants(ville, 45)), ville).toEqual([]);
+  });
+
+  it('garde une valeur modifiée et propose de nouveau quand elle est effacée', () => {
+    const s = sansMontants('Moyenne nationale', 60);
+    const modifiee = ecrire(s, 'residence.prix', 210000);
+    const prix = (x: Saisie) => simulation(x).entree.biens?.[0]?.prix;
+    expect(prix(modifiee)).toBe(210000);
+    expect(prix(ecrire(modifiee, 'residence.prix', null))).toBe(199000);
+  });
+
+  it('refuse un apport supérieur au coût de l’achat', () => {
+    expect(refus(ecrire(menage({ epargne: 900000 }), 'residence.apport', 800000)).map(([id]) => id)).toEqual(['residence.apport']);
+  });
+
+  it('propose un achat sans emprunt quand l’épargne le permet', () => {
+    const s = menage({ epargne: 900000 });
+    expect(proposee(s, 'residence.garantie')?.valeur).toBe(0);
+    expect(refus(s)).toEqual([]);
+  });
+
+  it('ne déménage que si la ville ou la surface change', () => {
+    expect(champsSuivante(SAISIE_ESSENTIELLE).map((c) => c.id)).toEqual(['suivante.ville', 'suivante.surface']);
+    expect(simulation(SAISIE_ESSENTIELLE).nonProposes).toContainEqual({ nom: 'Acheter puis louer la résidence principale', raison: 'sans-demenagement' });
+    expect(simulation(SAISIE_COMPLETE).entree.scenarios.every((s) => s.evenements.some((e) => e.annee === ANNEE + 8))).toBe(true);
+  });
+
+  it('oublie un logement à la retraite revenu au logement actuel', () => {
+    const revenue = ecrire(ecrire(SAISIE_ESSENTIELLE, 'suivante.ville', 'Nice'), 'suivante.ville', 'Moyenne nationale');
+    expect(demenage(ecrire(revenue, 'residence.ville', 'Lyon'))).toBe(false);
+    const surface = ecrire(ecrire(SAISIE_ESSENTIELLE, 'suivante.surface', 80), 'suivante.surface', 60);
+    expect(demenage(ecrire(surface, 'residence.surface', 70))).toBe(false);
+    expect(demenage(ecrire(ecrire(SAISIE_ESSENTIELLE, 'suivante.ville', 'Nice'), 'residence.ville', 'Lyon'))).toBe(true);
+  });
+
+  it.each([
+    [32, 'Après votre âge actuel, 32 ans'],
+    [60, 'Au moins 5 ans avant la retraite avec un PEA'],
+  ])('refuse un déménagement à %i ans', (age, message) => {
+    expect(refus(ecrire(SAISIE_COMPLETE, 'suivante.age', age))).toEqual([['suivante.age', message]]);
+  });
+
+  it('écarte les achats différés trop proches de la retraite sans refuser la saisie', () => {
+    expect(simulation(menage({ age: 58 })).nonProposes).toContainEqual({ nom: 'Louer puis acheter', raison: 'retraite-trop-proche' });
+  });
+});
+
+describe('biens locatifs', () => {
+  const deux = ajouterLocatif(SAISIE_COMPLETE, { ...SAISIE_COMPLETE.locatifs[0], nom: 'Deux-pièces' });
+
+  it('compare un scénario par bien nommé', () => {
+    expect(simulation(deux).entree.scenarios.map((s) => s.nom)).toEqual(expect.arrayContaining(['Locataire + Studio', 'Locataire + Deux-pièces']));
+  });
+
+  it('accepte trois biens au plus', () => {
+    const trois = ajouterLocatif(deux, { ...SAISIE_COMPLETE.locatifs[0], nom: 'Trois-pièces' });
+    expect(refus(trois)).toEqual([]);
+    expect(() => ajouterLocatif(trois)).toThrow(/3 biens locatifs au plus/);
+    expect(refus({ ...trois, locatifs: [...trois.locatifs, { ...trois.locatifs[0]!, nom: 'Quatrième' }] })).toEqual([['locatifs', '3 biens locatifs au plus']]);
+    expect(retirerLocatif(trois, 1).locatifs.map((l) => l.nom)).toEqual(['Studio', 'Trois-pièces']);
+  });
+
+  it.each(['Studio', 'Résidence principale'])('refuse un second bien nommé « %s »', (nom) => {
+    expect(refus(ecrire(deux, 'locatifs.1.nom', nom))).toEqual([['locatifs.1.nom', 'Nom déjà utilisé']]);
+  });
+
+  it('refuse un bien locatif incomplet', () => {
+    expect(refus(ajouterLocatif(SAISIE_ESSENTIELLE)).map(([id]) => id)).toEqual(['locatifs.0.ville', 'locatifs.0.surface']);
+  });
+
+  it('garde le mobilier hors de l’apport proposé', () => {
+    const s = ecrire(SAISIE_COMPLETE, 'locatifs.0.apport', null);
+    expect(proposee(s, 'locatifs.0.apport')?.valeur).toBe(40000);
+    expect(proposee(ecrire(s, 'locatifs.0.regime', 'reel-foncier'), 'locatifs.0.apport')?.valeur).toBe(45000);
+  });
+
+  const louant = (ville: string, loyer: number) => ecrire(ecrire(ecrire(SAISIE_COMPLETE, 'locatifs.0.ville', ville), 'locatifs.0.loyer', loyer), 'locatifs.0.recuperables', 0);
+
+  it.each([
+    ['Lyon', 877, 188],
+    ['Lyon', 878, 376],
+    ['Lyon', 2859, 376],
+    ['Lyon', 2860, 677],
+    ['Moyenne nationale', 700, 169],
+    ['Paris', 5000, 77],
+  ])('propose à %s, pour un loyer de %i€, une cotisation foncière de %i€ sourcée et datée', (ville, loyer, cfe) => {
+    const p = proposee(louant(ville, loyer), 'locatifs.0.cfe');
+    expect(p?.valeur).toBe(cfe);
+    expect(p?.origine).toMatch(ville === 'Moyenne nationale' ? /^Estimation, médiane nationale/ : new RegExp(`^Estimation, ${ville}`));
+    expect(p?.sources.map((s) => s.date)).toEqual(['2025']);
+  });
+
+  it('compte les charges récupérables dans les recettes qui fixent la cotisation foncière', () => {
+    const s = ecrire(ecrire(louant('Lyon', 877), 'locatifs.0.copropriete', 100), 'locatifs.0.recuperables', 100);
+    expect(proposee(s, 'locatifs.0.cfe')?.valeur).toBe(376);
+  });
+
+  it('demande la cotisation foncière au-delà des recettes couvertes par l’estimation', () => {
+    const s = ecrire(menage({ revenu1: 30000 }, louant('Lyon', 9000)), 'locatifs.0.regime', 'lmnp-reel');
+    expect(refus(s)).toEqual([['locatifs.0.cfe', 'À renseigner']]);
+    expect(refus(ecrire(s, 'locatifs.0.cfe', 900))).toEqual([]);
+  });
+
+  it('ne demande que la ville d’un bien sans ville type', () => {
+    const s = ecrire(SAISIE_COMPLETE, 'locatifs.0.ville', null);
+    expect(proposee(s, 'locatifs.0.cfe')).toBeNull();
+    expect(refus(s)).toEqual([['locatifs.0.ville', 'À renseigner']]);
+  });
+
+  it('ne demande la cotisation foncière que pour un bien qui peut être meublé', () => {
+    const presente = (regime: string | null) => champsDe(ecrire(SAISIE_COMPLETE, 'locatifs.0.regime', regime)).some((c) => c.id === 'locatifs.0.cfe');
+    expect([null, 'automatique', 'micro-bic', 'lmnp-reel'].map(presente)).toEqual([true, true, true, true]);
+    expect(['micro-foncier', 'reel-foncier'].map(presente)).toEqual([false, false]);
+  });
+
+  it('transmet au moteur la cotisation foncière saisie', () => {
+    const { entree, resultat } = simulation(ecrire(ecrire(SAISIE_COMPLETE, 'locatifs.0.regime', 'lmnp-reel'), 'locatifs.0.cfe', 250));
+    const scenario = entree.scenarios.find((s) => s.nom === 'Locataire + bien locatif');
+    expect(scenario?.evenements.find((e) => e.type === 'mettre-en-location')?.meublee?.cfe).toBe(250);
+    const r = resultat.scenarios.find((s) => s.nom === 'Locataire + bien locatif');
+    expect(r?.faisable && r.trajectoire[0]?.location?.meublee?.cfe).toBe(0);
+    expect(r?.faisable && r.trajectoire[1]?.location?.meublee?.cfe).toBeGreaterThan(250);
+  });
+
+  it('refuse des charges récupérables supérieures à la copropriété', () => {
+    const s = ecrire(ecrire(SAISIE_COMPLETE, 'locatifs.0.copropriete', 300), 'locatifs.0.recuperables', 301);
+    expect(refus(s)).toEqual([['locatifs.0.recuperables', 'Au plus la copropriété, 300€']]);
+  });
+
+  const detenu = (s: Saisie, nom = 'Locataire + bien locatif') => {
+    const { entree, resultat } = simulation(s);
+    const r = resultat.scenarios.find((x) => x.nom === nom);
+    const location = entree.scenarios.find((x) => x.nom === nom)?.evenements.find((e) => e.type === 'mettre-en-location');
+    if (!r?.faisable || !location) throw new Error(JSON.stringify(r));
+    return { regimes: regimesAppliques(r, location.bien), location };
+  };
+  const REGIMES: readonly RegimeFiscal[] = ['micro-foncier', 'reel-foncier', 'micro-bic', 'lmnp-reel'];
+
+  it.each(REGIMES)('applique le régime forcé %s', (regime) => {
+    const { regimes, location } = detenu(ecrire(SAISIE_COMPLETE, 'locatifs.0.regime', regime));
+    expect(regimes[0]).toEqual({ annee: ANNEE, regime });
+    expect(location.regime).toBe(regime);
+  });
+
+  it('laisse par défaut le moteur comparer nu et meublé, choix vérifié par oracle/cas/regimes/nu-ou-meuble.json', () => {
+    const { location } = detenu(SAISIE_COMPLETE);
+    expect(location.regime).toBeUndefined();
+    expect(location.meublee).toMatchObject({ mobilier: 5000, dureeMobilier: 10, partTerrain: 0.2, tourisme: false });
+  });
+
+  it('force un régime par bien', () => {
+    const s = ecrire(ecrire(deux, 'locatifs.0.regime', 'micro-foncier'), 'locatifs.1.regime', 'lmnp-reel');
+    expect(['Locataire + Studio', 'Locataire + Deux-pièces'].map((nom) => detenu(s, nom).regimes[0]?.regime)).toEqual(['micro-foncier', 'lmnp-reel']);
+  });
+
+  const auLoyer = (loyer: number, regime: string) => ecrire(ecrire(SAISIE_COMPLETE, 'locatifs.0.loyer', loyer), 'locatifs.0.regime', regime);
+
+  it('refuse un micro-foncier forcé dont les loyers dépassent 15 000€ dès la première année', () => {
+    expect(refus(auLoyer(1315, 'micro-foncier'))).toEqual([]);
+    expect(refus(auLoyer(1316, 'micro-foncier'))).toEqual([['locatifs.0.regime', 'Réservé aux loyers de 15 000€ par an au plus, ici 15 003€']]);
+    expect(refus(auLoyer(1316, 'automatique'))).toEqual([]);
+  });
+
+  it('refuse un micro-BIC forcé dont les recettes dépassent 83 600€ dès la première année', () => {
+    const s = ecrire(menage({ revenu1: 40000 }, auLoyer(7400, 'micro-bic')), 'locatifs.0.cfe', 900);
+    expect(refus(s)).toEqual([['locatifs.0.regime', 'Réservé aux recettes de 83 600€ par an au plus, ici 84 674€']]);
+  });
+
+  it('dit l’année où l’indexation fait passer du micro-foncier au réel', () => {
+    expect(detenu(auLoyer(1300, 'micro-foncier')).regimes).toEqual([
+      { annee: 2027, regime: 'micro-foncier' },
+      { annee: 2028, regime: 'reel-foncier' },
+    ]);
+  });
+
+  it('affiche le réel, et non le micro-foncier, quand le régime automatique dépasse le plafond dès la première année', () => {
+    const s = auLoyer(1500, 'automatique');
+    const nom = 'Résidence principale puis locatif';
+    const r = simulation(s).resultat.scenarios.find((x) => x.nom === nom);
+    expect(r?.faisable && r.faits.biens.find((b) => b.bien === 'Studio')?.location?.regime).toBe('micro-foncier');
+    expect(detenu(s, nom).regimes.map((x) => x.regime)).toEqual(['reel-foncier']);
+  });
+
+  it('écarte l’achat différé dont le micro-foncier forcé serait dépassé dès la première année', () => {
+    const s = auLoyer(1310, 'micro-foncier');
+    expect(simulation(s).nonProposes).toContainEqual({ nom: 'Résidence principale puis locatif', raison: 'plafond-micro-depasse' });
+  });
+
+  it('écarte l’achat différé d’un bien forcé en meublé', () => {
+    expect(simulation(ecrire(SAISIE_COMPLETE, 'locatifs.0.regime', 'lmnp-reel')).nonProposes).toContainEqual({ nom: 'Résidence principale puis locatif', raison: 'locatif-meuble-differe' });
+  });
+});
+
+describe('marché', () => {
+  it('refuse une hypothèse hors bornes et un stress test hors de la période', () => {
+    const central = marcheDuProfil('central');
+    const inflation = (v: Valeur) => refus({ ...SAISIE_ESSENTIELLE, marche: { ...central, valeurs: { ...central.valeurs, inflation: v } } });
+    expect(inflation(0.4)).toEqual([['marche.inflation', 'Entre −5% et 15%']]);
+    expect(inflation('abc')).toEqual([['marche.inflation', 'Nombre attendu']]);
+    expect(inflation(null)).toEqual([['marche.inflation', 'À renseigner']]);
+    expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...central, stressTests: [{ type: 'krach', annee: 2090 }] } })).toEqual([['marche.stressTests', 'Stress test hors de la période de 2027 à 2083']]);
+  });
+});
+
+describe('villes types', () => {
+  it('couvre la moyenne nationale et une douzaine de grandes villes, sourcées et datées', () => {
+    expect(Object.keys(VILLES)[0]).toBe('Moyenne nationale');
+    expect(Object.keys(VILLES)).toHaveLength(13);
+    for (const v of Object.values(VILLES)) {
+      for (const m of [v.prixM2, v.loyerM2, v.taxeM2]) {
+        expect(m.valeur).toBeGreaterThan(0);
+        expect(m.source).not.toBe('');
+        expect(m.date).toMatch(/^\d{4}(-\d{2}){0,2}$/);
+      }
+    }
+  });
+});
+
+describe('modèle de la saisie', () => {
+  it('survit à un aller-retour JSON', () => {
+    expect(JSON.parse(JSON.stringify(SAISIE_COMPLETE))).toEqual(SAISIE_COMPLETE);
+  });
+
+  it('associe chaque valeur proposée à une origine', () => {
+    const s = ajouterLocatif(
+      { ...SAISIE_VIDE, menage: SAISIE_ESSENTIELLE.menage, residence: { ...SAISIE_VIDE.residence, ville: 'Moyenne nationale', surface: 60 }, suivante: { ...SAISIE_VIDE.suivante, surface: 80 } },
+      { ville: 'Moyenne nationale', surface: 30 },
+    );
+    for (const c of champsDe(s)) if (c.valeur(s) === null) expect(c.proposition(s)?.origine, c.id).toBeTruthy();
+    expect(refus(s)).toEqual([]);
+  });
+
+  it('ne laisse le moteur refuser aucune saisie vérifiée', { timeout: 120000 }, async () => {
+    const nombre = (min: number, max: number, entier: boolean) => (entier ? fc.integer({ min, max }) : fc.integer({ min: Math.ceil(min * 100), max: Math.floor(max * 100) }).map((v) => v / 100));
+    const modeles = [SAISIE_ESSENTIELLE, SAISIE_COMPLETE, ajouterLocatif(SAISIE_COMPLETE, { ...SAISIE_COMPLETE.locatifs[0], nom: 'Deux-pièces', apport: null })];
+    const saisies = fc.constantFrom(...modeles).chain((s) =>
+      fc.subarray([...champsDe(s)], { maxLength: 6 }).chain((choisis) =>
+        fc
+          .tuple(...choisis.map((c): fc.Arbitrary<string | number> => (c.type === 'choix' ? fc.constantFrom(...c.options.map((o) => o.value)) : c.type === 'texte' ? fc.constantFrom('Studio', 'T2') : nombre(c.bornes.min, c.bornes.max, c.entier))))
+          .map((valeurs) => choisis.reduce((x, c, i) => c.ecrire(x, valeurs[i] ?? null), s)),
+      ),
+    );
+    let calculees = 0;
+    await fc.assert(
+      fc.property(saisies, (s) => {
+        if ('simulation' in calculer(s, ANNEE)) calculees++;
+      }),
+      { numRuns: 300 },
+    );
+    expect(calculees).toBeGreaterThan(20);
+  });
+
+  it('borne l’âge de départ et la durée à des saisies valides', () => {
+    const s: Saisie = { ...SAISIE_COMPLETE, marche: { ...SAISIE_COMPLETE.marche, stressTests: [{ type: 'krach', annee: 2080 }] } };
+    const { depart, duree } = limitesRetraite(s, ANNEE);
+    expect(refus(menage({ depart: depart.min }, s))).toEqual([]);
+    expect(refus(menage({ depart: depart.min - 1 }, s))).not.toEqual([]);
+    expect(refus(menage({ duree: duree.min }, s))).toEqual([]);
+    expect(refus(menage({ duree: duree.min - 1 }, s))).not.toEqual([]);
+  });
+
+  it('identifie chaque champ une seule fois', () => {
+    const ids = champsDe(SAISIE_COMPLETE).map((c) => c.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(champsResidence(SAISIE_VIDE).map((c) => c.id)).toEqual(champsResidence(SAISIE_ESSENTIELLE).map((c) => c.id));
+    expect(champsLocatif(SAISIE_VIDE, 2)[0]?.id).toBe('locatifs.2.nom');
+  });
+});

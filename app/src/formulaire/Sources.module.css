@@ -1,0 +1,26 @@
+.sources {
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+  color: var(--color-text-tertiary);
+}
+
+.sources summary {
+  padding-block: calc((var(--tap-target) - var(--type-meta-line)) / 2);
+  cursor: pointer;
+}
+
+.sources dl {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding-block-end: var(--space-3);
+}
+
+.sources dt {
+  color: var(--color-text-secondary);
+}
+
+.sources dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

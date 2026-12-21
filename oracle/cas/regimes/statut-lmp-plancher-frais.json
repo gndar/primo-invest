@@ -1,0 +1,119 @@
+{
+  "format": 1,
+  "nom": "Couple aux revenus de 2150€ et 150€ par mois : les 509€ de déduction minimale du second revenu font passer le revenu retenu sous les recettes meublées ; refus du statut de LMP",
+  "fonction": "simuler",
+  "entree": {
+    "anneeDepart": 2027,
+    "menage": {
+      "personnes": 2,
+      "trancheMarginale": 0.3,
+      "budgetMensuel": 2200,
+      "epargne": 200000,
+      "epargnePrecaution": 20000,
+      "revenusMensuels": [
+        2150,
+        150
+      ]
+    },
+    "logement": {
+      "loyerMensuel": 950,
+      "chargesMensuelles": 80
+    },
+    "biens": [
+      {
+        "nom": "T2 meublé",
+        "prix": 240000,
+        "taxeFonciere": 1300,
+        "copropriete": 1800,
+        "entretien": 900,
+        "assuranceHabitation": 0,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      }
+    ],
+    "hypotheses": [
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      }
+    ],
+    "scenarios": [
+      {
+        "nom": "T2 meublé au LMNP réel",
+        "enveloppe": "assurance-vie",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "T2 meublé",
+            "apport": 120000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.0025,
+                "quotite": 0.5
+              },
+              {
+                "taux": 0.003,
+                "quotite": 0.5
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "T2 meublé",
+            "loyerMensuel": 2005,
+            "chargesRecuperables": 600,
+            "vacance": 0.0,
+            "gestion": 0.0,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            },
+            "regime": "lmnp-reel",
+            "meublee": {
+              "mobilier": 5000,
+              "dureeMobilier": 7,
+              "partTerrain": 0.15,
+              "tourisme": false,
+              "cfe": 0
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "attendu": {
+    "T2 meublé au LMNP réel.raison.code": "statut-lmp",
+    "T2 meublé au LMNP réel.raison.annee": "2027"
+  }
+}

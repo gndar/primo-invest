@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "nom": "Mensualité de 150000€ sur 20 ans à 0%",
+  "fonction": "mensualite",
+  "entree": {
+    "capital": 150000,
+    "tauxAnnuel": 0,
+    "dureeMois": 240
+  },
+  "attendu": {
+    "mensualite": "625.00"
+  }
+}

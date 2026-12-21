@@ -1,0 +1,319 @@
+{
+  "format": 1,
+  "nom": "Personne seule aux revenus de 20000€ par mois : la déduction de 10% plafonnée à 14555€ garde le revenu retenu au-dessus de 221400€ de recettes meublées",
+  "fonction": "simuler",
+  "entree": {
+    "anneeDepart": 2027,
+    "menage": {
+      "personnes": 1,
+      "trancheMarginale": 0.45,
+      "budgetMensuel": 9000,
+      "epargne": 400000,
+      "epargnePrecaution": 20000,
+      "revenusMensuels": [
+        20000
+      ]
+    },
+    "logement": {
+      "loyerMensuel": 950,
+      "chargesMensuelles": 80
+    },
+    "biens": [
+      {
+        "nom": "T2 meublé",
+        "prix": 240000,
+        "taxeFonciere": 1300,
+        "copropriete": 1800,
+        "entretien": 900,
+        "assuranceHabitation": 0,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      },
+      {
+        "nom": "T3 meublé",
+        "prix": 260000,
+        "taxeFonciere": 1500,
+        "copropriete": 2200,
+        "entretien": 1100,
+        "assuranceHabitation": 0,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      },
+      {
+        "nom": "Appartement cher",
+        "prix": 400000,
+        "taxeFonciere": 1100,
+        "copropriete": 1200,
+        "entretien": 900,
+        "assuranceHabitation": 250,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      }
+    ],
+    "hypotheses": [
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      }
+    ],
+    "scenarios": [
+      {
+        "nom": "Trois biens meublés au LMNP réel",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "T2 meublé",
+            "apport": 60000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "T2 meublé",
+            "loyerMensuel": 6100,
+            "chargesRecuperables": 600,
+            "vacance": 0.0,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            },
+            "regime": "lmnp-reel",
+            "meublee": {
+              "mobilier": 5000,
+              "dureeMobilier": 5,
+              "partTerrain": 0.1,
+              "tourisme": false,
+              "cfe": 0
+            }
+          },
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "T3 meublé",
+            "apport": 60000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "T3 meublé",
+            "loyerMensuel": 6100,
+            "chargesRecuperables": 600,
+            "vacance": 0.0,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            },
+            "regime": "lmnp-reel",
+            "meublee": {
+              "mobilier": 5000,
+              "dureeMobilier": 5,
+              "partTerrain": 0.1,
+              "tourisme": false,
+              "cfe": 0
+            }
+          },
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement cher",
+            "apport": 60000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "Appartement cher",
+            "loyerMensuel": 6100,
+            "chargesRecuperables": 600,
+            "vacance": 0.0,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            },
+            "regime": "lmnp-reel",
+            "meublee": {
+              "mobilier": 5000,
+              "dureeMobilier": 5,
+              "partTerrain": 0.1,
+              "tourisme": false,
+              "cfe": 0
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "attendu": {
+    "Trois biens meublés au LMNP réel.faits.anneePlafondPea": "2027",
+    "Trois biens meublés au LMNP réel.faits.placements.versementMensuelMoyen": "14766.32",
+    "Trois biens meublés au LMNP réel.faits.placements.rendementAnnuelMoyenPourcent": "5.00",
+    "Trois biens meublés au LMNP réel.faits.biens.T2 meublé.achat.prix": "240000.00",
+    "Trois biens meublés au LMNP réel.faits.biens.T2 meublé.achat.fraisNotaire": "19382.22",
+    "Trois biens meublés au LMNP réel.faits.biens.T2 meublé.achat.fraisGarantie": "2300.00",
+    "Trois biens meublés au LMNP réel.faits.biens.T2 meublé.achat.apport": "60000.00",
+    "Trois biens meublés au LMNP réel.faits.biens.T2 meublé.achat.emprunt": "201682.22",
+    "Trois biens meublés au LMNP réel.faits.biens.T2 meublé.achat.mensualite": "998.88",
+    "Trois biens meublés au LMNP réel.faits.biens.T2 meublé.achat.assuranceMensuelle": "50.42",
+    "Trois biens meublés au LMNP réel.faits.biens.T2 meublé.achat.tauxEndettementPourcent": "4.32",
+    "Trois biens meublés au LMNP réel.faits.biens.T2 meublé.grosTravaux": "0.00",
+    "Trois biens meublés au LMNP réel.faits.biens.T2 meublé.location.regime": "lmnp-reel",
+    "Trois biens meublés au LMNP réel.faits.biens.T2 meublé.location.loyersAnnuels": "73200.00",
+    "Trois biens meublés au LMNP réel.faits.biens.T2 meublé.location.chargesAnnuelles": "8674.00",
+    "Trois biens meublés au LMNP réel.faits.biens.T3 meublé.achat.prix": "260000.00",
+    "Trois biens meublés au LMNP réel.faits.biens.T3 meublé.achat.fraisNotaire": "20857.68",
+    "Trois biens meublés au LMNP réel.faits.biens.T3 meublé.achat.fraisGarantie": "2300.00",
+    "Trois biens meublés au LMNP réel.faits.biens.T3 meublé.achat.apport": "60000.00",
+    "Trois biens meublés au LMNP réel.faits.biens.T3 meublé.achat.emprunt": "223157.68",
+    "Trois biens meublés au LMNP réel.faits.biens.T3 meublé.achat.mensualite": "1105.25",
+    "Trois biens meublés au LMNP réel.faits.biens.T3 meublé.achat.assuranceMensuelle": "55.79",
+    "Trois biens meublés au LMNP réel.faits.biens.T3 meublé.achat.tauxEndettementPourcent": "7.74",
+    "Trois biens meublés au LMNP réel.faits.biens.T3 meublé.grosTravaux": "0.00",
+    "Trois biens meublés au LMNP réel.faits.biens.T3 meublé.location.regime": "lmnp-reel",
+    "Trois biens meublés au LMNP réel.faits.biens.T3 meublé.location.loyersAnnuels": "73200.00",
+    "Trois biens meublés au LMNP réel.faits.biens.T3 meublé.location.chargesAnnuelles": "9474.00",
+    "Trois biens meublés au LMNP réel.faits.biens.Appartement cher.achat.prix": "400000.00",
+    "Trois biens meublés au LMNP réel.faits.biens.Appartement cher.achat.fraisNotaire": "31185.90",
+    "Trois biens meublés au LMNP réel.faits.biens.Appartement cher.achat.fraisGarantie": "2300.00",
+    "Trois biens meublés au LMNP réel.faits.biens.Appartement cher.achat.apport": "60000.00",
+    "Trois biens meublés au LMNP réel.faits.biens.Appartement cher.achat.emprunt": "373485.90",
+    "Trois biens meublés au LMNP réel.faits.biens.Appartement cher.achat.mensualite": "1849.79",
+    "Trois biens meublés au LMNP réel.faits.biens.Appartement cher.achat.assuranceMensuelle": "93.37",
+    "Trois biens meublés au LMNP réel.faits.biens.Appartement cher.achat.tauxEndettementPourcent": "12.66",
+    "Trois biens meublés au LMNP réel.faits.biens.Appartement cher.grosTravaux": "0.00",
+    "Trois biens meublés au LMNP réel.faits.biens.Appartement cher.location.regime": "lmnp-reel",
+    "Trois biens meublés au LMNP réel.faits.biens.Appartement cher.location.loyersAnnuels": "73200.00",
+    "Trois biens meublés au LMNP réel.faits.biens.Appartement cher.location.chargesAnnuelles": "7874.00",
+    "Trois biens meublés au LMNP réel.2027.versements": "424375.98",
+    "Trois biens meublés au LMNP réel.2027.grosTravaux": "0.00",
+    "Trois biens meublés au LMNP réel.2027.impots": "92380.71",
+    "Trois biens meublés au LMNP réel.2027.impotsPayes.courants": "87455.69",
+    "Trois biens meublés au LMNP réel.2027.impotsPayes.constants": "85740.88",
+    "Trois biens meublés au LMNP réel.2027.courants.liquide": "368020.05",
+    "Trois biens meublés au LMNP réel.2027.courants.immobilier": "81176.63",
+    "Trois biens meublés au LMNP réel.2027.courants.netLiquidable": "449196.68",
+    "Trois biens meublés au LMNP réel.2027.constants.liquide": "360803.97",
+    "Trois biens meublés au LMNP réel.2027.constants.immobilier": "79584.93",
+    "Trois biens meublés au LMNP réel.2027.constants.netLiquidable": "440388.90",
+    "Trois biens meublés au LMNP réel.2027.location.impotRevente": "0.00",
+    "Trois biens meublés au LMNP réel.2027.location.meublee.regime": "lmnp-reel",
+    "Trois biens meublés au LMNP réel.2027.location.meublee.impotBic": "87455.69",
+    "Trois biens meublés au LMNP réel.2027.location.meublee.cfe": "0.00",
+    "Trois biens meublés au LMNP réel.2027.location.meublee.deficitReportable": "0.00",
+    "Trois biens meublés au LMNP réel.2027.location.meublee.amortissementsDeduits": "10000.00",
+    "Trois biens meublés au LMNP réel.2027.location.meublee.amortissementsPerdus": "11857.08",
+    "Trois biens meublés au LMNP réel.2028.versements": "156740.51",
+    "Trois biens meublés au LMNP réel.2028.grosTravaux": "0.00",
+    "Trois biens meublés au LMNP réel.2028.impots": "106946.77",
+    "Trois biens meublés au LMNP réel.2028.impotsPayes.courants": "181245.47",
+    "Trois biens meublés au LMNP réel.2028.impotsPayes.constants": "175888.69",
+    "Trois biens meublés au LMNP réel.2028.courants.liquide": "536756.74",
+    "Trois biens meublés au LMNP réel.2028.courants.immobilier": "120316.93",
+    "Trois biens meublés au LMNP réel.2028.courants.netLiquidable": "657073.67",
+    "Trois biens meublés au LMNP réel.2028.constants.liquide": "515913.82",
+    "Trois biens meublés au LMNP réel.2028.constants.immobilier": "115644.88",
+    "Trois biens meublés au LMNP réel.2028.constants.netLiquidable": "631558.70",
+    "Trois biens meublés au LMNP réel.2028.location.impotRevente": "0.00",
+    "Trois biens meublés au LMNP réel.2028.location.meublee.regime": "lmnp-reel",
+    "Trois biens meublés au LMNP réel.2028.location.meublee.impotBic": "93789.78",
+    "Trois biens meublés au LMNP réel.2028.location.meublee.cfe": "0.00",
+    "Trois biens meublés au LMNP réel.2028.location.meublee.deficitReportable": "0.00",
+    "Trois biens meublés au LMNP réel.2028.location.meublee.amortissementsDeduits": "20000.00",
+    "Trois biens meublés au LMNP réel.2028.location.meublee.amortissementsPerdus": "23714.16",
+    "Trois biens meublés au LMNP réel.2029.versements": "153435.87",
+    "Trois biens meublés au LMNP réel.2029.grosTravaux": "0.00",
+    "Trois biens meublés au LMNP réel.2029.impots": "119086.47",
+    "Trois biens meublés au LMNP réel.2029.impotsPayes.courants": "276098.47",
+    "Trois biens meublés au LMNP réel.2029.impotsPayes.constants": "265270.78",
+    "Trois biens meublés au LMNP réel.2029.courants.liquide": "713680.02",
+    "Trois biens meublés au LMNP réel.2029.courants.immobilier": "160555.42",
+    "Trois biens meublés au LMNP réel.2029.courants.netLiquidable": "874235.44",
+    "Trois biens meublés au LMNP réel.2029.constants.liquide": "672516.62",
+    "Trois biens meublés au LMNP réel.2029.constants.immobilier": "151294.96",
+    "Trois biens meublés au LMNP réel.2029.constants.netLiquidable": "823811.58",
+    "Trois biens meublés au LMNP réel.2029.location.impotRevente": "0.00",
+    "Trois biens meublés au LMNP réel.2029.location.meublee.regime": "lmnp-reel",
+    "Trois biens meublés au LMNP réel.2029.location.meublee.impotBic": "94852.99",
+    "Trois biens meublés au LMNP réel.2029.location.meublee.cfe": "0.00",
+    "Trois biens meublés au LMNP réel.2029.location.meublee.deficitReportable": "0.00",
+    "Trois biens meublés au LMNP réel.2029.location.meublee.amortissementsDeduits": "30000.00",
+    "Trois biens meublés au LMNP réel.2029.location.meublee.amortissementsPerdus": "35571.24",
+    "Trois biens meublés au LMNP réel.2030.versements": "159230.90",
+    "Trois biens meublés au LMNP réel.2030.grosTravaux": "0.00",
+    "Trois biens meublés au LMNP réel.2030.impots": "136546.36",
+    "Trois biens meublés au LMNP réel.2030.impotsPayes.courants": "374323.17",
+    "Trois biens meublés au LMNP réel.2030.impotsPayes.constants": "356015.22",
+    "Trois biens meublés au LMNP réel.2030.courants.liquide": "900675.48",
+    "Trois biens meublés au LMNP réel.2030.courants.immobilier": "201924.96",
+    "Trois biens meublés au LMNP réel.2030.courants.netLiquidable": "1102600.44",
+    "Trois biens meublés au LMNP réel.2030.constants.liquide": "832084.92",
+    "Trois biens meublés au LMNP réel.2030.constants.immobilier": "186547.45",
+    "Trois biens meublés au LMNP réel.2030.constants.netLiquidable": "1018632.37",
+    "Trois biens meublés au LMNP réel.2030.location.impotRevente": "0.00",
+    "Trois biens meublés au LMNP réel.2030.location.meublee.regime": "lmnp-reel",
+    "Trois biens meublés au LMNP réel.2030.location.meublee.impotBic": "98224.70",
+    "Trois biens meublés au LMNP réel.2030.location.meublee.cfe": "0.00",
+    "Trois biens meublés au LMNP réel.2030.location.meublee.deficitReportable": "0.00",
+    "Trois biens meublés au LMNP réel.2030.location.meublee.amortissementsDeduits": "40000.00",
+    "Trois biens meublés au LMNP réel.2030.location.meublee.amortissementsPerdus": "47428.32"
+  }
+}

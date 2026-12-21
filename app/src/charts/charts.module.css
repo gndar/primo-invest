@@ -1,0 +1,5 @@
+.lecture {
+  margin: 0;
+  touch-action: pan-y;
+  user-select: none;
+}

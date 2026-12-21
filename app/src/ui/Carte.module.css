@@ -1,0 +1,26 @@
+.cle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius-block);
+  background-color: var(--color-surface-1);
+}
+
+.titre,
+.nom {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+  color: var(--color-text-secondary);
+}
+
+.nom {
+  color: var(--color-text-primary);
+}
+
+.valeur {
+  font-size: var(--type-title-size);
+  line-height: var(--type-title-line);
+  letter-spacing: var(--type-title-tracking);
+  font-variant-numeric: tabular-nums;
+}

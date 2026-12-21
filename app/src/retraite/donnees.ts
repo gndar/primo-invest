@@ -1,0 +1,20 @@
+import type { ResteAVivre, ResultatRetraite } from '../moteur/simuler';
+import type { Simulation } from '../saisie/simulation';
+import { enAnnee, faisables, type Faisable } from '../synthese/donnees';
+
+export type ScenarioRetraite = { readonly scenario: Faisable; readonly retraite: ResultatRetraite };
+
+export const scenariosRetraite = (simulation: Simulation): ScenarioRetraite[] =>
+  faisables(simulation).flatMap((scenario) => (scenario.retraite ? [{ scenario, retraite: scenario.retraite }] : []));
+
+export const sources = (r: ResteAVivre) => [r.pension, r.revenuPatrimoine, r.loyersNets] as const;
+
+export const legende = (r: ResteAVivre) => [...sources(r), r.coutLogement] as const;
+
+export function periode(r: ResultatRetraite) {
+  const fin = r.trajectoire.at(-1)?.annee;
+  if (fin === undefined) throw new Error(`retraite de ${r.annee} sans aucune année`);
+  return { debut: r.annee, fin };
+}
+
+export const capital = (r: ResultatRetraite, annee: number): number => enAnnee(r.trajectoire, annee, 'capital restant').capital.constants;

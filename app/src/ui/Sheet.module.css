@@ -1,0 +1,57 @@
+.sheet {
+  border: none;
+  border-block-start: var(--border-hairline) solid var(--color-border);
+  padding: 0;
+  margin: auto auto 0;
+  inline-size: min(100%, var(--layout-frame-max));
+  max-inline-size: 100%;
+  max-block-size: var(--sheet-max-block);
+  block-size: var(--sheet-max-block);
+  border-start-start-radius: var(--radius-block);
+  border-start-end-radius: var(--radius-block);
+  background-color: var(--color-surface-1);
+  color: var(--color-text-primary);
+  overscroll-behavior: contain;
+}
+
+.sheet::backdrop {
+  background-color: var(--color-bg);
+  opacity: var(--opacity-scrim);
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.grab {
+  display: flex;
+  justify-content: center;
+  padding-block-start: var(--space-4);
+}
+
+.handle {
+  inline-size: var(--sheet-handle-width);
+  block-size: var(--sheet-handle-height);
+  border-radius: var(--radius-segment);
+  background-color: var(--color-border);
+}
+
+.title {
+  padding-block: var(--space-3) var(--space-2);
+  font-size: var(--type-heading-size);
+  line-height: var(--type-heading-line);
+  letter-spacing: var(--type-heading-tracking);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+:global(html:has(dialog[open])) {
+  overflow: hidden;
+}
