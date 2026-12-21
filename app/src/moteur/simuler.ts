@@ -1,4 +1,4 @@
-import { financer, fraisDeNotaire, majorationApplicable, type Acheter, type Bien, type Credit, type Encours, type FaitsAchat, type RaisonAchat } from './achat';
+import { financer, fraisDeNotaire, majorationApplicable, type Acheter, type Bien, type Credit, type Encours, type EchecAchat, type FaitsAchat } from './achat';
 import { centimes } from './arrondi';
 import type { Bareme } from './baremes';
 import { Placements, type Enveloppe } from './enveloppes';
@@ -86,11 +86,26 @@ export type Faits = {
 };
 
 export type RaisonInfaisabilite = { readonly annee: number } & (
-  | { readonly code: 'cout-logement-superieur-au-budget'; readonly bien: string | null }
-  | { readonly code: 'statut-lmp' | RaisonAchat; readonly bien: string }
+  | { readonly code: 'cout-logement-superieur-au-budget'; readonly bien: string | null; readonly montant: number }
+  | { readonly code: 'apport-superieur-a-l-epargne' | 'apport-inferieur-aux-frais'; readonly bien: string; readonly montant: number }
+  | { readonly code: 'taux-endettement-hcsf'; readonly bien: string; readonly tauxEndettement: number; readonly tauxMax: number }
+  | { readonly code: 'statut-lmp' | 'duree-hcsf'; readonly bien: string }
 );
 
-type EchecAchat = { readonly raison: RaisonAchat; readonly bien: string };
+type EchecDuBien = EchecAchat & { readonly bien: string };
+
+function raisonDeLAchat(echec: EchecDuBien, annee: number, inflation: number): RaisonInfaisabilite {
+  const { bien } = echec;
+  switch (echec.raison) {
+    case 'apport-superieur-a-l-epargne':
+    case 'apport-inferieur-aux-frais':
+      return { code: echec.raison, annee, bien, montant: echec.montant / inflation };
+    case 'taux-endettement-hcsf':
+      return { code: echec.raison, annee, bien, tauxEndettement: echec.tauxEndettement, tauxMax: echec.tauxMax };
+    case 'duree-hcsf':
+      return { code: echec.raison, annee, bien };
+  }
+}
 
 export type ResultatScenario =
   | {
@@ -286,7 +301,7 @@ function loyersEnCours(evenements: readonly Evenement[], proprietes: readonly Pr
   }, 0);
 }
 
-function acquerir({ anneeDepart, menage, biens }: Entree, bareme: Bareme, scenario: Scenario, regimes: Regimes | undefined): readonly Propriete[] | EchecAchat {
+function acquerir({ anneeDepart, menage, biens }: Entree, bareme: Bareme, scenario: Scenario, regimes: Regimes | undefined): readonly Propriete[] | EchecDuBien {
   const achats = scenario.evenements.filter((e): e is Acheter & { readonly apport: number } => e.type === 'acheter' && e.annee === anneeDepart && e.apport !== undefined);
   const locations = scenario.evenements.filter((e): e is MettreEnLocation => e.type === 'mettre-en-location' && e.annee === anneeDepart);
   const revenus = (menage.revenusMensuels ?? []).reduce((s, r) => s + r, 0);
@@ -299,7 +314,7 @@ function acquerir({ anneeDepart, menage, biens }: Entree, bareme: Bareme, scenar
     if (!bien) throw new Error(`Bien « ${achat.bien} » inconnu.`);
     const location = locations.find((l) => l.bien === achat.bien);
     const financement = financer(achat, bien, disponible - apports, revenus, bareme, location, encours);
-    if ('raison' in financement) return { raison: financement.raison, bien: bien.nom };
+    if ('raison' in financement) return { ...financement, bien: bien.nom };
     apports += achat.apport;
     encours = {
       credits: encours.credits + (financement.faits.mensualite + financement.faits.assuranceMensuelle),
@@ -310,7 +325,7 @@ function acquerir({ anneeDepart, menage, biens }: Entree, bareme: Bareme, scenar
   let mobilier = 0;
   for (const p of proprietes) {
     mobilier += mobilierDe([p], regimes);
-    if (mobilier > disponible - apports) return { raison: 'apport-superieur-a-l-epargne', bien: p.bien.nom };
+    if (mobilier > disponible - apports) return { raison: 'apport-superieur-a-l-epargne', montant: mobilier - (disponible - apports), bien: p.bien.nom };
   }
   return proprietes;
 }
@@ -647,7 +662,7 @@ type AchatDiffere = {
   readonly dejaProprietaire: boolean;
 };
 
-function acheterPlusTard(achat: Acheter, d: AchatDiffere): (Propriete & { readonly impotLiquidation: number }) | EchecAchat {
+function acheterPlusTard(achat: Acheter, d: AchatDiffere): (Propriete & { readonly impotLiquidation: number }) | EchecDuBien {
   const { entree, bareme, placements, periode, haussePrix, produitRevente, encours, location, dejaProprietaire } = d;
   const { menage, biens } = entree;
   const bien = biens?.find((b) => b.nom === achat.bien);
@@ -664,7 +679,7 @@ function acheterPlusTard(achat: Acheter, d: AchatDiffere): (Propriete & { readon
   const fraisGarantie = comptant ? 0 : achat.fraisGarantie * periode.inflation;
   const revenus = (menage.revenusMensuels ?? []).reduce((s, r) => s + r, 0) * periode.inflation;
   const financement = financer({ ...achat, apport, fraisGarantie, fraisFormalites }, { ...bien, prix }, disponible, revenus, bareme, investissement, encours, dejaProprietaire);
-  if ('raison' in financement) return { raison: financement.raison, bien: bien.nom };
+  if ('raison' in financement) return { ...financement, bien: bien.nom };
   placements.verser(disponible - apport, periode.annee);
   return { bien, ...financement, location: undefined, achat: periode.i, residence: !location, impotLiquidation: avant - liquide };
 }
@@ -674,7 +689,7 @@ function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regi
   const nom = scenario.nom;
   const infaisable = (raison: RaisonInfaisabilite): ResultatScenario => ({ nom, faisable: false, raison });
   const acquisition = acquerir(entree, bareme, scenario, regimes);
-  if ('raison' in acquisition) return infaisable({ code: acquisition.raison, annee: anneeDepart, bien: acquisition.bien });
+  if ('raison' in acquisition) return infaisable(raisonDeLAchat(acquisition, anneeDepart, 1));
   const proprietes = [...acquisition];
   const nuPrevu = scenario.evenements.some((e) => e.type === 'mettre-en-location' && !regimes?.meubles.has(e.bien));
   const loues = regimes ? new Locations(proprietes, nuPrevu, regimes, menage.trancheMarginale, bareme) : null;
@@ -753,7 +768,7 @@ function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regi
       const encours = { credits: proprietes.reduce((s, p) => s + p.credit.chargeMensuelle(), 0), loyers: loyersEnCours(scenario.evenements, proprietes, annee, loyersPasses) };
       const dejaProprietaire = acquis.some((p) => p.residence);
       const achete = acheterPlusTard(achat, { entree, bareme, placements, periode, haussePrix, produitRevente, encours, location, dejaProprietaire });
-      if ('raison' in achete) return infaisable({ code: achete.raison, annee, bien: achete.bien });
+      if ('raison' in achete) return infaisable(raisonDeLAchat(achete, annee, periode.inflation));
       impotLiquidation = achete.impotLiquidation;
       proprietes.push(achete);
       acquis.push(achete);
@@ -773,7 +788,7 @@ function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regi
     for (let mois = 0; mois < 12; mois++) {
       const credit = proprietes.reduce((s, p) => s + p.credit.payerMois(), 0);
       const versement = horsCredit - credit;
-      if (versement < 0) return infaisable({ code: 'cout-logement-superieur-au-budget', annee, bien: null });
+      if (versement < 0) return infaisable({ code: 'cout-logement-superieur-au-budget', annee, bien: null, montant: -versement / inflationPassee });
       placements.verser(versement, annee);
       placements.croitre(facteur);
       credits += credit;

@@ -76,6 +76,7 @@
   "attendu": {
     "Rester locataire en PEA.raison.code": "cout-logement-superieur-au-budget",
     "Rester locataire en PEA.raison.annee": "2029",
-    "Rester locataire en PEA.raison.bien": "aucun"
+    "Rester locataire en PEA.raison.bien": "aucun",
+    "Rester locataire en PEA.raison.montant": "20.29"
   }
 }

@@ -156,7 +156,7 @@ def simuler_scenario(entree: dict, scenario: dict) -> dict:
         cout = logement["loyerMensuel"] * loyers_passes + logement["chargesMensuelles"] * inflation_passee
         versement = budget - cout
         if versement < 0:
-            return {"nom": scenario["nom"], "faisable": False, "raison": {"code": "cout-logement-superieur-au-budget", "annee": annee, "bien": None}}
+            return {"nom": scenario["nom"], "faisable": False, "raison": {"code": "cout-logement-superieur-au-budget", "annee": annee, "bien": None, "montant": -versement / inflation_passee}}
         facteur = (UN + h["rendementPlacements"]) ** (UN / 12)
         for _ in range(12):
             placements.verser(versement, annee)

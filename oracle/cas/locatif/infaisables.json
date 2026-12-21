@@ -260,17 +260,22 @@
     "Apport inférieur aux frais.raison.code": "apport-inferieur-aux-frais",
     "Apport inférieur aux frais.raison.annee": "2027",
     "Apport inférieur aux frais.raison.bien": "Studio",
+    "Apport inférieur aux frais.raison.montant": "7042.65",
     "Apport supérieur à l'épargne.raison.code": "apport-superieur-a-l-epargne",
     "Apport supérieur à l'épargne.raison.annee": "2027",
     "Apport supérieur à l'épargne.raison.bien": "Studio",
+    "Apport supérieur à l'épargne.raison.montant": "5000.00",
     "Endettement au-delà de 35% malgré les loyers.raison.code": "taux-endettement-hcsf",
     "Endettement au-delà de 35% malgré les loyers.raison.annee": "2027",
     "Endettement au-delà de 35% malgré les loyers.raison.bien": "T2",
+    "Endettement au-delà de 35% malgré les loyers.raison.tauxEndettementPourcent": "35.64",
+    "Endettement au-delà de 35% malgré les loyers.raison.tauxMaxPourcent": "35.00",
     "Durée au-delà de 25 ans.raison.code": "duree-hcsf",
     "Durée au-delà de 25 ans.raison.annee": "2027",
     "Durée au-delà de 25 ans.raison.bien": "Studio",
     "Coût au-delà du budget.raison.code": "cout-logement-superieur-au-budget",
     "Coût au-delà du budget.raison.annee": "2027",
-    "Coût au-delà du budget.raison.bien": "Appartement à rénover"
+    "Coût au-delà du budget.raison.bien": "Appartement à rénover",
+    "Coût au-delà du budget.raison.montant": "831.67"
   }
 }

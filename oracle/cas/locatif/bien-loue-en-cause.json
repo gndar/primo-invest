@@ -240,11 +240,14 @@
     "Deux biens loués à perte.raison.code": "cout-logement-superieur-au-budget",
     "Deux biens loués à perte.raison.annee": "2027",
     "Deux biens loués à perte.raison.bien": "aucun",
+    "Deux biens loués à perte.raison.montant": "1309.32",
     "Un bien loué à perte.raison.code": "cout-logement-superieur-au-budget",
     "Un bien loué à perte.raison.annee": "2027",
     "Un bien loué à perte.raison.bien": "Studio",
+    "Un bien loué à perte.raison.montant": "84.81",
     "Loyer du ménage au-delà du budget.raison.code": "cout-logement-superieur-au-budget",
     "Loyer du ménage au-delà du budget.raison.annee": "2029",
-    "Loyer du ménage au-delà du budget.raison.bien": "aucun"
+    "Loyer du ménage au-delà du budget.raison.bien": "aucun",
+    "Loyer du ménage au-delà du budget.raison.montant": "822.61"
   }
 }
