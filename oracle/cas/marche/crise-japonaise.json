@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "nom": "Profil Central, crise à la japonaise de 2028 à 2037",
+  "nom": "Profil Prudent, crise à la japonaise de 2028 à 2037",
   "fonction": "simulerMarche",
   "entree": {
     "anneeDepart": 2027,
@@ -16,7 +16,7 @@
       "chargesMensuelles": 80
     },
     "marche": {
-      "profil": "central",
+      "profil": "prudent",
       "annees": 13,
       "evenementsMarche": [
         {
