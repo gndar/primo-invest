@@ -30,6 +30,17 @@ for (const tab of ['Synthèse', 'Retraite']) {
     await expect(page).toHaveScreenshot(`${tab}-non-proposés.png`, { fullPage: true });
   });
 
+  test(`capture des scénarios impossibles de l’onglet ${tab} @largeurs`, async ({ page }) => {
+    await remplirParcours(page);
+    await onglet(page, 'Saisie').click();
+    await page.getByRole('region', { name: 'Ménage' }).getByRole('textbox', { name: 'Budget logement et épargne' }).fill('300');
+    await onglet(page, tab).click();
+    await page.evaluate(() => document.fonts.ready);
+    const impossibles = page.getByRole('region', { name: 'Scénarios impossibles', exact: true });
+    await expect(impossibles).toBeVisible();
+    await expect(impossibles).toHaveScreenshot(`${tab}-impossibles.png`);
+  });
+
   test(`capture du détail d’un scénario de l’onglet ${tab} @largeurs`, async ({ page }) => {
     await ouvrirOnglet(page, tab);
     await page.getByRole('button', { name: 'Détail\u202f: Acheter la résidence principale' }).click();

@@ -21,7 +21,9 @@ function Groupes({ titre, groupes, onCible }: { titre: string; groupes: readonly
                 </span>
               </button>
             ) : (
-              <p className={styles.raison}>{raison}</p>
+              <p className={styles.raison}>
+                <span>{raison}</span>
+              </p>
             )}
             <p className={styles.noms}>{noms.join(', ')}</p>
           </li>
