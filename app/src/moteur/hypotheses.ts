@@ -1,6 +1,6 @@
 import type { HypothesesAnnee } from './simuler';
 
-export type NomProfil = 'prudent' | 'central' | 'favorable';
+export type NomProfil = 'pessimiste' | 'prudent' | 'favorable';
 
 export type HypothesesMarcheAnnee = HypothesesAnnee & { readonly haussePrixImmobilier: number };
 
@@ -19,14 +19,14 @@ const INFLATION = 'Banque de France, projections macroéconomiques du 18/12/2026
 const LIVRET = 'service-public.gouv.fr F2365, taux du 01/08/2026';
 
 export const PROFILS: Readonly<Record<NomProfil, Profil>> = {
-  prudent: {
+  pessimiste: {
     rendementPlacements: sourcee(0.04, ACTIONS),
     haussePrixImmobilier: sourcee(0.005, PRIX),
     hausseLoyers: sourcee(0.015, LOYERS),
     inflation: sourcee(0.025, INFLATION),
     tauxLivret: sourcee(0.017, LIVRET),
   },
-  central: {
+  prudent: {
     rendementPlacements: sourcee(0.06, ACTIONS),
     haussePrixImmobilier: sourcee(0.02, PRIX),
     hausseLoyers: sourcee(0.02, LOYERS),

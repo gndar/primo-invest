@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "nom": "Profil Central, stagnation de 10 ans à partir de 2029",
+  "nom": "Profil Prudent, stagnation de 10 ans à partir de 2029",
   "fonction": "simulerMarche",
   "entree": {
     "anneeDepart": 2027,
@@ -16,7 +16,7 @@
       "chargesMensuelles": 80
     },
     "marche": {
-      "profil": "central",
+      "profil": "prudent",
       "annees": 12,
       "evenementsMarche": [
         {

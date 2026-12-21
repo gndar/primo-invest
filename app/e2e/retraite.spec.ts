@@ -1,8 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
-import { euros } from '../src/format';
+import { euros, eurosCompacts } from '../src/format';
 import { simulerExemple } from '../test/exemples';
 import { expect, FROZEN_NOW, test } from './fixtures';
-import { ouvrirOnglet } from './remplir';
+import { onglet, ouvrirOnglet } from './remplir';
 import { bords, debordement, ecart, proprietesAnimees, quitterLeGraphique, survolerLeGraphique, textesSous12px } from './outils';
 
 const DEPART = 2059;
@@ -17,7 +17,7 @@ const SCENARIOS = [
   'Acheter puis louer la résidence principale',
 ];
 const COURBES_MAX = 3;
-const resultatExemple = () => simulerExemple(FROZEN_NOW.getFullYear(), 'central').resultat;
+const resultatExemple = () => simulerExemple(FROZEN_NOW.getFullYear(), 'prudent').resultat;
 const PAR_MOIS = /^−?\d{1,3}( \d{3})*€\/mois$/;
 
 const ouvrir = (page: Page) => ouvrirOnglet(page, 'Retraite');
@@ -41,7 +41,7 @@ test('affiche le meilleur reste à vivre à la retraite en euros par mois', asyn
   expect(sansFines(valeur)).toMatch(PAR_MOIS);
   await expect(carte(page).locator('[data-nom]')).toHaveText(nom);
   await expect(carte(page).locator('[data-valeur]')).toHaveText(valeur);
-  await expect(page.getByText(`Moyenne de ${DEPART} à ${FIN} en euros constants`)).toBeVisible();
+  await expect(page.getByText(`Moyenne de ${DEPART} à ${FIN} en € constants`)).toBeVisible();
   await expect(page.getByText(/revenu de retraite|écart|référence|bascule|simulation indicative/i)).toHaveCount(0);
 });
 
@@ -83,7 +83,7 @@ test('change le mode, l’âge de départ et la durée dans la feuille Mode', as
   await expect(feuille).toBeHidden();
   await expect(ligneMode(page)).toContainText('Capital préservé');
   await expect(carte(page).locator('[data-valeur]')).not.toHaveText(avant);
-  await expect(page.getByText('Moyenne de 2062 à 2081 en euros constants')).toBeVisible();
+  await expect(page.getByText('Moyenne de 2062 à 2081 en € constants')).toBeVisible();
   await expect(legendeCapital(page)).toHaveText('Capital restant en 2062');
   await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('button', { name: 'Synthèse' }).click();
   await expect(page.getByLabel('Horizon')).toHaveValue('2062');
@@ -209,7 +209,7 @@ test('lit la courbe du capital au survol et revient au départ en la quittant', 
 
 test('affiche dans la part loyers nets la valeur du moteur pour le bien loué', async ({ page }) => {
   await ouvrir(page);
-  const { resultat } = simulerExemple(FROZEN_NOW.getFullYear(), 'central');
+  const { resultat } = simulerExemple(FROZEN_NOW.getFullYear(), 'prudent');
   const locatif = resultat.scenarios.find((s) => s.nom === SCENARIOS[2]);
   if (!locatif?.faisable || !locatif.retraite) throw new Error(SCENARIOS[2]);
   const attendu = euros(locatif.retraite.resteAVivre.loyersNets);
@@ -226,7 +226,7 @@ test('ouvre la feuille de détail du reste à vivre d’un scénario', async ({ 
   await page.getByRole('button', { name: `Détail\u202f: ${SCENARIOS[1]}` }).click();
   const feuille = page.getByRole('dialog', { name: SCENARIOS[1]! });
   await expect(feuille).toBeVisible();
-  await expect(feuille.getByRole('heading', { level: 3, name: `Par mois de ${DEPART} à ${FIN} en euros constants` })).toBeVisible();
+  await expect(feuille.getByRole('heading', { level: 3, name: `Par mois de ${DEPART} à ${FIN} en € constants` })).toBeVisible();
   for (const libelle of ['Pension', 'Revenu du patrimoine', 'Loyers nets', 'Coût du logement', 'Reste à vivre à la retraite']) {
     await expect(feuille.getByText(libelle, { exact: true })).toBeVisible();
   }
@@ -263,4 +263,55 @@ test('coupe le mouvement quand il est réduit @reduce', async ({ page }) => {
   expect((await proprietesAnimees(page)).filter((k) => ['translate', 'inlineSize', 'width'].includes(k))).toEqual([]);
   const transition = await page.locator('[data-liste] > li').first().evaluate((e) => getComputedStyle(e).transitionDuration);
   expect(transition).toBe('0s');
+});
+
+const capitalDuMoteur = (nom: string, annee: number) => {
+  const s = resultatExemple().scenarios.find((x) => x.nom === nom);
+  const point = s?.faisable ? s.retraite?.trajectoire.find((p) => p.annee === annee) : undefined;
+  if (!point) throw new Error(`${nom}\u202f: aucun capital en ${annee}`);
+  return point.capital;
+};
+
+test('change l’unité du capital sans toucher au reste à vivre ni au classement', async ({ page }) => {
+  await ouvrir(page);
+  const legende = legendeCourbes(page).getByRole('listitem').first();
+  const nom = await legende.locator('[data-nom]').innerText();
+  const capital = capitalDuMoteur(nom, DEPART);
+  const valeur = legende.locator('[data-valeur]');
+  const axes = page.locator('main figure');
+  const resteAVivre = async () => [await carte(page).innerText(), await classement(page).innerText()];
+  const avant = await resteAVivre();
+  const axesConstants = await axes.innerText();
+  await expect(valeur).toHaveText(eurosCompacts(capital.constants));
+  const sectionCapital = page.getByRole('region', { name: `Capital restant en ${DEPART}` });
+  await sectionCapital.getByRole('radio', { name: '€ courants' }).check();
+  await expect(valeur).toHaveText(eurosCompacts(capital.courants));
+  await expect.poll(() => axes.innerText()).not.toBe(axesConstants);
+  expect(await resteAVivre()).toEqual(avant);
+  await expect(page.getByRole('main').getByText(/en (€|euros) constants/i)).toHaveCount(1);
+});
+
+test('affiche le capital du détail dans l’unité choisie', async ({ page }) => {
+  await ouvrir(page);
+  const nom = SCENARIOS[1]!;
+  const [debut, fin] = [capitalDuMoteur(nom, DEPART), capitalDuMoteur(nom, FIN)];
+  const feuille = page.getByRole('dialog', { name: nom });
+  for (const unite of ['constants', 'courants'] as const) {
+    await page.getByRole('radio', { name: `€ ${unite}` }).check();
+    await page.getByRole('button', { name: `Détail\u202f: ${nom}` }).click();
+    await expect(feuille.getByRole('region', { name: `Capital restant en € ${unite}` }).getByRole('definition')).toHaveText([euros(debut[unite]), euros(fin[unite])]);
+    await expect(feuille.getByRole('heading', { name: `Par mois de ${DEPART} à ${FIN} en € constants` })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(feuille).toBeHidden();
+  }
+});
+
+test('partage l’unité entre la Synthèse et la Retraite', async ({ page }) => {
+  await ouvrir(page);
+  await page.getByRole('radio', { name: '€ courants' }).check();
+  await onglet(page, 'Synthèse').click();
+  await expect(page.getByRole('radio', { name: '€ courants' })).toBeChecked();
+  await page.getByRole('radio', { name: '€ constants' }).check();
+  await onglet(page, 'Retraite').click();
+  await expect(page.getByRole('radio', { name: '€ constants' })).toBeChecked();
 });

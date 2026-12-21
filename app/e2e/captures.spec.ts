@@ -13,6 +13,14 @@ for (const tab of ['Synthèse', 'Retraite', 'Saisie']) {
   });
 }
 
+test('capture de l’onglet Scénarios @largeurs', async ({ page }) => {
+  await remplirParcours(page);
+  await onglet(page, 'Scénarios').click();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Scénarios');
+  await expect(page).toHaveScreenshot('Scénarios.png', { fullPage: true });
+});
+
 for (const [nom, titre] of [['Résidence', 'Logement actuel'], ['Locatifs', 'Studio']] as const) {
   test(`capture de la section ${nom} de la Saisie @largeurs`, async ({ page }) => {
     await ouvrirOnglet(page, 'Saisie');

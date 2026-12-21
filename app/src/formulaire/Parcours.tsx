@@ -17,10 +17,11 @@ type Proprietes = {
   erreur: string | null;
   onSaisie: (s: Saisie) => void;
   onSuivant: () => void;
-  onRetour: () => void;
+  onRetour: (() => void) | null;
+  onQuitter: () => void;
 };
 
-function Question({ champ, rang, total, saisie, erreur, onSaisie, onSuivant, onRetour }: Proprietes) {
+function Question({ champ, rang, total, saisie, erreur, onSaisie, onSuivant, onRetour, onQuitter }: Proprietes) {
   const id = useId();
   const valeur = champ.valeur(saisie);
   const brouillon = useBrouillon(champ, valeur, (v) => onSaisie(champ.ecrire(saisie, v)));
@@ -36,13 +37,18 @@ function Question({ champ, rang, total, saisie, erreur, onSaisie, onSuivant, onR
       }}
     >
       <div className={styles.avancement}>
-        <button type="button" className={styles.retour} aria-label={rang === 1 ? 'Quitter le parcours' : 'Question précédente'} onClick={onRetour}>
-          <Icon name="chevron" />
-        </button>
+        {onRetour && (
+          <button type="button" className={styles.retour} aria-label="Question précédente" onClick={onRetour}>
+            <Icon name="chevron" />
+          </button>
+        )}
         <progress className={styles.barre} value={rang} max={total} aria-label="Avancement" />
         <span className={styles.meta}>
           {rang}/{total}
         </span>
+        <button type="button" className={styles.quitter} onClick={onQuitter}>
+          Quitter<PourLecteurEcran> le parcours</PourLecteurEcran>
+        </button>
       </div>
       <h1 className={styles.titre}>{champ.type === 'choix' ? <span id={id}>{champ.question}</span> : <label htmlFor={id}>{champ.question}</label>}</h1>
       {champ.aide.length > 0 && (
@@ -125,7 +131,8 @@ export function Parcours({ saisie, erreurs, onSaisie, onTerminer, onQuitter }: {
       erreur={erreurs.find((e) => e.id === champ.id && !e.manquant)?.message ?? null}
       onSaisie={onSaisie}
       onSuivant={() => (i === suite.length - 1 ? onTerminer() : aller(i + 1))}
-      onRetour={() => (i === 0 ? onQuitter() : aller(i - 1))}
+      onRetour={i === 0 ? null : () => aller(i - 1)}
+      onQuitter={onQuitter}
     />
   );
 }

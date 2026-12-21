@@ -1,14 +1,14 @@
 from decimal import Decimal
 
 PROFILS = {
-    "prudent": {
+    "pessimiste": {
         "rendementPlacements": Decimal("0.04"),
         "haussePrixImmobilier": Decimal("0.005"),
         "hausseLoyers": Decimal("0.015"),
         "inflation": Decimal("0.025"),
         "tauxLivret": Decimal("0.017"),
     },
-    "central": {
+    "prudent": {
         "rendementPlacements": Decimal("0.06"),
         "haussePrixImmobilier": Decimal("0.02"),
         "hausseLoyers": Decimal("0.02"),

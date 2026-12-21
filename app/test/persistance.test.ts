@@ -6,6 +6,7 @@ import { creerStockage } from '../src/persistance/stockage';
 import { creerLien, lireLien } from '../src/persistance/lien';
 import { champsDe } from '../src/saisie/champs';
 import { lireNombre } from '../src/saisie/controle';
+import { profilDesTaux } from '../src/saisie/marche';
 import { ajouterLocatif, SAISIE_VIDE, type Saisie, type Valeur } from '../src/saisie/saisie';
 import { calculer } from '../src/saisie/simulation';
 import { SAISIE_COMPLETE } from './exemples';
@@ -174,6 +175,19 @@ describe('format', () => {
     expect(stockage.lire()).toEqual({ saisie: SAISIE_COMPLETE });
     expect(stockage.enregistrer(SAISIE_COMPLETE)).toBeNull();
     expect(memoire.contenu()).toEqual([courant]);
+  });
+
+  it.each([
+    ['pessimiste', { rendementPlacements: 0.04, haussePrixImmobilier: 0.005, hausseLoyers: 0.015, inflation: 0.025 }],
+    ['prudent', { rendementPlacements: 0.06, haussePrixImmobilier: 0.02, hausseLoyers: 0.02, inflation: 0.02 }],
+    ['favorable', { rendementPlacements: 0.07, haussePrixImmobilier: 0.03, hausseLoyers: 0.025, inflation: 0.015 }],
+  ])('retrouve le profil %s à partir des taux partagés ou conservés', async (profil, taux) => {
+    const contenu = contenuModifie(['saisie', 'marche', 'valeurs'], poser({ ...taux, tauxLivret: 0.017 }));
+    const lu = await lireLien(fragment(contenu));
+    const { memoire, ouvrir } = appareil();
+    ouvrir().enregistrer(SAISIE_COMPLETE);
+    memoire.setItem(memoire.key(0)!, JSON.stringify(contenu));
+    for (const source of [lu, ouvrir().lire()]) expect('saisie' in source && profilDesTaux(source.saisie.marche)).toBe(profil);
   });
 
   it('ne fait jamais planter le calcul, quelle que soit la saisie reçue', async () => {

@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "nom": "Profil Prudent, krach en 2028 puis stagnation de 5 ans",
+  "nom": "Profil Pessimiste, krach en 2028 puis stagnation de 5 ans",
   "fonction": "simulerMarche",
   "entree": {
     "anneeDepart": 2027,
@@ -16,7 +16,7 @@
       "chargesMensuelles": 80
     },
     "marche": {
-      "profil": "prudent",
+      "profil": "pessimiste",
       "annees": 12,
       "evenementsMarche": [
         {

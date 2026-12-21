@@ -1,9 +1,29 @@
 import { expect, test } from './fixtures';
-import { remplirParcours } from './remplir';
+import { contrastesInsuffisants, debordement, textesSous12px } from './outils';
+import { onglet, remplirParcours } from './remplir';
 
-const TABS = ['Synthèse', 'Retraite', 'Saisie'] as const;
+const TABS = ['Synthèse', 'Retraite', 'Saisie', 'Scénarios'] as const;
 
-test('ouvre la Synthèse après le parcours, avec la barre des trois onglets', async ({ page }) => {
+const TEXTE_SCENARIOS = [
+  'Tous les scénarios partent d’un point de départ commun\u202f: un budget mensuel, une épargne disponible et un logement occupé. Dans tous les scénarios, un budget est alloué pour toutes les dépenses relatives au logement et à l’épargne. Le budget qui ne sert pas directement au logement est versé dans la partie épargne. Différents scénarios sont ensuite étudiés en fonction de ce qui est rempli dans l’onglet Saisie\u202f:',
+  'Rester locataire',
+  'Vous n’achetez jamais et investissez votre épargne en bourse.',
+  'Acheter la résidence principale',
+  'Vous achetez votre logement dès maintenant. Si vous déménagez, vous le revendez pour en racheter un.',
+  'Louer puis acheter',
+  'Vous restez locataire quelques années, puis vous achetez votre logement.',
+  'Acheter puis louer la résidence principale',
+  'Vous achetez votre logement, puis vous le louez quand vous déménagez.',
+  'Locataire + bien locatif',
+  'Vous restez locataire et achetez un bien pour le louer.',
+  'Investir avant d’habiter',
+  'Vous achetez d’abord un bien à louer, puis votre résidence principale.',
+  'Résidence principale puis locatif',
+  'Vous achetez d’abord votre logement, puis un bien à louer.',
+  'Un scénario n’apparaît dans les résultats que si votre saisie le permet. La Synthèse indique pourquoi les autres sont écartés.',
+];
+
+test('ouvre la Synthèse après le parcours, avec la barre des quatre onglets', async ({ page }) => {
   await remplirParcours(page);
   const nav = page.getByRole('navigation', { name: 'Navigation principale' });
   await expect(nav.getByRole('button')).toHaveText([...TABS]);
@@ -30,6 +50,19 @@ test('ne déborde pas en largeur et garde la barre en bas de l’écran @largeur
   const height = page.viewportSize()?.height ?? 0;
   expect(nav).not.toBeNull();
   expect(Math.round((nav?.y ?? 0) + (nav?.height ?? 0))).toBe(height);
+});
+
+test('explique les scénarios sans dépendre de la saisie @largeurs', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Quitter le parcours' }).click();
+  await onglet(page, 'Scénarios').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Scénarios');
+  await expect(page.getByRole('main').locator('p, dt, dd')).toHaveText(TEXTE_SCENARIOS);
+  expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+  const libelles = page.getByRole('navigation', { name: 'Navigation principale' }).locator('button span');
+  expect(await libelles.evaluateAll((els) => els.filter((e) => e.getClientRects().length > 1 || e.scrollWidth > e.parentElement!.clientWidth).map((e) => e.textContent))).toEqual([]);
+  expect(await textesSous12px(page)).toBe(0);
+  expect(await contrastesInsuffisants(page, 'main')).toEqual([]);
 });
 
 test('affiche le texte en Inter sur fond sombre', async ({ page }) => {
