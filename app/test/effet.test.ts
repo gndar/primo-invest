@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { champsDe, champsLocatif, champsMenage, champsResidence, REGIMES, type Champ } from '../src/saisie/champs';
-import { appliquerProfil, champsMarcheDe, profilDe, type ChampMarche } from '../src/saisie/champsMarche';
+import { champsMarcheDe, type ChampMarche } from '../src/saisie/champsMarche';
 import { lire, serialiser } from '../src/persistance/format';
 import { retablir } from '../src/saisie/propositions';
 import { ajouterLocatif, SAISIE_VIDE, type Locatif, type Saisie, type Valeur } from '../src/saisie/saisie';
 import { calculer } from '../src/saisie/simulation';
 import { verifier } from '../src/saisie/verifier';
+import { avancesModifies, changerProfil, estParDefaut, marcheDuProfil, profilDe, retablirMarche } from '../src/saisie/marche';
 import { nonProposes } from '../src/synthese/donnees';
 import { SAISIE_COMPLETE, SAISIE_ESSENTIELLE } from './exemples';
 
@@ -126,13 +127,26 @@ describe('paramètres sans effet', () => {
     expect(refus('lmnp-reel', 8000)).toEqual([]);
   });
 
-  it('ignore une hypothèse masquée dans le profil et la garde quand un profil est choisi', () => {
+  it('ne compte une hypothèse masquée dans aucun état visible et la garde', () => {
     const { marche } = poser(nu, 'marche.mobilier', 8000);
     const champs = champsMarcheDe(nu);
+    expect(avancesModifies(marche, champs)).toEqual([]);
     expect(profilDe(marche, champs)).toBe('central');
-    const prudent = appliquerProfil(marche, champs, 'prudent');
+    expect(estParDefaut(marche, champs)).toBe(true);
+    const prudent = changerProfil(marche, 'prudent');
     expect(profilDe(prudent, champs)).toBe('prudent');
     expect(prudent.mobilier).toBe(8000);
+    const modifiee = { ...prudent, vacance: 0.2, evenementsMarche: [{ type: 'krach' as const, annee: 2030 }] };
+    expect(avancesModifies(modifiee, champs)).toEqual(['vacance']);
+    expect(retablirMarche(modifiee, champs)).toEqual({ ...marcheDuProfil('central'), mobilier: 8000 });
+  });
+
+  it('compte le mobilier modifié dès qu’il est affiché', () => {
+    const s = poser(poser(nu, 'marche.mobilier', 8000), 'locatifs.0.regime', 'lmnp-reel');
+    const champs = champsMarcheDe(s);
+    expect(avancesModifies(s.marche, champs)).toEqual(['mobilier']);
+    expect(profilDe(s.marche, champs)).toBeNull();
+    expect(retablirMarche(s.marche, champs)).toEqual(marcheDuProfil('central'));
   });
 
   it('affiche toujours le champ vers lequel renvoie un scénario non proposé', () => {
@@ -159,6 +173,7 @@ describe('paramètres sans effet', () => {
     const bloquee: Saisie = { ...s, marche: { ...s.marche, evenementsMarche: [{ type: 'stagnation', debut: ANNEE, duree: 30 }] } };
     expect(affiches(bloquee).has('marche.rendementPlacements')).toBe(true);
     expect(verifier(bloquee, ANNEE)).toEqual([]);
+    expect(profilDe(bloquee.marche, champsMarcheDe(bloquee))).toBeNull();
     expect(resultats(bloquee)).toBe(resultats(poser(bloquee, 'marche.rendementPlacements', 0.15)));
   });
 
