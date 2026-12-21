@@ -138,6 +138,30 @@ test('demande l’accord avant de remplacer la saisie de l’appareil, applicati
   await expect(page.getByRole('button', { name: 'Garder ma saisie' })).toHaveCount(0);
 });
 
+test('garde le profil choisi pour « Rétablir » après un rechargement et dans un lien partagé', async ({ page, context }) => {
+  await remplirParcours(page);
+  await onglet(page, 'Saisie').click();
+  await section(page, 'Marché').check();
+  await page.getByRole('radio', { name: 'Favorable' }).check();
+  await page.getByRole('textbox', { name: 'Rendement de la bourse' }).fill('4');
+  await page.getByRole('textbox', { name: 'Inflation' }).fill('2,5');
+  await page.reload();
+  const lien = await copierLien(page);
+  await page.keyboard.press('Escape');
+  const { page: autre, fermer } = await nouvelAppareil(context);
+  await autre.goto(lien);
+  for (const p of [page, autre]) {
+    await onglet(p, 'Saisie').click();
+    await section(p, 'Marché').check();
+    await expect(p.getByRole('heading', { level: 3, name: 'Personnalisé', exact: true })).toBeVisible();
+    await p.getByRole('button', { name: 'Rétablir les valeurs du profil' }).click();
+    await expect(p.getByRole('radio', { name: 'Favorable' })).toBeChecked();
+    await expect(p.getByRole('textbox', { name: 'Rendement de la bourse' })).toHaveValue('7');
+    await expect(p.getByRole('textbox', { name: 'Inflation' })).toHaveValue('1,5');
+  }
+  await fermer();
+});
+
 test('refuse un lien abîmé sans toucher à la saisie', async ({ page }) => {
   await remplirParcours(page);
   const lien = await copierLien(page);
@@ -155,13 +179,13 @@ test('refuse un lien abîmé sans toucher à la saisie', async ({ page }) => {
 });
 
 test('refuse une saisie conservée illisible et ne l’efface que sur demande', async ({ page }) => {
-  const futur = '{"version":4,"saisie":{}}';
+  const futur = '{"version":5,"saisie":{}}';
   const stocke = () => page.evaluate((c) => localStorage.getItem(c), CLE);
   await page.goto('/');
   await page.evaluate(([c, v]) => localStorage.setItem(c!, v!), [CLE, futur]);
   await page.reload();
   await expect(titre(page)).toHaveText('Saisie conservée illisible');
-  await expect(page.getByRole('alert')).toHaveText('Version 4 inconnue, cette application lit la version 3.');
+  await expect(page.getByRole('alert')).toHaveText('Version 5 inconnue, cette application lit la version 4.');
   expect(await stocke()).toBe(futur);
   await page.getByRole('button', { name: 'Effacer et recommencer' }).click();
   await expect(titre(page)).toHaveText('Bienvenue');
@@ -221,7 +245,7 @@ test('garde une saisie illisible tant que le remplacement par un lien n’est pa
   await page.goto(`/${lien}`);
   await page.getByRole('button', { name: 'Remplacer ma saisie' }).click();
   await expect(page.getByRole('list', { name: 'À corriger' })).toContainText('Personnes');
-  expect(await stocke()).toContain('"version":3');
+  expect(await stocke()).toContain('"version":4');
 });
 
 test('signale que la saisie n’est pas conservée', async ({ page }) => {

@@ -504,6 +504,7 @@ describe('saisie vide', () => {
     ['une réponse', pose(41)],
     ['une réponse illisible', pose('abc')],
     ['un bien locatif sans réponse', ajouterLocatif(SAISIE_VIDE)],
+    ['un autre profil', { ...SAISIE_VIDE, marche: marcheDuProfil('pessimiste') }],
     ['une hypothèse de marché modifiée', { ...SAISIE_VIDE, marche: { ...SAISIE_VIDE.marche, vacance: 0.08 } }],
   ])('ne l’est plus avec %s', (_, s) => {
     expect(estVide(s)).toBe(false);

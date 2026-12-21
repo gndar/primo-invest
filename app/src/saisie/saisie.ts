@@ -1,4 +1,4 @@
-import { marcheDuProfil, type MarcheSaisi, type Valeur } from './marche';
+import { marcheDuProfil, PROFIL_PAR_DEFAUT, type MarcheSaisi, type Valeur } from './marche';
 
 export type { Valeur } from './marche';
 
@@ -30,7 +30,7 @@ export type Saisie = {
 
 export const LOCATIFS_MAX = 3;
 
-export const SAISIE_VIDE: Saisie = { menage: MENAGE_VIDE, residence: RESIDENCE_VIDE, suivante: SUIVANTE_VIDE, locatifs: [], marche: marcheDuProfil('prudent') };
+export const SAISIE_VIDE: Saisie = { menage: MENAGE_VIDE, residence: RESIDENCE_VIDE, suivante: SUIVANTE_VIDE, locatifs: [], marche: marcheDuProfil(PROFIL_PAR_DEFAUT) };
 
 const estGroupe = (v: unknown): v is Readonly<Record<string, unknown>> => typeof v === 'object' && v !== null;
 

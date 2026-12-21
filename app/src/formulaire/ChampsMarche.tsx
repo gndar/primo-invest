@@ -3,7 +3,7 @@ import { DUREE_CRISE_JAPONAISE, periodeEvenementMarche, TAUX_KRACH, type NomProf
 import { SANS_BORNES } from '../saisie/champs';
 import { champsKrachDe, portee, tauxImposesAffiches, type ChampMarche, type MarcheAffiche, type Portee } from '../saisie/champsMarche';
 import { EVENEMENTS_MARCHE, nomDuProfil, PROFILS } from '../saisie/libellesMarche';
-import { avancesModifies, changerProfil, estParDefaut, PROFIL_PAR_DEFAUT, profilDesTaux, retablirMarche, tauxPersonnalises, type EvenementMarcheSaisi, type MarcheSaisi } from '../saisie/marche';
+import { avancesModifies, changerProfil, estRetablissable, profilDesTaux, retablirMarche, tauxPersonnalises, type EvenementMarcheSaisi, type MarcheSaisi } from '../saisie/marche';
 import { ID_EVENEMENTS_MARCHE, type Erreur, type Fenetre } from '../saisie/verifier';
 import { Faits } from '../ui/Faits';
 import { Section } from '../ui/Section';
@@ -89,7 +89,7 @@ function EvenementsMarche({ fenetre, marche, erreurDe, onMarche }: { fenetre: Fe
 function Profils({ affiche, onMarche }: { affiche: MarcheAffiche; onMarche: (m: MarcheSaisi) => void }) {
   const profils = useRef<HTMLDivElement>(null);
   const retablir = () => {
-    profils.current?.querySelector<HTMLInputElement>(`input[value="${PROFIL_PAR_DEFAUT}"]`)?.focus();
+    profils.current?.querySelector<HTMLInputElement>(`input[value="${affiche.marche.profil}"]`)?.focus();
     onMarche(retablirMarche(affiche));
   };
   return (
@@ -101,7 +101,7 @@ function Profils({ affiche, onMarche }: { affiche: MarcheAffiche; onMarche: (m: 
         onChange={(p) => p !== 'personnalise' && onMarche(changerProfil(affiche.marche, p))}
         fill
       />
-      <Section titre={profilAffiche(affiche)} niveau={3} annonce actions={!estParDefaut(affiche) && <Retablir valeurs="par défaut" onRetablir={retablir} />} />
+      <Section titre={profilAffiche(affiche)} niveau={3} annonce actions={estRetablissable(affiche) && <Retablir valeurs="du profil" onRetablir={retablir} />} />
     </div>
   );
 }

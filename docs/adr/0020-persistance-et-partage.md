@@ -16,6 +16,8 @@ La version 2 renomme `stressTests` en `evenementsMarche`, pour que le code emplo
 
 La version 3 ajoute au krach ses deux taux, bourse et immobilier. Un krach des versions 1 et 2 reçoit −45% et −10%, et non `null` : la valeur était imposée, pas laissée sans réponse, et `null` retirerait les résultats d'une saisie jusque-là complète. Ces taux remplacent −42,68% et −9,3% : les résultats d'un ancien lien qui contient un krach changent donc légèrement. Un krach d'une ancienne version qui porte déjà des taux est refusé.
 
+La version 4 ajoute le profil choisi, l'un des trois noms ; un profil absent ou inconnu est refusé. Pour les versions précédentes, il est déduit des quatre taux que les profils distinguent : le profil qui en partage le plus, Prudent si plusieurs sont à égalité. Cette déduction n'existe que dans la conversion et ne change aucune autre valeur.
+
 ## Options écartées
 
 - **Base64 sans compression** : lien environ deux fois et demie plus long, plus exposé à être coupé par certaines messageries.

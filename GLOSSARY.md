@@ -73,7 +73,7 @@ Une valeur affichée en gris tant que le ménage n'a pas saisi la sienne, qui s'
 _À éviter_ : préremplissage
 
 **Valeur par défaut** :
-La valeur d'une hypothèse de marché dans une saisie neuve : profil Prudent, paramètres avancés d'origine, aucun événement de marché. Contrairement à une valeur proposée, elle est écrite dans la saisie et ne dépend d'aucune autre réponse. Les deux taux du krach ont aussi la leur, écrite quand on choisit cet événement.
+La valeur d'une hypothèse de marché dans une saisie neuve : profil Prudent, paramètres avancés d'origine, aucun événement de marché. « Rétablir » remet, lui, les taux du profil choisi. Contrairement à une valeur proposée, elle est écrite dans la saisie et ne dépend d'aucune autre réponse. Les deux taux du krach ont aussi la leur, écrite quand on choisit cet événement.
 _À éviter_ : valeur proposée pour une hypothèse de marché
 
 **Hypothèse non valide** :
@@ -119,5 +119,5 @@ Le taux qu'un événement de marché applique pendant ses années, à la place d
 _À éviter_ : choc, taux remplaçant
 
 **Profil** :
-Un jeu d'hypothèses de marché tout fait (rendement des placements, hausse des prix immobiliers, hausse des loyers, inflation) : Pessimiste, Prudent ou Favorable ; « Personnalisé » dès qu'un de ces taux ou un paramètre avancé est modifié. Changer de profil garde les paramètres avancés et l'événement de marché.
+Un jeu d'hypothèses de marché tout fait (rendement des placements, hausse des prix immobiliers, hausse des loyers, inflation) : Pessimiste, Prudent ou Favorable ; « Personnalisé » dès qu'un de ces taux ou un paramètre avancé est modifié. Le profil choisi est enregistré dans la saisie : « Rétablir » y revient. Changer de profil garde les paramètres avancés et l'événement de marché.
 _À éviter_ : scénario de marché, preset, jeu d'hypothèses

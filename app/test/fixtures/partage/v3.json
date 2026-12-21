@@ -98,6 +98,7 @@
     }
   ],
   "marche": {
+    "profil": "prudent",
     "fraisRevente": 0.06,
     "vacance": 0.05,
     "gestion": 0.07,

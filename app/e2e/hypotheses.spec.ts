@@ -242,7 +242,7 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
     }
     expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
 
-    await zone.getByRole('button', { name: 'Rétablir les valeurs par défaut' }).click();
+    await zone.getByRole('button', { name: 'Rétablir les valeurs du profil' }).click();
     await expect(evenementMarche).toHaveValue('aucun');
     await expect(taux(zone, 'Bourse')).toHaveCount(0);
     await evenementMarche.selectOption('Krach');
@@ -266,13 +266,15 @@ test('recalcule le classement avec les taux du krach et retire les résultats ta
 });
 
 for (const [ecran, afficher] of Object.entries(ECRANS)) {
-  test(`${ecran}\u202f: nomme les hypothèses personnalisées et rétablit toutes les valeurs par défaut`, async ({ page }) => {
+  test(`${ecran}\u202f: nomme les hypothèses personnalisées et rétablit toutes les valeurs du profil choisi`, async ({ page }) => {
     const zone = await afficher(page);
     const etat = (nom: string) => zone.getByRole('heading', { level: 3, name: nom, exact: true });
-    const retablir = zone.getByRole('button', { name: 'Rétablir les valeurs par défaut' });
+    const retablir = zone.getByRole('button', { name: 'Rétablir les valeurs du profil' });
     const profil = (nom: string) => zone.getByRole('radio', { name: nom, exact: true });
     const avances = zone.getByRole('button', { name: /^Paramètres avancés/ });
-    const avant = await classement(page).allInnerTexts();
+    await profil('Pessimiste').check();
+    const pessimiste = await classement(page).allInnerTexts();
+    await profil('Prudent').check();
     await expect(etat('Prudent')).toBeVisible();
     await expect(retablir).toHaveCount(0);
 
@@ -303,17 +305,43 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
 
     await retablir.click();
     await expect(retablir).toHaveCount(0);
-    await expect(etat('Prudent')).toBeVisible();
-    await expect(profil('Prudent')).toBeChecked();
-    await expect(profil('Prudent')).toBeFocused();
+    await expect(etat('Pessimiste')).toBeVisible();
+    await expect(profil('Pessimiste')).toBeChecked();
+    await expect(profil('Pessimiste')).toBeFocused();
     await expect(avances).toHaveText('Paramètres avancés');
-    await expect(rendement).toHaveValue('6');
+    await expect(rendement).toHaveValue('4');
     await expect(taux(zone, 'Taux du Livret A')).toHaveValue('1,7');
     await expect(taux(zone, 'Vacance locative')).toHaveValue('5');
     await expect(zone.getByRole('combobox', { name: 'Type' })).toHaveValue('aucun');
     if (ecran === 'Synthèse') {
-      await expect(ligne(page)).toContainText('Prudent');
-      await expect.poll(() => classement(page).allInnerTexts()).toEqual(avant);
+      await expect(ligne(page)).toContainText('Pessimiste');
+      await expect.poll(() => classement(page).allInnerTexts()).toEqual(pessimiste);
+    }
+  });
+}
+
+for (const [ecran, afficher] of Object.entries(ECRANS)) {
+  test(`${ecran}\u202f: propose de rétablir après une modification ou un événement, jamais pour un profil seulement choisi`, async ({ page }) => {
+    const zone = await afficher(page);
+    const retablir = zone.getByRole('button', { name: /^Rétablir/ });
+    const evenement = zone.getByRole('combobox', { name: 'Type' });
+    const inflation = taux(zone, 'Inflation');
+    await zone.getByRole('button', { name: /^Paramètres avancés/ }).click();
+    const vacance = taux(zone, 'Vacance locative');
+    for (const [profil, valeur] of [['Pessimiste', '2,5'], ['Favorable', '1,5'], ['Prudent', '2']] as const) {
+      await zone.getByRole('radio', { name: profil }).check();
+      await expect(inflation).toHaveValue(valeur);
+      await expect(retablir).toHaveCount(0);
+      for (const [champ, autre, initiale] of [[inflation, '3', valeur], [vacance, '8', '5']] as const) {
+        await champ.fill(autre);
+        await expect(retablir).toHaveCount(1);
+        await champ.fill(initiale);
+        await expect(retablir).toHaveCount(0);
+      }
+      await evenement.selectOption('Stagnation');
+      await expect(retablir).toHaveCount(1);
+      await evenement.selectOption('Aucun');
+      await expect(retablir).toHaveCount(0);
     }
   });
 }
@@ -410,7 +438,7 @@ test('retire le mobilier quand aucun bien ne peut être meublé et le rend avec 
   await expect(valeurCarte(page)).toBeVisible();
   await expect(ligne(page)).toContainText('Prudent');
   await ligne(page).click();
-  await expect(feuille.getByRole('button', { name: 'Rétablir les valeurs par défaut' })).toHaveCount(0);
+  await expect(feuille.getByRole('button', { name: 'Rétablir les valeurs du profil' })).toHaveCount(0);
   await feuille.getByRole('button', { name: /^Paramètres avancés/ }).click();
   await expect(feuille.getByRole('textbox', { name: 'Vacance locative' })).toBeVisible();
   await expect(mobilier).toHaveCount(0);

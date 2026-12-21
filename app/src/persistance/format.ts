@@ -1,8 +1,8 @@
-import { TAUX_KRACH } from '../moteur/simuler';
-import type { EvenementMarcheSaisi } from '../saisie/marche';
+import { TAUX_KRACH, valeursDuProfil, type NomProfil } from '../moteur/simuler';
+import { NOMS_PROFILS, PROFIL_PAR_DEFAUT, TAUX_DU_PROFIL, type EvenementMarcheSaisi } from '../saisie/marche';
 import { ajouterLocatif, SAISIE_VIDE, type Saisie } from '../saisie/saisie';
 
-const VERSION = 3;
+const VERSION = 4;
 
 export const TAILLE_MAX = 64 * 1024;
 
@@ -20,7 +20,7 @@ const EVENEMENTS_MARCHE: { readonly [T in EvenementMarcheSaisi['type']]: Require
 
 const libres = (o: object) => Object.fromEntries(Object.keys(o).map((c) => [c, null]));
 
-const MODELE = { ...ajouterLocatif(SAISIE_VIDE), marche: { ...libres(SAISIE_VIDE.marche), valeurs: libres(SAISIE_VIDE.marche.valeurs), evenementsMarche: Object.values(EVENEMENTS_MARCHE) } };
+const MODELE = { ...ajouterLocatif(SAISIE_VIDE), marche: { ...libres(SAISIE_VIDE.marche), profil: new Set(NOMS_PROFILS), valeurs: libres(SAISIE_VIDE.marche.valeurs), evenementsMarche: Object.values(EVENEMENTS_MARCHE) } };
 
 const estObjet = (v: unknown): v is Readonly<Record<string, unknown>> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -28,6 +28,7 @@ function ecart(modele: unknown, v: unknown, chemin: string): string | null {
   const inattendue = `Valeur inattendue\u202f: ${chemin}`;
   if (modele === null) return v === null || typeof v === 'string' || Number.isFinite(v) ? null : inattendue;
   if (typeof modele === 'number') return Number.isFinite(v) ? null : inattendue;
+  if (modele instanceof Set) return modele.has(v) ? null : inattendue;
   if (Array.isArray(modele)) {
     if (!Array.isArray(v)) return inattendue;
     return premier(v.keys(), (i) => {
@@ -74,9 +75,20 @@ function krachDepuisVersion2(e: unknown): unknown {
 const depuisVersion2 = (contenu: Contenu) =>
   convertir(contenu, 3, (marche) => ({ ...marche, evenementsMarche: Array.isArray(marche.evenementsMarche) ? marche.evenementsMarche.map(krachDepuisVersion2) : marche.evenementsMarche }));
 
+function profilDeduit(valeurs: Contenu): NomProfil {
+  const communs = (nom: NomProfil) => TAUX_DU_PROFIL.filter((cle) => valeursDuProfil(nom)[cle] === valeurs[cle]).length;
+  const maximum = Math.max(...NOMS_PROFILS.map(communs));
+  const [proche, autre] = NOMS_PROFILS.filter((nom) => communs(nom) === maximum);
+  return proche && !autre ? proche : PROFIL_PAR_DEFAUT;
+}
+
+const depuisVersion3 = (contenu: Contenu) =>
+  convertir(contenu, 4, (marche) => ({ ...marche, profil: Object.hasOwn(marche, 'profil') ? undefined : profilDeduit(estObjet(marche.valeurs) ? marche.valeurs : {}) }));
+
 const CONVERSIONS: ReadonlyMap<unknown, (contenu: Contenu) => Contenu> = new Map([
-  [1, (contenu) => depuisVersion2(depuisVersion1(contenu))],
-  [2, depuisVersion2],
+  [1, (contenu) => depuisVersion3(depuisVersion2(depuisVersion1(contenu)))],
+  [2, (contenu) => depuisVersion3(depuisVersion2(contenu))],
+  [3, depuisVersion3],
 ]);
 
 export function lire(texte: string): Lecture {
