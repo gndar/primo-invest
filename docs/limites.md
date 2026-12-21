@@ -23,7 +23,7 @@ Elles aident à démarrer. Un chiffre propre au logement les remplace toujours.
 
 ## Scénarios
 
-- **Retour dans le logement de départ à la retraite** : non saisissable, prévu par le ticket #25.
+- **Retour dans le logement de départ à la retraite** : non saisissable, prévu pour plus tard.
 - **Résidence principale puis locatif** : location nue seulement, l'achat différé d'un meublé n'est pas pris en charge (ADR 0019).
 
 ## Appareil et partage

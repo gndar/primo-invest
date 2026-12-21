@@ -116,7 +116,7 @@ Ces valeurs sont celles de la saisie par défaut, identiques pour les trois prof
 
 1. **Fonds euros** : le moteur applique un seul rendement à toutes les enveloppes. Une assurance vie investie en fonds euros (2,63% en 2025) n'est pas modélisée ; le rendement des placements vaut pour des unités de compte ou un fonds indiciel.
 2. **Étude IEIF** : chiffres repris d'un relais de presse, l'étude elle-même n'a pas été lue.
-3. **Hausse des prix immobiliers** : la série la porte, le moteur ne l'utilise qu'à partir de l'achat de la résidence principale (#5).
+3. **Hausse des prix immobiliers** : la série la porte, le moteur ne l'utilise qu'à partir de l'achat de la résidence principale.
 4. **Krach immobilier et boursier la même année** : en 2008-2009 la baisse des logements a suivi la baisse boursière avec un décalage de quelques trimestres ; le simulateur, annuel, les applique la même année.
 5. **Montant du mobilier** (B.4) : sans source primaire. Le mobilier n'est pas renouvelé (`lmnp.md`, point ouvert 10) ; une hypothèse prudente le renouvellerait à la fin de sa durée d'amortissement.
 6. **Gestion** (B.4) : seule source publique trouvée de 2019, sans précision hors taxes ou toutes taxes ni sur l'assiette (loyers hors charges ou charges comprises).
