@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { bords, contrastesInsuffisants, debordement, ecart, textesSous12px } from './outils';
+import { animationsFinies, bords, contrastesInsuffisants, debordement, ecart, textesSous12px } from './outils';
 import { onglet, remplirParcours, remplirSaisie, repondre, section } from './remplir';
 
 const continuer = (page: Page) => page.getByRole('button', { name: 'Continuer' });
@@ -184,6 +184,7 @@ test('écrit en bleu ce que le ménage a saisi, nombre, texte ou liste', async (
   for (const nom of ['Nom', 'Ville type', 'Surface', 'Prix d’achat']) await expect(affichee(nom)).toHaveCSS('color', bleu);
   for (const nom of ['Régime fiscal', 'Frais de garantie']) await expect(affichee(nom)).not.toHaveCSS('color', bleu);
   await expect(page.getByRole('main')).not.toContainText('Modifié');
+  await animationsFinies(page);
   expect(await contrastesInsuffisants(page, 'main')).toEqual([]);
   await section(page, 'Marché').check();
   await expect(region(page, 'Studio')).toHaveCount(0);

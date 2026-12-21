@@ -1,7 +1,13 @@
 .texte,
 .scenarios {
-  font-size: var(--type-label-size);
-  line-height: var(--type-label-line);
+  font-size: var(--type-reading-size);
+  line-height: var(--type-reading-line);
+}
+
+.texte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 .scenarios {
@@ -11,12 +17,18 @@
 .scenario {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding-block: var(--space-3);
+  gap: var(--space-2);
+  padding-block: var(--space-5);
 }
 
 .scenario + .scenario {
   border-block-start: var(--border-hairline) solid var(--color-border);
+}
+
+.nom {
+  font-size: var(--type-heading-size);
+  line-height: var(--type-heading-line);
+  letter-spacing: var(--type-heading-tracking);
 }
 
 .explication {

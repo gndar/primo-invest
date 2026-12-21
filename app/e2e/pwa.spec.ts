@@ -30,7 +30,7 @@ test('reste utilisable hors connexion une fois installée', async ({ page, conte
   await context.setOffline(true);
   await page.reload();
   await page.getByRole('button', { name: 'Quitter le parcours' }).click();
-  await expect(page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('button')).toHaveCount(3);
+  await expect(page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('button')).toHaveCount(4);
   await page.getByRole('button', { name: 'Retraite' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Retraite');
   await page.evaluate(() => document.fonts.ready);
