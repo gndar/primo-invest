@@ -13,6 +13,13 @@ export const debordement = (page: Page) =>
     return { scroll: document.documentElement.scrollWidth - vw, dehors };
   });
 
+export const nombreDeLignes = (l: Locator) =>
+  l.evaluate((e) => {
+    const texte = document.createRange();
+    texte.selectNodeContents(e);
+    return new Set([...texte.getClientRects()].map((r) => Math.round(r.top))).size;
+  });
+
 export const textesHorsColonne = (page: Page) =>
   page.evaluate(() => {
     const lignes = (n: Node) => {

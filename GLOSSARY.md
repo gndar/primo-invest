@@ -1,4 +1,4 @@
-# Primo-invest
+# Primo Invest
 
 Simulateur qui compare, pour un primo-accédant en France, les façons d'utiliser son épargne et son budget mensuel : acheter sa résidence principale, investir en locatif, placer en bourse, ou les combiner dans le temps.
 

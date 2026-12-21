@@ -95,7 +95,7 @@ test('partage par la feuille de partage quand elle existe', async ({ page }) => 
   await ouvrirPartage(page);
   await page.getByRole('button', { name: 'Partager le lien' }).click();
   const partage = await page.evaluate(() => (window as unknown as { partage: Partage }).partage);
-  expect(partage.title).toBe('Primo-invest');
+  expect(partage.title).toBe('Primo Invest');
   expect(partage.url).toMatch(/^http:\/\/localhost:\d+\/#simulation=[\w-]+$/);
   await expect(page.getByRole('status')).toHaveText('');
 });

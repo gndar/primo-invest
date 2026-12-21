@@ -1,8 +1,10 @@
 import { expect, test } from './fixtures';
-import { contrastesInsuffisants, debordement, textesSous12px } from './outils';
+import { bords, contrastesInsuffisants, debordement, nombreDeLignes, textesSous12px } from './outils';
 import { onglet, remplirParcours } from './remplir';
 
 const TABS = ['Synthèse', 'Retraite', 'Saisie', 'Scénarios'] as const;
+
+const ACTIONS = { Synthèse: 1, Retraite: 0, Saisie: 1, Scénarios: 0 } as const;
 
 const TEXTE_SCENARIOS = [
   'Tous les scénarios partent d’un point de départ commun\u202f: un budget mensuel, une épargne disponible et un logement occupé.',
@@ -53,6 +55,7 @@ for (const tab of TABS) {
     await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight }));
     const logo = page.getByRole('main').getByRole('button', { name: 'Primo Invest\u202f: ouvrir la Synthèse' });
     await expect(logo).toHaveText('Primo Invest');
+    await expect(logo.locator('svg, img')).toHaveCount(0);
     const boite = await logo.boundingBox();
     expect(Math.min(boite?.width ?? 0, boite?.height ?? 0)).toBeGreaterThanOrEqual(44);
     const titre = page.getByRole('heading', { level: 1 });
@@ -62,6 +65,31 @@ for (const tab of TABS) {
     await expect(onglet(page, 'Synthèse')).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Synthèse');
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+}
+
+for (const tab of TABS) {
+  test(`tient l’en-tête de l’onglet ${tab} sur une ligne, dès 320px @largeurs`, async ({ page }) => {
+    await remplirParcours(page);
+    await onglet(page, tab).click();
+    await page.evaluate(() => document.fonts.ready);
+    const entete = page.locator('main header');
+    const visibles = entete.locator('> button, > fieldset');
+    await expect(visibles).toHaveCount(ACTIONS[tab] + 1);
+    for (const largeur of [320, page.viewportSize()!.width]) {
+      await page.setViewportSize({ width: largeur, height: 844 });
+      const [logo, ...actions] = await bords(visibles);
+      for (const a of actions) {
+        expect(a.left).toBeGreaterThanOrEqual(logo!.right);
+        expect((a.top + a.bottom) / 2).toBeCloseTo((logo!.top + logo!.bottom) / 2, 0);
+      }
+      const [cadre] = await bords(entete);
+      expect(cadre!.bottom - cadre!.top).toBe(44);
+      for (const e of [logo, ...actions]) expect(e!.right).toBeLessThanOrEqual(cadre!.right);
+      expect(cadre!.right).toBeLessThanOrEqual(largeur);
+      expect(await nombreDeLignes(visibles.first())).toBe(1);
+      expect(await visibles.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent))).toEqual([]);
+    }
   });
 }
 

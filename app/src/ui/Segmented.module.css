@@ -30,9 +30,10 @@
 .segment {
   position: relative;
   display: grid;
-  place-items: center;
+  grid-template-columns: minmax(var(--space-1), var(--space-3)) auto minmax(var(--space-1), var(--space-3));
+  place-content: center;
+  align-items: center;
   block-size: var(--control-segment);
-  padding-inline: var(--space-3);
   border-radius: var(--radius-segment);
   font-size: var(--type-label-size);
   line-height: var(--type-label-line);
@@ -52,6 +53,7 @@
 }
 
 .text {
+  grid-column: 2;
   display: inline-flex;
   flex-direction: column;
   align-items: center;

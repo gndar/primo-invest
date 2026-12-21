@@ -1,6 +1,5 @@
 import { type ReactNode, use } from 'react';
 import styles from './Entete.module.css';
-import { Icon } from './Icon';
 import { OuvrirSynthese } from './ouvrirSynthese';
 
 export function Entete({ titre, logo = false, children }: { titre: string; logo?: boolean; children?: ReactNode }) {
@@ -17,8 +16,7 @@ export function Entete({ titre, logo = false, children }: { titre: string; logo?
   return (
     <header className={styles.entete}>
       <button type="button" className={styles.logo} aria-label={'Primo Invest\u202f: ouvrir la Synthèse'} onClick={ouvrirSynthese}>
-        <Icon name="synthese" />
-        <span>Primo Invest</span>
+        Primo Invest
       </button>
       <h1 className={styles.titreMasque}>{titre}</h1>
       {children}
