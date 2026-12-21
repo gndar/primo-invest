@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { ouvrirOnglet } from './remplir';
-import { bords, debordement, ecart, textesSous12px } from './outils';
+import { bords, debordement, ecart, proprietesAnimees, quitterLeGraphique, survolerLeGraphique, textesSous12px } from './outils';
 
 const HORIZON = 2059;
 const SCENARIOS = [
@@ -165,12 +165,10 @@ test('lit la courbe au survol et revient à l’horizon en la quittant', async (
   const valeur = legendeCourbes(page).locator('[data-valeur]').first();
   const avant = await valeur.innerText();
   const figure = page.locator('main figure');
-  await figure.scrollIntoViewIfNeeded();
-  const boite = (await figure.boundingBox())!;
-  await page.mouse.move(boite.x + boite.width / 2, boite.y + boite.height / 2);
+  await survolerLeGraphique(page, figure);
   await expect(legende).not.toHaveText(`Patrimoine net liquidable en ${HORIZON}`);
   await expect(valeur).not.toHaveText(avant);
-  await page.mouse.move(boite.x + boite.width / 2, boite.y - 40);
+  await quitterLeGraphique(page, figure);
   await expect(legende).toHaveText(`Patrimoine net liquidable en ${HORIZON}`);
   await expect(valeur).toHaveText(avant);
 });
@@ -181,7 +179,7 @@ test('ouvre la feuille de détail d’un scénario', async ({ page }) => {
   const feuille = page.getByRole('dialog', { name: SCENARIOS[1]! });
   await expect(feuille).toBeVisible();
   await expect(feuille.locator('.recharts-area')).toHaveCount(2);
-  for (const titre of [`En ${HORIZON}`, 'Chronologie', 'Achat en 2027\u202f: Résidence principale', 'Placements']) {
+  for (const titre of [`Résultats en ${HORIZON}`, 'Chronologie', 'Achat en 2027\u202f: Résidence principale', 'Placements']) {
     await expect(feuille.getByRole('heading', { level: 3, name: titre })).toBeVisible();
   }
   await expect(feuille.getByText('Patrimoine net liquidable', { exact: true })).toBeVisible();
@@ -213,10 +211,10 @@ test('ne déborde pas et n’écrit aucun texte sous 12px', async ({ page }) => 
 test('anime barres et feuille selon la charte', async ({ page }) => {
   await ouvrir(page);
   await page.getByLabel('Horizon').fill('2040');
-  const barres = await page.evaluate(() => document.getAnimations().map((a) => ((a.effect as KeyframeEffect).getKeyframes()[1] ?? {})).filter((k) => 'inlineSize' in k || 'width' in k).length);
+  const barres = (await proprietesAnimees(page)).filter((k) => k === 'inlineSize' || k === 'width').length;
   expect(barres).toBeGreaterThan(0);
   await page.getByRole('button', { name: `Détail\u202f: ${SCENARIOS[0]}` }).click();
-  const proprietes = await page.evaluate(() => document.getAnimations().flatMap((a) => Object.keys((a.effect as KeyframeEffect).getKeyframes()[1] ?? {})));
+  const proprietes = await proprietesAnimees(page);
   expect(proprietes).toContain('translate');
 });
 
@@ -224,10 +222,10 @@ test('coupe le mouvement quand il est réduit @reduce', async ({ page }) => {
   await ouvrir(page);
   await page.getByLabel('Horizon').fill('2040');
   await ligne(page, SCENARIOS[0]!).click();
-  const mouvements = await page.evaluate(() => document.getAnimations().flatMap((a) => Object.keys((a.effect as KeyframeEffect).getKeyframes()[1] ?? {})).filter((k) => ['translate', 'inlineSize', 'width'].includes(k)));
+  const mouvements = (await proprietesAnimees(page)).filter((k) => ['translate', 'inlineSize', 'width'].includes(k));
   expect(mouvements).toEqual([]);
   await page.getByRole('button', { name: `Détail\u202f: ${SCENARIOS[0]}` }).click();
-  const feuille = await page.evaluate(() => document.getAnimations().flatMap((a) => Object.keys((a.effect as KeyframeEffect).getKeyframes()[1] ?? {})).filter((k) => k !== 'offset' && k !== 'easing' && k !== 'composite' && k !== 'computedOffset'));
+  const feuille = await proprietesAnimees(page);
   expect(feuille).not.toContain('translate');
   expect(feuille).toContain('opacity');
   const transition = await page.locator('[data-liste] > li').first().evaluate((e) => getComputedStyle(e).transitionDuration);
@@ -236,7 +234,7 @@ test('coupe le mouvement quand il est réduit @reduce', async ({ page }) => {
 
 test('propose et classe tous les modèles de scénario d’une saisie complète', async ({ page }) => {
   await ouvrir(page);
-  await expect(page.getByText(/non proposé|impossible/)).toHaveCount(0);
+  await expect(page.getByText(/non proposés|impossibles/)).toHaveCount(0);
   await expect(classement(page).getByRole('listitem')).toHaveCount(SCENARIOS.length);
 });
 

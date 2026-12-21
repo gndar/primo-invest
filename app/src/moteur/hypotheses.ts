@@ -59,7 +59,11 @@ export type EntreeSerie = ({ readonly profil: NomProfil } | { readonly valeurs: 
   readonly evenementsMarche: readonly EvenementMarche[];
 };
 
-type Choc = Partial<HypothesesMarcheAnnee>;
+type TauxPartiels = Partial<HypothesesMarcheAnnee>;
+
+export type Periode = { readonly debut: number; readonly fin: number };
+
+export type TauxImposes = Periode & { readonly taux: TauxPartiels };
 
 export const KRACH = {
   rendementPlacements: sourcee(-0.4268, 'CAC 40 en 2008, dépêche AFP du 31/12/2008'),
@@ -109,7 +113,7 @@ const valeursDe = (p: Profil): HypothesesMarcheAnnee => ({
   tauxLivret: p.tauxLivret.valeur,
 });
 
-export function periodeEvenementMarche(e: EvenementMarche): { readonly debut: number; readonly fin: number } {
+export function periodeEvenementMarche(e: EvenementMarche): Periode {
   switch (e.type) {
     case 'krach':
       return { debut: e.annee, fin: e.annee };
@@ -120,33 +124,44 @@ export function periodeEvenementMarche(e: EvenementMarche): { readonly debut: nu
   }
 }
 
-const chocDe = ({ rendementPlacements, haussePrixImmobilier }: typeof KRACH | typeof STAGNATION): Choc => ({ rendementPlacements: rendementPlacements.valeur, haussePrixImmobilier: haussePrixImmobilier.valeur });
+const valeursImposees = ({ rendementPlacements, haussePrixImmobilier }: typeof KRACH | typeof STAGNATION): TauxPartiels => ({ rendementPlacements: rendementPlacements.valeur, haussePrixImmobilier: haussePrixImmobilier.valeur });
 
-function chocs(e: EvenementMarche): readonly Choc[] {
+function phases(e: EvenementMarche): readonly { readonly duree: number; readonly taux: TauxPartiels }[] {
   switch (e.type) {
     case 'krach':
-      return [chocDe(KRACH)];
+      return [{ duree: 1, taux: valeursImposees(KRACH) }];
     case 'stagnation':
-      return Array.from({ length: e.duree }, () => chocDe(STAGNATION));
+      return [{ duree: e.duree, taux: valeursImposees(STAGNATION) }];
     case 'crise-japonaise':
-      return CRISE_JAPONAISE.flatMap(({ duree, valeurs }) => Array.from({ length: duree }, () => valeursDe(valeurs)));
+      return CRISE_JAPONAISE.map(({ duree, valeurs }) => ({ duree, taux: valeursDe(valeurs) }));
   }
 }
 
-function chocsParAnnee(anneeDepart: number, annees: number, evenementsMarche: readonly EvenementMarche[]): Map<number, Choc> {
+const tauxAnnuels = (e: EvenementMarche): readonly TauxPartiels[] => phases(e).flatMap(({ duree, taux }) => Array.from({ length: duree }, () => taux));
+
+export function tauxImposes(e: EvenementMarche): readonly TauxImposes[] {
+  let debut = periodeEvenementMarche(e).debut;
+  return phases(e).map(({ duree, taux }) => {
+    const periode = { debut, fin: debut + duree - 1, taux };
+    debut += duree;
+    return periode;
+  });
+}
+
+function tauxImposesParAnnee(anneeDepart: number, annees: number, evenementsMarche: readonly EvenementMarche[]): Map<number, TauxPartiels> {
   const erreurs: string[] = [];
   if (!(Number.isInteger(annees) && annees > 0)) erreurs.push(`aucune année à simuler (${annees})`);
   const derniere = anneeDepart + annees - 1;
-  const parAnnee = new Map<number, Choc>();
+  const parAnnee = new Map<number, TauxPartiels>();
   for (const e of evenementsMarche) {
     if (e.type === 'stagnation' && !(Number.isInteger(e.duree) && e.duree > 0)) erreurs.push(`stagnation de durée ${e.duree} : doit être un entier positif`);
     const { debut } = periodeEvenementMarche(e);
-    for (const [rang, choc] of chocs(e).entries()) {
+    for (const [rang, taux] of tauxAnnuels(e).entries()) {
       const a = debut + rang;
       if (!Number.isInteger(a)) erreurs.push(`${a} : doit être une année entière`);
       else if (a < anneeDepart || a > derniere) erreurs.push(`${a} : hors de ${anneeDepart}-${derniere}`);
       else if (parAnnee.has(a)) erreurs.push(`${a} : deux événements de marché la même année`);
-      else parAnnee.set(a, choc);
+      else parAnnee.set(a, taux);
     }
   }
   if (erreurs.length > 0) throw new Error(`Hypothèses refusées : ${erreurs.join(' ; ')}.`);
@@ -166,6 +181,6 @@ function validerValeurs(valeurs: HypothesesMarcheAnnee): HypothesesMarcheAnnee {
 export function serieHypotheses(entree: EntreeSerie): HypothesesMarcheAnnee[] {
   const { anneeDepart, annees, evenementsMarche } = entree;
   const valeurs = 'profil' in entree ? valeursDuProfil(entree.profil) : validerValeurs(entree.valeurs);
-  const chocs = chocsParAnnee(anneeDepart, annees, evenementsMarche);
-  return Array.from({ length: annees }, (_, i) => ({ ...valeurs, ...chocs.get(anneeDepart + i) }));
+  const imposes = tauxImposesParAnnee(anneeDepart, annees, evenementsMarche);
+  return Array.from({ length: annees }, (_, i) => ({ ...valeurs, ...imposes.get(anneeDepart + i) }));
 }

@@ -1,22 +1,18 @@
-import { useId } from 'react';
 import styles from './Carte.module.css';
 import grille from './Grille.module.css';
 import { Icon } from './Icon';
+import { Section } from './Section';
 
 export function CarteCle({ titre, nom, valeur, texte }: { titre: string; nom: string; valeur: number; texte: string }) {
-  const id = useId();
   return (
-    <section className={styles.cle} aria-labelledby={id} data-cle="">
-      <p id={id} className={styles.titre}>
-        {titre}
-      </p>
+    <Section titre={titre} className={styles.cle} data-cle="">
       <p className={styles.nom} data-nom="">
         {nom}
       </p>
       <p className={styles.valeur} data-valeur={valeur}>
         {texte}
       </p>
-    </section>
+    </Section>
   );
 }
 

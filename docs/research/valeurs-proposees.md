@@ -5,7 +5,10 @@
 Statut de chaque valeur :
 - **Lue** : chiffre lu dans la source.
 - **Calculée** : obtenue par un calcul, écrit dans la note, à partir de chiffres sourcés.
+- **Convention** : choix du simulateur, sans source.
 - **Aucune source trouvée** : pas de nombre proposé.
+
+Les sources et les dates ne sont écrites que dans `docs/research/`, pas dans l'application (ADR 0019). `app/test/sources.test.ts` compare les valeurs du code aux tableaux des notes et refuse un champ absent du tableau A.1.
 
 ## A. Valeurs retenues
 
@@ -20,7 +23,7 @@ Statut de chaque valeur :
 | Part récupérable des charges de copropriété, en % | aucune source trouvée | | | B.6 |
 | Charges locatives payées par un locataire | 13€ | par m² et par an (1,1€ par mois) | Calculée | B.6 |
 | Entretien courant, propriétaire occupant | 9€ | par m² et par an | Calculée | B.7 |
-| Entretien courant, bailleur | aucune source trouvée | | | B.7 |
+| Entretien courant, bailleur | 9€ | par m² et par an | Convention, comme un logement occupé | B.7 |
 | Assurance habitation, propriétaire occupant d'un appartement | 325€ | par an, hors taxes | Calculée | B.8 |
 | Assurance habitation, locataire d'un appartement | 193€ | par an, hors taxes | Calculée | B.8 |
 | Assurance propriétaire non occupant | 191€ | par an, hors taxes | Lue | B.8 |
@@ -29,6 +32,44 @@ Statut de chaque valeur :
 | Cotisation foncière des entreprises, location meublée | par ville et par tranche de recettes ; France : 169€, 324€ ou 521€ | par an | Calculée | B.12 |
 | Âge de départ à la retraite | 64 | ans | Lue | B.11 |
 | Durée de la retraite | 26 | ans | Calculée, lecture d'un graphique | B.11 |
+
+### A.1 Champs du formulaire
+
+Chaque champ qui propose une valeur, sous son libellé dans la saisie. Les montants au m² sont multipliés par la surface du logement.
+
+| Champ | Valeur proposée | Statut | Source |
+|---|---|---|---|
+| Départ à la retraite | 64 ans | Lue | B.11 |
+| Durée de la retraite | 26 ans | Calculée | B.11 |
+| Revenu du patrimoine | Rente | Convention | — |
+| Placement boursier | PEA, si la retraite commence au moins 5 ans après l'âge actuel | Convention ; délai de 5 ans lu | `rester-locataire.md` B.9, `retraite.md` B.11 |
+| Ville | Ville du logement actuel | Reprise de la saisie | — |
+| Surface | Surface du logement actuel | Reprise de la saisie | — |
+| Âge au déménagement | Âge de départ à la retraite, moins 5 ans avec un PEA, moins 1 an sinon | Convention ; délai de 5 ans lu | `retraite.md` B.11 |
+| Prix d'achat | Prix médian de la ville au m², arrondi à 1 000€ | Lue | `villes-types.md` B.2 et C.1 |
+| Loyer du même logement | Loyer hors charges de la ville au m², arrondi à 10€ | Calculée | `villes-types.md` B.3 et C.1 |
+| Loyer perçu | Même calcul | Calculée | `villes-types.md` B.3 et C.1 |
+| Apport | Épargne moins épargne de précaution, moins mobilier si le bien peut être meublé ; au plus le coût de l'achat | Reprise de la saisie | `acheter-residence-principale.md` B.5 ; mobilier : `hypotheses-marche.md` B.4 |
+| Charges du locataire | (13€ par m² + 193€) / 12 | Calculée | B.6 et B.8 |
+| Taxe foncière | Moyenne de l'intercommunalité au m², arrondie à 10€ | Lue | `villes-types.md` B.4 et C.1 |
+| Copropriété | 25€ par m² | Lue | B.5 |
+| Entretien | 9€ par m² | Calculée ; convention pour un bailleur | B.7 |
+| Assurance habitation | 325€ | Calculée | B.8 |
+| Taux du prêt | 3,72% | Lue | B.1 |
+| Durée du prêt | 25 ans | Lue | B.1 |
+| Assurance emprunteur | 0,21% | Calculée | B.2 |
+| Frais de garantie | 650€ + 1% de l'emprunt, 0€ sans emprunt | Calculée | B.3 |
+| Formalités du notaire | 1 260€ | Calculée, source faible | B.4 |
+| Attente avant un achat différé | 3 ans | Convention | — |
+| Taux d'un achat différé | Taux du prêt | Convention | — |
+| Charges récupérables | 13€ par m², au plus la copropriété | Calculée | B.6 |
+| Assurance du bailleur | 191€ | Lue | B.8 |
+| Frais à chaque locataire | 13€ par m² | Calculée, minimum | B.9 |
+| Durée d'un bail | 2 ans | Calculée | `hypotheses-marche.md` B.4 |
+| Nom | « Bien locatif » et son rang | Convention | — |
+| Régime fiscal | Automatique : le plus avantageux par scénario | Convention | ADR 0016 et 0019 |
+| Cotisation foncière (CFE) | Montant de la ville selon les recettes du bien | Calculée | B.12 |
+| Part du terrain | 20% | Lue | B.10 |
 
 ## B. Sources et passage au nombre
 
@@ -119,7 +160,7 @@ Calcul : 32,4 × 10⁹ / (38,5 × 10⁶ × 92,5) = 9,10€ par m² et par an, ar
 
 - **Pas de double compte.** Le SDES oppose ces petits travaux aux gros travaux (67 milliards, comptés en investissement) et les sépare de l'entretien des parties communes.
 - **Occupants seulement.** Le chiffre couvre les dépenses des occupants, locataires compris. Il ne permet pas de séparer propriétaires et locataires.
-- **Bailleur : aucune source trouvée.** Le SDES exclut de ce poste les petits travaux payés par les bailleurs et n'en donne pas le montant dans les pages lues. Reprendre 9€ serait une convention à valider, pas une valeur sourcée.
+- **Bailleur : aucune source trouvée.** Le SDES exclut de ce poste les petits travaux payés par les bailleurs et n'en donne pas le montant dans les pages lues. Le formulaire reprend 9€ par convention (ADR 0019) : ce n'est pas une valeur sourcée.
 
 ### B.8 Assurances habitation
 
@@ -135,7 +176,7 @@ Les primes sont hors taxes : le montant payé est plus élevé. Aucune moyenne t
 
 ### B.9 Frais de relocation
 
-Source : ADIL 44, « Plafonnement des frais de location des agences immobilières : nouveautés 2026 », https://www.anil.org/adil-44/les-info-semaines-de-ladil/270226-plafonnement-des-frais-de-location-des-agences-immobilieres-nouveautes-2026/. Loi n° 89-462, art. 5 ; décret n° 2014-890 du 01/08/2014 ; arrêtés du 17/07/2025 et du 13/11/2025.
+Source : ADIL 44, « Plafonnement des frais de location des agences immobilières : nouveautés 2026 », 27/02/2026, https://www.anil.org/adil-44/les-info-semaines-de-ladil/270226-plafonnement-des-frais-de-location-des-agences-immobilieres-nouveautes-2026/. Loi n° 89-462, art. 5 ; décret n° 2014-890 du 01/08/2014 ; arrêtés du 17/07/2025 et du 13/11/2025.
 
 | Zone | Visite, dossier, bail | État des lieux d'entrée | Total par m² |
 |---|---|---|---|
@@ -202,11 +243,11 @@ Calcul : base minimum 2025 × 1,0297 (revalorisation légale de 2025 à 2027 : p
 
 ## Points ouverts
 
-1. **Sans source** : part récupérable en %, entretien courant payé par un bailleur, état des lieux de sortie, primes d'assurance toutes taxes comprises. Le formulaire doit laisser ces champs à saisir ou afficher une convention comme telle.
+1. **Sans source** : part récupérable en %, entretien courant payé par un bailleur, état des lieux de sortie, primes d'assurance toutes taxes comprises. Le tableau A.1 nomme les conventions.
 2. **Biais entre acheter et louer** : les 9€ d'entretien courant mélangent propriétaires et locataires. Les appliquer au seul acheteur suppose qu'un locataire ne dépense rien en petit entretien.
 3. **Source faible** : formalités et débours (B.4) reposent sur un exemple de 2019.
 4. **Copropriété** : une seule métropole. À remplacer par ville si une source par ville existe.
 5. **Années mélangées** : charges locatives de 2022, copropriété de 2024, assurance emprunteur de 2023. Aucune revalorisation appliquée, sauf B.8.
-6. **Mise à jour** : le taux du prêt change chaque mois, les plafonds de location et les primes chaque année. Afficher la date de la source à côté du champ.
+6. **Mise à jour** : le taux du prêt change chaque mois, les plafonds de location et les primes chaque année. Mettre à jour la note et le code ensemble.
 
 Sources non consultées directement : étude Foncia, tableau 2024 de France Assureurs par type de logement, page PAP, BOFiP sur la ventilation du terrain, textes sur Légifrance (décrets, arrêtés, CGI).

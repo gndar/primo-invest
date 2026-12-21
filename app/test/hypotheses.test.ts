@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { serieHypotheses } from '../src/moteur/hypotheses';
+import { serieHypotheses, tauxImposes } from '../src/moteur/hypotheses';
 
 const central = { rendementPlacements: 0.06, haussePrixImmobilier: 0.02, hausseLoyers: 0.02, inflation: 0.02, tauxLivret: 0.017 };
 
@@ -27,7 +27,7 @@ describe('série d’hypothèses par année', () => {
     ).toEqual([favorable, stagnation, stagnation, stagnation, favorable]);
   });
 
-  it('remplace toutes les hypothèses pendant les dix ans d’une crise à la japonaise : trois ans de chute, sept ans de suite', () => {
+  it('remplace toutes les hypothèses pendant les dix ans d’une crise à la japonaise\u202f: trois ans de chute, sept ans de suite', () => {
     const chute = { rendementPlacements: -0.242, haussePrixImmobilier: -0.035, hausseLoyers: 0.026, inflation: 0.027, tauxLivret: 0.046 };
     const suite = { rendementPlacements: 0, haussePrixImmobilier: -0.024, hausseLoyers: 0.012, inflation: 0.006, tauxLivret: 0.01 };
     expect(serieHypotheses({ profil: 'central', anneeDepart: 2027, annees: 12, evenementsMarche: [{ type: 'crise-japonaise', debut: 2028 }] })).toEqual([
@@ -35,6 +35,23 @@ describe('série d’hypothèses par année', () => {
       ...Array.from({ length: 3 }, () => chute),
       ...Array.from({ length: 7 }, () => suite),
       central,
+    ]);
+  });
+});
+
+describe('taux imposés par un événement de marché', () => {
+  it('impose bourse et prix immobiliers l’année d’un krach', () => {
+    expect(tauxImposes({ type: 'krach', annee: 2030 })).toEqual([{ debut: 2030, fin: 2030, taux: { rendementPlacements: -0.4268, haussePrixImmobilier: -0.093 } }]);
+  });
+
+  it('impose bourse et prix immobiliers pendant toute une stagnation', () => {
+    expect(tauxImposes({ type: 'stagnation', debut: 2030, duree: 10 })).toEqual([{ debut: 2030, fin: 2039, taux: { rendementPlacements: 0, haussePrixImmobilier: 0 } }]);
+  });
+
+  it('distingue les deux périodes d’une crise à la japonaise', () => {
+    expect(tauxImposes({ type: 'crise-japonaise', debut: 2030 })).toEqual([
+      { debut: 2030, fin: 2032, taux: { rendementPlacements: -0.242, haussePrixImmobilier: -0.035, hausseLoyers: 0.026, inflation: 0.027, tauxLivret: 0.046 } },
+      { debut: 2033, fin: 2039, taux: { rendementPlacements: 0, haussePrixImmobilier: -0.024, hausseLoyers: 0.012, inflation: 0.006, tauxLivret: 0.01 } },
     ]);
   });
 });

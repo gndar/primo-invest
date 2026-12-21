@@ -4,17 +4,21 @@ import { Invitation } from '../formulaire/Invitation';
 import { profilAffiche } from '../formulaire/ChampsMarche';
 import { eurosCompacts } from '../format';
 import type { Simulation } from '../saisie/simulation';
+import type { MarcheAffiche } from '../saisie/champsMarche';
 import type { MarcheSaisi } from '../saisie/marche';
+import type { Cible } from '../saisie/cibles';
 import type { Erreur, Fenetre } from '../saisie/verifier';
 import { CarteCle, LigneListe } from '../ui/Carte';
 import { Entete } from '../ui/Entete';
 import { Classement, Parts, Pastille } from '../ui/Classement';
 import grille from '../ui/Grille.module.css';
+import { Section } from '../ui/Section';
 import { Segmented } from '../ui/Segmented';
 import { Sheet } from '../ui/Sheet';
 import { useSelection } from '../ui/useSelection';
 import { Detail } from './Detail';
-import { faisables, fenetre, horizonParDefaut, infaisables, nonProposes, patrimoine, raison, type Unite } from './donnees';
+import { Ecartes } from './Ecartes';
+import { faisables, fenetre, horizonParDefaut, patrimoine, type Unite } from './donnees';
 import { PARTS } from './parts';
 import { FeuilleHypotheses } from './Hypotheses';
 import styles from './Synthese.module.css';
@@ -32,18 +36,20 @@ export function Synthese({
   periode,
   unite,
   onUnite,
-  marche,
+  marcheAffiche,
   onMarche,
   onRemplir,
+  onCible,
 }: {
   simulation: Simulation | null;
   erreurs: readonly Erreur[];
   periode: Fenetre | null;
   unite: Unite;
   onUnite: (u: Unite) => void;
-  marche: MarcheSaisi;
+  marcheAffiche: MarcheAffiche;
   onMarche: (m: MarcheSaisi) => void;
   onRemplir: () => void;
+  onCible: (c: Cible) => void;
 }) {
   const f = simulation && fenetre(simulation);
   const [choisi, setHorizon] = useState<number | null>(null);
@@ -75,20 +81,20 @@ export function Synthese({
         {simulation && <Segmented legend="Unité" options={UNITES} value={unite} onChange={onUnite} />}
       </Entete>
       {meilleur && <CarteCle titre={`Meilleur scénario en ${horizon}`} nom={meilleur.nom} valeur={meilleur.total} texte={eurosCompacts(meilleur.total)} />}
-      <LigneListe libelle="Hypothèses de marché" valeur={profilAffiche(marche)} onOuvrir={() => setHypotheses(true)} />
+      <LigneListe libelle="Hypothèses de marché" valeur={profilAffiche(marcheAffiche)} onOuvrir={() => setHypotheses(true)} />
 
       {!simulation && <Invitation vide={false} erreurs={erreurs} onRemplir={onRemplir} />}
       {simulation && f && (
         <>
-          <section className={styles.horizon}>
+          <div className={styles.horizon}>
             <label className={styles.ligneHorizon} htmlFor={idHorizon}>
-              <span className={styles.libelle}>Horizon</span>
+              <span>Horizon</span>
               <span className={styles.valeurHorizon}>{horizon}</span>
             </label>
             <input id={idHorizon} className={styles.curseur} type="range" min={f.debut} max={f.fin} value={horizon} onChange={(e) => setHorizon(Number(e.target.value))} />
-          </section>
+          </div>
 
-          <section className={grille.grille} aria-label={`Classement en ${horizon}`}>
+          <Section titre={`Classement en ${horizon}`} className={grille.grille}>
             <Parts parts={PARTS} valeurs={enSurvol ? [eurosCompacts(enSurvol.parts[0]), eurosCompacts(enSurvol.parts[1])] : null} />
             <Classement
               label="Scénarios"
@@ -101,25 +107,14 @@ export function Synthese({
               onBasculer={basculer}
               onDetail={setDetail}
             />
-            {infaisables(simulation).map((s) => (
-              <p key={s.nom} className={grille.legende}>
-                {s.nom}&#8239;: impossible, {raison(s)}
-              </p>
-            ))}
-            {nonProposes(simulation).map((s) => (
-              <p key={s.nom} className={grille.legende}>
-                {s.nom}&#8239;: non proposé, {s.raison}
-              </p>
-            ))}
-          </section>
+          </Section>
 
-          <section className={grille.grille} aria-label="Patrimoine net liquidable dans le temps">
-            <p className={grille.legende} aria-live="polite">
-              Patrimoine net liquidable en {annee}
-            </p>
-            <ul className={grille.liste} aria-label="Courbes affichées" data-liste="">
+          <Ecartes simulation={simulation} onCible={onCible} />
+
+          <Section titre={`Patrimoine net liquidable en ${annee}`} annonce className={grille.grille}>
+            <ul className={grille.liste} aria-label="Courbes affichées" aria-live="polite" data-liste="">
               {affichees.map((c) => (
-                <li key={c.id} className={grille.elementLegende}>
+                <li key={c.id} className={grille.elementLegende} aria-atomic="true">
                   <Pastille couleur={c.couleur} trait />
                   <span className={grille.nomLegende} data-nom="">
                     {c.id}
@@ -140,14 +135,14 @@ export function Synthese({
                 series={affichees.map((c) => ({ id: c.id, couleur: c.couleur, valeurs: c.scenario.trajectoire.map((p) => p[unite].netLiquidable) }))}
               />
             </div>
-          </section>
+          </Section>
         </>
       )}
 
       <Sheet open={!!ouvert} title={ouvert?.nom ?? ''} onRequestClose={() => setDetail(null)}>
         {simulation && ouvert && <Detail simulation={simulation} scenario={ouvert} horizon={horizon} unite={unite} />}
       </Sheet>
-      <FeuilleHypotheses open={hypotheses} marche={marche} fenetre={periode} erreurs={erreurs} onMarche={onMarche} onFermer={() => setHypotheses(false)} />
+      <FeuilleHypotheses open={hypotheses} affiche={marcheAffiche} fenetre={periode} erreurs={erreurs} onMarche={onMarche} onFermer={() => setHypotheses(false)} />
     </>
   );
 }

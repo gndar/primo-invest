@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { ouvrirOnglet, section } from './remplir';
+import { onglet, ouvrirOnglet, remplirParcours, section } from './remplir';
 
 test.skip(process.env.PRIMO_CAPTURES !== '1', 'captures comparées seulement dans le conteneur Linux (ADR 0012)');
 
@@ -11,3 +11,41 @@ for (const tab of ['Synthèse', 'Retraite', 'Saisie']) {
     await expect(page).toHaveScreenshot(`${tab}.png`, { fullPage: true });
   });
 }
+
+for (const [nom, titre] of [['Résidence', 'Logement actuel'], ['Locatifs', 'Studio']] as const) {
+  test(`capture de la section ${nom} de la Saisie`, async ({ page }) => {
+    await ouvrirOnglet(page, 'Saisie');
+    await section(page, nom).check();
+    await expect(page.getByRole('region', { name: titre })).toBeVisible();
+    await expect(page).toHaveScreenshot(`Saisie ${nom}.png`, { fullPage: true });
+  });
+}
+
+for (const tab of ['Synthèse', 'Retraite']) {
+  test(`capture des scénarios non proposés de l’onglet ${tab}`, async ({ page }) => {
+    await remplirParcours(page);
+    await onglet(page, tab).click();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('svg.recharts-surface').first()).toBeVisible();
+    await expect(page).toHaveScreenshot(`${tab}-non-proposés.png`, { fullPage: true });
+  });
+
+  test(`capture du détail d’un scénario de l’onglet ${tab}`, async ({ page }) => {
+    await ouvrirOnglet(page, tab);
+    await page.getByRole('button', { name: 'Détail\u202f: Acheter la résidence principale' }).click();
+    const feuille = page.getByRole('dialog');
+    await expect(feuille.getByRole('heading', { level: 3 }).first()).toBeVisible();
+    if (tab === 'Synthèse') await expect(feuille.locator('svg.recharts-surface')).toBeVisible();
+    await expect(page).toHaveScreenshot(`${tab}-détail.png`);
+  });
+}
+
+test('capture de la feuille Hypothèses de marché personnalisée', async ({ page }) => {
+  await ouvrirOnglet(page, 'Synthèse');
+  await page.getByRole('button', { name: /^Hypothèses de marché/ }).click();
+  const feuille = page.getByRole('dialog', { name: 'Hypothèses de marché' });
+  await feuille.getByRole('textbox', { name: 'Rendement de la bourse' }).fill('9');
+  await feuille.getByRole('combobox', { name: 'Type' }).selectOption('Krach comme en 2008');
+  await expect(feuille.getByRole('button', { name: 'Rétablir les valeurs par défaut' })).toBeVisible();
+  await expect(page).toHaveScreenshot('Hypothèses-personnalisées.png');
+});

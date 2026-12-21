@@ -1,8 +1,9 @@
 import { euros } from '../format';
-import { coutAchat, periodeEvenementMarche, REGIMES_MEUBLES, type RegimeFiscal, type EvenementMarche } from '../moteur/simuler';
-import { AGES_DEPART, anneesAvantRetraite, BAREME, champMenage, champsDe, demenage, DUREES_RETRAITE, nomLocatif, valeurEffective, type Champ, type IdChamp, type Onglet } from './champs';
-import { CHAMPS_MARCHE, type IdMarche } from './champsMarche';
+import { coutAchat, periodeEvenementMarche, REGIMES_MEUBLES, type RegimeFiscal, type EvenementMarche, type Periode } from '../moteur/simuler';
+import { AGES_DEPART, anneesAvantRetraite, BAREME, champMenage, champsDe, DUREES_RETRAITE, nomLocatif, valeurEffective, type Champ, type IdChamp, type Onglet } from './champs';
+import { champsMarcheUtiles, type IdMarche } from './champsMarche';
 import { refus } from './controle';
+import { aDeux, demenage } from './effet';
 import { LOCATIFS_MAX, type Menage, type Saisie } from './saisie';
 
 export const NOM_RESIDENCE = 'Résidence principale';
@@ -18,7 +19,7 @@ const ans = (n: number) => `${n}\u00a0an${n > 1 ? 's' : ''}`;
 
 const finSimulation = (anneeDepart: number, age: number, depart: number, duree: number) => anneeDepart + depart - age + duree - 1;
 
-export type Fenetre = { readonly debut: number; readonly fin: number };
+export type Fenetre = Periode;
 
 type Bornes = { readonly min: number; readonly max: number };
 
@@ -77,7 +78,7 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
     else if (v === null) manquer(c);
     else if (message !== null) signaler(c, message);
   }
-  for (const c of CHAMPS_MARCHE) {
+  for (const c of champsMarcheUtiles(s, fenetreDe(s, anneeDepart))) {
     const v = c.valeur(s.marche);
     const message = v === null ? 'À renseigner' : refus(c, v);
     if (message !== null) signaler({ ...c, onglet: 'marche' }, message, v === null);
@@ -103,7 +104,7 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
     if (personnes !== null && precaution > plafond) refuser('menage.precaution', `Au plus ${euros(plafond)}, plafond du Livret A et du LDDS`);
   });
   if (personnes !== null) {
-    croiser(['menage.budget', 'menage.revenu1', ...(personnes === '2' ? (['menage.revenu2'] as const) : [])], (budget = 0, ...revenus) => {
+    croiser(['menage.budget', 'menage.revenu1', ...(aDeux(s) ? (['menage.revenu2'] as const) : [])], (budget = 0, ...revenus) => {
       const total = revenus.reduce((a, b) => a + b, 0);
       if (budget > total) refuser('menage.budget', `Au plus vos revenus, ${euros(total)} par mois`);
     });

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { bords, debordement, ecart, textesSous12px } from './outils';
 import { onglet, remplirParcours, remplirSaisie, repondre, section } from './remplir';
@@ -10,6 +10,10 @@ const ouvrirSaisie = async (page: Page, nom: string) => {
   await onglet(page, 'Saisie').click();
   await section(page, nom).check();
 };
+
+const ORIGINES = /sources?\b|origine|observatoire|DGFiP|ANIL|SDES|médiane|moyenne d|convention|\b20(1\d|2[0-6])\b/i;
+
+const couleur = (champ: Locator) => champ.evaluate((e) => getComputedStyle(e).color);
 
 test('guide le premier lancement jusqu’à la synthèse, une question par écran', async ({ page }) => {
   await page.goto('/');
@@ -26,16 +30,13 @@ test('guide le premier lancement jusqu’à la synthèse, une question par écra
   await expect(page.getByRole('region', { name: /^Meilleur scénario en/ })).toBeVisible();
 });
 
-test('montre prix et loyer déduits de la surface avec leur source datée', async ({ page }) => {
+test('montre prix et loyer déduits de la surface sans leur source', async ({ page }) => {
   await page.goto('/');
   for (const [i, r] of (['Une personne', '40', '4000', '30%', '50000', '10000', '2000', '1500', 'Lyon'] as const).entries()) await repondre(page, i + 1, [/^\d+$/.test(r) ? 'nombre' : 'choix', r]);
   await champ(page).fill('50');
-  await expect(page.getByRole('definition').nth(0)).toHaveText('223\u202f000€');
-  await expect(page.getByRole('definition').nth(1)).toHaveText('760€/mois');
-  await page.getByText('Sources des valeurs proposées').click();
-  await expect(page.getByText(/demandes de valeurs foncières \(DVF\) 2025, 20\/10\/2026/)).toBeVisible();
-  await expect(page.getByText(/ramenées hors charges par estimation, 11\/12\/2025/)).toBeVisible();
-  await expect(page.getByText(/moyenne 2024, intercommunalité Métropole de Lyon, 05\/2025/)).toBeVisible();
+  await expect(page.getByRole('definition')).toHaveText(['223\u202f000€', '760€/mois', '660€/an']);
+  await expect(page.getByRole('term')).toHaveText(['Prix d’achat, valeur proposée', 'Loyer du même logement, valeur proposée', 'Taxe foncière, valeur proposée']);
+  await expect(page.getByRole('main')).not.toContainText(ORIGINES);
 });
 
 test('refuse dans le parcours un budget supérieur aux revenus', async ({ page }) => {
@@ -95,16 +96,148 @@ test('ouvre les paramètres avancés quand une réponse y manque ou y est refus�
   await expect(menage.getByRole('alert')).toHaveText(/^Au moins 5\u00a0ans après votre âge actuel avec un PEA$/);
 });
 
-test('modifie puis rétablit une valeur proposée', async ({ page }) => {
+const retablir = (r: Locator) => r.getByRole('button', { name: 'Rétablir les valeurs proposées' });
+
+test('rétablit toutes les valeurs proposées d’une section en une fois', async ({ page }) => {
   await remplirParcours(page);
   await ouvrirSaisie(page, 'Résidence');
   const actuel = region(page, 'Logement actuel');
   const prix = actuel.getByRole('textbox', { name: 'Prix d’achat' });
   await expect(prix).toHaveValue('199\u202f000');
-  await expect(actuel.getByText('Moyenne nationale, 3\u202f311€/m², médiane 2025')).toBeVisible();
+  await expect(prix).toHaveAccessibleDescription('Valeur proposée');
+  const grisee = await couleur(prix);
   await prix.fill('250000');
-  await actuel.getByRole('button', { name: /^Rétablir 199/ }).click();
+  await expect(prix).toHaveAccessibleDescription('Modifié');
+  expect(await couleur(prix)).not.toBe(grisee);
+  const loyer = actuel.getByRole('textbox', { name: 'Loyer du même logement' });
+  await loyer.fill('900');
+  await expect(loyer).toHaveAccessibleDescription('Modifié · Hors charges');
+  await expect(page.getByRole('button', { name: /^Rétablir/ })).toHaveCount(1);
+  await retablir(actuel).click();
   await expect(prix).toHaveValue('199\u202f000');
+  await expect(loyer).toHaveAccessibleDescription('Hors charges Valeur proposée');
+  await expect(actuel.getByRole('textbox', { name: 'Surface' })).toHaveValue('60');
+  await expect(actuel.getByRole('combobox', { name: 'Ville type' })).toHaveValue('Moyenne nationale');
+  await expect(retablir(actuel)).toHaveCount(0);
+});
+
+test('retrouve la seule valeur proposée d’un champ vidé', async ({ page }) => {
+  await remplirParcours(page);
+  await ouvrirSaisie(page, 'Ménage');
+  const menage = region(page, 'Ménage');
+  await menage.getByRole('button', { name: 'Paramètres avancés' }).click();
+  const duree = menage.getByRole('textbox', { name: 'Durée de la retraite' });
+  const mode = menage.getByRole('combobox', { name: 'Revenu du patrimoine' });
+  await expect(mode.getByRole('option', { name: /^Valeur proposée/ })).toHaveCount(0);
+  await duree.fill('30');
+  await mode.selectOption('capital-preserve');
+  await expect(mode).toHaveAccessibleDescription('Modifié');
+  await duree.fill('');
+  await duree.blur();
+  await expect(duree).toHaveValue('26');
+  await expect(mode).toHaveValue('capital-preserve');
+  await mode.selectOption({ label: 'Valeur proposée\u202f: Rente' });
+  await expect(mode).toHaveValue('rente');
+  await expect(mode).toHaveAccessibleDescription('Valeur proposée');
+  await expect(retablir(menage)).toHaveCount(0);
+});
+
+test('distingue les quatre états d’une ligne sans la couleur', async ({ page }) => {
+  await remplirParcours(page);
+  await ouvrirSaisie(page, 'Locatifs');
+  await page.getByRole('button', { name: 'Ajouter un bien locatif' }).click();
+  const bien = region(page, 'Bien locatif 1');
+  const ligne = (nom: string) => bien.locator('[data-etat]').filter({ has: page.getByLabel(nom, { exact: true }) });
+  await expect(ligne('Surface')).toHaveAttribute('data-etat', 'a-remplir');
+  await expect(bien.getByRole('textbox', { name: 'Surface' })).toHaveAttribute('placeholder', 'Saisir');
+  await expect(ligne('Ville type')).toContainText('Choisir');
+  await bien.getByRole('combobox', { name: 'Ville type' }).selectOption('Lyon');
+  await bien.getByRole('textbox', { name: 'Surface' }).fill('30');
+  await expect(ligne('Surface')).toHaveAttribute('data-etat', 'saisie');
+  await expect(ligne('Prix d’achat')).toHaveAttribute('data-etat', 'proposee');
+  await expect(ligne('Prix d’achat')).not.toContainText('Modifié');
+  await bien.getByRole('textbox', { name: 'Prix d’achat' }).fill('90000');
+  await expect(ligne('Prix d’achat')).toHaveAttribute('data-etat', 'modifiee');
+  await expect(ligne('Prix d’achat').getByText('Modifié')).toBeVisible();
+  await bien.getByRole('textbox', { name: 'Prix d’achat' }).fill('5');
+  await expect(ligne('Prix d’achat')).toHaveAttribute('data-etat', 'refusee');
+  await expect(ligne('Prix d’achat').getByRole('alert').locator('svg')).toBeVisible();
+  await expect(ligne('Prix d’achat').getByRole('alert')).toHaveText(/^Entre 10/);
+  const epaisseur = (nom: string) => bien.getByRole('textbox', { name: nom }).evaluate((e) => Number(getComputedStyle(e).fontWeight));
+  expect(await epaisseur('Surface')).toBeGreaterThan(await epaisseur('Loyer perçu'));
+  await retablir(bien).click();
+  await expect(bien.getByRole('textbox', { name: 'Surface' })).toHaveValue('30');
+  await bien.getByRole('textbox', { name: 'Nom' }).fill('Studio');
+  await expect(retablir(region(page, 'Studio'))).toHaveCount(0);
+});
+
+for (const geste of ['choisir', 'rétablir'] as const) {
+  test(`garde les résultats quand ${geste} le régime fait réapparaître un mobilier refusé`, async ({ page }) => {
+    await remplirSaisie(page);
+    const studio = region(page, 'Studio');
+    const regime = studio.getByRole('combobox', { name: 'Régime fiscal' });
+    await section(page, 'Marché').click();
+    await page.getByRole('button', { name: /^Paramètres avancés/ }).click();
+    const mobilier = page.getByRole('textbox', { name: 'Mobilier d’un meublé' });
+    const defaut = await mobilier.inputValue();
+    await mobilier.fill('60000');
+    await section(page, 'Locatifs').click();
+    await regime.selectOption('reel-foncier');
+    if (geste === 'choisir') await regime.selectOption('lmnp-reel');
+    else await retablir(studio).click();
+    await onglet(page, 'Synthèse').click();
+    await expect(page.getByRole('region', { name: /^Meilleur scénario en/ })).toBeVisible();
+    await onglet(page, 'Saisie').click();
+    await section(page, 'Marché').click();
+    await page.getByRole('button', { name: /^Paramètres avancés/ }).click();
+    await expect(mobilier).toHaveValue(defaut);
+  });
+}
+
+test('rétablit en un clic une cotisation foncière refusée que le régime rétabli fait réapparaître', async ({ page }) => {
+  await remplirSaisie(page);
+  const studio = region(page, 'Studio');
+  const regime = studio.getByRole('combobox', { name: 'Régime fiscal' });
+  const cfe = studio.getByRole('textbox', { name: 'Cotisation foncière (CFE)' });
+  await cfe.fill('60000');
+  await regime.selectOption('reel-foncier');
+  await expect(cfe).toHaveCount(0);
+  await retablir(studio).click();
+  await expect(regime).toHaveValue('automatique');
+  await expect(cfe).toHaveAccessibleDescription('Valeur proposée');
+  await expect(studio.getByText('Modifié')).toHaveCount(0);
+  await expect(retablir(studio)).toHaveCount(0);
+  await onglet(page, 'Synthèse').click();
+  await expect(page.getByRole('region', { name: /^Meilleur scénario en/ })).toBeVisible();
+});
+
+test('n’affiche ni source, ni date, ni origine dans la saisie', async ({ page }) => {
+  await remplirParcours(page);
+  await ouvrirSaisie(page, 'Locatifs');
+  await page.getByRole('button', { name: 'Ajouter un bien locatif' }).click();
+  await page.getByRole('combobox', { name: 'Ville type' }).selectOption('Lyon');
+  await page.getByRole('textbox', { name: 'Surface' }).fill('30');
+  await ouvrirSaisie(page, 'Résidence');
+  await region(page, 'Logement à la retraite').getByRole('textbox', { name: 'Surface' }).fill('80');
+  for (const nom of ['Ménage', 'Résidence', 'Locatifs']) {
+    await section(page, nom).check();
+    for (const repli of await page.getByRole('button', { name: 'Paramètres avancés' }).all()) await repli.click();
+    await expect(page.locator('[data-etat="proposee"]').first()).toBeVisible();
+    await expect(page.getByRole('main')).not.toContainText(ORIGINES);
+  }
+});
+
+test('garde les précisions utiles au choix, valeur proposée ou saisie', async ({ page }) => {
+  await remplirParcours(page);
+  await ouvrirSaisie(page, 'Locatifs');
+  await page.getByRole('button', { name: 'Ajouter un bien locatif' }).click();
+  const regime = page.getByRole('combobox', { name: 'Régime fiscal' });
+  const precision = 'Automatique\u202f: le plus avantageux par scénario, nu seulement pour un achat différé';
+  await expect(regime).toHaveAccessibleDescription(`${precision} Valeur proposée`);
+  await regime.selectOption('micro-bic');
+  await expect(regime).toHaveAccessibleDescription(`Modifié · ${precision}`);
+  await ouvrirSaisie(page, 'Résidence');
+  await expect(region(page, 'Logement actuel').getByRole('textbox', { name: 'Loyer du même logement' })).toHaveAccessibleDescription('Hors charges Valeur proposée');
 });
 
 test('partage le marché et la retraite entre les feuilles et la saisie', async ({ page }) => {
@@ -157,7 +290,7 @@ test('propose la cotisation foncière d’un meublé et l’affiche dans le dét
   const studio = region(page, 'Studio');
   const cfe = studio.getByRole('textbox', { name: 'Cotisation foncière (CFE)' });
   await expect(cfe).toHaveValue('169');
-  await expect(studio.getByText('Estimation, médiane nationale, jusqu’à 10\u202f000€ de recettes')).toBeVisible();
+  await expect(cfe).toHaveAccessibleDescription('Valeur proposée');
   await studio.getByRole('combobox', { name: 'Régime fiscal' }).selectOption('reel-foncier');
   await expect(cfe).toHaveCount(0);
   await studio.getByRole('combobox', { name: 'Régime fiscal' }).selectOption('lmnp-reel');
@@ -214,7 +347,7 @@ test('détaille le taux saisi, le passage au réel et les régimes comparés', a
   await expect(feuille.getByText('Nu, micro-foncier', { exact: true })).toBeVisible();
   await expect(feuille.getByText('Régime fiscal dès 2028', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByText(/^Résidence principale puis locatif.*au-delà du plafond du micro-foncier/)).toBeVisible();
+  await expect(region(page, 'Scénarios non proposés').getByRole('listitem')).toHaveText('Loyers au-delà du plafond du micro-foncierRésidence principale puis locatif');
   await onglet(page, 'Saisie').click();
   await section(page, 'Locatifs').check();
   await studio.getByRole('textbox', { name: 'Loyer perçu' }).fill('1400');

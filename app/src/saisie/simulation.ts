@@ -1,11 +1,12 @@
-import { BAREMES, serieHypotheses, simuler, type Bien, type Entree, type Enveloppe, type Logement, type RegimeFiscal, type Resultat, type ResultatScenario, type Retraite } from '../moteur/simuler';
-import { champsDe, demenage, peutEtreMeuble, REGIME_AUTOMATIQUE, valeurEffective, type IdChamp } from './champs';
-import { marcheVerifie } from './champsMarche';
+import { BAREMES, serieHypotheses, simuler, type Bien, type Entree, type Enveloppe, type HypothesesMarcheAnnee, type Logement, type RegimeFiscal, type Resultat, type ResultatScenario, type Retraite } from '../moteur/simuler';
+import { champsDe, valeurEffective, type IdChamp } from './champs';
+import { valeursMarche, type IdMarche } from './champsMarche';
+import { aDeux, demenage, peutEtreMeuble, REGIME_AUTOMATIQUE } from './effet';
 import { proposer, type Financement, type LocatifSaisi, type Location, type NonPropose, type SaisieModeles } from './modeles';
 import { DUREE_MOBILIER } from './references';
 import { regimesAppliques } from './regimes';
-import type { Saisie } from './saisie';
-import { NOM_RESIDENCE, NOM_SUIVANTE, verifier, type Erreur } from './verifier';
+import type { Saisie, Valeur } from './saisie';
+import { NOM_RESIDENCE, NOM_SUIVANTE, fenetreDe, verifier, type Erreur } from './verifier';
 
 type Habite = 'residence' | 'suivante';
 type Loue = `locatifs.${number}`;
@@ -29,19 +30,18 @@ function plafondDepasse(r: ResultatScenario, { bien, location: { regime } }: Loc
 }
 
 function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
-  const valeurs = new Map(champsDe(s).map((c) => [c.id, valeurEffective(s, c)]));
+  const valeurs = new Map<IdChamp | IdMarche, Valeur>([...champsDe(s).map((c) => [c.id, valeurEffective(s, c)] as const), ...valeursMarche(s, fenetreDe(s, anneeDepart))]);
   const texte = (id: IdChamp) => {
     const v = valeurs.get(id);
     if (v === null || v === undefined) throw new Error(`valeur absente\u202f: ${id}`);
     return String(v).trim();
   };
-  const n = (id: IdChamp) => {
+  const n = (id: IdChamp | IdMarche) => {
     const v = valeurs.get(id);
     if (typeof v !== 'number') throw new Error(`nombre absent\u202f: ${id}`);
     return v;
   };
-  const marche = marcheVerifie(s.marche);
-  const personnes = texte('menage.personnes') === '2' ? 2 : 1;
+  const personnes = aDeux(s) ? 2 : 1;
 
   const logement = (p: Habite): Logement => ({ loyerMensuel: n(`${p}.loyer`), chargesMensuelles: n(`${p}.charges`) });
   const bien = (p: Habite | Loue, nom: string): Bien => ({
@@ -51,8 +51,8 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
     copropriete: n(`${p}.copropriete`),
     entretien: n(`${p}.entretien`),
     assuranceHabitation: estHabite(p) ? n(`${p}.assuranceHabitation`) : 0,
-    fraisRevente: marche.fraisRevente,
-    grosTravaux: marche.grosTravauxM2 * n(`${p}.surface`),
+    fraisRevente: n('marche.fraisRevente'),
+    grosTravaux: n('marche.grosTravauxM2') * n(`${p}.surface`),
     ...(estHabite(p) ? { logementEquivalent: logement(p) } : {}),
   });
   const financement = (p: 'residence' | Loue): Financement => ({
@@ -65,8 +65,8 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
   const location = (p: 'residence' | Loue): Location => ({
     loyerMensuel: n(`${p}.loyer`),
     chargesRecuperables: n(`${p}.recuperables`),
-    vacance: marche.vacance,
-    gestion: marche.gestion,
+    vacance: n('marche.vacance'),
+    gestion: n('marche.gestion'),
     assuranceProprietaire: n(`${p}.assuranceBailleur`),
     rotation: { annees: n(`${p}.bail`), frais: n(`${p}.relocation`) },
   });
@@ -74,6 +74,13 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
   const age = n('menage.age');
   const retraite: Retraite = { mode: texte('menage.mode') as Retraite['mode'], ageDepart: n('menage.depart'), duree: n('menage.duree'), age, pensionMensuelle: n('menage.pension') };
   const part = demenage(s);
+  const hypothesesMarche: HypothesesMarcheAnnee = {
+    rendementPlacements: n('marche.rendementPlacements'),
+    haussePrixImmobilier: n('marche.haussePrixImmobilier'),
+    hausseLoyers: n('marche.hausseLoyers'),
+    inflation: n('marche.inflation'),
+    tauxLivret: n('marche.tauxLivret'),
+  };
   const entree: Omit<Entree, 'scenarios'> = {
     anneeDepart,
     menage: {
@@ -91,10 +98,10 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
       ...s.locatifs.map((_, i) => bien(`locatifs.${i}`, texte(`locatifs.${i}.nom`))),
     ],
     retraite,
-    hypotheses: serieHypotheses({ valeurs: marche.valeurs, anneeDepart, annees: retraite.ageDepart - age + retraite.duree, evenementsMarche: marche.evenementsMarche }),
+    hypotheses: serieHypotheses({ valeurs: hypothesesMarche, anneeDepart, annees: retraite.ageDepart - age + retraite.duree, evenementsMarche: s.marche.evenementsMarche }),
     baremes: BAREMES,
   };
-  const locatifs = s.locatifs.map((l, i): LocatifSaisi => {
+  const locatifs = s.locatifs.map((_, i): LocatifSaisi => {
     const p = `locatifs.${i}` as const;
     const regime = texte(`${p}.regime`);
     return {
@@ -102,7 +109,7 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
       apport: n(`${p}.apport`),
       financement: financement(p),
       location: { ...location(p), ...(regime === REGIME_AUTOMATIQUE ? {} : { regime: regime as RegimeFiscal }) },
-      ...(peutEtreMeuble(l) ? { meublee: { mobilier: marche.mobilier, dureeMobilier: DUREE_MOBILIER.valeur, partTerrain: n(`${p}.terrain`) / 100, tourisme: false, cfe: n(`${p}.cfe`) } } : {}),
+      ...(peutEtreMeuble(s, i) ? { meublee: { mobilier: n('marche.mobilier'), dureeMobilier: DUREE_MOBILIER, partTerrain: n(`${p}.terrain`) / 100, tourisme: false, cfe: n(`${p}.cfe`) } } : {}),
     };
   });
   const modeles: SaisieModeles = {

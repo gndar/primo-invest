@@ -20,3 +20,62 @@ export const textesSous12px = (page: Page) =>
 
 export const proprietesAnimees = (page: Page) =>
   page.evaluate(() => document.getAnimations().flatMap((a) => Object.keys((a.effect as KeyframeEffect).getKeyframes()[1] ?? {})));
+
+export const animationsFinies = (page: Page) => page.waitForFunction(() => document.getAnimations().length === 0);
+
+const viser = async (page: Page, figure: Locator, decalage: (hauteur: number) => number) => {
+  await figure.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = (await figure.boundingBox())!;
+  await page.mouse.move(x + width / 2, y + decalage(height));
+};
+
+export const survolerLeGraphique = (page: Page, figure: Locator) => viser(page, figure, (hauteur) => hauteur / 2);
+export const quitterLeGraphique = (page: Page, figure: Locator) => viser(page, figure, () => -40);
+
+export const contrastesInsuffisants = (page: Page, racine: string, minimum = 4.5) =>
+  page.evaluate(
+    ({ racine: selecteur, minimum: seuil }) => {
+      type Rvb = readonly [number, number, number];
+      const lire = (c: string) => {
+        const [r = 0, v = 0, b = 0, alpha = 1] = (c.match(/[\d.]+/g) ?? []).map(Number);
+        return { rvb: [r, v, b] as Rvb, alpha };
+      };
+      const opacite = (e: Element | null): number => (e ? Number(getComputedStyle(e).opacity) * opacite(e.parentElement) : 1);
+      const poser = (dessus: Rvb, alpha: number, dessous: Rvb) => dessus.map((x, i) => x * alpha + dessous[i]! * (1 - alpha)) as unknown as Rvb;
+      const luminance = (rvb: Rvb) => {
+        const [r, v, b] = rvb.map((x) => (x / 255 <= 0.04045 ? x / 255 / 12.92 : ((x / 255 + 0.055) / 1.055) ** 2.4)) as unknown as Rvb;
+        return 0.2126 * r + 0.7152 * v + 0.0722 * b;
+      };
+      const champ = (e: Element) => (e instanceof HTMLInputElement && e.type === 'text' ? e : null);
+      const lu = (e: Element) => {
+        const saisi = champ(e);
+        if (saisi) return saisi.value || saisi.placeholder;
+        return [...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()) ? e.textContent.trim() : '';
+      };
+      const textes = [...document.querySelectorAll(`${selecteur} *`)].filter((e) => {
+        const { width, height } = e.getBoundingClientRect();
+        return width > 1 && height > 1 && getComputedStyle(e).visibility === 'visible' && opacite(e) > 0 && lu(e) !== '';
+      });
+      if (textes.length === 0) throw new Error(`aucun texte dans ${selecteur}`);
+      return textes.flatMap((e) => {
+        e.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const r = e.getBoundingClientRect();
+        const pile = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const rang = pile.indexOf(e instanceof SVGElement ? (e.closest('figure') ?? e) : e);
+        if (rang < 0) return [`${lu(e)}\u202f: introuvable à l’écran`];
+        const fond = pile
+          .slice(rang)
+          .reverse()
+          .reduce<Rvb>((dessous, x) => {
+            const { rvb, alpha } = lire(getComputedStyle(x).backgroundColor);
+            return poser(rvb, alpha * opacite(x), dessous);
+          }, [0, 0, 0]);
+        const style = getComputedStyle(e, champ(e)?.value === '' ? '::placeholder' : null);
+        const encre = lire(e instanceof SVGElement ? style.fill : style.color);
+        const [clair, sombre] = [luminance(poser(encre.rvb, encre.alpha * opacite(e), fond)), luminance(fond)].sort((a, b) => b - a) as [number, number];
+        const contraste = (clair + 0.05) / (sombre + 0.05);
+        return contraste < seuil ? [`${lu(e)}\u202f: ${contraste.toFixed(2)}`] : [];
+      });
+    },
+    { racine, minimum },
+  );

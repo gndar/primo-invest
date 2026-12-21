@@ -2,13 +2,16 @@ import { useState } from 'react';
 import { Courbes } from '../charts/differes';
 import { euros, eurosCompacts, eurosParMois } from '../format';
 import { MODES } from '../saisie/champs';
+import type { Cible } from '../saisie/cibles';
 import type { ChoixRetraite, Simulation } from '../saisie/simulation';
 import type { LimitesRetraite } from '../saisie/verifier';
-import { anneeRetraite, infaisables, nonProposes, raison } from '../synthese/donnees';
+import { anneeRetraite } from '../synthese/donnees';
+import { Ecartes } from '../synthese/Ecartes';
 import { CarteCle, LigneListe } from '../ui/Carte';
 import { Classement, Parts, Pastille } from '../ui/Classement';
 import { Entete } from '../ui/Entete';
 import grille from '../ui/Grille.module.css';
+import { Section } from '../ui/Section';
 import { Sheet } from '../ui/Sheet';
 import { useSelection } from '../ui/useSelection';
 import { DetailRetraite } from './Detail';
@@ -19,7 +22,7 @@ import { COUT_DU_LOGEMENT, PARTS_RETRAITE } from './parts';
 const COULEURS = PARTS_RETRAITE.map((p) => p.couleur);
 const LEGENDE = [...PARTS_RETRAITE, COUT_DU_LOGEMENT];
 
-export function Retraite({ simulation, limites, onChoix }: { simulation: Simulation; limites: LimitesRetraite; onChoix: (c: ChoixRetraite) => void }) {
+export function Retraite({ simulation, limites, onChoix, onCible }: { simulation: Simulation; limites: LimitesRetraite; onChoix: (c: ChoixRetraite) => void; onCible: (c: Cible) => void }) {
   const [lue, setLue] = useState<number | null>(null);
   const [survol, setSurvol] = useState<string | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
@@ -47,10 +50,7 @@ export function Retraite({ simulation, limites, onChoix }: { simulation: Simulat
       {meilleur && <CarteCle titre="Meilleur reste à vivre à la retraite" nom={meilleur.nom} valeur={meilleur.total} texte={eurosParMois(meilleur.total)} />}
       <LigneListe libelle="Mode" valeur={MODES[choix.mode]} onOuvrir={() => setMode(true)} />
 
-      <section className={grille.grille} aria-label="Classement par reste à vivre">
-        <p className={grille.legende}>
-          Reste à vivre à la retraite en moyenne de {f.debut} à {f.fin}
-        </p>
+      <Section titre="Reste à vivre à la retraite" precision={`Moyenne de ${f.debut} à ${f.fin} en euros constants`} className={grille.grille}>
         <Parts parts={LEGENDE} valeurs={enSurvol ? legende(enSurvol.source.retraite.resteAVivre).map(euros) : null} />
         <Classement
           label="Scénarios"
@@ -64,25 +64,14 @@ export function Retraite({ simulation, limites, onChoix }: { simulation: Simulat
           onBasculer={basculer}
           onDetail={setDetail}
         />
-        {infaisables(simulation).map((s) => (
-          <p key={s.nom} className={grille.legende}>
-            {s.nom}&#8239;: impossible, {raison(s)}
-          </p>
-        ))}
-        {nonProposes(simulation).map((s) => (
-          <p key={s.nom} className={grille.legende}>
-            {s.nom}&#8239;: non proposé, {s.raison}
-          </p>
-        ))}
-      </section>
+      </Section>
 
-      <section className={grille.grille} aria-label="Capital restant pendant la retraite">
-        <p className={grille.legende} aria-live="polite">
-          Capital restant en {annee} en euros constants
-        </p>
-        <ul className={grille.liste} aria-label="Courbes affichées" data-liste="">
+      <Ecartes simulation={simulation} onCible={onCible} />
+
+      <Section titre={`Capital restant en ${annee}`} precision="En euros constants" annonce className={grille.grille}>
+        <ul className={grille.liste} aria-label="Courbes affichées" aria-live="polite" data-liste="">
           {affichees.map((c) => (
-            <li key={c.id} className={grille.elementLegende}>
+            <li key={c.id} className={grille.elementLegende} aria-atomic="true">
               <Pastille couleur={c.couleur} trait />
               <span className={grille.nomLegende} data-nom="">
                 {c.id}
@@ -103,7 +92,7 @@ export function Retraite({ simulation, limites, onChoix }: { simulation: Simulat
             series={affichees.map((c) => ({ id: c.id, couleur: c.couleur, valeurs: c.retraite.trajectoire.map((p) => p.capital.constants) }))}
           />
         </div>
-      </section>
+      </Section>
 
       <Sheet open={!!ouvert} title={ouvert?.scenario.nom ?? ''} onRequestClose={() => setDetail(null)}>
         {ouvert && <DetailRetraite {...ouvert} />}

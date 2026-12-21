@@ -69,8 +69,12 @@ Une grande ville, ou la moyenne nationale, dont le prix, le loyer et la taxe fon
 _À éviter_ : ville de référence, marché
 
 **Valeur proposée** :
-Une valeur affichée avec son origine tant que le ménage n'a pas saisi la sienne ; elle est utilisée dans le calcul, modifiable et rétablissable.
-_À éviter_ : valeur par défaut, préremplissage
+Une valeur affichée en gris tant que le ménage n'a pas saisi la sienne ; elle est utilisée dans le calcul, modifiable et rétablissable.
+_À éviter_ : préremplissage
+
+**Valeur par défaut** :
+La valeur d'une hypothèse de marché dans une saisie neuve : profil Central, paramètres avancés d'origine, aucun événement de marché. Contrairement à une valeur proposée, elle est écrite dans la saisie et ne dépend d'aucune autre réponse.
+_À éviter_ : valeur proposée pour une hypothèse de marché
 
 **Lien de partage** :
 Une adresse qui contient toute la saisie ; quiconque la reçoit peut la lire.
@@ -102,6 +106,10 @@ _À éviter_ : investissement, ville
 Une trajectoire de marché défavorable imposée (krach comme en 2008, stagnation, crise à la japonaise) pour voir comment chaque scénario y résiste.
 _À éviter_ : stress test, scénario de marché, événement seul
 
+**Taux imposé** :
+Le taux qu'un événement de marché applique pendant ses années, à la place du taux saisi.
+_À éviter_ : choc, taux remplaçant
+
 **Profil** :
-Un jeu d'hypothèses de marché tout fait (rendement des placements, hausse des prix immobiliers, hausse des loyers, inflation) : Prudent, Central ou Favorable ; « Personnalisé » dès qu'une valeur est modifiée.
+Un jeu d'hypothèses de marché tout fait (rendement des placements, hausse des prix immobiliers, hausse des loyers, inflation) : Prudent, Central ou Favorable ; « Personnalisé » dès qu'un de ces taux ou un paramètre avancé est modifié. Changer de profil garde les paramètres avancés et l'événement de marché.
 _À éviter_ : scénario de marché, preset, jeu d'hypothèses

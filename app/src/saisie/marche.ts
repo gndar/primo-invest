@@ -1,4 +1,5 @@
 import { FRAIS_REVENTE, GESTION, GROS_TRAVAUX_M2, MOBILIER, VACANCE, valeursDuProfil, type HypothesesMarcheAnnee, type NomProfil, type EvenementMarche } from '../moteur/simuler';
+import type { MarcheAffiche } from './champsMarche';
 
 export type Valeur = number | string | null;
 
@@ -16,9 +17,42 @@ const NOMS: readonly NomProfil[] = ['prudent', 'central', 'favorable'];
 
 export const marcheDuProfil = (profil: NomProfil): Marche => ({ ...AVANCEES, valeurs: valeursDuProfil(profil), evenementsMarche: [] });
 
-export function profilDe(marche: MarcheSaisi): NomProfil | null {
-  const { valeurs } = marche;
-  if ((Object.keys(AVANCEES) as (keyof Avancees)[]).some((c) => marche[c] !== AVANCEES[c])) return null;
-  const cles = Object.keys(valeurs) as (keyof HypothesesMarcheAnnee)[];
-  return NOMS.find((nom) => cles.every((c) => valeursDuProfil(nom)[c] === valeurs[c])) ?? null;
+const CLES_TAUX = Object.keys(valeursDuProfil('central')) as (keyof HypothesesMarcheAnnee)[];
+
+const distinguePar = (cle: keyof HypothesesMarcheAnnee) => new Set(NOMS.map((nom) => valeursDuProfil(nom)[cle])).size > 1;
+
+const TAUX_DU_PROFIL = CLES_TAUX.filter(distinguePar);
+const TAUX_COMMUNS = CLES_TAUX.filter((cle) => !distinguePar(cle));
+
+export function changerProfil(marche: MarcheSaisi, profil: NomProfil): MarcheSaisi {
+  const valeurs = valeursDuProfil(profil);
+  return { ...marche, valeurs: { ...marche.valeurs, ...Object.fromEntries(TAUX_DU_PROFIL.map((cle) => [cle, valeurs[cle]])) } };
+}
+
+export const profilDesTaux = ({ valeurs }: MarcheSaisi): NomProfil | null => NOMS.find((nom) => TAUX_DU_PROFIL.every((cle) => valeursDuProfil(nom)[cle] === valeurs[cle])) ?? null;
+
+export type CleMarche = keyof HypothesesMarcheAnnee | keyof Avancees;
+
+const CLES_AVANCEES = Object.keys(AVANCEES) as (keyof Avancees)[];
+
+export function avancesModifies({ marche, champs }: MarcheAffiche): readonly CleMarche[] {
+  const communs = valeursDuProfil('central');
+  const modifiees = [...TAUX_COMMUNS.filter((cle) => marche.valeurs[cle] !== communs[cle]), ...CLES_AVANCEES.filter((cle) => marche[cle] !== AVANCEES[cle])];
+  return modifiees.filter((cle) => champs.some((c) => c.cle === cle));
+}
+
+export const profilDe = (affiche: MarcheAffiche): NomProfil | null => (avancesModifies(affiche).length > 0 ? null : profilDesTaux(affiche.marche));
+
+export const PROFIL_PAR_DEFAUT: NomProfil = 'central';
+
+export const estParDefaut = (affiche: MarcheAffiche): boolean => profilDe(affiche) === PROFIL_PAR_DEFAUT && affiche.marche.evenementsMarche.length === 0;
+
+export function retablirMarche({ marche, champs }: MarcheAffiche): MarcheSaisi {
+  const defaut: MarcheSaisi = marcheDuProfil(PROFIL_PAR_DEFAUT);
+  const source = (cle: CleMarche) => (champs.some((c) => c.cle === cle) ? defaut : marche);
+  return {
+    ...defaut,
+    ...Object.fromEntries(CLES_AVANCEES.map((cle) => [cle, source(cle)[cle]])),
+    valeurs: { ...defaut.valeurs, ...Object.fromEntries(CLES_TAUX.map((cle) => [cle, source(cle).valeurs[cle]])) },
+  };
 }

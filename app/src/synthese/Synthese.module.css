@@ -1,9 +1,3 @@
-.libelle {
-  font-size: var(--type-label-size);
-  line-height: var(--type-label-line);
-  color: var(--color-text-secondary);
-}
-
 .horizon {
   display: flex;
   flex-direction: column;
@@ -14,11 +8,12 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
 }
 
 .valeurHorizon {
-  font-size: var(--type-body-size);
-  line-height: var(--type-body-line);
+  color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -61,18 +56,9 @@
 }
 
 .totalDetail {
-  grid-column: 1 / 3;
+  grid-column: 1 / -1;
   font-size: var(--type-title-size);
   line-height: var(--type-title-line);
   letter-spacing: var(--type-title-tracking);
   font-variant-numeric: tabular-nums;
-}
-
-.anneeDetail {
-  grid-column: 3;
-  align-self: baseline;
-  text-align: end;
-  font-size: var(--type-label-size);
-  line-height: var(--type-label-line);
-  color: var(--color-text-tertiary);
 }

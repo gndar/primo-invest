@@ -7,6 +7,9 @@ import { Alerte, EcranAvis } from './partage/Avis';
 import { useConservation } from './partage/useConservation';
 import { Retraite } from './retraite/Retraite';
 import type { Onglet } from './saisie/champs';
+import { marcheAffiche } from './saisie/champsMarche';
+import type { Cible } from './saisie/cibles';
+import { modifier } from './saisie/modification';
 import { questions } from './saisie/parcours';
 import { SAISIE_VIDE, type Saisie as SaisieMenage } from './saisie/saisie';
 import { calculer, type ChoixRetraite } from './saisie/simulation';
@@ -38,21 +41,30 @@ export function App() {
   const [anneeDepart] = useState(() => new Date().getFullYear());
   const [tab, setTab] = useState<Tab>('synthese');
   const [onglet, setOnglet] = useState<Onglet>('menage');
+  const [cible, setCible] = useState<Cible | null>(null);
   const [unite, setUnite] = useState<Unite>('constants');
   const ouvrirSynthese = () => {
     setParcours(false);
     setTab('synthese');
     window.scrollTo({ top: 0 });
   };
-  const { saisie, modifier, alerte, avis } = useConservation({ onOuvrir: ouvrirSynthese, onEffacer: () => setParcours(true) });
+  const { saisie, conserver, alerte, avis } = useConservation({ onOuvrir: ouvrirSynthese, onEffacer: () => setParcours(true) });
+  const surSaisie = (s: SaisieMenage) => conserver(modifier(saisie, s, anneeDepart));
   const [parcours, setParcours] = useState(saisie === SAISIE_VIDE);
   const erreurs = useMemo(() => verifier(saisie, anneeDepart), [saisie, anneeDepart]);
   const affichee = !avis && !parcours && tab !== 'saisie';
   const calcul = useMemo(() => (affichee ? calculer(saisie, anneeDepart) : null), [affichee, saisie, anneeDepart]);
   const simulation = calcul && 'simulation' in calcul ? calcul.simulation : null;
   const select = (next: Tab) => {
+    setCible(null);
     setTab(next);
     window.scrollTo({ top: 0 });
+  };
+  const allerA = (c: Cible) => {
+    window.scrollTo({ top: 0 });
+    setCible(c);
+    setOnglet(c.onglet);
+    setTab('saisie');
   };
   if (avis) {
     return (
@@ -68,7 +80,7 @@ export function App() {
       <div className={styles.shell}>
         <main className={styles.page}>
           {alerte !== null && <Alerte raison={alerte} />}
-          <Parcours saisie={saisie} erreurs={erreurs} onSaisie={modifier} onTerminer={ouvrirSynthese} onQuitter={ouvrirSynthese} />
+          <Parcours saisie={saisie} erreurs={erreurs} onSaisie={surSaisie} onTerminer={ouvrirSynthese} onQuitter={ouvrirSynthese} />
         </main>
       </div>
     );
@@ -101,13 +113,14 @@ export function App() {
             periode={fenetreDe(saisie, anneeDepart)}
             unite={unite}
             onUnite={setUnite}
-            marche={saisie.marche}
-            onMarche={(marche) => modifier({ ...saisie, marche })}
+            marcheAffiche={marcheAffiche(saisie)}
+            onMarche={(marche) => surSaisie({ ...saisie, marche })}
             onRemplir={remplir}
+            onCible={allerA}
           />
         )}
-        {tab === 'retraite' && simulation && <Retraite simulation={simulation} limites={limitesRetraite(saisie, anneeDepart)} onChoix={(c) => modifier(avecRetraite(saisie, simulation.entree.retraite, c))} />}
-        {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} anneeDepart={anneeDepart} ongletInitial={onglet} onSaisie={modifier} />}
+        {tab === 'retraite' && simulation && <Retraite simulation={simulation} limites={limitesRetraite(saisie, anneeDepart)} onChoix={(c) => surSaisie(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
+        {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} anneeDepart={anneeDepart} ongletInitial={onglet} cibleInitiale={cible} onSaisie={surSaisie} />}
       </main>
       <TabBar items={tabs} current={tab} onSelect={select} />
     </div>

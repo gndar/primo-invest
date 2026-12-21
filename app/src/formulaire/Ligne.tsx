@@ -1,48 +1,58 @@
 import { useId } from 'react';
 import { uniteCollee } from '../format';
-import type { Champ, Proposition } from '../saisie/champs';
+import type { Champ } from '../saisie/champs';
 import { valeurAffichee } from '../saisie/controle';
+import { estModifiee } from '../saisie/propositions';
 import type { Valeur } from '../saisie/saisie';
 import { Icon } from '../ui/Icon';
+import { PourLecteurEcran } from '../ui/PourLecteurEcran';
 import styles from './Ligne.module.css';
 import { useBrouillon } from './useBrouillon';
 
-export type ChampDeLigne = Pick<Champ, 'type' | 'libelle' | 'suffixe' | 'options' | 'bornes'>;
+export type ChampDeLigne = Pick<Champ, 'type' | 'libelle' | 'suffixe' | 'options' | 'bornes'> & Partial<Pick<Champ, 'precision'>>;
+
+type Etat = 'bloquee' | 'refusee' | 'a-remplir' | 'proposee' | 'modifiee' | 'saisie' | 'fixee';
 
 type Proprietes = {
   champ: ChampDeLigne;
   valeur: Valeur;
-  proposition?: Proposition | null;
+  proposition?: Valeur;
   erreur: string | null;
+  bloque?: boolean;
+  autoFocus?: boolean;
   onValeur: (v: Valeur) => void;
 };
 
-export function Ligne({ champ, valeur: saisie, proposition = null, erreur, onValeur }: Proprietes) {
+function etatDe(saisie: Valeur, proposition: Valeur | undefined, erreur: string | null, bloque: boolean): Etat {
+  if (bloque) return 'bloquee';
+  if (saisie === null && (proposition ?? null) === null) return 'a-remplir';
+  if (erreur !== null) return 'refusee';
+  if (proposition === undefined) return 'fixee';
+  if (saisie === null) return 'proposee';
+  return estModifiee(saisie, proposition) ? 'modifiee' : 'saisie';
+}
+
+export function Ligne({ champ, valeur: saisie, proposition: proposee, erreur, bloque = false, autoFocus = false, onValeur }: Proprietes) {
   const id = useId();
-  const valeur = saisie ?? proposition?.valeur ?? null;
+  const proposition = proposee ?? null;
+  const valeur = saisie ?? proposition;
+  const etat = etatDe(saisie, proposee, erreur, bloque);
   const propose = saisie === null && proposition !== null;
   const brouillon = useBrouillon(champ, valeur, onValeur);
-  const modifie = saisie !== null && proposition !== null && saisie !== proposition.valeur;
-  const note = erreur !== null || modifie || propose ? `${id}-note` : undefined;
+  const precision = [etat === 'modifiee' && 'Modifié', champ.precision].filter(Boolean).join(' · ');
+  const note = erreur ?? (precision || null);
+  const description = [note !== null && `${id}-note`, propose && `${id}-propose`].filter(Boolean).join(' ') || undefined;
   return (
-    <div className={styles.ligne} data-propose={propose || undefined} data-manque={valeur === null || undefined}>
+    <div className={styles.ligne} data-etat={etat}>
       <div className={styles.intitule}>
         <label htmlFor={id}>{champ.libelle}</label>
-        {erreur !== null && (
-          <p id={note} className={styles.erreur} role="alert">
-            {erreur}
+        {note !== null && (
+          <p key={erreur === null ? 'precision' : 'erreur'} id={`${id}-note`} className={erreur === null ? styles.precision : styles.erreur} role={erreur === null ? undefined : 'alert'}>
+            {erreur !== null && <Icon name="alerte" size="label" />}
+            {note}
           </p>
         )}
-        {propose && erreur === null && (
-          <p id={note} className={styles.origine}>
-            {proposition.origine}
-          </p>
-        )}
-        {modifie && (
-          <button type="button" className={styles.retablir} onClick={() => onValeur(null)}>
-            Rétablir {valeurAffichee(champ, proposition.valeur)}
-          </button>
-        )}
+        {propose && <PourLecteurEcran id={`${id}-propose`}>Valeur proposée</PourLecteurEcran>}
       </div>
       {champ.type === 'choix' ? (
         <span className={styles.liste}>
@@ -52,10 +62,13 @@ export function Ligne({ champ, valeur: saisie, proposition = null, erreur, onVal
           <span className={styles.unite} data-unite="" aria-hidden="true">
             <Icon name="chevron" size="label" />
           </span>
-          <select id={id} value={valeur ?? ''} aria-invalid={erreur !== null} aria-describedby={note} onChange={(e) => onValeur(e.target.value)}>
-            <option value="" disabled>
-              Choisir
-            </option>
+          <select id={id} autoFocus={autoFocus} value={valeur ?? ''} aria-invalid={erreur !== null} aria-describedby={description} onChange={(e) => onValeur(e.target.value || null)}>
+            {proposition === null && (
+              <option value="" disabled>
+                Choisir
+              </option>
+            )}
+            {proposition !== null && saisie !== null && <option value="">{`Valeur proposée\u202f: ${valeurAffichee(champ, proposition)}`}</option>}
             {champ.options.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
@@ -65,7 +78,7 @@ export function Ligne({ champ, valeur: saisie, proposition = null, erreur, onVal
         </span>
       ) : (
         <span className={champ.type === 'texte' ? styles.texte : styles.saisie}>
-          <input id={id} className={styles.valeur} data-valeur-saisie="" placeholder="Saisir" aria-invalid={erreur !== null} aria-describedby={note} {...brouillon} />
+          <input id={id} autoFocus={autoFocus} className={styles.valeur} data-valeur-saisie="" placeholder={bloque ? '' : 'Saisir'} disabled={bloque} aria-invalid={erreur !== null} aria-describedby={description} {...brouillon} />
           {champ.suffixe !== '' && (
             <span className={styles.unite} data-unite="">
               {uniteCollee(champ.suffixe) ? '' : '\u202f'}
