@@ -55,7 +55,7 @@ class HypothesesInvalides(ValueError):
     pass
 
 
-def chocs_de(evenement_marche: dict) -> list[tuple[int, dict]]:
+def taux_imposes_de(evenement_marche: dict) -> list[tuple[int, dict]]:
     if evenement_marche["type"] == "krach":
         return [(evenement_marche["annee"], KRACH)]
     if evenement_marche["type"] == "stagnation":
@@ -71,12 +71,12 @@ def chocs_de(evenement_marche: dict) -> list[tuple[int, dict]]:
 def serie(profil: str, annee_depart: int, annees: int, evenements_marche: list[dict]) -> list[dict]:
     if annees <= 0:
         raise HypothesesInvalides("aucune année")
-    chocs: dict[int, dict] = {}
+    imposes: dict[int, dict] = {}
     for evenement_marche in evenements_marche:
-        for annee, choc in chocs_de(evenement_marche):
+        for annee, taux in taux_imposes_de(evenement_marche):
             if not annee_depart <= annee < annee_depart + annees:
                 raise HypothesesInvalides(f"{annee} hors de la période")
-            if annee in chocs:
+            if annee in imposes:
                 raise HypothesesInvalides(f"{annee} : deux événements de marché")
-            chocs[annee] = choc
-    return [{**PROFILS[profil], **chocs.get(annee_depart + i, {})} for i in range(annees)]
+            imposes[annee] = taux
+    return [{**PROFILS[profil], **imposes.get(annee_depart + i, {})} for i in range(annees)]

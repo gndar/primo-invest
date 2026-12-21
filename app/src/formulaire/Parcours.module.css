@@ -154,6 +154,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.derive [data-propose] dd {
+  color: var(--color-text-tertiary);
+}
+
 .continuer {
   position: sticky;
   inset-block-end: var(--space-4);
