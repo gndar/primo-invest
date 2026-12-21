@@ -3,10 +3,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { Saisie } from '../src/formulaire/Saisie';
 import type { Signalements } from '../src/saisie/cibles';
+import { OuvrirSynthese } from '../src/ui/ouvrirSynthese';
 import { SAISIE_ESSENTIELLE } from './exemples';
 
 const rendre = (signalements: Signalements) =>
-  renderToStaticMarkup(createElement(Saisie, { saisie: SAISIE_ESSENTIELLE, erreurs: [], signalements, anneeDepart: 2027, ongletInitial: 'residence', cibleInitiale: null, onSaisie: () => undefined }));
+  renderToStaticMarkup(
+    createElement(OuvrirSynthese, { value: () => undefined }, createElement(Saisie, { saisie: SAISIE_ESSENTIELLE, erreurs: [], signalements, anneeDepart: 2027, ongletInitial: 'residence', cibleInitiale: null, onSaisie: () => undefined })),
+  );
 
 describe('chiffre signalé dans les paramètres avancés', () => {
   it('déplie la section qui le contient, et elle seule', () => {

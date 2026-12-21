@@ -49,7 +49,7 @@ export function Retraite({
     .map((s) => ({ id: s.scenario.nom, nom: s.scenario.nom, total: s.retraite.resteAVivre.total, parts: sources(s.retraite.resteAVivre), deduction: s.retraite.resteAVivre.coutLogement, source: s }))
     .sort((a, b) => b.total - a.total);
   const { choisies, basculer, couleurs } = useSelection(lignes.map((l) => l.id));
-  if (!choix || depart === null) return <Entete titre="Retraite" />;
+  if (!choix || depart === null) return <Entete titre="Retraite" logo />;
   const meilleur = lignes[0];
   const f = meilleur ? periode(meilleur.source.retraite) : { debut: depart, fin: depart };
   const annee = lue ?? f.debut;
@@ -61,7 +61,7 @@ export function Retraite({
   const ouvert = scenarios.find((s) => s.scenario.nom === detail);
   return (
     <>
-      <Entete titre="Retraite" />
+      <Entete titre="Retraite" logo />
       {meilleur && <CarteCle titre="Meilleur reste à vivre à la retraite" nom={meilleur.nom} valeur={meilleur.total} texte={eurosParMois(meilleur.total)} />}
       <LigneListe libelle="Mode" valeur={MODES[choix.mode]} onOuvrir={() => setMode(true)} />
 

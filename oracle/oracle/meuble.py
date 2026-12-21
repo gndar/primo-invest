@@ -42,7 +42,7 @@ def pension_retenue(annuelle: Decimal) -> Decimal:
 
 class StatutLmp(Exception):
     def __init__(self, annee: int, bien: str):
-        super().__init__(annee, bien)
+        super().__init__()
         self.annee = annee
         self.bien = bien
 

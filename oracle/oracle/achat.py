@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from decimal import Decimal
 
 from oracle.locataire import Placements, SaisieInvalide, UN, ZERO, impot_liquidation, produit
@@ -21,6 +22,7 @@ CSI_MINIMUM = Decimal(15)
 TAUX_EFFORT_MAX = Decimal("0.35")
 DUREE_MAX_MOIS = 300
 IRA_PLAFOND_CAPITAL = Decimal("0.03")
+AUCUN_REVENU = "aucun-revenu"
 
 
 def droits_mutation(prix: Decimal) -> Decimal:
@@ -50,12 +52,26 @@ def indemnites(crd: Decimal, taux: Decimal) -> Decimal:
     return min(crd * taux / 2, IRA_PLAFOND_CAPITAL * crd)
 
 
-def infaisable(nom: str, code: str, annee: int, bien: str | None, **mesure) -> dict:
-    return {"nom": nom, "faisable": False, "raison": {"code": code, "annee": annee, "bien": bien, **mesure}}
+@dataclass(frozen=True)
+class EchecFinancement:
+    code: str
+    ecart: dict
 
 
-def endettement_excessif(taux_endettement: Decimal | None) -> dict:
-    return {"tauxEndettement": taux_endettement, "tauxMax": TAUX_EFFORT_MAX}
+def infaisable(nom: str, code: str, annee: int, bien: str | None, **ecart) -> dict:
+    return {"nom": nom, "faisable": False, "raison": {"code": code, "annee": annee, "bien": bien, **ecart}}
+
+
+def endettement_excessif(taux_endettement: Decimal | str) -> EchecFinancement:
+    return EchecFinancement("taux-endettement-hcsf", {"tauxEndettement": taux_endettement, "tauxMax": TAUX_EFFORT_MAX})
+
+
+def taux_endettement_de(charges: Decimal, revenus: Decimal) -> Decimal | str:
+    return charges / revenus if revenus > 0 else AUCUN_REVENU
+
+
+def endettement_refuse(taux_endettement: Decimal | str) -> bool:
+    return taux_endettement == AUCUN_REVENU or taux_endettement > TAUX_EFFORT_MAX
 
 
 def valider_achat(entree: dict, scenario: dict) -> tuple[dict, dict]:
@@ -109,9 +125,10 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
         m = mensualite(emprunt, taux, duree)
         assurance = emprunt * sum((a["taux"] * a["quotite"] for a in achat["assurances"]), ZERO) / DOUZE
         revenus = sum(menage["revenusMensuels"], ZERO)
-        taux_endettement = (m + assurance) / revenus if revenus > 0 else None
-        if taux_endettement is None or taux_endettement > TAUX_EFFORT_MAX:
-            return infaisable(nom, "taux-endettement-hcsf", depart, bien["nom"], **endettement_excessif(taux_endettement))
+        taux_endettement = taux_endettement_de(m + assurance, revenus)
+        if endettement_refuse(taux_endettement):
+            echec = endettement_excessif(taux_endettement)
+            return infaisable(nom, echec.code, depart, bien["nom"], **echec.ecart)
     else:
         duree, m, assurance, taux_endettement = 0, ZERO, ZERO, ZERO
 

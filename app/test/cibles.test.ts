@@ -153,7 +153,7 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
   it('dit qu’aucun revenu ne permet d’emprunter', () => {
     const simulation: Simulation = {
       ...simuler(SAISIE_COMPLETE),
-      resultat: { scenarios: [{ nom: 'Acheter la résidence principale', faisable: false, raison: { code: 'taux-endettement-hcsf', annee: 2027, bien: 'Résidence principale', tauxEndettement: Infinity, tauxMax: 0.35 } }] },
+      resultat: { scenarios: [{ nom: 'Acheter la résidence principale', faisable: false, raison: { code: 'taux-endettement-hcsf', annee: 2027, bien: 'Résidence principale', tauxEndettement: 'aucun-revenu', tauxMax: 0.35 } }] },
     };
     expect(hypothesesNonValides(simulation).map((l) => l.raison)).toEqual(['Taux d’endettement trop élevé\u202f: aucun revenu']);
   });

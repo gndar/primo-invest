@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from oracle.achat import DOUZE, DUREE_MAX_MOIS, TAUX_EFFORT_MAX, endettement_excessif, frais_notaire, indemnites, infaisable
+from oracle.achat import DOUZE, DUREE_MAX_MOIS, EchecFinancement, endettement_excessif, endettement_refuse, frais_notaire, indemnites, infaisable, taux_endettement_de
 from oracle.locataire import Placements, SaisieInvalide, UN, ZERO, impot_liquidation, produit
 from oracle.pret import mensualite
 from oracle.retraite import annees_activite, vivre_retraite
@@ -71,7 +71,7 @@ def valider_demenagement(entree: dict, scenario: dict) -> dict:
     return {"achat": achat, "bien": bien, "logements": {e["annee"]: e["logement"] for e in demenagements}}
 
 
-def financer(menage: dict, achat: dict, prix: Decimal, indice_achat: Decimal, disponible: Decimal) -> dict:
+def financer(menage: dict, achat: dict, prix: Decimal, indice_achat: Decimal, disponible: Decimal) -> EchecFinancement | dict:
     notaire = frais_notaire(prix, achat["fraisFormalites"] * indice_achat)
     garantie = achat["fraisGarantie"] * indice_achat
     if "apport" in achat:
@@ -79,29 +79,28 @@ def financer(menage: dict, achat: dict, prix: Decimal, indice_achat: Decimal, di
         if apport > prix + notaire + garantie:
             raise SaisieInvalide("apport supérieur au coût de l'achat")
         if apport > disponible:
-            return {"raison": "apport-superieur-a-l-epargne", "mesure": {"montant": (apport - disponible) / indice_achat}}
+            return EchecFinancement("apport-superieur-a-l-epargne", {"montant": (apport - disponible) / indice_achat})
     elif disponible >= prix + notaire:
         apport, garantie = prix + notaire, ZERO
     else:
         apport = disponible
     if apport < notaire + garantie:
-        return {"raison": "apport-inferieur-aux-frais", "mesure": {"montant": (notaire + garantie - apport) / indice_achat}}
+        return EchecFinancement("apport-inferieur-aux-frais", {"montant": (notaire + garantie - apport) / indice_achat})
     emprunt = prix + notaire + garantie - apport
     taux = achat["tauxAnnuel"]
     duree = achat["dureeMois"]
     if emprunt > 0:
         if duree > DUREE_MAX_MOIS:
-            return {"raison": "duree-hcsf", "mesure": {}}
+            return EchecFinancement("duree-hcsf", {})
         m = mensualite(emprunt, taux, duree)
         assurance = emprunt * sum((a["taux"] * a["quotite"] for a in achat["assurances"]), ZERO) / DOUZE
         revenus = sum(menage["revenusMensuels"], ZERO) * indice_achat
-        taux_endettement = (m + assurance) / revenus if revenus > 0 else None
-        if taux_endettement is None or taux_endettement > TAUX_EFFORT_MAX:
-            return {"raison": "taux-endettement-hcsf", "mesure": endettement_excessif(taux_endettement)}
+        taux_endettement = taux_endettement_de(m + assurance, revenus)
+        if endettement_refuse(taux_endettement):
+            return endettement_excessif(taux_endettement)
     else:
         duree, m, assurance, taux_endettement = 0, ZERO, ZERO, ZERO
     return {
-        "raison": None,
         "duree": duree,
         "taux": taux,
         "faits": {
@@ -138,8 +137,8 @@ def simuler_demenagement(entree: dict, scenario: dict) -> dict:
     prix_paye = bien["prix"]
     if rang_achat == 0:
         financement = financer(menage, achat, prix_paye, UN, disponible)
-        if financement["raison"]:
-            return infaisable(nom, financement["raison"], depart, bien["nom"], **financement["mesure"])
+        if isinstance(financement, EchecFinancement):
+            return infaisable(nom, financement.code, depart, bien["nom"], **financement.ecart)
         capital_depart = disponible - financement["faits"]["apport"]
     else:
         capital_depart = disponible
@@ -166,8 +165,8 @@ def simuler_demenagement(entree: dict, scenario: dict) -> dict:
             impot_achat = impot_liquidation(placements, i - ouverture, tranche)
             liquidation = placements.valeur - impot_achat
             financement = financer(menage, achat, prix_paye, inflation_passee, liquidation)
-            if financement["raison"]:
-                return infaisable(nom, financement["raison"], annee, bien["nom"], **financement["mesure"])
+            if isinstance(financement, EchecFinancement):
+                return infaisable(nom, financement.code, annee, bien["nom"], **financement.ecart)
             duree, taux = financement["duree"], financement["taux"]
             m, assurance, crd = financement["faits"]["mensualite"], financement["faits"]["assuranceMensuelle"], financement["faits"]["emprunt"]
             plafond = placements.annee_plafond

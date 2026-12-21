@@ -1,7 +1,7 @@
 from decimal import Decimal
 from itertools import product
 
-from oracle.achat import DOUZE, DUREE_MAX_MOIS, TAUX_EFFORT_MAX, endettement_excessif, frais_notaire, indemnites, infaisable
+from oracle.achat import DOUZE, DUREE_MAX_MOIS, EchecFinancement, endettement_excessif, endettement_refuse, frais_notaire, indemnites, infaisable, taux_endettement_de
 from oracle.demenagement import ANS_PEA_AVANT_RETRAITE, annee_retraite
 from oracle.locataire import Placements, SaisieInvalide, UN, ZERO, au_centime, impot_liquidation, produit
 from oracle.locatif import FORFAIT_LOCAL, PONDERATION_LOYERS, REGIMES, Foncier, frais_notaire_locatif, impot_plus_value
@@ -275,7 +275,7 @@ class Detenu:
             return frais_notaire(prix, formalites)
         return frais_notaire_locatif(prix, formalites, self.annee)
 
-    def financer(self, prix: Decimal, indice: Decimal, disponible: Decimal, charges: Decimal, revenus: Decimal) -> tuple[str, dict] | None:
+    def financer(self, prix: Decimal, indice: Decimal, disponible: Decimal, charges: Decimal, revenus: Decimal) -> EchecFinancement | None:
         achat = self.achat
         notaire = self.frais_notaire(prix, achat["fraisFormalites"] * indice)
         garantie = achat["fraisGarantie"] * indice
@@ -284,23 +284,23 @@ class Detenu:
             if apport > prix + notaire + garantie:
                 raise SaisieInvalide("apport supérieur au coût de l'achat")
             if apport > disponible:
-                return "apport-superieur-a-l-epargne", {"montant": (apport - disponible) / indice}
+                return EchecFinancement("apport-superieur-a-l-epargne", {"montant": (apport - disponible) / indice})
         elif disponible >= prix + notaire:
             apport, garantie = prix + notaire, ZERO
         else:
             apport = disponible
         if apport < notaire + garantie:
-            return "apport-inferieur-aux-frais", {"montant": (notaire + garantie - apport) / indice}
+            return EchecFinancement("apport-inferieur-aux-frais", {"montant": (notaire + garantie - apport) / indice})
         emprunt = prix + notaire + garantie - apport
         duree = achat["dureeMois"]
         if emprunt > 0:
             if duree > DUREE_MAX_MOIS:
-                return "duree-hcsf", {}
+                return EchecFinancement("duree-hcsf", {})
             m = mensualite(emprunt, self.taux, duree)
             assurance = emprunt * sum((a["taux"] * a["quotite"] for a in achat["assurances"]), ZERO) / DOUZE
-            taux_endettement = (charges + m + assurance) / revenus if revenus > 0 else None
-            if taux_endettement is None or taux_endettement > TAUX_EFFORT_MAX:
-                return "taux-endettement-hcsf", endettement_excessif(taux_endettement)
+            taux_endettement = taux_endettement_de(charges + m + assurance, revenus)
+            if endettement_refuse(taux_endettement):
+                return endettement_excessif(taux_endettement)
         else:
             duree, m, assurance, taux_endettement = 0, ZERO, ZERO, ZERO
         self.prix, self.notaire, self.garantie = prix, notaire, garantie
@@ -418,7 +418,7 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
             loyers_hcsf += d.location["loyerMensuel"]
         echec = d.financer(d.prix, UN, disponible - apports, charges_credit, revenus_saisis + PONDERATION_LOYERS * loyers_hcsf)
         if echec:
-            return infaisable(nom, echec[0], depart, d.nom, **echec[1])
+            return infaisable(nom, echec.code, depart, d.nom, **echec.ecart)
         apports += d.faits["apport"]
         charges_credit += d.m + d.assurance
     mobilier = ZERO
@@ -537,7 +537,7 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
                 revenus = revenus_saisis * inflation_passee + PONDERATION_LOYERS * loyers_hcsf
                 echec = nouveau.financer(prix, inflation_passee, epargne, charges_credit, revenus)
                 if echec:
-                    return infaisable(nom, echec[0], annee, nouveau.nom, **echec[1])
+                    return infaisable(nom, echec.code, annee, nouveau.nom, **echec.ecart)
                 plafond = placements.annee_plafond
                 placements = Placements(scenario["enveloppe"], personnes)
                 placements.annee_plafond = plafond

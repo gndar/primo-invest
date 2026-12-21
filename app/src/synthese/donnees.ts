@@ -85,7 +85,7 @@ function raisonNonValide({ anneeDepart, menage }: Entree, evenements: readonly E
     case 'duree-hcsf':
       return 'Durée du prêt trop longue';
     case 'taux-endettement-hcsf': {
-      const atteint = Number.isFinite(raison.tauxEndettement) ? `${pourcentageAuDessus(raison.tauxEndettement)} pour ${pourcentage(raison.tauxMax)} au plus` : 'aucun revenu';
+      const atteint = raison.tauxEndettement === 'aucun-revenu' ? 'aucun revenu' : `${pourcentageAuDessus(raison.tauxEndettement)} pour ${pourcentage(raison.tauxMax)} au plus`;
       return `Taux d’endettement trop élevé\u202f: ${atteint}`;
     }
     case 'statut-lmp':
@@ -104,14 +104,23 @@ const nonCalculables = ({ entree, resultat }: Simulation) => resultat.scenarios.
 
 export const hypothesesNonValides = (simulation: Simulation) => regrouper(nonCalculables(simulation).map(({ nom, raison, cible }) => ({ nom, raison, cible })));
 
-const ampleur = (raison: RaisonInfaisabilite) => ('montant' in raison ? raison.montant : 'tauxEndettement' in raison ? raison.tauxEndettement : 0);
+type NonCalculable = ReturnType<typeof nonCalculables>[number];
+
+const ampleurDansSonCode = (raison: RaisonInfaisabilite) => {
+  if ('montant' in raison) return raison.montant;
+  if ('tauxEndettement' in raison) return raison.tauxEndettement === 'aucun-revenu' ? Infinity : raison.tauxEndettement;
+  return 0;
+};
+
+const plusGraveDuMemeCode = (nouvelle: NonCalculable, retenue: NonCalculable) => nouvelle.annee === retenue.annee && ampleurDansSonCode(nouvelle) > ampleurDansSonCode(retenue);
 
 export function signalements(simulation: Simulation): Signalements {
-  const parChamp = new Map<Cible['champ'], Map<string, string>>();
-  for (const { code, raison, cible } of nonCalculables(simulation).sort((a, b) => a.annee - b.annee || ampleur(b) - ampleur(a))) {
-    const raisons = parChamp.get(cible.champ) ?? new Map<string, string>();
-    if (!raisons.has(code)) raisons.set(code, raison);
-    parChamp.set(cible.champ, raisons);
+  const parChamp = new Map<Cible['champ'], Map<string, NonCalculable>>();
+  for (const nonCalculable of nonCalculables(simulation).sort((a, b) => a.annee - b.annee)) {
+    const raisons = parChamp.get(nonCalculable.cible.champ) ?? new Map<string, NonCalculable>();
+    const retenue = raisons.get(nonCalculable.code);
+    if (!retenue || plusGraveDuMemeCode(nonCalculable, retenue)) raisons.set(nonCalculable.code, nonCalculable);
+    parChamp.set(nonCalculable.cible.champ, raisons);
   }
-  return new Map([...parChamp].map(([champ, raisons]) => [champ, [...raisons.values()]]));
+  return new Map([...parChamp].map(([champ, raisons]) => [champ, [...raisons.values()].map((r) => r.raison)]));
 }

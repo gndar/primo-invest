@@ -17,7 +17,7 @@ import { fenetreDe, limitesRetraite, verifier, type IdErreur } from './saisie/ve
 import { Scenarios } from './scenarios/Scenarios';
 import { signalements, type Unite } from './synthese/donnees';
 import { Synthese } from './synthese/Synthese';
-import { Accueil } from './ui/accueil';
+import { OuvrirSynthese } from './ui/ouvrirSynthese';
 import { Entete } from './ui/Entete';
 import { TabBar, type TabItem } from './ui/TabBar';
 
@@ -111,11 +111,11 @@ export function App() {
   return (
     <div className={styles.shell}>
       <main className={styles.page}>
-        <Accueil value={() => select('synthese')}>
+        <OuvrirSynthese value={() => select('synthese')}>
           {alerte !== null && <Alerte raison={alerte} />}
           {((tab === 'synthese' && vide) || (tab === 'retraite' && !simulation)) && (
             <>
-              <Entete titre={TITRES[tab]} />
+              <Entete titre={TITRES[tab]} logo />
               <Invitation vide={vide} erreurs={erreurs} onRemplir={remplir} />
             </>
           )}
@@ -135,7 +135,7 @@ export function App() {
           {tab === 'retraite' && simulation && <Retraite simulation={simulation} limites={limitesRetraite(saisie, anneeDepart)} unite={unite} onUnite={setUnite} onChoix={(c) => surSaisie(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
           {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} signalements={signales} anneeDepart={anneeDepart} ongletInitial={onglet} cibleInitiale={cible} onSaisie={surSaisie} />}
           {tab === 'scenarios' && <Scenarios />}
-        </Accueil>
+        </OuvrirSynthese>
       </main>
       <TabBar items={tabs} current={tab} onSelect={select} />
     </div>

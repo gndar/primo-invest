@@ -76,7 +76,7 @@ export function Synthese({
   const ouvert = scenarios.find((s) => s.nom === detail);
   return (
     <>
-      <Entete titre="Synthèse">
+      <Entete titre="Synthèse" logo>
         {simulation && <ChoixUnite unite={unite} onUnite={onUnite} />}
       </Entete>
       {meilleur && <CarteCle titre={`Meilleur scénario en ${horizon}`} nom={meilleur.nom} valeur={meilleur.total} texte={eurosCompacts(meilleur.total)} />}

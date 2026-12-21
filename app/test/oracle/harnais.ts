@@ -49,7 +49,7 @@ function aPlat(resultat: Resultat): Obtenu {
       const raison = scenario.raison;
       if ('montant' in raison) obtenu[`${nom}.raison.montant`] = raison.montant;
       if ('tauxMax' in raison) {
-        obtenu[`${nom}.raison.tauxEndettementPourcent`] = Number.isFinite(raison.tauxEndettement) ? raison.tauxEndettement * 100 : 'aucun';
+        obtenu[`${nom}.raison.tauxEndettementPourcent`] = raison.tauxEndettement === 'aucun-revenu' ? 'aucun' : raison.tauxEndettement * 100;
         obtenu[`${nom}.raison.tauxMaxPourcent`] = raison.tauxMax * 100;
       }
       continue;

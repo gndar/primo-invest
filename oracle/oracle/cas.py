@@ -1,6 +1,7 @@
 import json
 from decimal import Decimal
 
+from oracle.achat import AUCUN_REVENU
 from oracle.hypotheses import serie
 from oracle.locataire import au_centime
 from oracle.pret import mensualite
@@ -35,7 +36,7 @@ def a_plat(resultats: list[dict]) -> dict[str, str]:
                 attendu[f"{nom}.raison.montant"] = euros(r["raison"]["montant"])
             if "tauxMax" in r["raison"]:
                 taux = r["raison"]["tauxEndettement"]
-                attendu[f"{nom}.raison.tauxEndettementPourcent"] = "aucun" if taux is None else euros(taux * 100)
+                attendu[f"{nom}.raison.tauxEndettementPourcent"] = "aucun" if taux == AUCUN_REVENU else euros(taux * 100)
                 attendu[f"{nom}.raison.tauxMaxPourcent"] = euros(r["raison"]["tauxMax"] * 100)
             continue
         plafond = r["faits"]["anneePlafondPea"]

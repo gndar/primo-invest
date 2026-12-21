@@ -42,7 +42,7 @@ export type FaitsAchat = {
 export type EchecAchat =
   | { readonly raison: 'apport-superieur-a-l-epargne' | 'apport-inferieur-aux-frais'; readonly montant: number }
   | { readonly raison: 'duree-hcsf' }
-  | { readonly raison: 'taux-endettement-hcsf'; readonly tauxEndettement: number; readonly tauxMax: number };
+  | { readonly raison: 'taux-endettement-hcsf'; readonly tauxEndettement: number | 'aucun-revenu'; readonly tauxMax: number };
 
 function emolumentVente(prix: number, bareme: Bareme): number {
   let total = 0;
@@ -96,6 +96,7 @@ export function financer(
   const assuranceMensuelle = (emprunt * achat.assurances.reduce((s, a) => s + a.taux * a.quotite, 0)) / 12;
   const loyers = encours.loyers + (investissement?.loyerMensuel ?? 0);
   const revenus = revenusMensuels + (loyers > 0 ? bareme.ponderationLoyersHcsf.valeur * loyers : 0);
+  if (!(revenus > 0)) return { raison: 'taux-endettement-hcsf', tauxEndettement: 'aucun-revenu', tauxMax: bareme.tauxEffortMaxHcsf.valeur };
   const tauxEndettement = (encours.credits + (echeance + assuranceMensuelle)) / revenus;
   if (!(tauxEndettement <= bareme.tauxEffortMaxHcsf.valeur)) return { raison: 'taux-endettement-hcsf', tauxEndettement, tauxMax: bareme.tauxEffortMaxHcsf.valeur };
   return {
