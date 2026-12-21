@@ -16,9 +16,25 @@ const NOMS: readonly NomProfil[] = ['prudent', 'central', 'favorable'];
 
 export const marcheDuProfil = (profil: NomProfil): Marche => ({ ...AVANCEES, valeurs: valeursDuProfil(profil), evenementsMarche: [] });
 
-export function profilDe(marche: MarcheSaisi): NomProfil | null {
-  const { valeurs } = marche;
-  if ((Object.keys(AVANCEES) as (keyof Avancees)[]).some((c) => marche[c] !== AVANCEES[c])) return null;
-  const cles = Object.keys(valeurs) as (keyof HypothesesMarcheAnnee)[];
-  return NOMS.find((nom) => cles.every((c) => valeursDuProfil(nom)[c] === valeurs[c])) ?? null;
+const CLES_TAUX = Object.keys(valeursDuProfil('central')) as (keyof HypothesesMarcheAnnee)[];
+
+const distinguePar = (cle: keyof HypothesesMarcheAnnee) => new Set(NOMS.map((nom) => valeursDuProfil(nom)[cle])).size > 1;
+
+const TAUX_DU_PROFIL = CLES_TAUX.filter(distinguePar);
+const TAUX_COMMUNS = CLES_TAUX.filter((cle) => !distinguePar(cle));
+
+export function changerProfil(marche: MarcheSaisi, profil: NomProfil): MarcheSaisi {
+  const valeurs = valeursDuProfil(profil);
+  return { ...marche, valeurs: { ...marche.valeurs, ...Object.fromEntries(TAUX_DU_PROFIL.map((cle) => [cle, valeurs[cle]])) } };
 }
+
+export const profilDesTaux = ({ valeurs }: MarcheSaisi): NomProfil | null => NOMS.find((nom) => TAUX_DU_PROFIL.every((cle) => valeursDuProfil(nom)[cle] === valeurs[cle])) ?? null;
+
+export function avancesModifies(marche: MarcheSaisi): readonly (keyof HypothesesMarcheAnnee | keyof Avancees)[] {
+  const communs = valeursDuProfil('central');
+  return [...TAUX_COMMUNS.filter((cle) => marche.valeurs[cle] !== communs[cle]), ...(Object.keys(AVANCEES) as (keyof Avancees)[]).filter((cle) => marche[cle] !== AVANCEES[cle])];
+}
+
+export const profilDe = (marche: MarcheSaisi): NomProfil | null => (avancesModifies(marche).length > 0 ? null : profilDesTaux(marche));
+
+export const estParDefaut = (marche: MarcheSaisi): boolean => profilDe(marche) === 'central' && marche.evenementsMarche.length === 0;
