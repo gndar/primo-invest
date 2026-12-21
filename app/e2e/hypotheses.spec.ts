@@ -12,7 +12,7 @@ const ouvrir = async (page: Page) => {
 const ligne = (page: Page) => page.getByRole('button', { name: /^Hypothèses de marché/ });
 const mot = (page: Page) => ligne(page).locator('[data-valeur-liste]');
 const etatMarche = (zone: Locator, nom: string | RegExp) => zone.getByRole('heading', { level: 3, name: nom, exact: true });
-const valeurCarte = (page: Page) => page.getByRole('region', { name: /^Meilleur scénario en/ }).locator('[data-valeur]');
+const valeurCarte = (page: Page) => page.getByRole('region', { name: /^Meilleur scénario pour/ }).locator('[data-valeur]');
 const classement = (page: Page) => page.getByRole('list', { name: 'Scénarios' }).locator('[data-valeur]');
 
 test('passe en Personnalisé et recalcule dès qu’une hypothèse change, sans quitter la feuille', async ({ page }) => {

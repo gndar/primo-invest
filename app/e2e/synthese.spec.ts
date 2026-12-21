@@ -20,14 +20,14 @@ const ouvrir = (page: Page) => ouvrirOnglet(page, 'Synthèse');
 
 const classement = (page: Page) => page.getByRole('list', { name: 'Scénarios' });
 const ligne = (page: Page, nom: string) => classement(page).getByRole('button', { name: new RegExp(`^\\d\\s*${nom.replace(/[+]/g, '\\+')}`) });
-const carte = (page: Page) => page.getByRole('region', { name: /^Meilleur scénario en/ });
+const carte = (page: Page) => page.getByRole('region', { name: /^Meilleur scénario pour/ });
 const legendeCourbes = (page: Page) => page.getByRole('list', { name: 'Courbes affichées' });
 
 
 test('affiche le meilleur scénario l’année de la retraite', async ({ page }) => {
   await ouvrir(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Synthèse');
-  await expect(carte(page)).toContainText(`Meilleur scénario en ${HORIZON}`);
+  await expect(carte(page)).toContainText(`Meilleur scénario pour ${HORIZON}`);
   await expect(page.getByLabel('Horizon')).toHaveValue(String(HORIZON));
   await expect(page.getByText(/avant la retraite/)).toHaveCount(0);
   const premier = classement(page).getByRole('listitem').first();
@@ -43,7 +43,7 @@ test('affiche le meilleur scénario l’année de la retraite', async ({ page })
 test('classe les scénarios à l’horizon choisi', async ({ page }) => {
   await ouvrir(page);
   await page.getByLabel('Horizon').fill('2037');
-  await expect(carte(page)).toContainText('Meilleur scénario en 2037');
+  await expect(carte(page)).toContainText('Meilleur scénario pour 2037');
   await expect(page.getByRole('region', { name: 'Classement en 2037' })).toBeVisible();
   await expect(page.getByText('Patrimoine net liquidable en 2037')).toBeVisible();
 });
@@ -51,7 +51,7 @@ test('classe les scénarios à l’horizon choisi', async ({ page }) => {
 test('compare les scénarios pendant la retraite', async ({ page }) => {
   await ouvrir(page);
   await page.getByLabel('Horizon').fill('2070');
-  await expect(carte(page)).toContainText('Meilleur scénario en 2070');
+  await expect(carte(page)).toContainText('Meilleur scénario pour 2070');
   await expect(page.getByText('Patrimoine net liquidable en 2070')).toBeVisible();
   const valeur = await carte(page).locator('[data-valeur]').innerText();
   expect(valeur.replace(/\u202f/g, '')).toMatch(MONTANT);

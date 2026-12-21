@@ -29,7 +29,7 @@ test('guide le premier lancement jusqu’à la synthèse, une question par écra
   await expect(page.getByRole('button', { name: 'Une personne' })).toHaveAttribute('aria-pressed', 'true');
   await page.evaluate(() => localStorage.clear());
   await remplirParcours(page);
-  await expect(page.getByRole('region', { name: /^Meilleur scénario en/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: /^Meilleur scénario pour/ })).toBeVisible();
 });
 
 test('accueille au premier lancement, puis pose la première question @largeurs', async ({ page }) => {
@@ -116,7 +116,7 @@ test('quitte le parcours ouvert sur le deuxième revenu et retrouve les résulta
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Saisie');
   await personnes.selectOption('Une personne');
   await onglet(page, 'Synthèse').click();
-  await expect(page.getByRole('region', { name: /^Meilleur scénario en/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: /^Meilleur scénario pour/ })).toBeVisible();
 });
 
 test('propose une seule sortie à chaque question du parcours @largeurs', async ({ page }) => {
@@ -353,7 +353,7 @@ for (const geste of ['choisir', 'rétablir'] as const) {
     if (geste === 'choisir') await regime.selectOption('lmnp-reel');
     else await retablir(studio).click();
     await onglet(page, 'Synthèse').click();
-    await expect(page.getByRole('region', { name: /^Meilleur scénario en/ })).toBeVisible();
+    await expect(page.getByRole('region', { name: /^Meilleur scénario pour/ })).toBeVisible();
     await onglet(page, 'Saisie').click();
     await section(page, 'Marché').click();
     await page.getByRole('button', { name: /^Paramètres avancés/ }).click();
@@ -374,7 +374,7 @@ test('rétablit en un clic une cotisation foncière refusée que le régime rét
   await expect(cfe).toHaveAccessibleDescription('Valeur proposée');
   await expect(retablir(studio)).toHaveCount(0);
   await onglet(page, 'Synthèse').click();
-  await expect(page.getByRole('region', { name: /^Meilleur scénario en/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: /^Meilleur scénario pour/ })).toBeVisible();
 });
 
 test('n’affiche ni source, ni date, ni origine dans la saisie', async ({ page }) => {
@@ -500,7 +500,7 @@ test('demande l’âge de départ à 60 ans dans le parcours', async ({ page }) 
     if (r[1] === '66') await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^À quel âge partirez-vous/);
     await repondre(page, i + 1, r);
   }
-  await expect(page.getByRole('region', { name: 'Meilleur scénario en 2033' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Meilleur scénario pour 2033' })).toBeVisible();
 });
 
 test('détaille le taux saisi, le passage au réel et les régimes comparés', async ({ page }) => {
