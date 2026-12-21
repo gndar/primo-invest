@@ -14,17 +14,19 @@ import { questions } from './saisie/parcours';
 import { SAISIE_VIDE, type Saisie as SaisieMenage } from './saisie/saisie';
 import { calculer, type ChoixRetraite } from './saisie/simulation';
 import { fenetreDe, limitesRetraite, verifier, type IdErreur } from './saisie/verifier';
+import { Scenarios } from './scenarios/Scenarios';
 import type { Unite } from './synthese/donnees';
 import { Synthese } from './synthese/Synthese';
 import { Entete } from './ui/Entete';
 import { TabBar, type TabItem } from './ui/TabBar';
 
-type Tab = 'synthese' | 'retraite' | 'saisie';
+type Tab = 'synthese' | 'retraite' | 'saisie' | 'scenarios';
 
 const tabs: readonly TabItem<Tab>[] = [
   { value: 'synthese', label: 'Synthèse', icon: 'synthese' },
   { value: 'retraite', label: 'Retraite', icon: 'retraite' },
   { value: 'saisie', label: 'Saisie', icon: 'saisie' },
+  { value: 'scenarios', label: 'Scénarios', icon: 'scenarios' },
 ];
 
 const TITRES = { synthese: 'Synthèse', retraite: 'Retraite' } as const;
@@ -52,7 +54,7 @@ export function App() {
   const surSaisie = (s: SaisieMenage) => conserver(modifier(saisie, s, anneeDepart));
   const [parcours, setParcours] = useState(saisie === SAISIE_VIDE);
   const erreurs = useMemo(() => verifier(saisie, anneeDepart), [saisie, anneeDepart]);
-  const affichee = !avis && !parcours && tab !== 'saisie';
+  const affichee = !avis && !parcours && (tab === 'synthese' || tab === 'retraite');
   const calcul = useMemo(() => (affichee ? calculer(saisie, anneeDepart) : null), [affichee, saisie, anneeDepart]);
   const simulation = calcul && 'simulation' in calcul ? calcul.simulation : null;
   const select = (next: Tab) => {
@@ -121,6 +123,7 @@ export function App() {
         )}
         {tab === 'retraite' && simulation && <Retraite simulation={simulation} limites={limitesRetraite(saisie, anneeDepart)} onChoix={(c) => surSaisie(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
         {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} anneeDepart={anneeDepart} ongletInitial={onglet} cibleInitiale={cible} onSaisie={surSaisie} />}
+        {tab === 'scenarios' && <Scenarios />}
       </main>
       <TabBar items={tabs} current={tab} onSelect={select} />
     </div>
