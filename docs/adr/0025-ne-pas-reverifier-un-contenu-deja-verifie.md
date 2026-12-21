@@ -10,7 +10,7 @@ Seuls les fichiers que ni le build ni les tests ne lisent sont exclus de l'empre
 
 Un site produit par un fork ou par Dependabot n'est jamais repris : du code non relu pourrait déposer un site sous le nom d'un autre contenu.
 
-Les tests Playwright tournent à 390px. Seuls ceux dont le titre porte `@largeurs` (captures, alignements, débordements) tournent aussi à 768 et 1440px : le CSS n'a aucune règle propre à une largeur. Le format desktop devra revoir ce choix.
+Les tests Playwright tournent à 390px. Seuls ceux dont le titre porte `@largeurs` (captures, alignements, débordements) tournent aussi à 768 et 1440px : le CSS n'a qu'une règle propre à une largeur. Sous 360px, le texte des sélecteurs passe de 14 à 12px, sinon l'en-tête de la Synthèse déborde là où la police s'affiche un peu plus large. Les tests d'en-tête vérifient donc aussi 320px. Le format desktop devra revoir ce choix.
 
 ## Options écartées
 

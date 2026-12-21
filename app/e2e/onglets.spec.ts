@@ -78,6 +78,7 @@ for (const tab of TABS) {
     await expect(visibles).toHaveCount(ACTIONS[tab] + 1);
     for (const largeur of [320, page.viewportSize()!.width]) {
       await page.setViewportSize({ width: largeur, height: 844 });
+      expect(await visibles.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => `${e.textContent}\u202f: ${e.scrollWidth}px pour ${e.clientWidth}px`)), `textes coupés à ${largeur}px`).toEqual([]);
       const [logo, ...actions] = await bords(visibles);
       for (const a of actions) {
         expect(a.left).toBeGreaterThanOrEqual(logo!.right);
@@ -88,10 +89,20 @@ for (const tab of TABS) {
       for (const e of [logo, ...actions]) expect(e!.right).toBeLessThanOrEqual(cadre!.right);
       expect(cadre!.right).toBeLessThanOrEqual(largeur);
       expect(await nombreDeLignes(visibles.first())).toBe(1);
-      expect(await visibles.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent))).toEqual([]);
     }
   });
 }
+
+test('garde à 320px de la place pour des textes plus larges dans l’en-tête de la Synthèse @largeurs', async ({ page }) => {
+  await remplirParcours(page);
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.evaluate(() => (document.documentElement.style.letterSpacing = '0.5px'));
+  const unite = page.getByRole('group', { name: 'Unité' });
+  await expect(unite).toHaveCSS('letter-spacing', '0.5px');
+  const { visible, contenu } = await unite.evaluate((e) => ({ visible: e.clientWidth, contenu: e.scrollWidth }));
+  expect(contenu).toBeLessThanOrEqual(visible);
+  expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+});
 
 test('ne déborde pas en largeur et garde la barre en bas de l’écran @largeurs', async ({ page }) => {
   await remplirParcours(page);

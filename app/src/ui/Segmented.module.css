@@ -94,6 +94,12 @@
   font-weight: var(--weight-strong);
 }
 
+@media (width < 360px) {
+  .segment {
+    font-size: var(--type-meta-size);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .thumb {
     transition-property: none;
