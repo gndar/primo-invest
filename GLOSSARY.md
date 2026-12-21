@@ -69,7 +69,7 @@ Une grande ville, ou la moyenne nationale, dont le prix, le loyer et la taxe fon
 _À éviter_ : ville de référence, marché
 
 **Valeur proposée** :
-Une valeur affichée avec son origine tant que le ménage n'a pas saisi la sienne ; elle est utilisée dans le calcul, modifiable et rétablissable.
+Une valeur affichée en gris tant que le ménage n'a pas saisi la sienne ; elle est utilisée dans le calcul, modifiable et rétablissable.
 _À éviter_ : valeur par défaut, préremplissage
 
 **Lien de partage** :
@@ -101,6 +101,10 @@ _À éviter_ : investissement, ville
 **Événement de marché** :
 Une trajectoire de marché défavorable imposée (krach comme en 2008, stagnation, crise à la japonaise) pour voir comment chaque scénario y résiste.
 _À éviter_ : stress test, scénario de marché, événement seul
+
+**Taux imposé** :
+Le taux qu'un événement de marché applique pendant ses années, à la place du taux saisi.
+_À éviter_ : choc, taux remplaçant
 
 **Profil** :
 Un jeu d'hypothèses de marché tout fait (rendement des placements, hausse des prix immobiliers, hausse des loyers, inflation) : Prudent, Central ou Favorable ; « Personnalisé » dès qu'une valeur est modifiée.

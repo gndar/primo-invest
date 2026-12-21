@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { RegimeFiscal } from '../src/moteur/simuler';
-import { CHAMPS_MARCHE } from '../src/saisie/champsMarche';
+import { CHAMPS_MARCHE, portee } from '../src/saisie/champsMarche';
 import { lireNombre } from '../src/saisie/controle';
 import { champsDe, champsLocatif, champsResidence, champsSuivante, valeurEffective } from '../src/saisie/champs';
 import { demenage } from '../src/saisie/effet';
@@ -168,17 +168,12 @@ describe('valeurs proposées', () => {
     );
   });
 
-  it('n’affiche jamais « valeur par défaut », terme écarté par le glossaire', () => {
-    const s = ajouterLocatif(SAISIE_COMPLETE);
-    for (const c of champsDe(s)) expect(c.proposition(s)?.origine ?? '', c.id).not.toMatch(/par défaut/i);
-  });
-
   it.each([
     ['100 000€', 115858, 1650],
     ['200 000€', 16858, 2650],
   ])('propose pour %s empruntés les frais de garantie de docs/research/valeurs-proposees.md B.3', (_, apport, garantie) => {
     const s: Saisie = { ...SAISIE_ESSENTIELLE, residence: { ...SAISIE_ESSENTIELLE.residence, prix: 200000, formalites: 0, apport } };
-    expect(proposee(s, 'residence.garantie')?.valeur).toBe(garantie);
+    expect(proposee(s, 'residence.garantie')).toBe(garantie);
     expect(simulation(menage({ epargne: 150000 }, s)).resultat.scenarios.find((x) => x.nom === 'Acheter la résidence principale')).toMatchObject({ faisable: true });
   });
 });
@@ -188,7 +183,7 @@ describe('résidence principale', () => {
 
   it('déduit prix, loyer et taxe foncière de la ville type et de la surface', () => {
     const s = sansMontants('Lyon', 50);
-    expect(['prix', 'loyer', 'taxe'].map((c) => proposee(s, `residence.${c}`)?.valeur)).toEqual([223000, 760, 660]);
+    expect(['prix', 'loyer', 'taxe'].map((c) => proposee(s, `residence.${c}`))).toEqual([223000, 760, 660]);
   });
 
   it('accepte chaque ville type sans autre réponse', () => {
@@ -209,7 +204,7 @@ describe('résidence principale', () => {
 
   it('propose un achat sans emprunt quand l’épargne le permet', () => {
     const s = menage({ epargne: 900000 });
-    expect(proposee(s, 'residence.garantie')?.valeur).toBe(0);
+    expect(proposee(s, 'residence.garantie')).toBe(0);
     expect(refus(s)).toEqual([]);
   });
 
@@ -264,8 +259,8 @@ describe('biens locatifs', () => {
 
   it('garde le mobilier hors de l’apport proposé', () => {
     const s = ecrire(SAISIE_COMPLETE, 'locatifs.0.apport', null);
-    expect(proposee(s, 'locatifs.0.apport')?.valeur).toBe(40000);
-    expect(proposee(ecrire(s, 'locatifs.0.regime', 'reel-foncier'), 'locatifs.0.apport')?.valeur).toBe(45000);
+    expect(proposee(s, 'locatifs.0.apport')).toBe(40000);
+    expect(proposee(ecrire(s, 'locatifs.0.regime', 'reel-foncier'), 'locatifs.0.apport')).toBe(45000);
   });
 
   const louant = (ville: string, loyer: number) => ecrire(ecrire(ecrire(SAISIE_COMPLETE, 'locatifs.0.ville', ville), 'locatifs.0.loyer', loyer), 'locatifs.0.recuperables', 0);
@@ -277,16 +272,13 @@ describe('biens locatifs', () => {
     ['Lyon', 2860, 677],
     ['Moyenne nationale', 700, 169],
     ['Paris', 5000, 77],
-  ])('propose à %s, pour un loyer de %i€, une cotisation foncière de %i€ sourcée et datée', (ville, loyer, cfe) => {
-    const p = proposee(louant(ville, loyer), 'locatifs.0.cfe');
-    expect(p?.valeur).toBe(cfe);
-    expect(p?.origine).toMatch(ville === 'Moyenne nationale' ? /^Estimation, médiane nationale/ : new RegExp(`^Estimation, ${ville}`));
-    expect(p?.sources.map((s) => s.date)).toEqual(['2025']);
+  ])('propose à %s, pour un loyer de %i€, une cotisation foncière de %i€', (ville, loyer, cfe) => {
+    expect(proposee(louant(ville, loyer), 'locatifs.0.cfe')).toBe(cfe);
   });
 
   it('compte les charges récupérables dans les recettes qui fixent la cotisation foncière', () => {
     const s = ecrire(ecrire(louant('Lyon', 877), 'locatifs.0.copropriete', 100), 'locatifs.0.recuperables', 100);
-    expect(proposee(s, 'locatifs.0.cfe')?.valeur).toBe(376);
+    expect(proposee(s, 'locatifs.0.cfe')).toBe(376);
   });
 
   it('demande la cotisation foncière au-delà des recettes couvertes par l’estimation', () => {
@@ -398,17 +390,40 @@ describe('marché', () => {
   });
 });
 
+describe('taux saisis sous un événement de marché', () => {
+  const PERIODE = { debut: 2027, fin: 2056 };
+  const champ = (cle: string) => CHAMPS_MARCHE.find((c) => c.id === `marche.${cle}`)!;
+  const stagnation = (duree: number): Saisie => {
+    const s = menage({ age: 59, depart: 64, duree: 25 });
+    return { ...s, marche: { ...s.marche, evenementsMarche: [{ type: 'stagnation', debut: 2027, duree }] } };
+  };
+  const avecRendement = (s: Saisie, v: Valeur): Saisie => ({ ...s, marche: { ...s.marche, valeurs: { ...s.marche.valeurs, rendementPlacements: v } } });
+
+  it('situe les années où un taux saisi est remplacé', () => {
+    const { evenementsMarche } = stagnation(10).marche;
+    expect(portee(champ('rendementPlacements'), evenementsMarche, PERIODE)).toEqual({ remplacements: [{ debut: 2027, fin: 2036 }], sansEffet: false });
+    expect(portee(champ('hausseLoyers'), evenementsMarche, PERIODE)).toEqual({ remplacements: [], sansEffet: false });
+    expect(portee(champ('fraisRevente'), evenementsMarche, PERIODE)).toEqual({ remplacements: [], sansEffet: false });
+    expect(portee(champ('tauxLivret'), [{ type: 'crise-japonaise', debut: 2030 }], PERIODE)).toEqual({ remplacements: [{ debut: 2030, fin: 2039 }], sansEffet: false });
+  });
+
+  it('prive d’effet les seuls taux remplacés pendant toute la période simulée', () => {
+    const { evenementsMarche } = stagnation(30).marche;
+    expect(CHAMPS_MARCHE.filter((c) => portee(c, evenementsMarche, PERIODE).sansEffet).map((c) => c.id)).toEqual(['marche.rendementPlacements', 'marche.haussePrixImmobilier']);
+    expect(portee(champ('rendementPlacements'), evenementsMarche, { ...PERIODE, fin: 2057 }).sansEffet).toBe(false);
+    expect(portee(champ('rendementPlacements'), evenementsMarche, null).sansEffet).toBe(false);
+  });
+
+  it.each([['hors bornes', 0.4], ['vide', null], ['illisible', '2x']] as const)('calcule malgré un taux %s privé d’effet, et le refuse dès qu’il compte', (_, v) => {
+    expect(simulation(avecRendement(stagnation(30), v)).resultat).toEqual(simulation(stagnation(30)).resultat);
+    expect(refus(avecRendement(stagnation(20), v)).map(([id]) => id)).toEqual(['marche.rendementPlacements']);
+  });
+});
+
 describe('villes types', () => {
-  it('couvre la moyenne nationale et une douzaine de grandes villes, sourcées et datées', () => {
+  it('couvre la moyenne nationale et une douzaine de grandes villes', () => {
     expect(Object.keys(VILLES)[0]).toBe('Moyenne nationale');
     expect(Object.keys(VILLES)).toHaveLength(13);
-    for (const v of Object.values(VILLES)) {
-      for (const m of [v.prixM2, v.loyerM2, v.taxeM2]) {
-        expect(m.valeur).toBeGreaterThan(0);
-        expect(m.source).not.toBe('');
-        expect(m.date).toMatch(/^\d{4}(-\d{2}){0,2}$/);
-      }
-    }
   });
 });
 
@@ -417,12 +432,12 @@ describe('modèle de la saisie', () => {
     expect(JSON.parse(JSON.stringify(SAISIE_COMPLETE))).toEqual(SAISIE_COMPLETE);
   });
 
-  it('associe chaque valeur proposée à une origine', () => {
+  it('propose une valeur à chaque champ laissé vide', () => {
     const s = ajouterLocatif(
       { ...SAISIE_VIDE, menage: SAISIE_ESSENTIELLE.menage, residence: { ...SAISIE_VIDE.residence, ville: 'Moyenne nationale', surface: 60 }, suivante: { ...SAISIE_VIDE.suivante, surface: 80 } },
       { ville: 'Moyenne nationale', surface: 30 },
     );
-    for (const c of champsDe(s)) if (c.valeur(s) === null) expect(c.proposition(s)?.origine, c.id).toBeTruthy();
+    for (const c of champsDe(s)) if (c.valeur(s) === null) expect(c.proposition(s), c.id).not.toBeNull();
     expect(refus(s)).toEqual([]);
   });
 

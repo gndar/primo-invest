@@ -1,7 +1,8 @@
-import { DUREE_CRISE_JAPONAISE, periodeEvenementMarche, type NomProfil, type EvenementMarche } from '../moteur/simuler';
-import { appliquerProfil, profilDe, type ChampMarche } from '../saisie/champsMarche';
+import { DUREE_CRISE_JAPONAISE, periodeEvenementMarche, type NomProfil, type EvenementMarche, type Periode } from '../moteur/simuler';
+import { appliquerProfil, portee, profilDe, tauxImposesAffiches, type ChampMarche, type Portee } from '../saisie/champsMarche';
 import type { MarcheSaisi } from '../saisie/marche';
 import { ID_EVENEMENTS_MARCHE, type Erreur, type Fenetre } from '../saisie/verifier';
+import { Faits } from '../ui/Faits';
 import { Segmented } from '../ui/Segmented';
 import { Ligne } from './Ligne';
 import styles from './Formulaire.module.css';
@@ -18,10 +19,17 @@ const EVENEMENTS_MARCHE: Record<TypeEvenementMarche, string> = {
   'crise-japonaise': 'Crise à la japonaise',
 };
 
+const anneesAffichees = ({ debut, fin }: Periode) => (debut === fin ? `${debut}` : `${debut} à ${fin}`);
+const periodeAffichee = (p: Periode) => `${p.debut === p.fin ? 'en' : 'de'} ${anneesAffichees(p)}`;
+
+const porteeAffichee = ({ remplacements, sansEffet }: Portee) => {
+  if (sansEffet) return 'Sans effet\u202f: taux remplacé pendant toute la période simulée';
+  return remplacements.length > 0 ? `Autres années, hors ${remplacements.map(anneesAffichees).join(' et ')}` : null;
+};
+
 const evenementMarcheAffiche = (e: EvenementMarche) => {
   if (e.type === 'krach') return `krach en ${e.annee} comme en 2008`;
-  const { debut, fin } = periodeEvenementMarche(e);
-  return `${EVENEMENTS_MARCHE[e.type].toLowerCase()} de ${debut} à ${fin}`;
+  return `${EVENEMENTS_MARCHE[e.type].toLowerCase()} ${periodeAffichee(periodeEvenementMarche(e))}`;
 };
 
 export const profilAffiche = (marche: MarcheSaisi, champs: readonly ChampMarche[]) => {
@@ -81,7 +89,10 @@ function EvenementsMarche({ fenetre, evenementsMarche, erreur, onChange }: { fen
 
 export function ChampsMarche({ marche, champs, fenetre, erreurs, onMarche }: { marche: MarcheSaisi; champs: readonly ChampMarche[]; fenetre: Fenetre | null; erreurs: readonly Erreur[]; onMarche: (m: MarcheSaisi) => void }) {
   const erreurDe = (id: Erreur['id']) => erreurs.find((e) => e.id === id)?.message ?? null;
-  const rendre = (c: ChampMarche) => <Ligne key={c.id} champ={c} valeur={c.valeur(marche)} erreur={erreurDe(c.id)} onValeur={(v) => onMarche(c.ecrire(marche, v))} />;
+  const rendre = (c: ChampMarche) => {
+    const p = portee(c, marche.evenementsMarche, fenetre);
+    return <Ligne key={c.id} champ={{ ...c, precision: porteeAffichee(p) }} valeur={c.valeur(marche)} erreur={erreurDe(c.id)} bloque={p.sansEffet} onValeur={(v) => onMarche(c.ecrire(marche, v))} />;
+  };
   const avances = champs.filter((c) => !c.principal);
   return (
     <>
@@ -98,6 +109,9 @@ export function ChampsMarche({ marche, champs, fenetre, erreurs, onMarche }: { m
       ) : (
         <p className={styles.note}>Renseignez votre âge pour appliquer un événement de marché.</p>
       )}
+      {tauxImposesAffiches(marche).map((p) => (
+        <Faits key={p.debut} titre={`Taux imposés ${periodeAffichee(p)}`} faits={p.taux} />
+      ))}
       <Repli titre="Paramètres avancés" force={avances.some((c) => erreurDe(c.id) !== null)}>
         {avances.map(rendre)}
       </Repli>

@@ -28,7 +28,7 @@ const ligne = (page: Page, nom: string) => classement(page).getByRole('button', 
 const carte = (page: Page) => page.getByRole('region', { name: 'Meilleur reste à vivre à la retraite' });
 const ligneMode = (page: Page) => page.getByRole('button', { name: /^Mode/ });
 const legendeCourbes = (page: Page) => page.getByRole('list', { name: 'Courbes affichées' });
-const legendeCapital = (page: Page) => page.getByText(/^Capital restant en \d{4} en euros constants$/);
+const legendeCapital = (page: Page) => page.getByRole('heading', { name: /^Capital restant en \d{4}$/ });
 
 test('affiche le meilleur reste à vivre à la retraite en euros par mois', async ({ page }) => {
   await ouvrir(page);
@@ -41,7 +41,7 @@ test('affiche le meilleur reste à vivre à la retraite en euros par mois', asyn
   expect(sansFines(valeur)).toMatch(PAR_MOIS);
   await expect(carte(page).locator('[data-nom]')).toHaveText(nom);
   await expect(carte(page).locator('[data-valeur]')).toHaveText(valeur);
-  await expect(page.getByText(`Reste à vivre à la retraite en moyenne de ${DEPART} à ${FIN}`)).toBeVisible();
+  await expect(page.getByText(`Moyenne de ${DEPART} à ${FIN} en euros constants`)).toBeVisible();
   await expect(page.getByText(/revenu de retraite|écart|référence|bascule|simulation indicative/i)).toHaveCount(0);
 });
 
@@ -83,8 +83,8 @@ test('change le mode, l’âge de départ et la durée dans la feuille Mode', as
   await expect(feuille).toBeHidden();
   await expect(ligneMode(page)).toContainText('Capital préservé');
   await expect(carte(page).locator('[data-valeur]')).not.toHaveText(avant);
-  await expect(page.getByText('Reste à vivre à la retraite en moyenne de 2062 à 2081')).toBeVisible();
-  await expect(legendeCapital(page)).toHaveText('Capital restant en 2062 en euros constants');
+  await expect(page.getByText('Moyenne de 2062 à 2081 en euros constants')).toBeVisible();
+  await expect(legendeCapital(page)).toHaveText('Capital restant en 2062');
   await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('button', { name: 'Synthèse' }).click();
   await expect(page.getByLabel('Horizon')).toHaveValue('2062');
 });
@@ -111,6 +111,21 @@ test('aligne au pixel près les colonnes de la carte, du classement et de la lé
   const cle = (await bords(page.locator('[data-cle]')))[0]!;
   const mode = (await bords(ligneMode(page)))[0]!;
   expect(Math.abs(cle.left - mode.left)).toBe(0);
+});
+
+test('range la légende du reste à vivre sur une ligne ou en deux lignes de deux, au repos et au survol', async ({ page }) => {
+  await ouvrir(page);
+  const parts = page.locator('[data-parts]');
+  const parLigne = async () => {
+    const hauts = (await bords(parts.locator('> *'))).map((r) => Math.round(r.top));
+    return [...new Set(hauts)].map((haut) => hauts.filter((h) => h === haut).length).join(' + ');
+  };
+  expect(await parLigne()).toMatch(/^(4|2 \+ 2)$/);
+  const auRepos = await bords(parts);
+  await ligne(page, SCENARIOS[1]!).hover();
+  await expect(parts).toContainText('€');
+  expect(await parLigne()).toMatch(/^(4|2 \+ 2)$/);
+  expect(await bords(parts)).toEqual(auRepos);
 });
 
 test('ajoute ou retire une courbe du capital d’un toucher court', async ({ page }) => {
@@ -180,17 +195,17 @@ test('détaille la barre pendant un appui au doigt', async ({ page }) => {
 
 test('lit la courbe du capital au survol et revient au départ en la quittant', async ({ page }) => {
   await ouvrir(page);
-  await expect(legendeCapital(page)).toHaveText(`Capital restant en ${DEPART} en euros constants`);
+  await expect(legendeCapital(page)).toHaveText(`Capital restant en ${DEPART}`);
   const valeur = legendeCourbes(page).locator('[data-valeur]').first();
   const avant = await valeur.innerText();
   const figure = page.locator('main figure');
   await figure.scrollIntoViewIfNeeded();
   const boite = (await figure.boundingBox())!;
   await page.mouse.move(boite.x + boite.width / 2, boite.y + boite.height / 2);
-  await expect(legendeCapital(page)).not.toHaveText(`Capital restant en ${DEPART} en euros constants`);
+  await expect(legendeCapital(page)).not.toHaveText(`Capital restant en ${DEPART}`);
   await expect(valeur).not.toHaveText(avant);
   await page.mouse.move(boite.x + boite.width / 2, boite.y - 40);
-  await expect(legendeCapital(page)).toHaveText(`Capital restant en ${DEPART} en euros constants`);
+  await expect(legendeCapital(page)).toHaveText(`Capital restant en ${DEPART}`);
   await expect(valeur).toHaveText(avant);
 });
 

@@ -26,4 +26,5 @@ La règle a été désactivée, puis chaque paramètre a été modifié en crois
 ## Restent affichés
 
 - **Ce qui dépend d'un nombre saisi.** La part du terrain d'un micro-BIC ne sert qu'après deux années au-delà du plafond, le taux du prêt ne sert pas si l'apport paie tout, l'attente avant un achat différé ne sert pas si la retraite est trop proche. Masquer ces champs les ferait apparaître et disparaître pendant la frappe.
-- **Un taux remplacé par un événement de marché.** Il est affiché et bloqué avec la raison quand l'événement couvre toute la période simulée.
+- **Un taux remplacé par un événement de marché.** `portee` dit quelles années l'événement remplace. S'il couvre toute la période simulée, le taux reste affiché, bloqué avec la raison : l'utilisateur vient de choisir l'événement et doit voir ce qu'il change. `aUnEffet` ne traite pas ce cas ; `champsMarcheUtiles` réunit les deux pour le contrôle et le calcul.
+- **Le champ vers lequel renvoie un scénario non proposé** (`app/src/saisie/cibles.ts`), quand sa raison apparaît. Un test le vérifie.

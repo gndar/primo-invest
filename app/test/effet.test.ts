@@ -5,6 +5,7 @@ import { lire, serialiser } from '../src/persistance/format';
 import { ajouterLocatif, SAISIE_VIDE, type Locatif, type Saisie, type Valeur } from '../src/saisie/saisie';
 import { calculer } from '../src/saisie/simulation';
 import { verifier } from '../src/saisie/verifier';
+import { nonProposes } from '../src/synthese/donnees';
 import { SAISIE_COMPLETE, SAISIE_ESSENTIELLE } from './exemples';
 
 const ANNEE = 2027;
@@ -131,5 +132,32 @@ describe('paramètres sans effet', () => {
     const prudent = appliquerProfil(marche, champs, 'prudent');
     expect(profilDe(prudent, champs)).toBe('prudent');
     expect(prudent.mobilier).toBe(8000);
+  });
+
+  it('affiche toujours le champ vers lequel renvoie un scénario non proposé', () => {
+    const variantes: readonly (readonly [string, Valeur])[] = [['menage.age', 32], ['menage.age', 58], ['residence.attente', 9], ['suivante.age', 33], ['locatifs.0.loyer', 1310]];
+    const vues = new Set<string>();
+    for (const choix of CHOIX) {
+      for (const [id, v] of variantes) {
+        if (id.startsWith('locatifs') && choix.regimes.length === 0) continue;
+        const s = poser(saisieDe(choix, MONTANTS[0]!), id, v);
+        const calcul = calculer(s, ANNEE);
+        if ('erreurs' in calcul) continue;
+        for (const { cible } of nonProposes(calcul.simulation)) {
+          if (cible === null) continue;
+          vues.add(cible.champ);
+          if (cible.champ !== 'locatifs.ajout') expect(affiches(s).has(cible.champ), `${cible.champ}, ${choix.nom}`).toBe(true);
+        }
+      }
+    }
+    expect([...vues].sort()).toEqual(['locatifs.0.regime', 'locatifs.ajout', 'menage.depart', 'residence.attente', 'suivante.age', 'suivante.ville']);
+  });
+
+  it('garde affiché un taux remplacé pendant toute la période, sans le contrôler', () => {
+    const s = poser(poser(poser(nu, 'menage.age', 59), 'menage.duree', 25), 'marche.rendementPlacements', 'illisible');
+    const bloquee: Saisie = { ...s, marche: { ...s.marche, evenementsMarche: [{ type: 'stagnation', debut: ANNEE, duree: 30 }] } };
+    expect(affiches(bloquee).has('marche.rendementPlacements')).toBe(true);
+    expect(verifier(bloquee, ANNEE)).toEqual([]);
+    expect(resultats(bloquee)).toBe(resultats(poser(bloquee, 'marche.rendementPlacements', 0.15)));
   });
 });

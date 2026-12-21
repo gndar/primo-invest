@@ -1,0 +1,15 @@
+.tete {
+  grid-column: 1 / -1;
+}
+
+.titre {
+  font-size: var(--type-heading-size);
+  line-height: var(--type-heading-line);
+  letter-spacing: var(--type-heading-tracking);
+}
+
+.precision {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+  color: var(--color-text-secondary);
+}
