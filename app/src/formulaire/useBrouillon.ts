@@ -8,7 +8,7 @@ export function useBrouillon({ type, bornes }: Pick<Champ, 'type' | 'bornes'>, v
   const [brouillon, setBrouillon] = useState<string | null>(null);
   return {
     type: 'text',
-    inputMode: type === 'texte' ? ('text' as const) : ('decimal' as const),
+    inputMode: type === 'texte' || bornes.max <= 0 ? ('text' as const) : ('decimal' as const),
     autoComplete: 'off',
     value: brouillon ?? (typeof valeur === 'number' ? nombreExact(valeur) : (valeur ?? '')),
     onFocus: (e: FocusEvent<HTMLInputElement>) => e.currentTarget.select(),

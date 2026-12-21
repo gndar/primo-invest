@@ -1,8 +1,8 @@
 import { useRef } from 'react';
-import { DUREE_CRISE_JAPONAISE, periodeEvenementMarche, type NomProfil, type EvenementMarche, type Periode } from '../moteur/simuler';
+import { DUREE_CRISE_JAPONAISE, periodeEvenementMarche, TAUX_KRACH, type NomProfil, type Periode } from '../moteur/simuler';
 import { SANS_BORNES } from '../saisie/champs';
-import { portee, tauxImposesAffiches, type ChampMarche, type MarcheAffiche, type Portee } from '../saisie/champsMarche';
-import { avancesModifies, changerProfil, estParDefaut, PROFIL_PAR_DEFAUT, profilDe, profilDesTaux, retablirMarche, type MarcheSaisi } from '../saisie/marche';
+import { champsKrachDe, portee, tauxImposesAffiches, type ChampMarche, type MarcheAffiche, type Portee } from '../saisie/champsMarche';
+import { avancesModifies, changerProfil, estParDefaut, PROFIL_PAR_DEFAUT, profilDe, profilDesTaux, retablirMarche, type EvenementMarcheSaisi, type MarcheSaisi } from '../saisie/marche';
 import { ID_EVENEMENTS_MARCHE, type Erreur, type Fenetre } from '../saisie/verifier';
 import { Faits } from '../ui/Faits';
 import { Section } from '../ui/Section';
@@ -14,11 +14,11 @@ import { Retablir } from './Retablir';
 
 const PROFILS_AFFICHES: Record<NomProfil, string> = { pessimiste: 'Pessimiste', prudent: 'Prudent', favorable: 'Favorable' };
 
-type TypeEvenementMarche = 'aucun' | EvenementMarche['type'];
+type TypeEvenementMarche = 'aucun' | EvenementMarcheSaisi['type'];
 
 const EVENEMENTS_MARCHE: Record<TypeEvenementMarche, string> = {
   aucun: 'Aucun',
-  krach: 'Krach comme en 2008',
+  krach: 'Krach',
   stagnation: 'Stagnation',
   'crise-japonaise': 'Crise à la japonaise',
 };
@@ -31,10 +31,7 @@ const porteeAffichee = ({ remplacements, remplacePartout }: Portee) => {
   return remplacements.length > 0 ? `Hors ${remplacements.map(anneesAffichees).join(' et ')}` : null;
 };
 
-const evenementMarcheAffiche = (e: EvenementMarche) => {
-  if (e.type === 'krach') return `krach en ${e.annee} comme en 2008`;
-  return `${EVENEMENTS_MARCHE[e.type].toLowerCase()} ${periodeAffichee(periodeEvenementMarche(e))}`;
-};
+const evenementMarcheAffiche = (e: EvenementMarcheSaisi) => `${EVENEMENTS_MARCHE[e.type].toLowerCase()} ${periodeAffichee(periodeEvenementMarche(e))}`;
 
 export const profilAffiche = (affiche: MarcheAffiche) => {
   const p = profilDe(affiche);
@@ -53,9 +50,9 @@ const OPTIONS_EVENEMENTS_MARCHE = (Object.keys(EVENEMENTS_MARCHE) as TypeEveneme
 const DUREES = [5, 10, 20, 30] as const;
 const DUREE_DEFAUT = 10;
 
-const EVENEMENTS_INITIAUX: Record<TypeEvenementMarche, (debut: number) => readonly EvenementMarche[]> = {
+const EVENEMENTS_INITIAUX: Record<TypeEvenementMarche, (debut: number) => readonly EvenementMarcheSaisi[]> = {
   aucun: () => [],
-  krach: (annee) => [{ type: 'krach', annee }],
+  krach: (annee) => [{ type: 'krach', annee, ...TAUX_KRACH }],
   stagnation: (debut) => [{ type: 'stagnation', debut, duree: DUREE_DEFAUT }],
   'crise-japonaise': (debut) => [{ type: 'crise-japonaise', debut }],
 };
@@ -68,13 +65,19 @@ function Choix({ libelle, valeur, valeurs, unite = '', erreur = null, onChange }
   return <Ligne champ={{ type: 'choix', libelle, suffixe: '', bornes: SANS_BORNES, options: options(proposees, unite) }} valeur={String(valeur)} erreur={erreur} onValeur={(v) => onChange(Number(v))} />;
 }
 
-function EvenementsMarche({ fenetre, evenementsMarche, erreur, onChange }: { fenetre: Fenetre; evenementsMarche: readonly EvenementMarche[]; erreur: string | null; onChange: (e: readonly EvenementMarche[]) => void }) {
+function EvenementsMarche({ fenetre, marche, erreurDe, onMarche }: { fenetre: Fenetre; marche: MarcheSaisi; erreurDe: (id: Erreur['id']) => string | null; onMarche: (m: MarcheSaisi) => void }) {
+  const { evenementsMarche } = marche;
+  const erreur = erreurDe(ID_EVENEMENTS_MARCHE);
+  const onChange = (e: readonly EvenementMarcheSaisi[]) => onMarche({ ...marche, evenementsMarche: e });
   const actuel = evenementsMarche[0];
   const type: TypeEvenementMarche = actuel?.type ?? 'aucun';
   return (
     <Section titre="Événement de marché" niveau={3}>
       <Ligne champ={{ type: 'choix', libelle: 'Type', suffixe: '', bornes: SANS_BORNES, options: OPTIONS_EVENEMENTS_MARCHE }} valeur={type} erreur={null} onValeur={(v) => onChange(EVENEMENTS_INITIAUX[v as TypeEvenementMarche](fenetre.debut))} />
-      {actuel?.type === 'krach' && <Choix libelle="Année du krach" valeur={actuel.annee} valeurs={annees(fenetre.debut, fenetre.fin)} erreur={erreur} onChange={(annee) => onChange([{ type: 'krach', annee }])} />}
+      {actuel?.type === 'krach' && <Choix libelle="Année du krach" valeur={actuel.annee} valeurs={annees(fenetre.debut, fenetre.fin)} erreur={erreur} onChange={(annee) => onChange([{ ...actuel, annee }])} />}
+      {champsKrachDe(marche).map((c) => (
+        <Ligne key={c.id} champ={c} valeur={c.valeur(marche)} erreur={erreurDe(c.id)} onValeur={(v) => onMarche(c.ecrire(marche, v))} />
+      ))}
       {actuel?.type === 'crise-japonaise' && (
         <Choix libelle="Début de la crise" valeur={actuel.debut} valeurs={annees(fenetre.debut, fenetre.fin - DUREE_CRISE_JAPONAISE + 1)} erreur={erreur} onChange={(debut) => onChange([{ ...actuel, debut }])} />
       )}
@@ -129,7 +132,7 @@ export function ChampsMarche({ affiche, fenetre, erreurs, onMarche }: { affiche:
         {champs.filter((c) => c.principal).map(rendre)}
       </Section>
       {fenetre ? (
-        <EvenementsMarche fenetre={fenetre} evenementsMarche={marche.evenementsMarche} erreur={erreurDe(ID_EVENEMENTS_MARCHE)} onChange={(evenementsMarche) => onMarche({ ...marche, evenementsMarche })} />
+        <EvenementsMarche fenetre={fenetre} marche={marche} erreurDe={erreurDe} onMarche={onMarche} />
       ) : (
         <p className={styles.note}>Renseignez votre âge pour appliquer un événement de marché.</p>
       )}

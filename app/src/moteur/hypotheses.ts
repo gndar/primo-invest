@@ -48,8 +48,12 @@ export const GESTION = sourcee(0.1, 'Rapport « Louer en confiance », M. Nogal,
 export const GROS_TRAVAUX_M2 = sourcee(25, 'SDES, compte du logement 2025');
 export const MOBILIER = sourcee(5000, 'Valeur prudente sans source primaire, durée BOI-BIC-AMT-10-40-30');
 
-export type EvenementMarche =
-  | { readonly type: 'krach'; readonly annee: number }
+type CleKrach = 'rendementPlacements' | 'haussePrixImmobilier';
+
+export type TauxKrach<T = number> = Readonly<Record<CleKrach, T>>;
+
+export type EvenementMarche<T = number> =
+  | ({ readonly type: 'krach'; readonly annee: number } & TauxKrach<T>)
   | { readonly type: 'stagnation'; readonly debut: number; readonly duree: number }
   | { readonly type: 'crise-japonaise'; readonly debut: number };
 
@@ -59,15 +63,15 @@ export type EntreeSerie = ({ readonly profil: NomProfil } | { readonly valeurs: 
   readonly evenementsMarche: readonly EvenementMarche[];
 };
 
-type TauxPartiels = Partial<HypothesesMarcheAnnee>;
+type TauxPartiels<T = number> = { readonly [K in keyof HypothesesMarcheAnnee]?: T | number };
 
 export type Periode = { readonly debut: number; readonly fin: number };
 
-export type TauxImposes = Periode & { readonly taux: TauxPartiels };
+export type TauxImposes<T = number> = Periode & { readonly taux: TauxPartiels<T> };
 
-export const KRACH = {
-  rendementPlacements: sourcee(-0.4268, 'CAC 40 en 2008, dépêche AFP du 31/12/2008'),
-  haussePrixImmobilier: sourcee(-0.093, 'Insee, indices Notaires-Insee des prix des logements anciens, T2 2009'),
+const KRACH = {
+  rendementPlacements: sourcee(-0.45, 'Arrondi de −42,68%, CAC 40 en 2008, dépêche AFP du 31/12/2008'),
+  haussePrixImmobilier: sourcee(-0.1, 'Arrondi de −9,3%, Insee, indices Notaires-Insee des prix des logements anciens, T2 2009'),
 } as const;
 
 export const STAGNATION = {
@@ -113,7 +117,7 @@ const valeursDe = (p: Profil): HypothesesMarcheAnnee => ({
   tauxLivret: p.tauxLivret.valeur,
 });
 
-export function periodeEvenementMarche(e: EvenementMarche): Periode {
+export function periodeEvenementMarche(e: EvenementMarche<unknown>): Periode {
   switch (e.type) {
     case 'krach':
       return { debut: e.annee, fin: e.annee };
@@ -124,12 +128,14 @@ export function periodeEvenementMarche(e: EvenementMarche): Periode {
   }
 }
 
-const valeursImposees = ({ rendementPlacements, haussePrixImmobilier }: typeof KRACH | typeof STAGNATION): TauxPartiels => ({ rendementPlacements: rendementPlacements.valeur, haussePrixImmobilier: haussePrixImmobilier.valeur });
+const valeursImposees = ({ rendementPlacements, haussePrixImmobilier }: typeof KRACH | typeof STAGNATION): TauxKrach => ({ rendementPlacements: rendementPlacements.valeur, haussePrixImmobilier: haussePrixImmobilier.valeur });
 
-function phases(e: EvenementMarche): readonly { readonly duree: number; readonly taux: TauxPartiels }[] {
+export const TAUX_KRACH = valeursImposees(KRACH);
+
+function phases<T>(e: EvenementMarche<T>): readonly { readonly duree: number; readonly taux: TauxPartiels<T> }[] {
   switch (e.type) {
     case 'krach':
-      return [{ duree: 1, taux: valeursImposees(KRACH) }];
+      return [{ duree: 1, taux: { rendementPlacements: e.rendementPlacements, haussePrixImmobilier: e.haussePrixImmobilier } }];
     case 'stagnation':
       return [{ duree: e.duree, taux: valeursImposees(STAGNATION) }];
     case 'crise-japonaise':
@@ -139,7 +145,7 @@ function phases(e: EvenementMarche): readonly { readonly duree: number; readonly
 
 const tauxAnnuels = (e: EvenementMarche): readonly TauxPartiels[] => phases(e).flatMap(({ duree, taux }) => Array.from({ length: duree }, () => taux));
 
-export function tauxImposes(e: EvenementMarche): readonly TauxImposes[] {
+export function tauxImposes<T>(e: EvenementMarche<T>): readonly TauxImposes<T>[] {
   let debut = periodeEvenementMarche(e).debut;
   return phases(e).map(({ duree, taux }) => {
     const periode = { debut, fin: debut + duree - 1, taux };
@@ -148,6 +154,11 @@ export function tauxImposes(e: EvenementMarche): readonly TauxImposes[] {
   });
 }
 
+const tauxRefuses = (taux: TauxPartiels) =>
+  Object.entries(taux)
+    .filter(([, v]) => !(Number.isFinite(v) && v > -1))
+    .map(([cle, v]) => `${cle} ${v} : doit être un taux fini supérieur à −100%`);
+
 function tauxImposesParAnnee(anneeDepart: number, annees: number, evenementsMarche: readonly EvenementMarche[]): Map<number, TauxPartiels> {
   const erreurs: string[] = [];
   if (!(Number.isInteger(annees) && annees > 0)) erreurs.push(`aucune année à simuler (${annees})`);
@@ -155,6 +166,7 @@ function tauxImposesParAnnee(anneeDepart: number, annees: number, evenementsMarc
   const parAnnee = new Map<number, TauxPartiels>();
   for (const e of evenementsMarche) {
     if (e.type === 'stagnation' && !(Number.isInteger(e.duree) && e.duree > 0)) erreurs.push(`stagnation de durée ${e.duree} : doit être un entier positif`);
+    erreurs.push(...phases(e).flatMap(({ taux }) => tauxRefuses(taux)));
     const { debut } = periodeEvenementMarche(e);
     for (const [rang, taux] of tauxAnnuels(e).entries()) {
       const a = debut + rang;
@@ -171,9 +183,7 @@ function tauxImposesParAnnee(anneeDepart: number, annees: number, evenementsMarc
 export const valeursDuProfil = (profil: NomProfil): HypothesesMarcheAnnee => valeursDe(PROFILS[profil]);
 
 function validerValeurs(valeurs: HypothesesMarcheAnnee): HypothesesMarcheAnnee {
-  const erreurs = Object.entries(valeurs)
-    .filter(([, v]) => !(Number.isFinite(v) && v > -1))
-    .map(([cle, v]) => `${cle} ${v} : doit être un taux fini supérieur à −100%`);
+  const erreurs = tauxRefuses(valeurs);
   if (erreurs.length > 0) throw new Error(`Hypothèses refusées : ${erreurs.join(' ; ')}.`);
   return valeurs;
 }

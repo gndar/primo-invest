@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { BAREMES } from '../../src/moteur/baremes';
-import { serieHypotheses, type NomProfil, type EvenementMarche } from '../../src/moteur/hypotheses';
+import { serieHypotheses, TAUX_KRACH, type NomProfil, type EvenementMarche } from '../../src/moteur/hypotheses';
 import { mensualite } from '../../src/moteur/pret';
 import { simuler, type Entree, type Resultat } from '../../src/moteur/simuler';
 
@@ -16,7 +16,9 @@ export type Cas = {
   attendu: Record<string, string>;
 };
 
-type Marche = { profil: NomProfil; annees: number; evenementsMarche: EvenementMarche[] };
+type Krach = Extract<EvenementMarche, { type: 'krach' }>;
+type EvenementDeCas = Exclude<EvenementMarche, Krach> | (Pick<Krach, 'type' | 'annee'> & Partial<Krach>);
+type Marche = { profil: NomProfil; annees: number; evenementsMarche: EvenementDeCas[] };
 
 type Obtenu = Record<string, number | string>;
 type Executeur = (entree: Record<string, unknown>) => Obtenu;
@@ -26,7 +28,8 @@ const executeurs: Record<string, Executeur> = {
   simuler: (entree) => aPlat(simulerUnParUn({ ...(entree as Omit<Entree, 'baremes'>), baremes: BAREMES })),
   simulerMarche: (entree) => {
     const { marche, ...reste } = entree as Omit<Entree, 'baremes' | 'hypotheses'> & { marche: Marche };
-    const hypotheses = serieHypotheses({ ...marche, anneeDepart: reste.anneeDepart });
+    const evenementsMarche = marche.evenementsMarche.map((e): EvenementMarche => (e.type === 'krach' ? { ...TAUX_KRACH, ...e } : e));
+    const hypotheses = serieHypotheses({ ...marche, evenementsMarche, anneeDepart: reste.anneeDepart });
     return aPlat(simulerUnParUn({ ...reste, hypotheses, baremes: BAREMES }));
   },
 };

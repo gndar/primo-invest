@@ -14,6 +14,8 @@ La saisie est conservée dans le stockage local à chaque modification, et parta
 
 La version 2 renomme `stressTests` en `evenementsMarche`, pour que le code emploie le terme du glossaire, et ajoute la crise à la japonaise.
 
+La version 3 ajoute au krach ses deux taux, bourse et immobilier. Un krach des versions 1 et 2 reçoit −45% et −10%, et non `null` : la valeur était imposée, pas laissée sans réponse, et `null` retirerait les résultats d'une saisie jusque-là complète. Ces taux remplacent −42,68% et −9,3% : les résultats d'un ancien lien qui contient un krach changent donc légèrement. Un krach d'une ancienne version qui porte déjà des taux est refusé.
+
 ## Options écartées
 
 - **Base64 sans compression** : lien environ deux fois et demie plus long, plus exposé à être coupé par certaines messageries.

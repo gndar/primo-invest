@@ -1,5 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { TAUX_KRACH } from '../src/moteur/simuler';
 import { champsDe, champsMenage, champsResidence, REGIMES, type Champ } from '../src/saisie/champs';
 import { champsMarcheDe, marcheAffiche, type ChampMarche } from '../src/saisie/champsMarche';
 import { lire, serialiser } from '../src/persistance/format';
@@ -136,7 +137,7 @@ describe('paramètres sans effet', () => {
     const pessimiste = changerProfil(affiche.marche, 'pessimiste');
     expect(profilDe({ ...affiche, marche: pessimiste })).toBe('pessimiste');
     expect(pessimiste.mobilier).toBe(8000);
-    const modifiee = { ...affiche, marche: { ...pessimiste, vacance: 0.2, evenementsMarche: [{ type: 'krach' as const, annee: 2030 }] } };
+    const modifiee = { ...affiche, marche: { ...pessimiste, vacance: 0.2, evenementsMarche: [{ type: 'krach' as const, annee: 2030, ...TAUX_KRACH }] } };
     expect(avancesModifies(modifiee)).toEqual(['vacance']);
     expect(retablirMarche(modifiee)).toEqual({ ...marcheDuProfil('prudent'), mobilier: 8000 });
   });
@@ -150,7 +151,7 @@ describe('paramètres sans effet', () => {
 
   it('rétablit en un clic toutes les hypothèses affichées et garde les masquées', async () => {
     const valeur = fc.constantFrom(0, 0.03, 0.2, 60000, null, 'illisible');
-    const evenements = fc.constantFrom<Saisie['marche']['evenementsMarche']>([], [{ type: 'krach', annee: 2030 }], [{ type: 'stagnation', debut: ANNEE, duree: 30 }]);
+    const evenements = fc.constantFrom<Saisie['marche']['evenementsMarche']>([], [{ type: 'krach', annee: 2030, ...TAUX_KRACH }], [{ type: 'stagnation', debut: ANNEE, duree: 30 }]);
     const cles = identifiants(nu).filter((id) => id.startsWith('marche.'));
     const modifications = fc.uniqueArray(fc.tuple(fc.constantFrom(...cles), valeur), { selector: ([id]) => id });
     await fc.assert(

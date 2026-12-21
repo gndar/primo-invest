@@ -1,6 +1,6 @@
 # Hypothèses de marché : profils et événements de marché
 
-État au 21 décembre 2026. Fixe les profils Pessimiste, Prudent et Favorable et les trois événements de marché (krach comme en 2008, stagnation, crise à la japonaise). Les hypothèses sont des taux annuels nominaux, en euros courants, avant frais de gestion et avant impôts. Le moteur reçoit une série d'hypothèses par année (ADR 0006) ; un profil donne la même valeur chaque année, un événement de marché remplace certaines années.
+État au 21 décembre 2026. Fixe les profils Pessimiste, Prudent et Favorable et les trois événements de marché (krach, stagnation, crise à la japonaise). Les hypothèses sont des taux annuels nominaux, en euros courants, avant frais de gestion et avant impôts. Le moteur reçoit une série d'hypothèses par année (ADR 0006) ; un profil donne la même valeur chaque année, un événement de marché remplace certaines années.
 
 La partie A rassemble les données historiques, la partie B les valeurs retenues et les règles de construction de la série. L'oracle (`oracle/oracle/hypotheses.py`) et le moteur (`app/src/moteur/hypotheses.ts`) appliquent la partie B.
 
@@ -79,7 +79,10 @@ Prudent est le profil médian et le profil par défaut : chacun de ses taux es
 
 ### B.2 Événements de marché
 
-1. **Krach comme en 2008.** L'année choisie, le rendement des placements vaut −42,68% (CAC 40 en 2008) et la hausse des prix immobiliers −9,3% (logements anciens, T2 2009). Les loyers, l'inflation et le Livret A gardent la valeur du profil.
+1. **Krach.** L'année choisie, le rendement des placements et la hausse des prix immobiliers prennent les deux taux saisis. Les loyers, l'inflation et le Livret A gardent la valeur du profil.
+    - Valeurs par défaut : −45% pour les placements et −10% pour l'immobilier, proches de 2008, où le CAC 40 a perdu 42,68% (A.1) et les logements anciens 9,3% (A.3, T2 2009).
+    - Arrondi : à la tranche de 5 points la plus proche. Les taux sont modifiables : des chiffres au centième donneraient l'idée d'une prévision, alors qu'ils servent d'ordre de grandeur. Les deux arrondis vont vers une baisse un peu plus forte.
+    - Bornes : de −90% à 0%. Au-dessus de 0%, ce n'est plus un krach. À −100%, le placement ou le bien ne vaut plus rien et le rendement moyen n'est plus calculable ; −90% laisse place à plus du double de la pire année du CAC 40.
 2. **Stagnation.** De l'année de début, pendant la durée choisie, le rendement des placements et la hausse des prix immobiliers valent 0%. Les loyers, l'inflation et le Livret A gardent la valeur du profil : la stagnation est une baisse réelle.
 3. **Crise à la japonaise.** Pendant 10 ans à partir de l'année de début, les cinq hypothèses prennent les valeurs ci-dessous, tirées de A.5, quel que soit le profil.
 

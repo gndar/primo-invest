@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { RegimeFiscal } from '../src/moteur/simuler';
+import { TAUX_KRACH, type RegimeFiscal } from '../src/moteur/simuler';
 import { CHAMPS_MARCHE, portee } from '../src/saisie/champsMarche';
 import { lireNombre } from '../src/saisie/controle';
 import { champsDe, champsLocatif, champsResidence, champsSuivante, valeurEffective } from '../src/saisie/champs';
@@ -373,15 +373,34 @@ describe('biens locatifs', () => {
 });
 
 describe('marché', () => {
+  const prudent = marcheDuProfil('prudent');
+
   it('refuse une hypothèse hors bornes et un événement de marché hors de la période', () => {
-    const prudent = marcheDuProfil('prudent');
     const inflation = (v: Valeur) => refus({ ...SAISIE_ESSENTIELLE, marche: { ...prudent, valeurs: { ...prudent.valeurs, inflation: v } } });
     expect(inflation(0.4)).toEqual([['marche.inflation', 'Entre −5% et 15%']]);
     expect(inflation('abc')).toEqual([['marche.inflation', 'Nombre attendu']]);
     expect(inflation(null)).toEqual([['marche.inflation', 'À renseigner']]);
-    expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...prudent, evenementsMarche: [{ type: 'krach', annee: 2090 }] } })).toEqual([['marche.evenementsMarche', 'Événement de marché hors de la période de 2027 à 2083']]);
+    expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...prudent, evenementsMarche: [{ type: 'krach', annee: 2090, ...TAUX_KRACH }] } })).toEqual([['marche.evenementsMarche', 'Événement de marché hors de la période de 2027 à 2083']]);
     expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...prudent, evenementsMarche: [{ type: 'crise-japonaise', debut: 2074 }] } })).toEqual([]);
     expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...prudent, evenementsMarche: [{ type: 'crise-japonaise', debut: 2075 }] } })).toEqual([['marche.evenementsMarche', 'Événement de marché hors de la période de 2027 à 2083']]);
+  });
+
+  it.each<[string, Valeur, string]>([
+    ['vide', null, 'À renseigner'],
+    ['illisible', '2x', 'Nombre attendu'],
+    ['positif', 0.01, 'Entre −90% et 0%'],
+    ['de −100%', -1, 'Entre −90% et 0%'],
+  ])('refuse un taux de krach %s et retire les résultats', (_, taux, message) => {
+    const evenementsMarche = [{ type: 'krach', annee: 2030, rendementPlacements: taux, haussePrixImmobilier: taux }] as const;
+    expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...prudent, evenementsMarche } })).toEqual([
+      ['marche.evenementsMarche.0.rendementPlacements', message],
+      ['marche.evenementsMarche.0.haussePrixImmobilier', message],
+    ]);
+  });
+
+  it.each([-0.9, 0])('accepte un krach au taux limite de %s', (taux) => {
+    const evenementsMarche = [{ type: 'krach', annee: 2030, rendementPlacements: taux, haussePrixImmobilier: taux }] as const;
+    expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...prudent, evenementsMarche } })).toEqual([]);
   });
 });
 
@@ -457,7 +476,7 @@ describe('modèle de la saisie', () => {
   });
 
   it('borne l’âge de départ et la durée à des saisies valides', () => {
-    const s: Saisie = { ...SAISIE_COMPLETE, marche: { ...SAISIE_COMPLETE.marche, evenementsMarche: [{ type: 'krach', annee: 2080 }] } };
+    const s: Saisie = { ...SAISIE_COMPLETE, marche: { ...SAISIE_COMPLETE.marche, evenementsMarche: [{ type: 'krach', annee: 2080, ...TAUX_KRACH }] } };
     const { depart, duree } = limitesRetraite(s, ANNEE);
     expect(refus(menage({ depart: depart.min }, s))).toEqual([]);
     expect(refus(menage({ depart: depart.min - 1 }, s))).not.toEqual([]);
