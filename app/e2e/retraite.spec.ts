@@ -113,6 +113,21 @@ test('aligne au pixel près les colonnes de la carte, du classement et de la lé
   expect(Math.abs(cle.left - mode.left)).toBe(0);
 });
 
+test('range la légende du reste à vivre sur une ligne ou en deux lignes de deux, au repos et au survol', async ({ page }) => {
+  await ouvrir(page);
+  const parts = page.locator('[data-parts]');
+  const parLigne = async () => {
+    const hauts = (await bords(parts.locator('> *'))).map((r) => Math.round(r.top));
+    return [...new Set(hauts)].map((haut) => hauts.filter((h) => h === haut).length).join(' + ');
+  };
+  expect(await parLigne()).toMatch(/^(4|2 \+ 2)$/);
+  const auRepos = await bords(parts);
+  await ligne(page, SCENARIOS[1]!).hover();
+  await expect(parts).toContainText('€');
+  expect(await parLigne()).toMatch(/^(4|2 \+ 2)$/);
+  expect(await bords(parts)).toEqual(auRepos);
+});
+
 test('ajoute ou retire une courbe du capital d’un toucher court', async ({ page }) => {
   await ouvrir(page);
   const courbes = page.locator('main figure .recharts-line');
