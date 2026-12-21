@@ -113,7 +113,7 @@ function Profils({ marche, onMarche }: { marche: MarcheSaisi; onMarche: (m: Marc
       />
       <Section titre={profilAffiche(marche)} niveau={3} annonce className={styles.etat}>
         {!estParDefaut(marche) && (
-          <button type="button" className={styles.retablir} onClick={retablir}>
+          <button type="button" className={`${styles.actionDeSection} ${styles.retablir}`} onClick={retablir}>
             Rétablir les valeurs par défaut
           </button>
         )}

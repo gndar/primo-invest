@@ -82,17 +82,9 @@
 }
 
 .retablir {
-  flex: none;
   max-inline-size: 144px;
-  min-block-size: var(--tap-target);
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-text-secondary);
-  font-size: var(--type-label-size);
   line-height: var(--type-label-line);
   text-align: end;
-  cursor: pointer;
 }
 
 .action {
