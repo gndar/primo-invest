@@ -74,16 +74,15 @@
 }
 
 .etat {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
   min-block-size: var(--tap-target);
-  font-size: var(--type-label-size);
-  line-height: var(--type-label-line);
 }
 
 .retablir {
+  flex: none;
   max-inline-size: 144px;
   min-block-size: var(--tap-target);
   padding: 0;

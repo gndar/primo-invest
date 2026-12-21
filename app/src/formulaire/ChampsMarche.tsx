@@ -4,6 +4,7 @@ import { CHAMPS_MARCHE, portee, tauxImposesAffiches, type ChampMarche, type Port
 import { avancesModifies, changerProfil, estParDefaut, marcheDuProfil, profilDe, profilDesTaux, type MarcheSaisi } from '../saisie/marche';
 import { ID_EVENEMENTS_MARCHE, type Erreur, type Fenetre } from '../saisie/verifier';
 import { Faits } from '../ui/Faits';
+import { Section } from '../ui/Section';
 import { Segmented } from '../ui/Segmented';
 import { Ligne } from './Ligne';
 import styles from './Formulaire.module.css';
@@ -110,14 +111,13 @@ function Profils({ marche, onMarche }: { marche: MarcheSaisi; onMarche: (m: Marc
         onChange={(p) => p !== 'personnalise' && onMarche(changerProfil(marche, p))}
         fill
       />
-      <div className={styles.etat} role="group" aria-label="Hypothèses retenues">
-        <p aria-live="polite">{profilAffiche(marche)}</p>
+      <Section titre={profilAffiche(marche)} niveau={3} annonce className={styles.etat}>
         {!estParDefaut(marche) && (
           <button type="button" className={styles.retablir} onClick={retablir}>
             Rétablir les valeurs par défaut
           </button>
         )}
-      </div>
+      </Section>
     </div>
   );
 }
