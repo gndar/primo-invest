@@ -13,20 +13,15 @@ import { Entete } from '../ui/Entete';
 import { Classement, Parts, Pastille } from '../ui/Classement';
 import grille from '../ui/Grille.module.css';
 import { Section } from '../ui/Section';
-import { Segmented } from '../ui/Segmented';
 import { Sheet } from '../ui/Sheet';
 import { useSelection } from '../ui/useSelection';
+import { ChoixUnite } from './ChoixUnite';
 import { Detail } from './Detail';
 import { Ecartes } from './Ecartes';
 import { faisables, fenetre, horizonParDefaut, patrimoine, type Unite } from './donnees';
 import { PARTS } from './parts';
 import { FeuilleHypotheses } from './Hypotheses';
 import styles from './Synthese.module.css';
-
-const UNITES = [
-  { value: 'constants', label: '€ constants' },
-  { value: 'courants', label: '€ courants' },
-] as const;
 
 const COULEURS_PARTS = PARTS.map((p) => p.couleur);
 
@@ -78,7 +73,7 @@ export function Synthese({
   return (
     <>
       <Entete titre="Synthèse">
-        {simulation && <Segmented legend="Unité" options={UNITES} value={unite} onChange={onUnite} />}
+        {simulation && <ChoixUnite unite={unite} onUnite={onUnite} />}
       </Entete>
       {meilleur && <CarteCle titre={`Meilleur scénario en ${horizon}`} nom={meilleur.nom} valeur={meilleur.total} texte={eurosCompacts(meilleur.total)} />}
       <LigneListe libelle="Hypothèses de marché" valeur={marcheEnUnMot(marcheAffiche)} onOuvrir={() => setHypotheses(true)} />
