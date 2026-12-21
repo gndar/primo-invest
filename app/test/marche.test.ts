@@ -13,20 +13,20 @@ const netEn = (scenarios: readonly ResultatScenario[], nom: string, annee: numbe
 };
 
 describe('profil d’un marché', () => {
-  it.each(['prudent', 'central', 'favorable'] as const)('reconnaît le profil %s tant qu’aucune valeur n’est modifiée', (profil) => {
+  it.each(['pessimiste', 'prudent', 'favorable'] as const)('reconnaît le profil %s tant qu’aucune valeur n’est modifiée', (profil) => {
     expect(profilDe(affiche(marcheDuProfil(profil)))).toBe(profil);
   });
 
   it('retient des frais de revente prudents de 6%', () => {
-    expect(marcheDuProfil('central').fraisRevente).toBe(0.06);
+    expect(marcheDuProfil('prudent').fraisRevente).toBe(0.06);
   });
 
   it.each([
-    ['inflation', { valeurs: { ...marcheDuProfil('central').valeurs, inflation: 0.021 } }],
-    ['taux du Livret A', { valeurs: { ...marcheDuProfil('central').valeurs, tauxLivret: 0.03 } }],
+    ['inflation', { valeurs: { ...marcheDuProfil('prudent').valeurs, inflation: 0.021 } }],
+    ['taux du Livret A', { valeurs: { ...marcheDuProfil('prudent').valeurs, tauxLivret: 0.03 } }],
     ['frais de revente', { fraisRevente: 0.05 }],
   ])('devient personnalisé quand %s change', (_, modification) => {
-    expect(profilDe(affiche({ ...marcheDuProfil('central'), ...modification }))).toBeNull();
+    expect(profilDe(affiche({ ...marcheDuProfil('prudent'), ...modification }))).toBeNull();
   });
 
   it('garde le profil sous un événement de marché', () => {
@@ -36,11 +36,11 @@ describe('profil d’un marché', () => {
 
 describe('changement de profil', () => {
   const krach = [{ type: 'krach', annee: 2030 }] as const;
-  const central = marcheDuProfil('central');
-  const modifie = { ...central, valeurs: { ...central.valeurs, rendementPlacements: 0.09, tauxLivret: 0.03 }, vacance: 0.08, mobilier: 'abc', evenementsMarche: krach };
+  const prudent = marcheDuProfil('prudent');
+  const modifie = { ...prudent, valeurs: { ...prudent.valeurs, rendementPlacements: 0.09, tauxLivret: 0.03 }, vacance: 0.08, mobilier: 'abc', evenementsMarche: krach };
 
   it('remplace les quatre taux que les profils distinguent et garde tout le reste', () => {
-    expect(changerProfil(modifie, 'prudent')).toEqual({
+    expect(changerProfil(modifie, 'pessimiste')).toEqual({
       valeurs: { rendementPlacements: 0.04, haussePrixImmobilier: 0.005, hausseLoyers: 0.015, inflation: 0.025, tauxLivret: 0.03 },
       fraisRevente: 0.06,
       vacance: 0.08,
@@ -51,27 +51,27 @@ describe('changement de profil', () => {
     });
   });
 
-  it('reconnaît le profil des taux et nomme les paramètres avancés modifiés, sans le dire Prudent', () => {
-    const prudent = changerProfil(modifie, 'prudent');
+  it('reconnaît le profil des taux et nomme les paramètres avancés modifiés, sans le dire Pessimiste', () => {
+    const pessimiste = changerProfil(modifie, 'pessimiste');
     expect(profilDesTaux(modifie)).toBeNull();
-    expect(profilDesTaux(prudent)).toBe('prudent');
-    expect(avancesModifies(affiche(prudent))).toEqual(['tauxLivret', 'vacance', 'mobilier']);
-    expect(profilDe(affiche(prudent))).toBeNull();
+    expect(profilDesTaux(pessimiste)).toBe('pessimiste');
+    expect(avancesModifies(affiche(pessimiste))).toEqual(['tauxLivret', 'vacance', 'mobilier']);
+    expect(profilDe(affiche(pessimiste))).toBeNull();
   });
 });
 
 describe('valeurs par défaut du marché', () => {
-  const central = marcheDuProfil('central');
+  const prudent = marcheDuProfil('prudent');
 
-  it('sont le profil Central, les paramètres avancés d’origine et aucun événement de marché', () => {
-    expect(estParDefaut(affiche(central))).toBe(true);
+  it('sont le profil Prudent, les paramètres avancés d’origine et aucun événement de marché', () => {
+    expect(estParDefaut(affiche(prudent))).toBe(true);
   });
 
   it.each([
-    ['un autre profil', marcheDuProfil('prudent')],
-    ['un taux', { ...central, valeurs: { ...central.valeurs, inflation: null } }],
-    ['un paramètre avancé', { ...central, gestion: 0.07 }],
-    ['un événement de marché', { ...central, evenementsMarche: [{ type: 'krach', annee: 2030 }] as const }],
+    ['un autre profil', marcheDuProfil('pessimiste')],
+    ['un taux', { ...prudent, valeurs: { ...prudent.valeurs, inflation: null } }],
+    ['un paramètre avancé', { ...prudent, gestion: 0.07 }],
+    ['un événement de marché', { ...prudent, evenementsMarche: [{ type: 'krach', annee: 2030 }] as const }],
   ])('ne le sont plus avec %s', (_, marche) => {
     expect(estParDefaut(affiche(marche))).toBe(false);
   });
@@ -79,19 +79,19 @@ describe('valeurs par défaut du marché', () => {
 
 describe('saisie complète sous un marché', () => {
   it('perd du patrimoine placé l’année d’un krach', () => {
-    const sans = simulerExemple(2027, marcheDuProfil('central')).resultat.scenarios;
-    const avec = simulerExemple(2027, { ...marcheDuProfil('central'), evenementsMarche: [{ type: 'krach', annee: 2027 }] }).resultat.scenarios;
+    const sans = simulerExemple(2027, marcheDuProfil('prudent')).resultat.scenarios;
+    const avec = simulerExemple(2027, { ...marcheDuProfil('prudent'), evenementsMarche: [{ type: 'krach', annee: 2027 }] }).resultat.scenarios;
     expect(netEn(avec, 'Rester locataire', 2027)).toBeLessThan(netEn(sans, 'Rester locataire', 2027));
   });
 
   it('applique les frais de revente à la résidence principale', () => {
-    const bas = simulerExemple(2027, { ...marcheDuProfil('central'), fraisRevente: 0.04 }).resultat.scenarios;
-    const haut = simulerExemple(2027, { ...marcheDuProfil('central'), fraisRevente: 0.08 }).resultat.scenarios;
+    const bas = simulerExemple(2027, { ...marcheDuProfil('prudent'), fraisRevente: 0.04 }).resultat.scenarios;
+    const haut = simulerExemple(2027, { ...marcheDuProfil('prudent'), fraisRevente: 0.08 }).resultat.scenarios;
     expect(netEn(haut, 'Acheter la résidence principale', 2040)).toBeLessThan(netEn(bas, 'Acheter la résidence principale', 2040));
     expect(netEn(haut, 'Rester locataire', 2040)).toBe(netEn(bas, 'Rester locataire', 2040));
   });
 
   it('refuse un événement de marché hors de la période simulée', () => {
-    expect(() => simulerExemple(2027, { ...marcheDuProfil('central'), evenementsMarche: [{ type: 'krach', annee: 2090 }] })).toThrow(/hors de la période de 2027 à 2083/);
+    expect(() => simulerExemple(2027, { ...marcheDuProfil('prudent'), evenementsMarche: [{ type: 'krach', annee: 2090 }] })).toThrow(/hors de la période de 2027 à 2083/);
   });
 });

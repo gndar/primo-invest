@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { serieHypotheses, tauxImposes } from '../src/moteur/hypotheses';
 
-const central = { rendementPlacements: 0.06, haussePrixImmobilier: 0.02, hausseLoyers: 0.02, inflation: 0.02, tauxLivret: 0.017 };
+const prudent = { rendementPlacements: 0.06, haussePrixImmobilier: 0.02, hausseLoyers: 0.02, inflation: 0.02, tauxLivret: 0.017 };
 
 describe('série d’hypothèses par année', () => {
-  it('répète les valeurs du profil Central chaque année', () => {
-    expect(serieHypotheses({ profil: 'central', anneeDepart: 2027, annees: 3, evenementsMarche: [] })).toEqual([central, central, central]);
+  it('répète les valeurs du profil Prudent chaque année', () => {
+    expect(serieHypotheses({ profil: 'prudent', anneeDepart: 2027, annees: 3, evenementsMarche: [] })).toEqual([prudent, prudent, prudent]);
   });
 
   it('impose le krach de 2008 l’année choisie, loyers, inflation et Livret A inchangés', () => {
-    const prudent = { rendementPlacements: 0.04, haussePrixImmobilier: 0.005, hausseLoyers: 0.015, inflation: 0.025, tauxLivret: 0.017 };
-    const krach = { ...prudent, rendementPlacements: -0.4268, haussePrixImmobilier: -0.093 };
-    expect(serieHypotheses({ profil: 'prudent', anneeDepart: 2027, annees: 4, evenementsMarche: [{ type: 'krach', annee: 2029 }] })).toEqual([
-      prudent,
-      prudent,
+    const pessimiste = { rendementPlacements: 0.04, haussePrixImmobilier: 0.005, hausseLoyers: 0.015, inflation: 0.025, tauxLivret: 0.017 };
+    const krach = { ...pessimiste, rendementPlacements: -0.4268, haussePrixImmobilier: -0.093 };
+    expect(serieHypotheses({ profil: 'pessimiste', anneeDepart: 2027, annees: 4, evenementsMarche: [{ type: 'krach', annee: 2029 }] })).toEqual([
+      pessimiste,
+      pessimiste,
       krach,
-      prudent,
+      pessimiste,
     ]);
   });
 
@@ -30,11 +30,11 @@ describe('série d’hypothèses par année', () => {
   it('remplace toutes les hypothèses pendant les dix ans d’une crise à la japonaise\u202f: trois ans de chute, sept ans de suite', () => {
     const chute = { rendementPlacements: -0.242, haussePrixImmobilier: -0.035, hausseLoyers: 0.026, inflation: 0.027, tauxLivret: 0.046 };
     const suite = { rendementPlacements: 0, haussePrixImmobilier: -0.024, hausseLoyers: 0.012, inflation: 0.006, tauxLivret: 0.01 };
-    expect(serieHypotheses({ profil: 'central', anneeDepart: 2027, annees: 12, evenementsMarche: [{ type: 'crise-japonaise', debut: 2028 }] })).toEqual([
-      central,
+    expect(serieHypotheses({ profil: 'prudent', anneeDepart: 2027, annees: 12, evenementsMarche: [{ type: 'crise-japonaise', debut: 2028 }] })).toEqual([
+      prudent,
       ...Array.from({ length: 3 }, () => chute),
       ...Array.from({ length: 7 }, () => suite),
-      central,
+      prudent,
     ]);
   });
 });
@@ -57,7 +57,7 @@ describe('taux imposés par un événement de marché', () => {
 });
 
 describe('événements de marché refusés', () => {
-  const base = { profil: 'central', anneeDepart: 2027, annees: 10 } as const;
+  const base = { profil: 'prudent', anneeDepart: 2027, annees: 10 } as const;
 
   it('refuse deux événements de marché sur une même année', () => {
     const evenementsMarche = [

@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "nom": "Profil Central, krach en 2030",
+  "nom": "Profil Prudent, krach en 2030",
   "fonction": "simulerMarche",
   "entree": {
     "anneeDepart": 2027,
@@ -16,7 +16,7 @@
       "chargesMensuelles": 80
     },
     "marche": {
-      "profil": "central",
+      "profil": "prudent",
       "annees": 12,
       "evenementsMarche": [
         {

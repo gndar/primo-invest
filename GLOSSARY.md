@@ -73,7 +73,7 @@ Une valeur affichée en gris tant que le ménage n'a pas saisi la sienne ; elle 
 _À éviter_ : préremplissage
 
 **Valeur par défaut** :
-La valeur d'une hypothèse de marché dans une saisie neuve : profil Central, paramètres avancés d'origine, aucun événement de marché. Contrairement à une valeur proposée, elle est écrite dans la saisie et ne dépend d'aucune autre réponse.
+La valeur d'une hypothèse de marché dans une saisie neuve : profil Prudent, paramètres avancés d'origine, aucun événement de marché. Contrairement à une valeur proposée, elle est écrite dans la saisie et ne dépend d'aucune autre réponse.
 _À éviter_ : valeur proposée pour une hypothèse de marché
 
 **Lien de partage** :
@@ -111,5 +111,5 @@ Le taux qu'un événement de marché applique pendant ses années, à la place d
 _À éviter_ : choc, taux remplaçant
 
 **Profil** :
-Un jeu d'hypothèses de marché tout fait (rendement des placements, hausse des prix immobiliers, hausse des loyers, inflation) : Prudent, Central ou Favorable ; « Personnalisé » dès qu'un de ces taux ou un paramètre avancé est modifié. Changer de profil garde les paramètres avancés et l'événement de marché.
+Un jeu d'hypothèses de marché tout fait (rendement des placements, hausse des prix immobiliers, hausse des loyers, inflation) : Pessimiste, Prudent ou Favorable ; « Personnalisé » dès qu'un de ces taux ou un paramètre avancé est modifié. Changer de profil garde les paramètres avancés et l'événement de marché.
 _À éviter_ : scénario de marché, preset, jeu d'hypothèses
