@@ -63,7 +63,7 @@ export function Saisie({ saisie, erreurs, signalements, anneeDepart, ongletIniti
   const edition = { saisie, anneeDepart, erreurs, signalements, cible, onSaisie };
   return (
     <>
-      <Entete titre="Saisie">
+      <Entete titre="Saisie" logo>
         <Partager saisie={saisie} />
       </Entete>
       <Segmented legend="Section" options={ONGLETS} value={onglet} onChange={setOnglet} fill />

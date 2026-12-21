@@ -17,6 +17,7 @@ import { fenetreDe, limitesRetraite, verifier, type IdErreur } from './saisie/ve
 import { Scenarios } from './scenarios/Scenarios';
 import { signalements, type Unite } from './synthese/donnees';
 import { Synthese } from './synthese/Synthese';
+import { OuvrirSynthese } from './ui/ouvrirSynthese';
 import { Entete } from './ui/Entete';
 import { TabBar, type TabItem } from './ui/TabBar';
 
@@ -110,29 +111,31 @@ export function App() {
   return (
     <div className={styles.shell}>
       <main className={styles.page}>
-        {alerte !== null && <Alerte raison={alerte} />}
-        {((tab === 'synthese' && vide) || (tab === 'retraite' && !simulation)) && (
-          <>
-            <Entete titre={TITRES[tab]} />
-            <Invitation vide={vide} erreurs={erreurs} onRemplir={remplir} />
-          </>
-        )}
-        {tab === 'synthese' && !vide && (
-          <Synthese
-            simulation={simulation}
-            erreurs={erreurs}
-            periode={fenetreDe(saisie, anneeDepart)}
-            unite={unite}
-            onUnite={setUnite}
-            marcheAffiche={marcheAffiche(saisie)}
-            onMarche={(marche) => surSaisie({ ...saisie, marche })}
-            onRemplir={remplir}
-            onCible={allerA}
-          />
-        )}
-        {tab === 'retraite' && simulation && <Retraite simulation={simulation} limites={limitesRetraite(saisie, anneeDepart)} unite={unite} onUnite={setUnite} onChoix={(c) => surSaisie(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
-        {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} signalements={signales} anneeDepart={anneeDepart} ongletInitial={onglet} cibleInitiale={cible} onSaisie={surSaisie} />}
-        {tab === 'scenarios' && <Scenarios />}
+        <OuvrirSynthese value={() => select('synthese')}>
+          {alerte !== null && <Alerte raison={alerte} />}
+          {((tab === 'synthese' && vide) || (tab === 'retraite' && !simulation)) && (
+            <>
+              <Entete titre={TITRES[tab]} logo />
+              <Invitation vide={vide} erreurs={erreurs} onRemplir={remplir} />
+            </>
+          )}
+          {tab === 'synthese' && !vide && (
+            <Synthese
+              simulation={simulation}
+              erreurs={erreurs}
+              periode={fenetreDe(saisie, anneeDepart)}
+              unite={unite}
+              onUnite={setUnite}
+              marcheAffiche={marcheAffiche(saisie)}
+              onMarche={(marche) => surSaisie({ ...saisie, marche })}
+              onRemplir={remplir}
+              onCible={allerA}
+            />
+          )}
+          {tab === 'retraite' && simulation && <Retraite simulation={simulation} limites={limitesRetraite(saisie, anneeDepart)} unite={unite} onUnite={setUnite} onChoix={(c) => surSaisie(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
+          {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} signalements={signales} anneeDepart={anneeDepart} ongletInitial={onglet} cibleInitiale={cible} onSaisie={surSaisie} />}
+          {tab === 'scenarios' && <Scenarios />}
+        </OuvrirSynthese>
       </main>
       <TabBar items={tabs} current={tab} onSelect={select} />
     </div>

@@ -1,0 +1,253 @@
+{
+  "format": 1,
+  "nom": "Budget dépassé : le bien loué est désigné quand le scénario sans lui tient le budget cette année-là, aucun bien quand le logement seul le dépasse ou quand deux biens sont loués",
+  "fonction": "simuler",
+  "entree": {
+    "anneeDepart": 2027,
+    "menage": {
+      "personnes": 2,
+      "trancheMarginale": 0.3,
+      "budgetMensuel": 1500,
+      "epargne": 220000,
+      "epargnePrecaution": 20000,
+      "revenusMensuels": [
+        5000,
+        4800
+      ]
+    },
+    "logement": {
+      "loyerMensuel": 950,
+      "chargesMensuelles": 80
+    },
+    "biens": [
+      {
+        "nom": "Studio",
+        "prix": 150000,
+        "taxeFonciere": 750,
+        "copropriete": 1100,
+        "entretien": 500,
+        "assuranceHabitation": 0,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      },
+      {
+        "nom": "T2 meublé",
+        "prix": 240000,
+        "taxeFonciere": 1300,
+        "copropriete": 1800,
+        "entretien": 900,
+        "assuranceHabitation": 0,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      }
+    ],
+    "hypotheses": [
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      }
+    ],
+    "scenarios": [
+      {
+        "nom": "Deux biens loués à perte",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Studio",
+            "apport": 20000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.0025,
+                "quotite": 0.5
+              },
+              {
+                "taux": 0.003,
+                "quotite": 0.5
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "Studio",
+            "loyerMensuel": 400,
+            "chargesRecuperables": 600,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            }
+          },
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "T2 meublé",
+            "apport": 30000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.033,
+            "dureeMois": 240,
+            "assurances": [
+              {
+                "taux": 0.0025,
+                "quotite": 0.5
+              },
+              {
+                "taux": 0.003,
+                "quotite": 0.5
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "T2 meublé",
+            "loyerMensuel": 500,
+            "chargesRecuperables": 600,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            }
+          }
+        ]
+      },
+      {
+        "nom": "Un bien loué à perte",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Studio",
+            "apport": 20000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.0025,
+                "quotite": 0.5
+              },
+              {
+                "taux": 0.003,
+                "quotite": 0.5
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "Studio",
+            "loyerMensuel": 400,
+            "chargesRecuperables": 600,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            }
+          }
+        ]
+      },
+      {
+        "nom": "Loyer du ménage au-delà du budget",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Studio",
+            "apport": 140000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.0025,
+                "quotite": 0.5
+              },
+              {
+                "taux": 0.003,
+                "quotite": 0.5
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "Studio",
+            "loyerMensuel": 1000,
+            "chargesRecuperables": 600,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            }
+          },
+          {
+            "type": "demenager",
+            "annee": 2029,
+            "logement": {
+              "loyerMensuel": 2500,
+              "chargesMensuelles": 100
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "attendu": {
+    "Deux biens loués à perte.raison.code": "cout-logement-superieur-au-budget",
+    "Deux biens loués à perte.raison.annee": "2027",
+    "Deux biens loués à perte.raison.bien": "aucun",
+    "Deux biens loués à perte.raison.montant": "1309.32",
+    "Un bien loué à perte.raison.code": "cout-logement-superieur-au-budget",
+    "Un bien loué à perte.raison.annee": "2027",
+    "Un bien loué à perte.raison.bien": "Studio",
+    "Un bien loué à perte.raison.montant": "84.81",
+    "Loyer du ménage au-delà du budget.raison.code": "cout-logement-superieur-au-budget",
+    "Loyer du ménage au-delà du budget.raison.annee": "2029",
+    "Loyer du ménage au-delà du budget.raison.bien": "aucun",
+    "Loyer du ménage au-delà du budget.raison.montant": "822.61"
+  }
+}

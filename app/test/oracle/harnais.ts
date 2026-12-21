@@ -45,6 +45,13 @@ function aPlat(resultat: Resultat): Obtenu {
     if (!scenario.faisable) {
       obtenu[`${nom}.raison.code`] = scenario.raison.code;
       obtenu[`${nom}.raison.annee`] = scenario.raison.annee;
+      obtenu[`${nom}.raison.bien`] = scenario.raison.bien ?? 'aucun';
+      const raison = scenario.raison;
+      if ('montant' in raison) obtenu[`${nom}.raison.montant`] = raison.montant;
+      if ('tauxMax' in raison) {
+        obtenu[`${nom}.raison.tauxEndettementPourcent`] = raison.tauxEndettement === 'aucun-revenu' ? 'aucun' : raison.tauxEndettement * 100;
+        obtenu[`${nom}.raison.tauxMaxPourcent`] = raison.tauxMax * 100;
+      }
       continue;
     }
     obtenu[`${nom}.faits.anneePlafondPea`] = scenario.faits.anneePlafondPea ?? 'aucune';

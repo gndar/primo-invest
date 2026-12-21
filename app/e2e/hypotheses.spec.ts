@@ -52,7 +52,7 @@ for (const [cas, texte, message] of [
     await expect(page.getByRole('main').getByRole('radio', { name: 'Marché' })).toBeChecked();
     await expect(page.getByRole('main').getByText(message)).toBeVisible();
     await page.getByRole('main').getByRole('textbox', { name: 'Inflation' }).fill('2');
-    await page.getByRole('button', { name: 'Synthèse' }).click();
+    await onglet(page, 'Synthèse').click();
     await expect(valeurCarte(page)).toBeVisible();
     await expect(ligne(page)).toContainText('Prudent');
   });

@@ -5,7 +5,7 @@ import styles from './Scenarios.module.css';
 export function Scenarios() {
   return (
     <>
-      <Entete titre="Scénarios" />
+      <Entete titre="Scénarios" logo />
       <div className={styles.texte}>
         <p>Tous les scénarios partent d’un point de départ commun&#8239;: un budget mensuel, une épargne disponible et un logement occupé.</p>
         <p>Dans tous les scénarios, un budget est alloué pour toutes les dépenses relatives au logement et à l’épargne.</p>

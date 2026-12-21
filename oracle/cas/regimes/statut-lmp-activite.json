@@ -225,8 +225,10 @@
   "attendu": {
     "T2 meublé au micro-BIC.raison.code": "statut-lmp",
     "T2 meublé au micro-BIC.raison.annee": "2029",
+    "T2 meublé au micro-BIC.raison.bien": "T2 meublé",
     "T2 meublé au LMNP réel.raison.code": "statut-lmp",
     "T2 meublé au LMNP réel.raison.annee": "2029",
+    "T2 meublé au LMNP réel.raison.bien": "T2 meublé",
     "T2 au régime le plus avantageux, loué nu.faits.anneePlafondPea": "aucune",
     "T2 au régime le plus avantageux, loué nu.faits.placements.versementMensuelMoyen": "1310.74",
     "T2 au régime le plus avantageux, loué nu.faits.placements.rendementAnnuelMoyenPourcent": "5.00",

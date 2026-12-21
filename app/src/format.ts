@@ -10,12 +10,18 @@ export function eurosCompacts(v: number): string {
   return fine(`${signe(v)}${nombre(0).format(a)}€`);
 }
 
+const auDessus = (v: number, pas: number) => Math.ceil(Number((v / pas).toFixed(6))) * pas;
+
+export const eurosCompactsAuDessus = (v: number) => eurosCompacts(auDessus(v, v >= 1_000_000 ? 10_000 : v >= 1000 ? 1000 : 1));
+
 export const euros = (v: number) => fine(`${signe(v)}${nombre(0).format(Math.abs(v))}€`);
+export const eurosAuDessus = (v: number) => euros(auDessus(v, 1));
 export const eurosParMois = (v: number) => `${euros(v)}/mois`;
 export const eurosParAn = (v: number) => `${euros(v)}/an`;
 const CHIFFRES_SAISIS = 9;
 
 export const pourcentage = (v: number) => fine(`${nombre(1, 0).format(v * 100)}%`);
+export const pourcentageAuDessus = (v: number) => pourcentage(auDessus(v, 0.001));
 
 export function axe(v: number): string {
   const a = Math.abs(v);

@@ -207,7 +207,12 @@
   "attendu": {
     "Second prêt au-delà de 35%.raison.code": "taux-endettement-hcsf",
     "Second prêt au-delà de 35%.raison.annee": "2030",
+    "Second prêt au-delà de 35%.raison.bien": "Studio",
+    "Second prêt au-delà de 35%.raison.tauxEndettementPourcent": "40.24",
+    "Second prêt au-delà de 35%.raison.tauxMaxPourcent": "35.00",
     "Produit de revente insuffisant.raison.code": "apport-inferieur-aux-frais",
-    "Produit de revente insuffisant.raison.annee": "2029"
+    "Produit de revente insuffisant.raison.annee": "2029",
+    "Produit de revente insuffisant.raison.bien": "Appartement T4",
+    "Produit de revente insuffisant.raison.montant": "45748.54"
   }
 }
