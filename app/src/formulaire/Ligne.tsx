@@ -16,10 +16,11 @@ type Proprietes = {
   proposition?: Valeur;
   erreur: string | null;
   bloque?: boolean;
+  autoFocus?: boolean;
   onValeur: (v: Valeur) => void;
 };
 
-export function Ligne({ champ, valeur: saisie, proposition = null, erreur, bloque = false, onValeur }: Proprietes) {
+export function Ligne({ champ, valeur: saisie, proposition = null, erreur, bloque = false, autoFocus = false, onValeur }: Proprietes) {
   const id = useId();
   const valeur = saisie ?? proposition;
   const propose = saisie === null && proposition !== null;
@@ -51,7 +52,7 @@ export function Ligne({ champ, valeur: saisie, proposition = null, erreur, bloqu
           <span className={styles.unite} data-unite="" aria-hidden="true">
             <Icon name="chevron" size="label" />
           </span>
-          <select id={id} value={valeur ?? ''} aria-invalid={erreur !== null} aria-describedby={description} onChange={(e) => onValeur(e.target.value)}>
+          <select id={id} autoFocus={autoFocus} value={valeur ?? ''} aria-invalid={erreur !== null} aria-describedby={description} onChange={(e) => onValeur(e.target.value)}>
             <option value="" disabled>
               Choisir
             </option>
@@ -64,7 +65,7 @@ export function Ligne({ champ, valeur: saisie, proposition = null, erreur, bloqu
         </span>
       ) : (
         <span className={champ.type === 'texte' ? styles.texte : styles.saisie}>
-          <input id={id} className={styles.valeur} data-valeur-saisie="" placeholder={bloque ? '' : 'Saisir'} disabled={bloque} aria-invalid={erreur !== null} aria-describedby={description} {...brouillon} />
+          <input id={id} autoFocus={autoFocus} className={styles.valeur} data-valeur-saisie="" placeholder={bloque ? '' : 'Saisir'} disabled={bloque} aria-invalid={erreur !== null} aria-describedby={description} {...brouillon} />
           {champ.suffixe !== '' && (
             <span className={styles.unite} data-unite="">
               {uniteCollee(champ.suffixe) ? '' : '\u202f'}

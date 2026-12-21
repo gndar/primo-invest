@@ -2,8 +2,8 @@ import { useId, useState, type ReactNode } from 'react';
 import { Icon } from '../ui/Icon';
 import styles from './Formulaire.module.css';
 
-export function Repli({ titre, force, children }: { titre: string; force: boolean; children: ReactNode }) {
-  const [choisi, setChoisi] = useState(false);
+export function Repli({ titre, force, ouvertInitial = false, children }: { titre: string; force: boolean; ouvertInitial?: boolean; children: ReactNode }) {
+  const [choisi, setChoisi] = useState(ouvertInitial);
   const id = useId();
   const ouvert = choisi || force;
   return (

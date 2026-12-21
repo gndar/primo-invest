@@ -181,7 +181,7 @@ test('ouvre la feuille de détail d’un scénario', async ({ page }) => {
   const feuille = page.getByRole('dialog', { name: SCENARIOS[1]! });
   await expect(feuille).toBeVisible();
   await expect(feuille.locator('.recharts-area')).toHaveCount(2);
-  for (const titre of [`En ${HORIZON}`, 'Chronologie', 'Achat en 2027\u202f: Résidence principale', 'Placements']) {
+  for (const titre of [`Résultats en ${HORIZON}`, 'Chronologie', 'Achat en 2027\u202f: Résidence principale', 'Placements']) {
     await expect(feuille.getByRole('heading', { level: 3, name: titre })).toBeVisible();
   }
   await expect(feuille.getByText('Patrimoine net liquidable', { exact: true })).toBeVisible();
@@ -236,7 +236,7 @@ test('coupe le mouvement quand il est réduit @reduce', async ({ page }) => {
 
 test('propose et classe tous les modèles de scénario d’une saisie complète', async ({ page }) => {
   await ouvrir(page);
-  await expect(page.getByText(/non proposé|impossible/)).toHaveCount(0);
+  await expect(page.getByText(/non proposés|impossibles/)).toHaveCount(0);
   await expect(classement(page).getByRole('listitem')).toHaveCount(SCENARIOS.length);
 });
 

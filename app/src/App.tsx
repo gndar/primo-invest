@@ -7,6 +7,7 @@ import { Alerte, EcranAvis } from './partage/Avis';
 import { useConservation } from './partage/useConservation';
 import { Retraite } from './retraite/Retraite';
 import type { Onglet } from './saisie/champs';
+import type { Cible } from './saisie/cibles';
 import { questions } from './saisie/parcours';
 import { SAISIE_VIDE, type Saisie as SaisieMenage } from './saisie/saisie';
 import { calculer, type ChoixRetraite } from './saisie/simulation';
@@ -38,6 +39,7 @@ export function App() {
   const [anneeDepart] = useState(() => new Date().getFullYear());
   const [tab, setTab] = useState<Tab>('synthese');
   const [onglet, setOnglet] = useState<Onglet>('menage');
+  const [cible, setCible] = useState<Cible | null>(null);
   const [unite, setUnite] = useState<Unite>('constants');
   const ouvrirSynthese = () => {
     setParcours(false);
@@ -51,8 +53,15 @@ export function App() {
   const calcul = useMemo(() => (affichee ? calculer(saisie, anneeDepart) : null), [affichee, saisie, anneeDepart]);
   const simulation = calcul && 'simulation' in calcul ? calcul.simulation : null;
   const select = (next: Tab) => {
+    setCible(null);
     setTab(next);
     window.scrollTo({ top: 0 });
+  };
+  const allerA = (c: Cible) => {
+    window.scrollTo({ top: 0 });
+    setCible(c);
+    setOnglet(c.onglet);
+    setTab('saisie');
   };
   if (avis) {
     return (
@@ -104,10 +113,11 @@ export function App() {
             marche={saisie.marche}
             onMarche={(marche) => modifier({ ...saisie, marche })}
             onRemplir={remplir}
+            onCible={allerA}
           />
         )}
-        {tab === 'retraite' && simulation && <Retraite simulation={simulation} limites={limitesRetraite(saisie, anneeDepart)} onChoix={(c) => modifier(avecRetraite(saisie, simulation.entree.retraite, c))} />}
-        {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} anneeDepart={anneeDepart} ongletInitial={onglet} onSaisie={modifier} />}
+        {tab === 'retraite' && simulation && <Retraite simulation={simulation} limites={limitesRetraite(saisie, anneeDepart)} onChoix={(c) => modifier(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
+        {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} anneeDepart={anneeDepart} ongletInitial={onglet} cibleInitiale={cible} onSaisie={modifier} />}
       </main>
       <TabBar items={tabs} current={tab} onSelect={select} />
     </div>
