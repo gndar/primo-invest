@@ -1,4 +1,5 @@
-import { periodeEvenementMarche, type Evenement, type EvenementMarche } from '../moteur/simuler';
+import { periodeEvenementMarche, type Evenement } from '../moteur/simuler';
+import type { EvenementMarcheSaisi } from '../saisie/marche';
 import type { Simulation } from '../saisie/simulation';
 import { fenetre, type Faisable } from './donnees';
 
@@ -6,7 +7,7 @@ export type EvenementDate = { readonly annee: number; readonly texte: string };
 
 const EVENEMENTS: Record<Evenement['type'], string> = { acheter: 'Achat', 'mettre-en-location': 'Mise en location', revendre: 'Revente', demenager: 'Retour' };
 
-const EVENEMENTS_MARCHE: Record<EvenementMarche['type'], { readonly debut: string; readonly fin?: string }> = {
+const EVENEMENTS_MARCHE: Record<EvenementMarcheSaisi['type'], { readonly debut: string; readonly fin?: string }> = {
   krach: { debut: 'Krach' },
   stagnation: { debut: 'Début de la stagnation', fin: 'Fin de la stagnation' },
   'crise-japonaise': { debut: 'Début de la crise', fin: 'Fin de la crise' },
@@ -14,7 +15,7 @@ const EVENEMENTS_MARCHE: Record<EvenementMarche['type'], { readonly debut: strin
 
 export const dater = (e: Evenement): EvenementDate => ({ annee: e.annee, texte: 'bien' in e ? `${EVENEMENTS[e.type]}\u202f: ${e.bien}` : 'Déménagement' });
 
-function daterMarche(e: EvenementMarche): readonly EvenementDate[] {
+function daterMarche(e: EvenementMarcheSaisi): readonly EvenementDate[] {
   const { debut, fin } = periodeEvenementMarche(e);
   const textes = EVENEMENTS_MARCHE[e.type];
   return [{ annee: debut, texte: textes.debut }, ...(textes.fin === undefined ? [] : [{ annee: fin, texte: textes.fin }])];
@@ -27,7 +28,7 @@ function dansLaFenetre(simulation: Simulation, evenements: readonly EvenementDat
 
 export const evenementsDuScenario = (simulation: Simulation, scenario: Faisable) => dansLaFenetre(simulation, scenario.faits.chronologie.filter((e) => e.type !== 'demenager').map(dater));
 
-export function evenementsCommuns(simulation: Simulation, evenementsMarche: readonly EvenementMarche[]): readonly EvenementDate[] {
+export function evenementsCommuns(simulation: Simulation, evenementsMarche: readonly EvenementMarcheSaisi[]): readonly EvenementDate[] {
   const demenagements = simulation.entree.scenarios.flatMap((s) => s.evenements.filter((e) => e.type === 'demenager').map(dater));
   const uniques = new Map([...demenagements, ...evenementsMarche.flatMap(daterMarche)].map((e) => [`${e.annee} ${e.texte}`, e]));
   return dansLaFenetre(simulation, [...uniques.values()]);

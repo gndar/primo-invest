@@ -26,7 +26,7 @@ const valeur: fc.Arbitrary<Valeur> = fc.oneof(fc.constant(null), nombre, fc.inte
 const groupe = <G extends object, V>(modele: G, v: fc.Arbitrary<V>) => fc.record(Object.fromEntries(Object.keys(modele).map((c) => [c, v]))) as unknown as fc.Arbitrary<G>;
 const { valeurs } = SAISIE_VIDE.marche;
 const avancees = Object.fromEntries(Object.entries(SAISIE_VIDE.marche).filter(([, v]) => typeof v === 'number')) as Omit<Saisie['marche'], 'valeurs' | 'evenementsMarche'>;
-const evenementMarche = fc.oneof(fc.record({ type: fc.constant('krach' as const), annee: nombre }), fc.record({ type: fc.constant('stagnation' as const), debut: nombre, duree: nombre }), fc.record({ type: fc.constant('crise-japonaise' as const), debut: nombre }));
+const evenementMarche = fc.oneof(fc.record({ type: fc.constant('krach' as const), annee: nombre, rendementPlacements: valeur, haussePrixImmobilier: valeur }), fc.record({ type: fc.constant('stagnation' as const), debut: nombre, duree: nombre }), fc.record({ type: fc.constant('crise-japonaise' as const), debut: nombre }));
 const saisies: fc.Arbitrary<Saisie> = fc.record({
   menage: groupe(SAISIE_VIDE.menage, valeur),
   residence: groupe(SAISIE_VIDE.residence, valeur),
@@ -67,7 +67,7 @@ const refusDe = (l: object) => ('refus' in l ? String(l.refus) : null);
 
 type Brut = Record<string, unknown>;
 const contenuModifie = (chemin: readonly (string | number)[], modifier: (parent: Brut, cle: string) => void) => {
-  const contenu = JSON.parse(JSON.stringify({ version: 2, saisie: { ...SAISIE_COMPLETE, marche: { ...SAISIE_COMPLETE.marche, evenementsMarche: [{ type: 'krach', annee: 2040 }] } } })) as Brut;
+  const contenu = JSON.parse(JSON.stringify({ version: 3, saisie: { ...SAISIE_COMPLETE, marche: { ...SAISIE_COMPLETE.marche, evenementsMarche: [{ type: 'krach', annee: 2040, rendementPlacements: -0.6, haussePrixImmobilier: null }] } } })) as Brut;
   const parent = chemin.slice(0, -1).reduce((o, c) => o[c] as Brut, contenu);
   modifier(parent, String(chemin.at(-1)));
   return contenu;
@@ -76,7 +76,7 @@ const poser = (v: unknown) => (parent: Brut, cle: string) => void Object.defineP
 const oter = (parent: Brut, cle: string) => void delete parent[cle];
 
 const REFUS: readonly [string, unknown, string][] = [
-  ['une version ultérieure', contenuModifie(['version'], poser(3)), 'Version 3 inconnue, cette application lit la version 2'],
+  ['une version ultérieure', contenuModifie(['version'], poser(4)), 'Version 4 inconnue, cette application lit la version 3'],
   ['une version illisible', contenuModifie(['version'], poser('1')), 'Format inconnu'],
   ['un contenu sans version', contenuModifie(['version'], oter), 'Format inconnu'],
   ['un contenu qui n’est pas un objet', 'null', 'Format inconnu'],
@@ -95,6 +95,7 @@ const REFUS: readonly [string, unknown, string][] = [
   ['une hypothèse d’un autre type', contenuModifie(['saisie', 'marche', 'vacance'], poser(true)), 'Valeur inattendue\u202f: saisie.marche.vacance'],
   ['un nombre infini', JSON.stringify(contenuModifie([], () => undefined)).replace('60000', '1e999'), 'Valeur inattendue\u202f: saisie.menage.epargne'],
   ['un événement de marché inconnu', contenuModifie(['saisie', 'marche', 'evenementsMarche', 0, 'type'], poser('crise')), 'Valeur inattendue\u202f: saisie.marche.evenementsMarche.0'],
+  ['un krach sans ses taux', contenuModifie(['saisie', 'marche', 'evenementsMarche', 0, 'haussePrixImmobilier'], oter), 'Valeur inattendue : saisie.marche.evenementsMarche.0'],
   ['un événement de marché incomplet', contenuModifie(['saisie', 'marche', 'evenementsMarche', 0, 'annee'], oter), 'Valeur inattendue\u202f: saisie.marche.evenementsMarche.0'],
 ];
 
@@ -153,7 +154,7 @@ const enVersion1 = (modifier: (marche: Brut) => void) => {
 };
 
 describe('format', () => {
-  it.each(['v1', 'v2'])('lit un lien figé en %s', async (version) => {
+  it.each(['v1', 'v2', 'v3'])('lit un lien figé en %s', async (version) => {
     const lire = (nom: string) => readFileSync(new URL(`fixtures/partage/${nom}`, import.meta.url), 'utf8').trim();
     expect(await lireLien(lire(`${version}.txt`))).toEqual({ saisie: JSON.parse(lire(`${version}.json`)) });
   });
@@ -166,7 +167,20 @@ describe('format', () => {
     expect(refusDe(await lireLien(fragment(enVersion1(modifier))))).toBe(message);
   });
 
-  it('retrouve une saisie conservée en version 1 et la réécrit en version 2', () => {
+  it.each([
+    ['1', (evenements: readonly unknown[]) => enVersion1((m) => poser(evenements)(m, 'stressTests'))],
+    ['2', (evenements: readonly unknown[]) => ({ version: 2, saisie: { ...SAISIE_COMPLETE, marche: { ...SAISIE_COMPLETE.marche, evenementsMarche: evenements } } })],
+  ])('donne à un krach de version %s les taux −45%% et −10%%, et refuse ceux qui en portent déjà', async (_, contenu) => {
+    const lu = await lireLien(fragment(contenu([{ type: 'krach', annee: 2030 }, { type: 'stagnation', debut: 2040, duree: 5 }])));
+    expect('saisie' in lu && lu.saisie.marche.evenementsMarche).toEqual([
+      { type: 'krach', annee: 2030, rendementPlacements: -0.45, haussePrixImmobilier: -0.1 },
+      { type: 'stagnation', debut: 2040, duree: 5 },
+    ]);
+    const avecTaux = contenu([{ type: 'krach', annee: 2030, rendementPlacements: -0.6, haussePrixImmobilier: -0.2 }]);
+    expect(refusDe(await lireLien(fragment(avecTaux)))).toBe('Valeur inattendue : saisie.marche.evenementsMarche.0');
+  });
+
+  it('retrouve une saisie conservée en version 1 et la réécrit en version 3', () => {
     const { memoire, ouvrir } = appareil();
     ouvrir().enregistrer(SAISIE_COMPLETE);
     const [courant] = memoire.contenu();

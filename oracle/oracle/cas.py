@@ -323,6 +323,22 @@ def tous() -> dict[str, dict]:
             "Profil Prudent, krach en 2030",
             {"profil": "prudent", "annees": 12, "evenementsMarche": [{"type": "krach", "annee": 2030}]},
         ),
+        "marche/krach-taux-personnalises.json": cas_marche(
+            "Profil Prudent, krach en 2030 à −60% en bourse et −25% dans l'immobilier : acheter en 2027 ou rester locataire",
+            {
+                "profil": "prudent",
+                "annees": 12,
+                "evenementsMarche": [{"type": "krach", "annee": 2030, "rendementPlacements": -0.6, "haussePrixImmobilier": -0.25}],
+            },
+            {
+                "menage": menage_acheteur(),
+                "biens": [T3],
+                "scenarios": [
+                    {"nom": "Rester locataire", "enveloppe": "pea", "evenements": []},
+                    {"nom": "Acheter la résidence principale", "enveloppe": "pea", "evenements": [acheter(T3, 40000)]},
+                ],
+            },
+        ),
         "marche/stagnation.json": cas_marche(
             "Profil Prudent, stagnation de 10 ans à partir de 2029",
             {"profil": "prudent", "annees": 12, "evenementsMarche": [{"type": "stagnation", "debut": 2029, "duree": 10}]},

@@ -1,4 +1,4 @@
-import { BAREMES, serieHypotheses, simuler, type Bien, type Entree, type Enveloppe, type HypothesesMarcheAnnee, type Logement, type RegimeFiscal, type Resultat, type ResultatScenario, type Retraite } from '../moteur/simuler';
+import { BAREMES, serieHypotheses, simuler, type Bien, type Entree, type Enveloppe, type EvenementMarche, type HypothesesMarcheAnnee, type Logement, type RegimeFiscal, type Resultat, type ResultatScenario, type Retraite } from '../moteur/simuler';
 import { champsDe, valeurEffective, type IdChamp } from './champs';
 import { valeursMarche, type IdMarche } from './champsMarche';
 import { aDeux, demenage, peutEtreMeuble, REGIME_AUTOMATIQUE } from './effet';
@@ -81,6 +81,9 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
     inflation: n('marche.inflation'),
     tauxLivret: n('marche.tauxLivret'),
   };
+  const evenementsMarche = s.marche.evenementsMarche.map((e, rang): EvenementMarche =>
+    e.type === 'krach' ? { ...e, rendementPlacements: n(`marche.evenementsMarche.${rang}.rendementPlacements`), haussePrixImmobilier: n(`marche.evenementsMarche.${rang}.haussePrixImmobilier`) } : e,
+  );
   const entree: Omit<Entree, 'scenarios'> = {
     anneeDepart,
     menage: {
@@ -98,7 +101,7 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
       ...s.locatifs.map((_, i) => bien(`locatifs.${i}`, texte(`locatifs.${i}.nom`))),
     ],
     retraite,
-    hypotheses: serieHypotheses({ valeurs: hypothesesMarche, anneeDepart, annees: retraite.ageDepart - age + retraite.duree, evenementsMarche: s.marche.evenementsMarche }),
+    hypotheses: serieHypotheses({ valeurs: hypothesesMarche, anneeDepart, annees: retraite.ageDepart - age + retraite.duree, evenementsMarche }),
     baremes: BAREMES,
   };
   const locatifs = s.locatifs.map((_, i): LocatifSaisi => {

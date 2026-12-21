@@ -31,10 +31,9 @@ test('titre chaque section de la Synthèse et de la Retraite', async ({ page }) 
 });
 
 const MARCHE = [
-  [3, 'Prudent, krach en 2027 comme en 2008'],
+  [3, 'Prudent, krach en 2027'],
   [3, 'Taux saisis'],
   [3, 'Événement de marché'],
-  [3, 'Taux imposés en 2027'],
 ];
 
 const deplier = async (l: Locator) => {
@@ -51,7 +50,7 @@ test('titre chaque section de la Saisie et de la feuille Hypothèses, avec un co
     ['Marché', [[2, 'Hypothèses de marché'], ...MARCHE]],
   ] as const) {
     await section(page, nom).check();
-    if (nom === 'Marché') await main.getByRole('combobox', { name: 'Type' }).selectOption('Krach comme en 2008');
+    if (nom === 'Marché') await main.getByRole('combobox', { name: 'Type' }).selectOption('Krach');
     await deplier(main);
     await animationsFinies(page);
     expect(await titres(main)).toEqual([[1, 'Saisie'], ...attendus]);

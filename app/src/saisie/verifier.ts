@@ -1,9 +1,10 @@
 import { euros } from '../format';
-import { coutAchat, periodeEvenementMarche, REGIMES_MEUBLES, type RegimeFiscal, type EvenementMarche, type Periode } from '../moteur/simuler';
+import { coutAchat, periodeEvenementMarche, REGIMES_MEUBLES, type RegimeFiscal, type Periode } from '../moteur/simuler';
 import { AGES_DEPART, anneesAvantRetraite, BAREME, champMenage, champsDe, DUREES_RETRAITE, nomLocatif, valeurEffective, type Champ, type IdChamp, type Onglet } from './champs';
-import { champsMarcheUtiles, type IdMarche } from './champsMarche';
+import { champsKrachDe, champsMarcheUtiles, type IdMarche } from './champsMarche';
 import { refus } from './controle';
 import { aDeux, demenage } from './effet';
+import type { EvenementMarcheSaisi } from './marche';
 import { LOCATIFS_MAX, type Menage, type Saisie } from './saisie';
 
 export const NOM_RESIDENCE = 'Résidence principale';
@@ -50,7 +51,7 @@ export function limitesRetraite(s: Saisie, anneeDepart: number): LimitesRetraite
   };
 }
 
-function erreurEvenementsMarche(evenementsMarche: readonly EvenementMarche[], debut: number, fin: number): string | null {
+function erreurEvenementsMarche(evenementsMarche: readonly EvenementMarcheSaisi[], debut: number, fin: number): string | null {
   const periodes = evenementsMarche.map(periodeEvenementMarche);
   if (periodes.some((p) => !Number.isInteger(p.debut) || !Number.isInteger(p.fin) || p.fin < p.debut)) return 'Événement de marché sans année';
   if (periodes.some((p) => p.debut < debut || p.fin > fin)) return `Événement de marché hors de la période de ${debut} à ${fin}`;
@@ -59,6 +60,7 @@ function erreurEvenementsMarche(evenementsMarche: readonly EvenementMarche[], de
 
 function contexte(s: Saisie, id: IdErreur): string {
   if (id.startsWith('suivante.')) return ' du logement à la retraite';
+  if (id.startsWith('marche.evenementsMarche.')) return ' l’année du krach';
   const rang = /^locatifs\.(\d+)\./.exec(id)?.[1];
   return rang === undefined ? '' : ` de « ${nomLocatif(s, Number(rang))} »`;
 }
@@ -78,7 +80,7 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
     else if (v === null) manquer(c);
     else if (message !== null) signaler(c, message);
   }
-  for (const c of champsMarcheUtiles(s, fenetreDe(s, anneeDepart))) {
+  for (const c of [...champsMarcheUtiles(s, fenetreDe(s, anneeDepart)), ...champsKrachDe(s.marche)]) {
     const v = c.valeur(s.marche);
     const message = v === null ? 'À renseigner' : refus(c, v);
     if (message !== null) signaler({ ...c, onglet: 'marche' }, message, v === null);

@@ -113,7 +113,9 @@
     "evenementsMarche": [
       {
         "type": "krach",
-        "annee": 2031
+        "annee": 2031,
+        "rendementPlacements": -0.45,
+        "haussePrixImmobilier": -0.1
       },
       {
         "type": "stagnation",
