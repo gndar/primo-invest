@@ -9,7 +9,7 @@ export function Scenarios() {
       <div className={styles.texte}>
         <p>Tous les scénarios partent d’un point de départ commun&#8239;: un budget mensuel, une épargne disponible et un logement occupé.</p>
         <p>Dans tous les scénarios, un budget est alloué pour toutes les dépenses relatives au logement et à l’épargne.</p>
-        <p>Le budget qui ne sert pas directement au logement est versé dans la partie épargne.</p>
+        <p>Jusqu’à la retraite, le budget qui ne sert ni au logement ni aux biens loués est versé dans la partie épargne.</p>
         <p>Différents scénarios sont ensuite étudiés en fonction de ce qui est rempli dans l’onglet Saisie&#8239;:</p>
       </div>
       <dl className={styles.scenarios}>
