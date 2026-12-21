@@ -4,7 +4,7 @@ import { faisables } from '../src/synthese/donnees';
 import { evenementsCommuns, evenementsDuScenario, textesEn } from '../src/synthese/evenements';
 import { simulerExemple } from './exemples';
 
-const simulation = simulerExemple(2027, 'central');
+const simulation = simulerExemple(2027, 'prudent');
 
 const scenario = (nom: string) => {
   const s = faisables(simulation).find((x) => x.nom === nom);
