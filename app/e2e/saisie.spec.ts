@@ -214,7 +214,7 @@ test('détaille le taux saisi, le passage au réel et les régimes comparés', a
   await expect(feuille.getByText('Nu, micro-foncier', { exact: true })).toBeVisible();
   await expect(feuille.getByText('Régime fiscal dès 2028', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByText(/^Résidence principale puis locatif.*au-delà du plafond du micro-foncier/)).toBeVisible();
+  await expect(region(page, 'Scénarios non proposés').getByRole('listitem')).toHaveText('Loyers au-delà du plafond du micro-foncierRésidence principale puis locatif');
   await onglet(page, 'Saisie').click();
   await section(page, 'Locatifs').check();
   await studio.getByRole('textbox', { name: 'Loyer perçu' }).fill('1400');
