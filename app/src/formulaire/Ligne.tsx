@@ -14,18 +14,20 @@ type Proprietes = {
   valeur: Valeur;
   proposition?: Proposition | null;
   erreur: string | null;
+  precision?: string | null;
+  bloque?: boolean;
   onValeur: (v: Valeur) => void;
 };
 
-export function Ligne({ champ, valeur: saisie, proposition = null, erreur, onValeur }: Proprietes) {
+export function Ligne({ champ, valeur: saisie, proposition = null, erreur, precision = null, bloque = false, onValeur }: Proprietes) {
   const id = useId();
   const valeur = saisie ?? proposition?.valeur ?? null;
   const propose = saisie === null && proposition !== null;
   const brouillon = useBrouillon(champ, valeur, onValeur);
   const modifie = saisie !== null && proposition !== null && saisie !== proposition.valeur;
-  const note = erreur !== null || modifie || propose ? `${id}-note` : undefined;
+  const note = erreur !== null || modifie || propose || precision !== null ? `${id}-note` : undefined;
   return (
-    <div className={styles.ligne} data-propose={propose || undefined} data-manque={valeur === null || undefined}>
+    <div className={styles.ligne} data-propose={propose || undefined} data-manque={valeur === null || undefined} data-bloque={bloque || undefined}>
       <div className={styles.intitule}>
         <label htmlFor={id}>{champ.libelle}</label>
         {erreur !== null && (
@@ -36,6 +38,11 @@ export function Ligne({ champ, valeur: saisie, proposition = null, erreur, onVal
         {propose && erreur === null && (
           <p id={note} className={styles.origine}>
             {proposition.origine}
+          </p>
+        )}
+        {precision !== null && erreur === null && (
+          <p id={note} className={styles.origine}>
+            {precision}
           </p>
         )}
         {modifie && (
@@ -65,7 +72,7 @@ export function Ligne({ champ, valeur: saisie, proposition = null, erreur, onVal
         </span>
       ) : (
         <span className={champ.type === 'texte' ? styles.texte : styles.saisie}>
-          <input id={id} className={styles.valeur} data-valeur-saisie="" placeholder="Saisir" aria-invalid={erreur !== null} aria-describedby={note} {...brouillon} />
+          <input id={id} className={styles.valeur} data-valeur-saisie="" placeholder={bloque ? '' : 'Saisir'} disabled={bloque} aria-invalid={erreur !== null} aria-describedby={note} {...brouillon} />
           {champ.suffixe !== '' && (
             <span className={styles.unite} data-unite="">
               {uniteCollee(champ.suffixe) ? '' : '\u202f'}

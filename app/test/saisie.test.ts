@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { RegimeFiscal } from '../src/moteur/simuler';
-import { CHAMPS_MARCHE } from '../src/saisie/champsMarche';
+import { CHAMPS_MARCHE, portee } from '../src/saisie/champsMarche';
 import { lireNombre } from '../src/saisie/controle';
 import { champsDe, champsLocatif, champsResidence, champsSuivante, demenage, valeurEffective } from '../src/saisie/champs';
 import { marcheDuProfil } from '../src/saisie/marche';
@@ -394,6 +394,36 @@ describe('marché', () => {
     expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...central, evenementsMarche: [{ type: 'krach', annee: 2090 }] } })).toEqual([['marche.evenementsMarche', 'Événement de marché hors de la période de 2027 à 2083']]);
     expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...central, evenementsMarche: [{ type: 'crise-japonaise', debut: 2074 }] } })).toEqual([]);
     expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...central, evenementsMarche: [{ type: 'crise-japonaise', debut: 2075 }] } })).toEqual([['marche.evenementsMarche', 'Événement de marché hors de la période de 2027 à 2083']]);
+  });
+});
+
+describe('taux saisis sous un événement de marché', () => {
+  const PERIODE = { debut: 2027, fin: 2056 };
+  const champ = (cle: string) => CHAMPS_MARCHE.find((c) => c.id === `marche.${cle}`)!;
+  const stagnation = (duree: number): Saisie => {
+    const s = menage({ age: 59, depart: 64, duree: 25 });
+    return { ...s, marche: { ...s.marche, evenementsMarche: [{ type: 'stagnation', debut: 2027, duree }] } };
+  };
+  const avecRendement = (s: Saisie, v: Valeur): Saisie => ({ ...s, marche: { ...s.marche, valeurs: { ...s.marche.valeurs, rendementPlacements: v } } });
+
+  it('situe les années où un taux saisi est remplacé', () => {
+    const { evenementsMarche } = stagnation(10).marche;
+    expect(portee(champ('rendementPlacements'), evenementsMarche, PERIODE)).toEqual({ remplacements: [{ debut: 2027, fin: 2036 }], sansEffet: false });
+    expect(portee(champ('hausseLoyers'), evenementsMarche, PERIODE)).toEqual({ remplacements: [], sansEffet: false });
+    expect(portee(champ('fraisRevente'), evenementsMarche, PERIODE)).toEqual({ remplacements: [], sansEffet: false });
+    expect(portee(champ('tauxLivret'), [{ type: 'crise-japonaise', debut: 2030 }], PERIODE)).toEqual({ remplacements: [{ debut: 2030, fin: 2039 }], sansEffet: false });
+  });
+
+  it('prive d’effet les seuls taux remplacés pendant toute la période simulée', () => {
+    const { evenementsMarche } = stagnation(30).marche;
+    expect(CHAMPS_MARCHE.filter((c) => portee(c, evenementsMarche, PERIODE).sansEffet).map((c) => c.id)).toEqual(['marche.rendementPlacements', 'marche.haussePrixImmobilier']);
+    expect(portee(champ('rendementPlacements'), evenementsMarche, { ...PERIODE, fin: 2057 }).sansEffet).toBe(false);
+    expect(portee(champ('rendementPlacements'), evenementsMarche, null).sansEffet).toBe(false);
+  });
+
+  it.each([['hors bornes', 0.4], ['vide', null], ['illisible', '2x']] as const)('calcule malgré un taux %s privé d’effet, et le refuse dès qu’il compte', (_, v) => {
+    expect(simulation(avecRendement(stagnation(30), v)).resultat).toEqual(simulation(stagnation(30)).resultat);
+    expect(refus(avecRendement(stagnation(20), v)).map(([id]) => id)).toEqual(['marche.rendementPlacements']);
   });
 });
 

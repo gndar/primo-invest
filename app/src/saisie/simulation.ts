@@ -5,7 +5,7 @@ import { proposer, type Financement, type LocatifSaisi, type Location, type NonP
 import { DUREE_MOBILIER } from './references';
 import { regimesAppliques } from './regimes';
 import type { Saisie } from './saisie';
-import { NOM_RESIDENCE, NOM_SUIVANTE, verifier, type Erreur } from './verifier';
+import { NOM_RESIDENCE, NOM_SUIVANTE, fenetreDe, verifier, type Erreur } from './verifier';
 
 type Habite = 'residence' | 'suivante';
 type Loue = `locatifs.${number}`;
@@ -40,7 +40,7 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
     if (typeof v !== 'number') throw new Error(`nombre absent\u202f: ${id}`);
     return v;
   };
-  const marche = marcheVerifie(s.marche);
+  const marche = marcheVerifie(s.marche, fenetreDe(s, anneeDepart));
   const personnes = texte('menage.personnes') === '2' ? 2 : 1;
 
   const logement = (p: Habite): Logement => ({ loyerMensuel: n(`${p}.loyer`), chargesMensuelles: n(`${p}.charges`) });

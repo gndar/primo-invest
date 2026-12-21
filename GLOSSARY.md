@@ -102,6 +102,10 @@ _À éviter_ : investissement, ville
 Une trajectoire de marché défavorable imposée (krach comme en 2008, stagnation, crise à la japonaise) pour voir comment chaque scénario y résiste.
 _À éviter_ : stress test, scénario de marché, événement seul
 
+**Taux imposé** :
+Le taux qu'un événement de marché applique pendant ses années, à la place du taux saisi.
+_À éviter_ : choc, taux remplaçant
+
 **Profil** :
 Un jeu d'hypothèses de marché tout fait (rendement des placements, hausse des prix immobiliers, hausse des loyers, inflation) : Prudent, Central ou Favorable ; « Personnalisé » dès qu'une valeur est modifiée.
 _À éviter_ : scénario de marché, preset, jeu d'hypothèses
