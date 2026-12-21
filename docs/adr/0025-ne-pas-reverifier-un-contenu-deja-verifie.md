@@ -6,7 +6,7 @@ La vérification durait dix minutes, dont près de huit pour Playwright, et tour
 
 Relancer à la main toute une exécution refait les tests : le site qu'elle avait déposé n'est plus disponible.
 
-Seuls les fichiers que ni le build ni les tests ne lisent sont exclus de l'empreinte : `docs/adr/`, `docs/agents/`, `CLAUDE.md`, `CODING_STANDARDS.md`, `GLOSSARY.md` et `LICENSE`. Les modifier seuls ne relance donc rien. `docs/research/` compte : `sources.test.ts` le lit. Un nouveau fichier compte par défaut.
+Seuls les fichiers que ni le build ni les tests ne lisent sont exclus de l'empreinte : `docs/adr/`, `docs/agents/`, `CLAUDE.md`, `CODING_STANDARDS.md`, `GLOSSARY.md` et `LICENSE`. Les modifier seuls ne relance donc aucun test ; seule la recherche de renvois au suivi des tâches dans la documentation (`npm run docs:verifier`), immédiate, tourne à chaque fois. `docs/research/` compte : `sources.test.ts` le lit. Un nouveau fichier compte par défaut.
 
 Un site produit par un fork ou par Dependabot n'est jamais repris : du code non relu pourrait déposer un site sous le nom d'un autre contenu.
 

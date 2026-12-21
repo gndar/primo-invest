@@ -59,7 +59,7 @@ Exemple de contrôle : émolument proportionnel sur 200 000€ = 251,55 + 167,58
 
 ## B. Conventions du simulateur
 
-1. **Date de l'achat.** Le bien est acheté le 1er janvier de l'année de départ, avant le placement de l'épargne. Un achat à une autre date (« Louer puis acheter ») suppose de liquider des placements en cours et relève d'un autre ticket : la saisie est refusée. Un déménagement dans un scénario qui achète est refusé pour la même raison (revente).
+1. **Date de l'achat.** Le bien est acheté le 1er janvier de l'année de départ, avant le placement de l'épargne. Un achat à une autre date (« Louer puis acheter ») suppose de liquider des placements en cours et n'est pas traité dans cette note : la saisie est refusée. Un déménagement dans un scénario qui achète est refusé pour la même raison (revente).
 2. **Logement équivalent.** Le bien acheté est le logement que le ménage occupe : le scénario « Rester locataire » loue ce même logement au loyer saisi (ADR 0004). Le loyer et les charges locatives disparaissent du budget de l'acheteur.
 3. **Frais de notaire.** Droits de mutation (A.1) au taux départemental de 4,50% pour un primo-accédant (le taux réel peut être plus bas dans quelques départements), émolument proportionnel (A.2) sans remise, TVA de 20%, contribution de sécurité immobilière, plus les émoluments de formalités et débours saisis en euros, toutes taxes comprises. Un couple est supposé primo-accédant pour la totalité.
 4. **Garantie.** Les frais de garantie sont saisis en euros : aucun barème ne les fixe.

@@ -1,6 +1,6 @@
 # Villes types : prix, loyer et taxe foncière au m²
 
-État au 21 décembre 2026. Fixe les valeurs qui pré-remplissent la saisie (#16) pour douze grandes villes et la moyenne nationale. Toutes les sources ont été consultées le 21/12/2026. Aucune ville n'est choisie pour une raison personnelle (ADR 0010) : la liste suit le critère écrit en B.1.
+État au 21 décembre 2026. Fixe les valeurs qui pré-remplissent la saisie pour douze grandes villes et la moyenne nationale. Toutes les sources ont été consultées le 21/12/2026. Aucune ville n'est choisie pour une raison personnelle (ADR 0010) : la liste suit le critère écrit en B.1.
 
 La partie A rassemble les sources, la partie B la méthode, la partie C le tableau à reprendre, la partie D les contrôles.
 
