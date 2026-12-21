@@ -79,4 +79,4 @@ Le PEA PME-ETI (225 000€ cumulés) est hors périmètre : il ne reçoit que de
 1. **CSG déductible et abattement de l'assurance vie** : le BOFiP exclut la déduction pour les produits « partiellement exonérés » sans viser l'abattement. Le simulateur ne déduit la CSG que sur la part imposée après abattement.
 2. **Option pour le barème** : la tranche marginale saisie est supposée inchangée par l'ajout du gain de liquidation (ADR 0007). Un gain important ferait monter la tranche réelle.
 3. **Taux du Livret A** : hypothèse de marché (1,7% du 01/08/2026 au 31/01/2027, F2365), pas un barème.
-4. Articles du CGI, du CMF et du CSS non lus sur Légifrance (refus d'accès automatisé) : à revérifier lors de l'audit (#19).
+4. Articles du CGI, du CMF et du CSS non lus sur Légifrance (refus d'accès automatisé) : à revérifier avant la publication.

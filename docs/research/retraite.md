@@ -88,4 +88,4 @@ Pour un portefeuille diversifié vendu en proportion, le prix moyen pondéré re
 4. **Reste à vivre moyen** : une moyenne sur la durée de la retraite lisse la fin d'un prêt ou une hausse des loyers plus rapide que l'inflation ; la trajectoire annuelle donne le détail.
 5. **Prélèvements sociaux annuels du fonds en euros** : l'assurance vie est taxée au rachat seulement, comme pendant la phase d'activité.
 6. **Biens locatifs à la retraite** : conservés et loués jusqu'à la fin de la retraite ; ni revente ni reprise du bien pour l'habiter. La tranche marginale saisie s'applique aussi aux revenus fonciers et BIC de la retraite (point 1).
-7. Articles du CGI et du CSS non lus sur Légifrance : à revérifier lors de l'audit (#19).
+7. Articles du CGI et du CSS non lus sur Légifrance : à revérifier avant la publication.

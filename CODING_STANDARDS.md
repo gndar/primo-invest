@@ -5,6 +5,7 @@
 - Dépôt fait pour être repris par d'autres : propre, bien structuré, lisible sans explication.
 - Un concept porte un seul nom, celui de `GLOSSARY.md`, dans l'interface, les types, les champs, l'oracle, les tests et la documentation. Quand le terme change, tout est renommé dans la même pull request, format de la saisie compris : on augmente sa version et on convertit l'ancienne (ADR 0020). Un ancien nom ne survit que dans cette conversion et ses tests.
 - Modules profonds : une interface petite qui cache beaucoup de comportement (https://www.aihero.dev/skills-codebase-design).
+- La documentation ne cite aucun ticket ni aucune pull request : un fork n'y a pas accès. Écrire « prévu pour plus tard ». `npm run docs:verifier` le refuse, sauf dans les fichiers de méthode (`docs/agents/`, `CLAUDE.md`, ce fichier).
 - Aucune donnée personnelle dans le dépôt (villes choisies, revenus, apports, prix).
 - Aucun calcul publié sans vérification indépendante (ADR 0008).
 - Typographie : pas d'espace entre un nombre et `%` ou `€` (`5%`, `75k€`). Espace fine insécable (U+202F) avant `:`, `;`, `!`, `?`.
@@ -12,7 +13,7 @@
 
 ## Tests
 - Un bon test vérifie un comportement observable par l'interface publique d'un module, jamais un détail interne. La valeur attendue vient d'une source indépendante : l'oracle, un exemple chiffré, la spec. Jamais recalculée comme le code la calcule.
-- `npm run verify` est la seule porte : typecheck, lint, cas de l'oracle, Vitest, build, Playwright. Elle tourne en CI à chaque pull request et sur `main`, sauf si ce contenu a déjà été vérifié : le site testé est alors repris (ADR 0025).
+- `npm run verify` est la seule porte : documentation, typecheck, lint, cas de l'oracle, Vitest, build, Playwright. Elle tourne en CI à chaque pull request et sur `main`, sauf si ce contenu a déjà été vérifié : le site testé est alors repris (ADR 0025).
 - Un test Playwright tourne à 390px. S'il vérifie une mise en page (alignement, débordement, capture), ajouter `@largeurs` à son titre : il tourne aussi à 768 et 1440px (ADR 0025).
 - Déterminisme : le moteur (`app/src/moteur/`) ne lit ni l'horloge ni le hasard ; une date ou une graine est une entrée. Fuseau, langue et graine de fast-check sont fixés par la configuration de Vitest (ADR 0013).
 
