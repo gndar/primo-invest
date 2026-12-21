@@ -3,7 +3,7 @@ import { DUREE_CRISE_JAPONAISE, periodeEvenementMarche, TAUX_KRACH, type NomProf
 import { SANS_BORNES } from '../saisie/champs';
 import { champsKrachDe, portee, tauxImposesAffiches, type ChampMarche, type MarcheAffiche, type Portee } from '../saisie/champsMarche';
 import { EVENEMENTS_MARCHE, nomDuProfil, PROFILS } from '../saisie/libellesMarche';
-import { avancesModifies, changerProfil, estRetablissable, profilDesTaux, retablirMarche, tauxPersonnalises, type EvenementMarcheSaisi, type MarcheSaisi } from '../saisie/marche';
+import { avancesModifies, changerProfil, estRetablissable, profilRespecte, retablirMarche, tauxPersonnalises, type EvenementMarcheSaisi, type MarcheSaisi } from '../saisie/marche';
 import { ID_EVENEMENTS_MARCHE, type Erreur, type Fenetre } from '../saisie/verifier';
 import { Faits } from '../ui/Faits';
 import { Section } from '../ui/Section';
@@ -97,7 +97,7 @@ function Profils({ affiche, onMarche }: { affiche: MarcheAffiche; onMarche: (m: 
       <Segmented<NomProfil | 'personnalise'>
         legend="Hypothèses de marché"
         options={OPTIONS}
-        value={profilDesTaux(affiche.marche) ?? 'personnalise'}
+        value={profilRespecte(affiche.marche) ?? 'personnalise'}
         onChange={(p) => p !== 'personnalise' && onMarche(changerProfil(affiche.marche, p))}
         fill
       />

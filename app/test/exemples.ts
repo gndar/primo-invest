@@ -1,7 +1,7 @@
 import { champsDe } from '../src/saisie/champs';
 import { ajouterLocatif, SAISIE_VIDE, type Saisie, type Valeur } from '../src/saisie/saisie';
-import type { NomProfil } from '../src/moteur/simuler';
-import { marcheDuProfil, type Marche } from '../src/saisie/marche';
+import type { HypothesesMarcheAnnee, NomProfil } from '../src/moteur/simuler';
+import { marcheDuProfil, type Marche, type MarcheSaisi } from '../src/saisie/marche';
 import { calculer, type ChoixRetraite, type Simulation } from '../src/saisie/simulation';
 
 const menage = { ...SAISIE_VIDE.menage, personnes: '2', age: 32, revenu1: 3000, revenu2: 2800, tranche: '30', epargne: 60000, precaution: 15000, budget: 2400, pension: 2800, duree: 25 };
@@ -20,6 +20,8 @@ export const SAISIE_COMPLETE: Saisie = ajouterLocatif(
   },
   { nom: 'Studio', ville: 'Moyenne nationale', surface: 25, prix: 150000, loyer: 700, apport: 20000, taxe: 800 },
 );
+
+export const avecTaux = (m: MarcheSaisi, cle: keyof HypothesesMarcheAnnee, v: Valeur): MarcheSaisi => ({ ...m, valeurs: { ...m.valeurs, [cle]: v } });
 
 export function ecrire(s: Saisie, id: string, v: Valeur): Saisie {
   const champ = champsDe(s).find((c) => c.id === id);

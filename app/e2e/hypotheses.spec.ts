@@ -365,6 +365,31 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
   });
 }
 
+for (const [ecran, afficher] of Object.entries(ECRANS)) {
+  test(`${ecran}\u202f: revient au profil choisi même quand les taux saisis sont ceux d’un autre profil`, async ({ page }) => {
+    const zone = await afficher(page);
+    const personnalise = etatMarche(zone, 'Personnalisé');
+    const profil = (nom: string) => zone.getByRole('radio', { name: nom, exact: true });
+    await profil('Pessimiste').check();
+    for (const [nom, valeur] of [['Rendement de la bourse', '6'], ['Hausse des prix immobiliers', '2'], ['Hausse des loyers', '2'], ['Inflation', '2']] as const) {
+      await taux(zone, nom).fill(valeur);
+      await expect(personnalise).toBeVisible();
+      await expect(zone.locator('[data-personnalisee]').first()).toBeVisible();
+    }
+    await expect(profil('Prudent')).not.toBeChecked();
+    await taux(zone, 'Inflation').fill('2,1');
+    await zone.getByRole('button', { name: 'Rétablir les valeurs du profil' }).click();
+    await expect(profil('Pessimiste')).toBeChecked();
+    await expect(taux(zone, 'Rendement de la bourse')).toHaveValue('4');
+    await expect(taux(zone, 'Inflation')).toHaveValue('2,5');
+
+    for (const [nom, valeur] of [['Rendement de la bourse', '6'], ['Hausse des prix immobiliers', '2'], ['Hausse des loyers', '2'], ['Inflation', '2']] as const) await taux(zone, nom).fill(valeur);
+    await profil('Prudent').check();
+    await expect(etatMarche(zone, 'Prudent')).toBeVisible();
+    await expect(zone.getByRole('button', { name: /^Rétablir/ })).toHaveCount(0);
+  });
+}
+
 test('bloque les taux remplacés pendant toute la période simulée et garde leur valeur', async ({ page }) => {
   await remplirParcours(page);
   await onglet(page, 'Saisie').click();

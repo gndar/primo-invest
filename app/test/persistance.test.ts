@@ -7,10 +7,10 @@ import { creerLien, lireLien } from '../src/persistance/lien';
 import { champsDe } from '../src/saisie/champs';
 import { marcheAffiche } from '../src/saisie/champsMarche';
 import { lireNombre } from '../src/saisie/controle';
-import { changerProfil, ecrireTaux, marcheDuProfil, profilDesTaux, retablirMarche } from '../src/saisie/marche';
+import { changerProfil, marcheDuProfil, profilRespecte, retablirMarche } from '../src/saisie/marche';
 import { ajouterLocatif, SAISIE_VIDE, type Saisie, type Valeur } from '../src/saisie/saisie';
 import { calculer } from '../src/saisie/simulation';
-import { SAISIE_COMPLETE } from './exemples';
+import { avecTaux, SAISIE_COMPLETE } from './exemples';
 
 const EPARGNE = champsDe(SAISIE_VIDE).find((c) => c.id === 'menage.epargne')!;
 const ORIGINE = 'https://exemple.test';
@@ -210,7 +210,7 @@ describe('format', () => {
     const { memoire, ouvrir } = appareil();
     ouvrir().enregistrer(SAISIE_COMPLETE);
     memoire.setItem(memoire.key(0)!, JSON.stringify(contenu));
-    for (const source of [lu, ouvrir().lire()]) expect('saisie' in source && profilDesTaux(source.saisie.marche)).toBe(profil);
+    for (const source of [lu, ouvrir().lire()]) expect('saisie' in source && profilRespecte(source.saisie.marche)).toBe(profil);
   });
 
   it.each([
@@ -229,7 +229,7 @@ describe('format', () => {
   });
 
   it.each(['pessimiste', 'favorable'] as const)('revient au profil %s choisi avant le partage ou le rechargement', async (profil) => {
-    const marche = { ...ecrireTaux(ecrireTaux(changerProfil(SAISIE_COMPLETE.marche, profil), 'inflation', 0.02), 'hausseLoyers', 0.02), vacance: 0.08 };
+    const marche = { ...avecTaux(avecTaux(changerProfil(SAISIE_COMPLETE.marche, profil), 'inflation', 0.02), 'hausseLoyers', 0.02), vacance: 0.08 };
     const s: Saisie = { ...SAISIE_COMPLETE, marche };
     const { ouvrir } = appareil();
     ouvrir().enregistrer(s);

@@ -2,7 +2,7 @@ import { taux } from '../format';
 import { periodeEvenementMarche, TAUX_KRACH, tauxImposes, type HypothesesMarcheAnnee, type Periode, type TauxKrach } from '../moteur/simuler';
 import { valeurAffichee, type Controle } from './controle';
 import { aUnEffet } from './effet';
-import { ecrireTaux, type Avancees, type CleMarche, type EvenementMarcheSaisi, type MarcheSaisi, type Valeur } from './marche';
+import type { Avancees, CleMarche, EvenementMarcheSaisi, MarcheSaisi, Valeur } from './marche';
 import type { Saisie } from './saisie';
 
 export type IdMarche = `marche.${CleMarche | 'evenementsMarche' | `evenementsMarche.${number}.${keyof TauxKrach}`}`;
@@ -27,7 +27,7 @@ const multiplier = (v: Valeur, facteur: number) => (typeof v === 'number' ? Numb
 
 type LentilleMarche = Lentille & { readonly cle: CleMarche };
 
-const hypothese = (cle: keyof HypothesesMarcheAnnee): LentilleMarche => ({ cle, lire: (m) => m.valeurs[cle], poser: (m, v) => ecrireTaux(m, cle, v) });
+const hypothese = (cle: keyof HypothesesMarcheAnnee): LentilleMarche => ({ cle, lire: (m) => m.valeurs[cle], poser: (m, v) => ({ ...m, valeurs: { ...m.valeurs, [cle]: v } }) });
 const avancee = (cle: keyof Avancees): LentilleMarche => ({ cle, lire: (m) => m[cle], poser: (m, v) => ({ ...m, [cle]: v }) });
 
 const champSaisi = (id: IdMarche, { lire, poser }: Lentille, libelle: string, suffixe: string, min: number, max: number): ChampSaisi => {

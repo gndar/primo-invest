@@ -33,14 +33,7 @@ export function changerProfil(marche: MarcheSaisi, profil: NomProfil): MarcheSai
   return { ...marche, profil, valeurs: { ...marche.valeurs, ...Object.fromEntries(TAUX_DU_PROFIL.map((cle) => [cle, valeurs[cle]])) } };
 }
 
-const aLesTauxDe = (nom: NomProfil, { valeurs }: MarcheSaisi) => TAUX_DU_PROFIL.every((cle) => valeursDuProfil(nom)[cle] === valeurs[cle]);
-
-export function ecrireTaux(marche: MarcheSaisi, cle: keyof HypothesesMarcheAnnee, valeur: Valeur): MarcheSaisi {
-  const ecrite = { ...marche, valeurs: { ...marche.valeurs, [cle]: valeur } };
-  return { ...ecrite, profil: NOMS_PROFILS.find((nom) => aLesTauxDe(nom, ecrite)) ?? marche.profil };
-}
-
-export const profilDesTaux = (marche: MarcheSaisi): NomProfil | null => (aLesTauxDe(marche.profil, marche) ? marche.profil : null);
+export const profilRespecte = ({ profil, valeurs }: MarcheSaisi): NomProfil | null => (TAUX_DU_PROFIL.every((cle) => valeursDuProfil(profil)[cle] === valeurs[cle]) ? profil : null);
 
 export type CleMarche = keyof HypothesesMarcheAnnee | keyof Avancees;
 
@@ -57,7 +50,7 @@ export function tauxPersonnalises(affiche: MarcheAffiche): readonly CleMarche[] 
   return [...TAUX_DU_PROFIL.filter((cle) => affiche.marche.valeurs[cle] !== taux[cle]), ...avancesModifies(affiche)];
 }
 
-export const profilDe = (affiche: MarcheAffiche): NomProfil | null => (avancesModifies(affiche).length > 0 ? null : profilDesTaux(affiche.marche));
+export const profilDe = (affiche: MarcheAffiche): NomProfil | null => (avancesModifies(affiche).length > 0 ? null : profilRespecte(affiche.marche));
 
 export const estRetablissable = (affiche: MarcheAffiche): boolean => profilDe(affiche) === null || affiche.marche.evenementsMarche.length > 0;
 
