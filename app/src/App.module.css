@@ -13,3 +13,7 @@
   margin: 0 auto;
   padding: var(--space-5) var(--layout-page-inline) var(--space-7);
 }
+
+.page > section {
+  margin-block-start: var(--space-5);
+}

@@ -1,8 +1,8 @@
 .cle {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-4);
+  gap: var(--space-2);
+  padding: var(--space-5);
   border-radius: var(--radius-block);
   background-color: var(--color-surface-1);
 }
