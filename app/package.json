@@ -11,7 +11,8 @@
     "build": "vite build",
     "e2e": "playwright test",
     "preview": "vite preview --host",
-    "verify": "npm run typecheck && npm run lint && npm run oracle:verifier && npm run test && npm run build && npm run e2e",
+    "docs:verifier": "node tooling/docs-sans-ticket.ts",
+    "verify": "npm run docs:verifier && npm run typecheck && npm run lint && npm run oracle:verifier && npm run test && npm run build && npm run e2e",
     "oracle": "uv run --directory ../oracle --locked python -m oracle.generer",
     "oracle:verifier": "uv run --directory ../oracle --locked python -m oracle.generer --verifier",
     "captures:maj": "sh tooling/captures.sh"

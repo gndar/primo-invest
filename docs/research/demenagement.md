@@ -84,4 +84,4 @@ La partie A rassemble les règles de droit, la partie B les conventions de modè
 3. **Location meublée de l'ancienne résidence principale** : refusée (B.3).
 4. **Revenus futurs** : les revenus du ménage pour le taux d'endettement d'un achat différé suivent l'inflation, convention qui ignore la progression de carrière.
 5. **Reprise à la fin de la location** : comme `locatif-nu.md` (point ouvert 2), seule l'économie d'impôt est réintégrée.
-6. BOI-RFPI-PVI-10-40-10 lu dans ses versions de 2012 et 2018 seulement : à revérifier lors de l'audit (#19).
+6. BOI-RFPI-PVI-10-40-10 lu dans ses versions de 2012 et 2018 seulement : à revérifier avant la publication.
