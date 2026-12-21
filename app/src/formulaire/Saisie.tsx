@@ -9,7 +9,6 @@ import { ChampsMarche } from './ChampsMarche';
 import styles from './Formulaire.module.css';
 import { Ligne } from './Ligne';
 import { Repli } from './Repli';
-import { Sources } from './Sources';
 
 const ONGLETS: readonly { value: Onglet; label: string }[] = [
   { value: 'menage', label: 'Ménage' },
@@ -41,7 +40,6 @@ function Champs({ titre, action, champs, saisie, erreurs, onSaisie }: Edition & 
           {avances.map(rendre)}
         </Repli>
       )}
-      <Sources champs={champs} saisie={saisie} />
     </section>
   );
 }

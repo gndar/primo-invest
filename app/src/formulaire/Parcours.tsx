@@ -5,8 +5,8 @@ import { derivesDuLogement, questions } from '../saisie/parcours';
 import type { Saisie } from '../saisie/saisie';
 import type { Erreur } from '../saisie/verifier';
 import { Icon } from '../ui/Icon';
+import { PourLecteurEcran } from '../ui/PourLecteurEcran';
 import styles from './Parcours.module.css';
-import { Sources } from './Sources';
 import { useBrouillon } from './useBrouillon';
 
 type Proprietes = {
@@ -81,17 +81,20 @@ function Question({ champ, rang, total, saisie, erreur, onSaisie, onSuivant, onR
         </p>
       )}
       {derives.length > 0 && (
-        <>
-          <dl className={styles.derive}>
-            {derives.map((c) => (
-              <div key={c.id}>
-                <dt>{c.libelle}</dt>
+        <dl className={styles.derive}>
+          {derives.map((c) => {
+            const propose = c.valeur(saisie) === null;
+            return (
+              <div key={c.id} data-propose={propose || undefined}>
+                <dt>
+                  {c.libelle}
+                  {propose && <PourLecteurEcran>, valeur proposée</PourLecteurEcran>}
+                </dt>
                 <dd>{valeurAffichee(c, valeurEffective(saisie, c))}</dd>
               </div>
-            ))}
-          </dl>
-          <Sources champs={derives} saisie={saisie} />
-        </>
+            );
+          })}
+        </dl>
       )}
       {(champ.type !== 'choix' || pret) && (
         <button type="submit" className={styles.continuer} disabled={!pret}>

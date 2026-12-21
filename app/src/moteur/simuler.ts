@@ -24,7 +24,6 @@ export type { FaitsLocation, FiscaliteLocative, FiscaliteMeublee, FiscaliteNue, 
 export { REGIMES_FISCAUX, REGIMES_MEUBLES, REGIMES_NUS } from './location';
 export type { Bareme } from './baremes';
 export { BAREMES } from './baremes';
-export type { ValeurSourcee } from './hypotheses';
 export { DUREE_CRISE_JAPONAISE, FRAIS_REVENTE, GESTION, GROS_TRAVAUX_M2, MOBILIER, VACANCE, periodeEvenementMarche, serieHypotheses, valeursDuProfil, type HypothesesMarcheAnnee, type NomProfil, type EvenementMarche } from './hypotheses';
 export type { Demenager, Evenement, Logement, Revendre } from './parcours';
 export type { Enveloppe } from './enveloppes';

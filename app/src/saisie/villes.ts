@@ -1,44 +1,19 @@
-import type { ValeurSourcee } from '../moteur/simuler';
-
-export type Mesure = ValeurSourcee & { readonly precision: string };
-
-type MontantsCfe = readonly [number, number, number];
-
-export type EstimationCfe = { readonly territoire: string; readonly montants: MontantsCfe; readonly source: string; readonly date: string };
-
 export const RECETTES_CFE = [10000, 32600, 100000] as const;
 
-export type VilleType = { readonly prixM2: Mesure; readonly loyerM2: Mesure; readonly taxeM2: Mesure; readonly cfe: EstimationCfe };
-
-const ville = (prix: number, loyerHorsCharges: number, taxeFonciere: number, territoire: string, communeCfe: string, montantsCfe: MontantsCfe): VilleType => ({
-  prixM2: { valeur: prix, precision: 'médiane 2025', source: 'DGFiP, demandes de valeurs foncières (DVF) 2025', date: '2026-10-20' },
-  loyerM2: {
-    valeur: loyerHorsCharges,
-    precision: 'hors charges, estimé',
-    source: 'Estimations ANIL, à partir des données du Groupe SeLoger et de leboncoin, 3e trimestre 2025, ramenées hors charges par estimation',
-    date: '2025-12-11',
-  },
-  taxeM2: {
-    valeur: taxeFonciere,
-    precision: 'à remplacer par celle de l’avis du bien',
-    source: `DGFiP Statistiques n° 34, moyenne 2024, ${territoire}`,
-    date: '2025-05',
-  },
-  cfe: { territoire: communeCfe, montants: montantsCfe, source: 'DGFiP, bases minimum (REI) revalorisées à 2027 et taux de CFE', date: '2025' },
-});
+export type VilleType = { readonly prixM2: number; readonly loyerM2: number; readonly taxeM2: number; readonly cfe: readonly [number, number, number] };
 
 export const VILLES: Readonly<Record<string, VilleType>> = {
-  'Moyenne nationale': ville(3311, 14.5, 12.5, 'France entière', 'médiane nationale', [169, 324, 521]),
-  Paris: ville(9712, 28.9, 19.96, 'intercommunalité Métropole du Grand Paris', 'Paris', [77, 77, 77]),
-  Marseille: ville(3197, 14.7, 17.53, 'intercommunalité Métropole d’Aix-Marseille-Provence', 'Marseille', [208, 415, 734]),
-  Toulouse: ville(3250, 12.7, 16.96, 'intercommunalité Toulouse Métropole', 'Toulouse', [242, 484, 783]),
-  Lyon: ville(4462, 15.1, 13.24, 'intercommunalité Métropole de Lyon', 'Lyon', [188, 376, 677]),
-  Nice: ville(4853, 18.6, 18.73, 'intercommunalité Métropole Nice Côte d’Azur', 'Nice', [180, 360, 756]),
-  Nantes: ville(3389, 13.2, 15.35, 'intercommunalité Nantes Métropole', 'Nantes', [200, 399, 672]),
-  Montpellier: ville(3393, 14.1, 20.69, 'intercommunalité Montpellier Méditerranée Métropole', 'Montpellier', [211, 369, 510]),
-  Bordeaux: ville(4124, 14.6, 17.33, 'intercommunalité Bordeaux Métropole', 'Bordeaux', [229, 459, 916]),
-  Lille: ville(3713, 14.3, 11.18, 'intercommunalité Métropole Européenne de Lille', 'Lille', [209, 418, 586]),
-  Rennes: ville(3702, 13.5, 13.52, 'intercommunalité Rennes Métropole', 'Rennes', [179, 359, 687]),
-  Reims: ville(2638, 11.9, 12.3, 'intercommunalité CU du Grand Reims', 'Reims', [152, 304, 513]),
-  Toulon: ville(2701, 13.1, 20.35, 'intercommunalité Métropole Toulon-Provence-Méditerranée', 'Toulon', [227, 454, 636]),
+  'Moyenne nationale': { prixM2: 3311, loyerM2: 14.5, taxeM2: 12.5, cfe: [169, 324, 521] },
+  Paris: { prixM2: 9712, loyerM2: 28.9, taxeM2: 19.96, cfe: [77, 77, 77] },
+  Marseille: { prixM2: 3197, loyerM2: 14.7, taxeM2: 17.53, cfe: [208, 415, 734] },
+  Toulouse: { prixM2: 3250, loyerM2: 12.7, taxeM2: 16.96, cfe: [242, 484, 783] },
+  Lyon: { prixM2: 4462, loyerM2: 15.1, taxeM2: 13.24, cfe: [188, 376, 677] },
+  Nice: { prixM2: 4853, loyerM2: 18.6, taxeM2: 18.73, cfe: [180, 360, 756] },
+  Nantes: { prixM2: 3389, loyerM2: 13.2, taxeM2: 15.35, cfe: [200, 399, 672] },
+  Montpellier: { prixM2: 3393, loyerM2: 14.1, taxeM2: 20.69, cfe: [211, 369, 510] },
+  Bordeaux: { prixM2: 4124, loyerM2: 14.6, taxeM2: 17.33, cfe: [229, 459, 916] },
+  Lille: { prixM2: 3713, loyerM2: 14.3, taxeM2: 11.18, cfe: [209, 418, 586] },
+  Rennes: { prixM2: 3702, loyerM2: 13.5, taxeM2: 13.52, cfe: [179, 359, 687] },
+  Reims: { prixM2: 2638, loyerM2: 11.9, taxeM2: 12.3, cfe: [152, 304, 513] },
+  Toulon: { prixM2: 2701, loyerM2: 13.1, taxeM2: 20.35, cfe: [227, 454, 636] },
 };
