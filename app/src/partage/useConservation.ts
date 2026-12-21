@@ -85,7 +85,7 @@ export function useConservation({ onOuvrir, onEffacer }: { onOuvrir: () => void;
     };
   }, []);
 
-  const modifier = (s: Saisie) => {
+  const conserver = (s: Saisie) => {
     setSaisie(s);
     setAlerte(stockage.enregistrer(s));
   };
@@ -107,5 +107,5 @@ export function useConservation({ onOuvrir, onEffacer }: { onOuvrir: () => void;
     };
   };
 
-  return { saisie, modifier, alerte, avis: avis() };
+  return { saisie, conserver, alerte, avis: avis() };
 }

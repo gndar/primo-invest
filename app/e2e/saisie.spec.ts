@@ -171,6 +171,29 @@ test('distingue les quatre états d’une ligne sans la couleur', async ({ page 
   await expect(retablir(region(page, 'Studio'))).toHaveCount(0);
 });
 
+for (const geste of ['choisir', 'rétablir'] as const) {
+  test(`garde les résultats quand ${geste} le régime fait réapparaître un mobilier refusé`, async ({ page }) => {
+    await remplirSaisie(page);
+    const studio = region(page, 'Studio');
+    const regime = studio.getByRole('combobox', { name: 'Régime fiscal' });
+    await section(page, 'Marché').click();
+    await page.getByRole('button', { name: /^Paramètres avancés/ }).click();
+    const mobilier = page.getByRole('textbox', { name: 'Mobilier d’un meublé' });
+    const defaut = await mobilier.inputValue();
+    await mobilier.fill('60000');
+    await section(page, 'Locatifs').click();
+    await regime.selectOption('reel-foncier');
+    if (geste === 'choisir') await regime.selectOption('lmnp-reel');
+    else await retablir(studio).click();
+    await onglet(page, 'Synthèse').click();
+    await expect(page.getByRole('region', { name: /^Meilleur scénario en/ })).toBeVisible();
+    await onglet(page, 'Saisie').click();
+    await section(page, 'Marché').click();
+    await page.getByRole('button', { name: /^Paramètres avancés/ }).click();
+    await expect(mobilier).toHaveValue(defaut);
+  });
+}
+
 test('rétablit en un clic une cotisation foncière refusée que le régime rétabli fait réapparaître', async ({ page }) => {
   await remplirSaisie(page);
   const studio = region(page, 'Studio');

@@ -19,7 +19,8 @@ La règle a été désactivée, puis chaque paramètre a été modifié en crois
 
 ## Conséquences
 
-- **Rien n'est effacé.** Une valeur masquée reste dans la saisie, le stockage et le lien partagé. Invalide, elle ne bloque pas le calcul ; son erreur revient avec le champ.
+- **Rien n'est effacé.** Une valeur masquée reste dans la saisie, le stockage et le lien partagé. Invalide, elle ne bloque pas le calcul.
+- **Une valeur refusée ne réapparaît pas.** Quand une modification fait réapparaître un champ, une valeur acceptée revient avec lui ; une valeur refusée est remplacée par la valeur proposée, la valeur par défaut pour le marché, ou redemandée s'il n'y en a pas. Sinon un choix fait dans un onglet retirerait les résultats à cause d'un champ d'un autre onglet. La règle est dans `app/src/saisie/modification.ts` (`modifier`), par où passe toute modification faite dans l'interface.
 - **Le calcul ne peut pas lire une valeur masquée.** Il lit les seuls paramètres affichés et échoue si l'un manque : une condition fausse se voit au lieu de donner un résultat faux.
 - **Une valeur masquée ne compte dans aucun état visible.** Elle ne fait pas passer en « Personnalisé », n'entre pas dans le nombre de paramètres avancés modifiés et ne fait pas apparaître « Rétablir ». Changer de profil ou rétablir ne la remplace pas, sauf si le rétablissement fait réapparaître le champ (ADR 0019). Un taux bloqué par un événement n'est pas masqué : il compte.
 

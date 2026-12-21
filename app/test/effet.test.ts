@@ -200,12 +200,12 @@ describe('paramètres sans effet', () => {
     ['menage.revenu2', champsMenage],
   ] as const)('garde %s encore masqué quand sa section est rétablie', (id, section) => {
     const s = poser(nu, id, 7);
-    expect(retablir(s, section)).toEqual(poser(retablir(nu, section), id, 7));
+    expect(retablir(s, section, 2027)).toEqual(poser(retablir(nu, section, 2027), id, 7));
   });
 
   it('ne propose pas de rétablir une section dont seule une valeur masquée est modifiée', () => {
-    const s = poser(retablir(nu, champsResidence), 'residence.bail', 7);
-    expect(retablir(s, champsResidence)).toBe(s);
-    expect(retablir(poser(s, 'suivante.surface', 90), champsResidence).residence.bail).toBeNull();
+    const s = poser(retablir(nu, champsResidence, 2027), 'residence.bail', 7);
+    expect(retablir(s, champsResidence, 2027)).toBe(s);
+    expect(retablir(poser(s, 'suivante.surface', 90), champsResidence, 2027).residence.bail).toBeNull();
   });
 });

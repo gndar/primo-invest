@@ -22,9 +22,9 @@ const ONGLETS: readonly { value: Onglet; label: string }[] = [
   { value: 'marche', label: 'Marché' },
 ];
 
-type Edition = { readonly saisie: SaisieMenage; readonly erreurs: readonly Erreur[]; readonly cible: Cible['champ'] | null; readonly onSaisie: (s: SaisieMenage) => void };
+type Edition = { readonly saisie: SaisieMenage; readonly anneeDepart: number; readonly erreurs: readonly Erreur[]; readonly cible: Cible['champ'] | null; readonly onSaisie: (s: SaisieMenage) => void };
 
-function Champs({ titre, action, champsDeSection, saisie, erreurs, cible, onSaisie }: Edition & { titre: string; action?: ReactNode; champsDeSection: ChampsDeSection }) {
+function Champs({ titre, action, champsDeSection, saisie, erreurs, anneeDepart, cible, onSaisie }: Edition & { titre: string; action?: ReactNode; champsDeSection: ChampsDeSection }) {
   const champs = champsDeSection(saisie);
   const erreurDe = (c: Champ) => {
     const e = erreurs.find((x) => x.id === c.id);
@@ -33,7 +33,7 @@ function Champs({ titre, action, champsDeSection, saisie, erreurs, cible, onSais
   const rendre = (c: Champ) => (
     <Ligne key={c.id} champ={c} valeur={c.valeur(saisie)} proposition={c.proposition(saisie)} erreur={erreurDe(c)} autoFocus={c.id === cible} onValeur={(v) => onSaisie(c.ecrire(saisie, v))} />
   );
-  const retablie = retablir(saisie, champsDeSection);
+  const retablie = retablir(saisie, champsDeSection, anneeDepart);
   const avances = champs.filter((c) => !c.essentiel);
   return (
     <Section
@@ -56,11 +56,11 @@ function Champs({ titre, action, champsDeSection, saisie, erreurs, cible, onSais
   );
 }
 
-export function Saisie({ saisie, erreurs, anneeDepart, ongletInitial, cibleInitiale, onSaisie }: Omit<Edition, 'cible'> & { anneeDepart: number; ongletInitial: Onglet; cibleInitiale: Cible | null }) {
+export function Saisie({ saisie, erreurs, anneeDepart, ongletInitial, cibleInitiale, onSaisie }: Omit<Edition, 'cible'> & { ongletInitial: Onglet; cibleInitiale: Cible | null }) {
   const [onglet, setOnglet] = useState(ongletInitial);
   const [cible, setCible] = useState(cibleInitiale?.champ ?? null);
   useEffect(() => setCible(null), []);
-  const edition = { saisie, erreurs, cible, onSaisie };
+  const edition = { saisie, anneeDepart, erreurs, cible, onSaisie };
   return (
     <>
       <Entete titre="Saisie">

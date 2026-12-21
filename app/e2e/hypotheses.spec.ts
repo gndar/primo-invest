@@ -284,7 +284,7 @@ test('replie les paramètres avancés avec des valeurs prudentes', async ({ page
   expect(debord).toBe(0);
 });
 
-test('retire le mobilier quand aucun bien ne peut être meublé et le rend avec sa valeur', async ({ page }) => {
+test('retire le mobilier quand aucun bien ne peut être meublé et le rend avec sa valeur par défaut s’il était refusé', async ({ page }) => {
   const feuille = await ouvrir(page);
   const mobilier = page.getByRole('textbox', { name: 'Mobilier d’un meublé' });
   await feuille.getByRole('button', { name: /^Paramètres avancés/ }).click();
@@ -312,5 +312,6 @@ test('retire le mobilier quand aucun bien ne peut être meublé et le rend avec 
   await section(page, 'Locatifs').check();
   await page.getByRole('combobox', { name: 'Régime fiscal' }).selectOption('lmnp-reel');
   await section(page, 'Marché').check();
-  await expect(mobilier).toHaveValue('60\u202f000');
+  await page.getByRole('main').getByRole('button', { name: /^Paramètres avancés/ }).click();
+  await expect(mobilier).toHaveValue('5\u202f000');
 });

@@ -9,6 +9,7 @@ import { Retraite } from './retraite/Retraite';
 import type { Onglet } from './saisie/champs';
 import { marcheAffiche } from './saisie/champsMarche';
 import type { Cible } from './saisie/cibles';
+import { modifier } from './saisie/modification';
 import { questions } from './saisie/parcours';
 import { SAISIE_VIDE, type Saisie as SaisieMenage } from './saisie/saisie';
 import { calculer, type ChoixRetraite } from './saisie/simulation';
@@ -47,7 +48,8 @@ export function App() {
     setTab('synthese');
     window.scrollTo({ top: 0 });
   };
-  const { saisie, modifier, alerte, avis } = useConservation({ onOuvrir: ouvrirSynthese, onEffacer: () => setParcours(true) });
+  const { saisie, conserver, alerte, avis } = useConservation({ onOuvrir: ouvrirSynthese, onEffacer: () => setParcours(true) });
+  const surSaisie = (s: SaisieMenage) => conserver(modifier(saisie, s, anneeDepart));
   const [parcours, setParcours] = useState(saisie === SAISIE_VIDE);
   const erreurs = useMemo(() => verifier(saisie, anneeDepart), [saisie, anneeDepart]);
   const affichee = !avis && !parcours && tab !== 'saisie';
@@ -78,7 +80,7 @@ export function App() {
       <div className={styles.shell}>
         <main className={styles.page}>
           {alerte !== null && <Alerte raison={alerte} />}
-          <Parcours saisie={saisie} erreurs={erreurs} onSaisie={modifier} onTerminer={ouvrirSynthese} onQuitter={ouvrirSynthese} />
+          <Parcours saisie={saisie} erreurs={erreurs} onSaisie={surSaisie} onTerminer={ouvrirSynthese} onQuitter={ouvrirSynthese} />
         </main>
       </div>
     );
@@ -112,13 +114,13 @@ export function App() {
             unite={unite}
             onUnite={setUnite}
             marcheAffiche={marcheAffiche(saisie)}
-            onMarche={(marche) => modifier({ ...saisie, marche })}
+            onMarche={(marche) => surSaisie({ ...saisie, marche })}
             onRemplir={remplir}
             onCible={allerA}
           />
         )}
-        {tab === 'retraite' && simulation && <Retraite simulation={simulation} limites={limitesRetraite(saisie, anneeDepart)} onChoix={(c) => modifier(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
-        {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} anneeDepart={anneeDepart} ongletInitial={onglet} cibleInitiale={cible} onSaisie={modifier} />}
+        {tab === 'retraite' && simulation && <Retraite simulation={simulation} limites={limitesRetraite(saisie, anneeDepart)} onChoix={(c) => surSaisie(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
+        {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} anneeDepart={anneeDepart} ongletInitial={onglet} cibleInitiale={cible} onSaisie={surSaisie} />}
       </main>
       <TabBar items={tabs} current={tab} onSelect={select} />
     </div>
