@@ -139,7 +139,7 @@ def simuler_demenagement(entree: dict, scenario: dict) -> dict:
     if rang_achat == 0:
         financement = financer(menage, achat, prix_paye, UN, disponible)
         if financement["raison"]:
-            return infaisable(nom, financement["raison"], depart)
+            return infaisable(nom, financement["raison"], depart, bien["nom"])
         capital_depart = disponible - financement["faits"]["apport"]
     else:
         capital_depart = disponible
@@ -167,7 +167,7 @@ def simuler_demenagement(entree: dict, scenario: dict) -> dict:
             liquidation = placements.valeur - impot_achat
             financement = financer(menage, achat, prix_paye, inflation_passee, liquidation)
             if financement["raison"]:
-                return infaisable(nom, financement["raison"], annee)
+                return infaisable(nom, financement["raison"], annee, bien["nom"])
             duree, taux = financement["duree"], financement["taux"]
             m, assurance, crd = financement["faits"]["mensualite"], financement["faits"]["assuranceMensuelle"], financement["faits"]["emprunt"]
             plafond = placements.annee_plafond
@@ -197,7 +197,7 @@ def simuler_demenagement(entree: dict, scenario: dict) -> dict:
                 crd = ZERO if echeances == duree else crd * (UN + taux / DOUZE) - m
             versement = budget - cout_occupation - credit
             if versement < 0:
-                return infaisable(nom, "cout-logement-superieur-au-budget", annee)
+                return infaisable(nom, "cout-logement-superieur-au-budget", annee, None)
             placements.verser(versement, annee)
             placements.croitre(facteur)
             verse += versement

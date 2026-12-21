@@ -45,6 +45,7 @@ function aPlat(resultat: Resultat): Obtenu {
     if (!scenario.faisable) {
       obtenu[`${nom}.raison.code`] = scenario.raison.code;
       obtenu[`${nom}.raison.annee`] = scenario.raison.annee;
+      obtenu[`${nom}.raison.bien`] = scenario.raison.bien ?? 'aucun';
       continue;
     }
     obtenu[`${nom}.faits.anneePlafondPea`] = scenario.faits.anneePlafondPea ?? 'aucune';

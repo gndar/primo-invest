@@ -82,11 +82,14 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
     expect(lignesDuBudget).toContainEqual(['En 2027, votre logement coûte plus que votre budget mensuel', 'menage.budget', expect.arrayContaining(['Rester locataire', 'Locataire + bien locatif'])]);
   });
 
-  it('garde le budget quand la cause n’est pas établie', () => {
-    const base = simuler(modifier(SAISIE_COMPLETE, { 'menage.budget': 300 }));
-    const nom = 'Locataire + bien locatif';
-    const simulation: Simulation = { ...base, resultat: { scenarios: [{ nom, faisable: false, raison: { code: 'cout-logement-superieur-au-budget', annee: 2030 } }] } };
-    expect(hypothesesNonValides(simulation)).toEqual([{ raison: 'En 2030, votre logement et votre bien loué coûtent plus que votre budget mensuel', cible: { onglet: 'menage', champ: 'menage.budget' }, noms: [nom] }]);
+  it.each<[string | null, string, Cible['champ']]>([
+    [null, 'En 2030, votre logement coûte plus que votre budget mensuel', 'menage.budget'],
+    ['Deux-pièces', 'En 2030, « Deux-pièces » vous fait dépasser votre budget mensuel', 'locatifs.1.prix'],
+  ])('désigne le bien loué que donne le moteur pour un budget dépassé\u202f: %s', (bien, raison, champ) => {
+    const base = simuler(DEUX_LOCATIFS);
+    const nom = 'Locataire + Studio';
+    const simulation: Simulation = { ...base, resultat: { scenarios: [{ nom, faisable: false, raison: { code: 'cout-logement-superieur-au-budget', annee: 2030, bien } }] } };
+    expect(hypothesesNonValides(simulation)).toEqual([{ raison, cible: expect.objectContaining({ champ }), noms: [nom] }]);
   });
 
   it('sépare deux biens en cause pour la même raison', () => {
@@ -97,15 +100,15 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
   });
 
   it.each([
-    ['Acheter la résidence principale', 2027, 'residence.dureePret'],
-    ['Acheter la résidence principale', 2035, 'residence.dureePret'],
-    ['Locataire + bien locatif', 2027, 'locatifs.0.dureePret'],
-  ])('mène à la durée du prêt trop longue\u202f: %s en %i', (nom, annee, champ) => {
-    const simulation: Simulation = { ...simuler(SAISIE_COMPLETE), resultat: { scenarios: [{ nom, faisable: false, raison: { code: 'duree-hcsf', annee } }] } };
+    ['Acheter la résidence principale', 2027, 'Résidence principale', 'residence.dureePret'],
+    ['Acheter la résidence principale', 2035, 'Résidence suivante', 'residence.dureePret'],
+    ['Locataire + bien locatif', 2027, 'Studio', 'locatifs.0.dureePret'],
+  ])('mène à la durée du prêt trop longue\u202f: %s en %i', (nom, annee, bien, champ) => {
+    const simulation: Simulation = { ...simuler(SAISIE_COMPLETE), resultat: { scenarios: [{ nom, faisable: false, raison: { code: 'duree-hcsf', annee, bien } }] } };
     expect(hypothesesNonValides(simulation)).toEqual([{ raison: 'Durée du prêt trop longue', cible: expect.objectContaining({ champ }), noms: [nom] }]);
   });
 
-  it('échoue plutôt que de désigner un bien au hasard', () => {
+  it('désigne le bien que donne le moteur quand deux achats tombent la même année', () => {
     const base = simuler(SAISIE_COMPLETE);
     const nom = 'Locataire + bien locatif';
     const [achat] = base.entree.scenarios.find((s) => s.nom === nom)!.evenements;
@@ -113,15 +116,15 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
     const simulation: Simulation = {
       ...base,
       entree: { ...base.entree, scenarios: [{ nom, enveloppe: 'pea', evenements: [residence!, achat!] }] },
-      resultat: { scenarios: [{ nom, faisable: false, raison: { code: 'taux-endettement-hcsf', annee: 2027 } }] },
+      resultat: { scenarios: [{ nom, faisable: false, raison: { code: 'taux-endettement-hcsf', annee: 2027, bien: 'Studio' } }] },
     };
-    expect(() => hypothesesNonValides(simulation)).toThrow(/bien en cause/);
+    expect(hypothesesNonValides(simulation)).toEqual([{ raison: 'Taux d’endettement trop élevé', cible: { onglet: 'locatifs', champ: 'locatifs.0.prix' }, noms: [nom] }]);
   });
 
   it('ne signale que la première année d’une même raison', () => {
     const simulation: Simulation = {
       ...simuler(SAISIE_COMPLETE),
-      resultat: { scenarios: [2040, 2031].map((annee) => ({ nom: `Scénario ${annee}`, faisable: false, raison: { code: 'cout-logement-superieur-au-budget', annee } })) },
+      resultat: { scenarios: [2040, 2031].map((annee) => ({ nom: `Scénario ${annee}`, faisable: false, raison: { code: 'cout-logement-superieur-au-budget', annee, bien: null } })) },
     };
     expect(signalements(simulation).get('menage.budget')).toEqual(['En 2031, votre logement coûte plus que votre budget mensuel']);
   });

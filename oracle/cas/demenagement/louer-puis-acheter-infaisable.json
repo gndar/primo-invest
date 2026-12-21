@@ -146,7 +146,9 @@
   "attendu": {
     "Épargne inférieure aux frais.raison.code": "apport-inferieur-aux-frais",
     "Épargne inférieure aux frais.raison.annee": "2028",
+    "Épargne inférieure aux frais.raison.bien": "Appartement T3",
     "Endettement au-delà de 35%.raison.code": "taux-endettement-hcsf",
-    "Endettement au-delà de 35%.raison.annee": "2032"
+    "Endettement au-delà de 35%.raison.annee": "2032",
+    "Endettement au-delà de 35%.raison.bien": "Appartement cher"
   }
 }

@@ -50,8 +50,8 @@ def indemnites(crd: Decimal, taux: Decimal) -> Decimal:
     return min(crd * taux / 2, IRA_PLAFOND_CAPITAL * crd)
 
 
-def infaisable(nom: str, code: str, annee: int) -> dict:
-    return {"nom": nom, "faisable": False, "raison": {"code": code, "annee": annee}}
+def infaisable(nom: str, code: str, annee: int, bien: str | None) -> dict:
+    return {"nom": nom, "faisable": False, "raison": {"code": code, "annee": annee, "bien": bien}}
 
 
 def valider_achat(entree: dict, scenario: dict) -> tuple[dict, dict]:
@@ -93,21 +93,21 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
         raise SaisieInvalide("apport supérieur au coût de l'achat")
     disponible = menage["epargne"] - menage["epargnePrecaution"]
     if apport > disponible:
-        return infaisable(nom, "apport-superieur-a-l-epargne", depart)
+        return infaisable(nom, "apport-superieur-a-l-epargne", depart, bien["nom"])
     if apport < frais:
-        return infaisable(nom, "apport-inferieur-aux-frais", depart)
+        return infaisable(nom, "apport-inferieur-aux-frais", depart, bien["nom"])
     emprunt = prix + frais - apport
     taux = achat["tauxAnnuel"]
     duree = achat["dureeMois"]
     if emprunt > 0:
         if duree > DUREE_MAX_MOIS:
-            return infaisable(nom, "duree-hcsf", depart)
+            return infaisable(nom, "duree-hcsf", depart, bien["nom"])
         m = mensualite(emprunt, taux, duree)
         assurance = emprunt * sum((a["taux"] * a["quotite"] for a in achat["assurances"]), ZERO) / DOUZE
         revenus = sum(menage["revenusMensuels"], ZERO)
         taux_endettement = (m + assurance) / revenus if revenus > 0 else None
         if taux_endettement is None or taux_endettement > TAUX_EFFORT_MAX:
-            return infaisable(nom, "taux-endettement-hcsf", depart)
+            return infaisable(nom, "taux-endettement-hcsf", depart, bien["nom"])
     else:
         duree, m, assurance, taux_endettement = 0, ZERO, ZERO, ZERO
 
@@ -135,7 +135,7 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
                 crd = ZERO if echeances == duree else crd * (UN + taux / DOUZE) - m
             versement = budget - credit - charges
             if versement < 0:
-                return infaisable(nom, "cout-logement-superieur-au-budget", annee)
+                return infaisable(nom, "cout-logement-superieur-au-budget", annee, None)
             placements.verser(versement, annee)
             placements.croitre(facteur)
             verse += versement

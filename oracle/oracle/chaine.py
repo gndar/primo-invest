@@ -388,7 +388,7 @@ def simuler_combinaison(entree: dict, scenario: dict, plan: dict, combinaison: d
     try:
         return simuler_regime(entree, scenario, plan, combinaison)
     except StatutLmp as statut:
-        return infaisable(scenario["nom"], "statut-lmp", statut.annee)
+        return infaisable(scenario["nom"], "statut-lmp", statut.annee, statut.bien)
 
 
 def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) -> dict:
@@ -418,12 +418,16 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
             loyers_hcsf += d.location["loyerMensuel"]
         raison = d.financer(d.prix, UN, disponible - apports, charges_credit, revenus_saisis + PONDERATION_LOYERS * loyers_hcsf)
         if raison:
-            return infaisable(nom, raison, depart)
+            return infaisable(nom, raison, depart, d.nom)
         apports += d.faits["apport"]
         charges_credit += d.m + d.assurance
-    mobilier = sum((d.meubler() for d in detenus if d.annee == depart), ZERO)
-    if mobilier > disponible - apports:
-        return infaisable(nom, "apport-superieur-a-l-epargne", depart)
+    mobilier = ZERO
+    for d in detenus:
+        if d.annee != depart:
+            continue
+        mobilier += d.meubler()
+        if mobilier > disponible - apports:
+            return infaisable(nom, "apport-superieur-a-l-epargne", depart, d.nom)
     capital_depart = disponible - apports - mobilier
     placements.verser(capital_depart, depart)
     ouverture = 0
@@ -468,9 +472,11 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
                 lignes.append((d.amortissement, DOUZE * (encaisse + recuperees), d.interets + d.assurance_annee + garantie + charges + DOUZE * gestion + relocation))
                 if d.faits_location is None:
                     d.faits_location = {"regime": bic_foyer.regime, "loyersAnnuels": DOUZE * encaisse, "chargesAnnuelles": charges - DOUZE * recuperees + DOUZE * gestion + relocation}
-            recettes = sum((r for _, r, _ in lignes), ZERO)
-            if recettes > SEUIL_LMP and recettes > autres_revenus:
-                raise StatutLmp(annee)
+            recettes = ZERO
+            for nom_bien, (_, r, _) in zip(encaissees, lignes):
+                recettes += r
+                if recettes > SEUIL_LMP and recettes > autres_revenus:
+                    raise StatutLmp(annee, nom_bien)
             cfe_foyer.encaisser(annee, {n: encaissees.get(n, ZERO) for n in cfe_foyer.meubles})
             bic = bic_foyer.imposer(annee, lignes, cfe)
         impot_precedent = foncier + bic
@@ -531,7 +537,7 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
                 revenus = revenus_saisis * inflation_passee + PONDERATION_LOYERS * loyers_hcsf
                 raison = nouveau.financer(prix, inflation_passee, epargne, charges_credit, revenus)
                 if raison:
-                    return infaisable(nom, raison, annee)
+                    return infaisable(nom, raison, annee, nouveau.nom)
                 plafond = placements.annee_plafond
                 placements = Placements(scenario["enveloppe"], personnes)
                 placements.annee_plafond = plafond
@@ -558,7 +564,7 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
             credit = sum((d.payer_mois() for d in detenus if d.detenu(annee)), ZERO)
             versement = budget - cout_occupation - credit + flux_location - impot_precedent / DOUZE - gros_travaux / DOUZE - cfe / DOUZE
             if versement < 0:
-                return infaisable(nom, "cout-logement-superieur-au-budget", annee)
+                return infaisable(nom, "cout-logement-superieur-au-budget", annee, None)
             placements.verser(versement, annee)
             placements.croitre(facteur)
             verse += versement

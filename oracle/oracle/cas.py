@@ -30,6 +30,7 @@ def a_plat(resultats: list[dict]) -> dict[str, str]:
         if not r["faisable"]:
             attendu[f"{nom}.raison.code"] = r["raison"]["code"]
             attendu[f"{nom}.raison.annee"] = str(r["raison"]["annee"])
+            attendu[f"{nom}.raison.bien"] = r["raison"]["bien"] or "aucun"
             continue
         plafond = r["faits"]["anneePlafondPea"]
         attendu[f"{nom}.faits.anneePlafondPea"] = "aucune" if plafond is None else str(plafond)
@@ -619,6 +620,33 @@ def tous() -> dict[str, dict]:
                 ],
             },
         ),
+        "locatif/bien-loue-en-cause.json": cas_simulation(
+            "Budget dépassé : le bien loué est désigné quand le scénario sans lui tient le budget cette année-là, aucun bien quand le logement seul le dépasse ou quand deux biens sont loués",
+            {
+                "anneeDepart": 2027,
+                "menage": {**menage(personnes=2, tranche=0.3, budget=1500, epargne=220000, precaution=20000), "revenusMensuels": [5000, 4800]},
+                "logement": LOGEMENT,
+                "biens": [STUDIO, T2_MEUBLE],
+                "hypotheses": hypotheses_achat(4),
+                "scenarios": [
+                    {
+                        "nom": "Deux biens loués à perte",
+                        "enveloppe": "pea",
+                        "evenements": [{**acheter(STUDIO, 20000), **ASSURANCES_COUPLE}, louer(STUDIO, 400), {**acheter(T2_MEUBLE, 30000), **PRET_20_ANS}, louer(T2_MEUBLE, 500)],
+                    },
+                    {
+                        "nom": "Un bien loué à perte",
+                        "enveloppe": "pea",
+                        "evenements": [{**acheter(STUDIO, 20000), **ASSURANCES_COUPLE}, louer(STUDIO, 400)],
+                    },
+                    {
+                        "nom": "Loyer du ménage au-delà du budget",
+                        "enveloppe": "pea",
+                        "evenements": [{**acheter(STUDIO, 140000), **ASSURANCES_COUPLE}, louer(STUDIO, 1000), demenager(2029, 2500, 100)],
+                    },
+                ],
+            },
+        ),
 
         "lmnp/plafond-partage-trois-biens.json": cas_simulation(
             "Couple, trois biens meublés dont un meublé de tourisme : plafond de 10000€ par foyer partagé, revente de 1 à 24 ans",
@@ -718,6 +746,20 @@ def tous() -> dict[str, dict]:
                     meuble("Apports cumulés au-delà de l'épargne", [(T2_MEUBLE, 60000, 1000, PRET_20_ANS, None, meublee()), (T3_MEUBLE, 45000, 1100, PRET_20_ANS, None, meublee())]),
                     meuble("Endettement cumulé au-delà de 35%", [(STUDIO, 20000, 750, ASSURANCES_COUPLE, None, meublee()), (T2_MEUBLE, 30000, 1000, PRET_20_ANS, None, meublee())]),
                     meuble("Mobilier au-delà de l'épargne", [(STUDIO, 20000, 750, ASSURANCES_COUPLE, None, meublee(85000))], regime="micro-bic"),
+                ],
+            },
+        ),
+        "lmnp/meuble-en-cause.json": cas_simulation(
+            "Deux biens meublés : le mobilier et les recettes désignent le premier bien qui fait franchir la limite",
+            {
+                "anneeDepart": 2027,
+                "menage": {**menage(personnes=2, tranche=0.3, budget=1500, epargne=520000, precaution=20000), "revenusMensuels": [900, 800]},
+                "logement": LOGEMENT,
+                "biens": [STUDIO, T2_MEUBLE],
+                "hypotheses": hypotheses_achat(4),
+                "scenarios": [
+                    meuble("Mobilier du premier bien au-delà de l'épargne", [(STUDIO, 155000, 750, ASSURANCES_COUPLE, None, meublee(400000)), (T2_MEUBLE, 250000, 1000, PRET_20_ANS, None, meublee())], regime="micro-bic"),
+                    meuble("Recettes du premier bien au-delà du seuil du LMP", [(T2_MEUBLE, 250000, 2600, PRET_20_ANS, None, meublee()), (STUDIO, 155000, 750, ASSURANCES_COUPLE, None, meublee())], regime="micro-bic"),
                 ],
             },
         ),

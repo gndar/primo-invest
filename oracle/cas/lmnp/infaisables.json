@@ -311,9 +311,12 @@
   "attendu": {
     "Apports cumulés au-delà de l'épargne.raison.code": "apport-superieur-a-l-epargne",
     "Apports cumulés au-delà de l'épargne.raison.annee": "2027",
+    "Apports cumulés au-delà de l'épargne.raison.bien": "T3 meublé",
     "Endettement cumulé au-delà de 35%.raison.code": "taux-endettement-hcsf",
     "Endettement cumulé au-delà de 35%.raison.annee": "2027",
+    "Endettement cumulé au-delà de 35%.raison.bien": "T2 meublé",
     "Mobilier au-delà de l'épargne.raison.code": "apport-superieur-a-l-epargne",
-    "Mobilier au-delà de l'épargne.raison.annee": "2027"
+    "Mobilier au-delà de l'épargne.raison.annee": "2027",
+    "Mobilier au-delà de l'épargne.raison.bien": "Studio"
   }
 }

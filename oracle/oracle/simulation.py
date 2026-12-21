@@ -43,6 +43,24 @@ def cumuler_impots(entree: dict, resultat: dict) -> dict:
 
 
 def simuler_un(entree: dict, scenario: dict) -> dict:
+    resultat = simuler_sans_cause(entree, scenario)
+    raison = resultat.get("raison")
+    if raison and raison["code"] == "cout-logement-superieur-au-budget":
+        raison["bien"] = bien_loue_en_cause(entree, scenario, raison["annee"])
+    return resultat
+
+
+def bien_loue_en_cause(entree: dict, scenario: dict, annee: int) -> str | None:
+    mises_en_location = [e["bien"] for e in scenario["evenements"] if e["type"] == "mettre-en-location" and e["annee"] <= annee]
+    if len(mises_en_location) != 1:
+        return None
+    bien = mises_en_location[0]
+    reste = {**scenario, "evenements": [e for e in scenario["evenements"] if e.get("bien") != bien]}
+    sans_le_bien = simuler_un(entree, reste)
+    return bien if sans_le_bien["faisable"] or sans_le_bien["raison"]["annee"] > annee else None
+
+
+def simuler_sans_cause(entree: dict, scenario: dict) -> dict:
     if est_chaine(scenario):
         return simuler_chaine(entree, scenario)
     if est_demenagement(entree, scenario):

@@ -1,6 +1,6 @@
 import { anneeDeRetraite, type Entree, type Evenement, type Patrimoine, type PointTrajectoire, type RaisonInfaisabilite, type ResultatScenario } from '../moteur/simuler';
 import type { Simulation } from '../saisie/simulation';
-import { cibleACorriger, ciblePrix, CIBLES, depassementDuBudget, type Cible, type Depassement, type Signalements } from '../saisie/cibles';
+import { cibleACorriger, CIBLES, type Cible, type Signalements } from '../saisie/cibles';
 import type { RaisonModele } from '../saisie/modeles';
 import { NOM_RESIDENCE } from '../saisie/verifier';
 
@@ -59,14 +59,13 @@ function regrouper<C extends Cible | null>(ecartes: readonly Ecarte<C>[]): reado
 
 export const nonProposes = ({ nonProposes: n }: Simulation) => regrouper(n.map(({ nom, raison }) => ({ nom, raison: enTete(RAISONS[raison]), cible: CIBLES[raison] })));
 
-function raisonDuDepassement(depassement: Depassement, annee: number): string {
-  if (depassement === 'logement') return `En ${annee}, votre logement coûte plus que votre budget mensuel`;
-  if (depassement === 'non-etabli') return `En ${annee}, votre logement et votre bien loué coûtent plus que votre budget mensuel`;
-  const bien = depassement.bienLoue === NOM_RESIDENCE ? 'votre résidence principale mise en location' : `« ${depassement.bienLoue} »`;
+function raisonDuDepassement(bienLoue: string | null, annee: number): string {
+  if (bienLoue === null) return `En ${annee}, votre logement coûte plus que votre budget mensuel`;
+  const bien = bienLoue === NOM_RESIDENCE ? 'votre résidence principale mise en location' : `« ${bienLoue} »`;
   return `En ${annee}, ${bien} vous fait dépasser votre budget mensuel`;
 }
 
-type AutreRaison = { readonly code: Exclude<RaisonInfaisabilite['code'], 'cout-logement-superieur-au-budget'>; readonly annee: number };
+type AutreRaison = Exclude<RaisonInfaisabilite, { readonly code: 'cout-logement-superieur-au-budget' }>;
 
 function raisonNonValide({ anneeDepart, menage }: Entree, evenements: readonly Evenement[], { code, annee }: AutreRaison): string {
   switch (code) {
@@ -88,13 +87,11 @@ function raisonNonValide({ anneeDepart, menage }: Entree, evenements: readonly E
   }
 }
 
-function expliquer(entree: Entree, nom: string, { code, annee }: RaisonInfaisabilite): { readonly raison: string; readonly cible: Cible } {
-  if (code === 'cout-logement-superieur-au-budget') {
-    const depassement = depassementDuBudget(entree, nom, annee);
-    return { raison: raisonDuDepassement(depassement, annee), cible: typeof depassement === 'object' ? ciblePrix(entree, depassement.bienLoue) : cibleACorriger(entree, nom, { code, annee }) };
-  }
+function expliquer(entree: Entree, nom: string, raison: RaisonInfaisabilite): { readonly raison: string; readonly cible: Cible } {
+  const cible = cibleACorriger(entree, raison);
+  if (raison.code === 'cout-logement-superieur-au-budget') return { raison: raisonDuDepassement(raison.bien, raison.annee), cible };
   const evenements = entree.scenarios.find((s) => s.nom === nom)?.evenements ?? [];
-  return { raison: raisonNonValide(entree, evenements, { code, annee }), cible: cibleACorriger(entree, nom, { code, annee }) };
+  return { raison: raisonNonValide(entree, evenements, raison), cible };
 }
 
 const nonCalculables = ({ entree, resultat }: Simulation) => resultat.scenarios.flatMap((s) => (s.faisable ? [] : [{ nom: s.nom, ...s.raison, ...expliquer(entree, s.nom, s.raison) }]));

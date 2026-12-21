@@ -114,6 +114,7 @@
   },
   "attendu": {
     "T2 meublé au LMNP réel.raison.code": "statut-lmp",
-    "T2 meublé au LMNP réel.raison.annee": "2027"
+    "T2 meublé au LMNP réel.raison.annee": "2027",
+    "T2 meublé au LMNP réel.raison.bien": "T2 meublé"
   }
 }
