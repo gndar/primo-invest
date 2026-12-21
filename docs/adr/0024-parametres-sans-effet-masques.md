@@ -19,7 +19,7 @@ La règle a été désactivée, puis chaque paramètre a été modifié en crois
 
 ## Conséquences
 
-- **Rien n'est effacé.** Une valeur masquée reste dans la saisie, le stockage et le lien partagé. Invalide, elle ne bloque pas le calcul ; son erreur revient avec le champ.
+- **Rien n'est effacé.** Une valeur masquée reste dans la saisie, le stockage et le lien partagé. Invalide, elle ne bloque pas le calcul ; son erreur revient avec le champ. « Rétablir » ne regarde que les champs affichés : il n'apparaît pas pour une valeur masquée et ne la remplace pas.
 - **Le calcul ne peut pas lire une valeur masquée.** Il lit les seuls paramètres affichés et échoue si l'un manque : une condition fausse se voit au lieu de donner un résultat faux.
 - **Le profil ne regarde que les hypothèses affichées.** Une hypothèse masquée ne fait pas passer en « Personnalisé », et choisir un profil ne la remplace pas.
 

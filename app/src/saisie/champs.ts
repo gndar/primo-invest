@@ -381,7 +381,7 @@ export function champsLocatif(s: Saisie, rang: number): readonly Champ[] {
   const loyer = champLoyer(a, bien, 'Loyer perçu');
   const { recuperables, champs: miseEnLocation } = champsMiseEnLocation(a, bien);
   return avecEffet(s, [
-    a.texte('nom', 'Nom', { proposition: (x) => nomLocatif(x, rang) }),
+    a.texte('nom', 'Nom', { proposition: (x) => (x.locatifs[rang]?.nom === null ? nomLocatif(x, rang) : null) }),
     a.choix('ville', 'Ville type', OPTIONS_VILLES),
     a.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max),
     prix,

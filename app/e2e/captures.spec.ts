@@ -12,6 +12,15 @@ for (const tab of ['Synthèse', 'Retraite', 'Saisie']) {
   });
 }
 
+for (const [nom, titre] of [['Résidence', 'Logement actuel'], ['Locatifs', 'Studio']] as const) {
+  test(`capture de la section ${nom} de la Saisie`, async ({ page }) => {
+    await ouvrirOnglet(page, 'Saisie');
+    await section(page, nom).check();
+    await expect(page.getByRole('region', { name: titre })).toBeVisible();
+    await expect(page).toHaveScreenshot(`Saisie ${nom}.png`, { fullPage: true });
+  });
+}
+
 for (const tab of ['Synthèse', 'Retraite']) {
   test(`capture des scénarios non proposés de l’onglet ${tab}`, async ({ page }) => {
     await remplirParcours(page);

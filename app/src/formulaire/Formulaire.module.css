@@ -6,12 +6,12 @@
 .entete {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-5);
   min-block-size: var(--tap-target);
 }
 
 .entete h2 {
+  flex: 1;
   min-inline-size: 0;
   font-size: var(--type-heading-size);
   line-height: var(--type-heading-line);
@@ -19,7 +19,7 @@
   overflow-wrap: anywhere;
 }
 
-.retirer {
+.actionDeSection {
   flex: none;
   min-block-size: var(--tap-target);
   padding: 0;

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { champsDe, REGIMES, type Champ } from '../src/saisie/champs';
+import { champsDe, champsLocatif, champsMenage, champsResidence, REGIMES, type Champ } from '../src/saisie/champs';
 import { appliquerProfil, champsMarcheDe, profilDe, type ChampMarche } from '../src/saisie/champsMarche';
 import { lire, serialiser } from '../src/persistance/format';
+import { retablir } from '../src/saisie/propositions';
 import { ajouterLocatif, SAISIE_VIDE, type Locatif, type Saisie, type Valeur } from '../src/saisie/saisie';
 import { calculer } from '../src/saisie/simulation';
 import { verifier } from '../src/saisie/verifier';
@@ -159,5 +160,18 @@ describe('paramètres sans effet', () => {
     expect(affiches(bloquee).has('marche.rendementPlacements')).toBe(true);
     expect(verifier(bloquee, ANNEE)).toEqual([]);
     expect(resultats(bloquee)).toBe(resultats(poser(bloquee, 'marche.rendementPlacements', 0.15)));
+  });
+
+  it.each([
+    ['locatifs.0.cfe', (s: Saisie) => champsLocatif(s, 0), 'locatifs.0.taxe'],
+    ['locatifs.0.terrain', (s: Saisie) => champsLocatif(s, 0), 'locatifs.0.taxe'],
+    ['residence.bail', champsResidence, 'residence.taxe'],
+    ['menage.revenu2', champsMenage, 'menage.duree'],
+  ] as const)('ne rétablit pas %s masqué', (id, champs, visible) => {
+    const propose = retablir(nu, champs(nu));
+    const s = poser(propose, id, 7);
+    expect(retablir(s, champs(s))).toBe(s);
+    const modifiee = poser(s, visible, 33);
+    expect(retablir(modifiee, champs(modifiee))).toEqual(s);
   });
 });
