@@ -6,15 +6,16 @@
 }
 
 .avancement {
-  display: grid;
-  grid-template-columns: var(--tap-target) 1fr max-content;
+  display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
 .retour {
   display: grid;
+  flex: none;
   place-items: center end;
+  inline-size: var(--tap-target);
   block-size: var(--tap-target);
   padding: 0;
   border: none;
@@ -26,7 +27,8 @@
 
 .barre {
   appearance: none;
-  inline-size: 100%;
+  flex: 1;
+  min-inline-size: 0;
   block-size: var(--space-1);
   border: none;
   border-radius: var(--radius-segment);
@@ -51,6 +53,17 @@
   line-height: var(--type-meta-line);
   color: var(--color-text-tertiary);
   font-variant-numeric: tabular-nums;
+}
+
+.quitter {
+  flex: none;
+  min-block-size: var(--tap-target);
+  padding: 0 0 0 var(--space-2);
+  border: none;
+  background: none;
+  font-size: var(--type-label-size);
+  color: var(--color-text-secondary);
+  cursor: pointer;
 }
 
 .titre {
