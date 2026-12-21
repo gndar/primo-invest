@@ -19,6 +19,8 @@ import { useSelection } from '../ui/useSelection';
 import { Detail } from './Detail';
 import { Ecartes } from './Ecartes';
 import { faisables, fenetre, horizonParDefaut, patrimoine, type Unite } from './donnees';
+import { evenementsCommuns, evenementsDuScenario, textesParAnnee } from './evenements';
+import { EvenementsLus } from './EvenementsLus';
 import { PARTS } from './parts';
 import { FeuilleHypotheses } from './Hypotheses';
 import styles from './Synthese.module.css';
@@ -72,8 +74,10 @@ export function Synthese({
   const annee = lue ?? horizon;
   const affichees = choisies.flatMap((c) => {
     const s = scenarios.find((x) => x.nom === c.id);
-    return s ? [{ ...c, scenario: s }] : [];
+    return s && simulation ? [{ ...c, scenario: s, evenements: evenementsDuScenario(simulation, s) }] : [];
   });
+  const communs = simulation ? evenementsCommuns(simulation, marcheAffiche.marche.evenementsMarche) : [];
+  const places = affichees.flatMap((c) => textesParAnnee(c.evenements));
   const ouvert = scenarios.find((s) => s.nom === detail);
   return (
     <>
@@ -122,9 +126,13 @@ export function Synthese({
                   <span className={grille.valeur} data-valeur={patrimoine(c.scenario, annee, unite).netLiquidable}>
                     {eurosCompacts(patrimoine(c.scenario, annee, unite).netLiquidable)}
                   </span>
+                  <EvenementsLus evenements={c.evenements} lue={lue} places={places} />
                 </li>
               ))}
             </ul>
+            <div className={grille.liste} role="status" data-communs="">
+              <EvenementsLus evenements={communs} lue={lue} places={textesParAnnee(communs)} />
+            </div>
             <div className={grille.pleine}>
               <Courbes
                 label="Patrimoine net liquidable dans le temps"
@@ -132,7 +140,8 @@ export function Synthese({
                 repere={horizon}
                 lue={lue}
                 onLire={setLue}
-                series={affichees.map((c) => ({ id: c.id, couleur: c.couleur, valeurs: c.scenario.trajectoire.map((p) => p[unite].netLiquidable) }))}
+                anneesCommunes={communs.map((e) => e.annee)}
+                series={affichees.map((c) => ({ id: c.id, couleur: c.couleur, valeurs: c.scenario.trajectoire.map((p) => p[unite].netLiquidable), annees: c.evenements.map((e) => e.annee) }))}
               />
             </div>
           </Section>
