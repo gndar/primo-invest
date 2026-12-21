@@ -46,7 +46,7 @@ export const series = [palette.blue, palette.peach, palette.lavender, palette.cy
 export const chart = {
   stroke: 2,
   height: { page: 200, sheet: 160 },
-  dot: 4,
+  dot: 3,
   axisWidth: 44,
   marginTop: space[2],
   marginRight: space[2],
