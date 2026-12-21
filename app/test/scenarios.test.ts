@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { simuler } from '../src/moteur/simuler';
+import { EXPLICATIONS } from '../src/scenarios/explications';
 import { simulerExemple } from './exemples';
 
 describe('scénarios d’une saisie complète', () => {
@@ -13,23 +14,29 @@ describe('scénarios d’une saisie complète', () => {
     'Résidence principale puis locatif',
   ];
 
-  it.each(['prudent', 'central', 'favorable'] as const)('donne sept scénarios faisables avec le profil %s', (profil) => {
+  it.each(['pessimiste', 'prudent', 'favorable'] as const)('donne sept scénarios faisables avec le profil %s', (profil) => {
     const { resultat } = simulerExemple(2027, profil);
     expect(resultat.scenarios.map((s) => [s.nom, s.faisable])).toEqual(MODELES_PROPOSES.map((nom) => [nom, true]));
   });
 
   it('propose tous les modèles de la v1', () => {
-    expect(simulerExemple(2027, 'central').nonProposes).toEqual([]);
+    expect(simulerExemple(2027, 'prudent').nonProposes).toEqual([]);
+  });
+
+  it('explique chaque scénario des résultats, sous le même nom', () => {
+    const { resultat, nonProposes } = simulerExemple(2027, 'prudent');
+    const noms = [...resultat.scenarios, ...nonProposes].map((s) => s.nom);
+    expect(EXPLICATIONS.map((e) => e.nom).sort()).toEqual(noms.sort());
   });
 
   it('garde louée pendant la retraite la résidence principale d’« Acheter puis louer », sans retour', () => {
-    const s = simulerExemple(2027, 'central').resultat.scenarios.find((x) => x.nom === 'Acheter puis louer la résidence principale');
+    const s = simulerExemple(2027, 'prudent').resultat.scenarios.find((x) => x.nom === 'Acheter puis louer la résidence principale');
     if (!s?.faisable) throw new Error('Acheter puis louer la résidence principale');
     expect(s.retraite?.resteAVivre.loyersNets).toBeGreaterThan(0);
   });
 
   it('revend la résidence principale et rachète la résidence suivante au déménagement', () => {
-    for (const s of simulerExemple(2027, 'central').resultat.scenarios.filter((x) => !['Rester locataire', 'Locataire + bien locatif', 'Acheter puis louer la résidence principale'].includes(x.nom))) {
+    for (const s of simulerExemple(2027, 'prudent').resultat.scenarios.filter((x) => !['Rester locataire', 'Locataire + bien locatif', 'Acheter puis louer la résidence principale'].includes(x.nom))) {
       if (!s.faisable) throw new Error(s.nom);
       expect(s.faits.chronologie.filter((e) => e.type === 'revendre' || (e.type === 'acheter' && e.bien !== 'Studio')).map((e) => [e.type, e.annee]).slice(-2), s.nom).toEqual([
         ['revendre', 2035],
@@ -40,7 +47,7 @@ describe('scénarios d’une saisie complète', () => {
   });
 
   it('fait quitter le logement de départ à tous les scénarios l’année du déménagement', () => {
-    const { entree } = simulerExemple(2027, 'central');
+    const { entree } = simulerExemple(2027, 'prudent');
     for (const s of entree.scenarios) {
       const departs = s.evenements.filter((e) => (e.type === 'demenager' && 'logement' in e) || e.type === 'revendre').map((e) => e.annee);
       expect(departs[0], s.nom).toBe(2035);
@@ -48,13 +55,13 @@ describe('scénarios d’une saisie complète', () => {
   });
 
   it.each([55, 62, 64, 67, 70])('simule une retraite à %i ans sans retour au logement de départ', (ageDepart) => {
-    const { entree, resultat } = simulerExemple(2027, 'central', { mode: 'rente', ageDepart, duree: 25 });
+    const { entree, resultat } = simulerExemple(2027, 'prudent', { mode: 'rente', ageDepart, duree: 25 });
     for (const s of entree.scenarios) expect(s.evenements.filter((e) => e.type === 'demenager' && e.annee > 2035), s.nom).toEqual([]);
     expect(resultat.scenarios.length).toBe(MODELES_PROPOSES.length);
   });
 
   it('achète le bien locatif la première année où le scénario est faisable', () => {
-    const { entree } = simulerExemple(2027, 'central');
+    const { entree } = simulerExemple(2027, 'prudent');
     const scenario = entree.scenarios.find((s) => s.nom === 'Résidence principale puis locatif')!;
     const annee = scenario.evenements.find((e) => e.type === 'acheter' && e.bien === 'Studio')!.annee;
     const plusTot = scenario.evenements.map((e) => ('bien' in e && e.bien === 'Studio' ? { ...e, annee: annee - 1 } : e));
@@ -63,13 +70,13 @@ describe('scénarios d’une saisie complète', () => {
   });
 
   it('compte des loyers nets positifs à la retraite pour le bien loué', () => {
-    const locatif = simulerExemple(2027, 'central').resultat.scenarios.find((s) => s.nom === 'Locataire + bien locatif');
+    const locatif = simulerExemple(2027, 'prudent').resultat.scenarios.find((s) => s.nom === 'Locataire + bien locatif');
     if (!locatif?.faisable) throw new Error('Locataire + bien locatif');
     expect(locatif.retraite?.resteAVivre.loyersNets).toBeGreaterThan(0);
   });
 
   it('fait calculer par le moteur une retraite à 64 ans, trente-deux ans après le départ, pendant vingt-cinq ans', () => {
-    for (const s of simulerExemple(2027, 'central').resultat.scenarios) {
+    for (const s of simulerExemple(2027, 'prudent').resultat.scenarios) {
       if (!s.faisable) continue;
       expect(s.retraite?.annee, s.nom).toBe(2059);
       expect(s.retraite?.trajectoire.map((p) => p.annee).at(-1), s.nom).toBe(2083);
@@ -79,7 +86,7 @@ describe('scénarios d’une saisie complète', () => {
   });
 
   it('suit le mode, l’âge de départ et la durée choisis', () => {
-    const { resultat } = simulerExemple(2027, 'central', { mode: 'capital-preserve', ageDepart: 67, duree: 20 });
+    const { resultat } = simulerExemple(2027, 'prudent', { mode: 'capital-preserve', ageDepart: 67, duree: 20 });
     const [locataire] = resultat.scenarios;
     if (!locataire?.faisable) throw new Error('Rester locataire');
     expect(locataire.retraite?.annee).toBe(2062);

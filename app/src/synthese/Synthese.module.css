@@ -62,3 +62,25 @@
   letter-spacing: var(--type-title-tracking);
   font-variant-numeric: tabular-nums;
 }
+
+.evenements {
+  grid-column: 2 / 4;
+  display: grid;
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+  color: var(--color-text-secondary);
+}
+
+.evenements > span {
+  grid-area: 1 / 1;
+}
+
+.evenement {
+  display: inline-block;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.place {
+  visibility: hidden;
+}

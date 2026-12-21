@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: var(--space-5) minmax(0, 1fr) max-content var(--space-4);
   column-gap: var(--space-3);
-  row-gap: var(--space-3);
+  row-gap: var(--space-4);
 }
 
 .sansChevron {
@@ -114,7 +114,7 @@
   grid-template-columns: subgrid;
   align-items: start;
   row-gap: var(--space-2);
-  padding: var(--space-3) 0;
+  padding: var(--space-4) 0;
   border: none;
   background-color: transparent;
   color: inherit;
@@ -149,7 +149,7 @@
   display: grid;
   place-items: center;
   block-size: var(--tap-target);
-  margin-block-start: calc(var(--space-3) + var(--type-label-line) / 2 - var(--tap-target) / 2);
+  margin-block-start: calc(var(--space-4) + var(--type-label-line) / 2 - var(--tap-target) / 2);
   padding: 0;
   border: none;
   background-color: transparent;
@@ -202,7 +202,7 @@
 }
 
 .elementLegende + .elementLegende {
-  margin-block-start: var(--space-1);
+  margin-block-start: var(--space-2);
 }
 
 .nomLegende {

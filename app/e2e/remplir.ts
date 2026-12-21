@@ -69,3 +69,13 @@ export async function ouvrirOnglet(page: Page, nom: string) {
   await onglet(page, nom).click();
   await page.evaluate(() => document.fonts.ready);
 }
+
+export async function imposerStagnation(page: Page, debut: number, duree: number) {
+  await page.getByRole('button', { name: /^Hypothèses de marché/ }).click();
+  const feuille = page.getByRole('dialog', { name: 'Hypothèses de marché' });
+  await feuille.getByRole('combobox', { name: 'Type' }).selectOption('Stagnation');
+  await feuille.getByRole('combobox', { name: 'Durée de la stagnation' }).selectOption(String(duree));
+  await feuille.getByRole('combobox', { name: 'Début de la stagnation' }).selectOption(String(debut));
+  await page.keyboard.press('Escape');
+  await expect(feuille).toBeHidden();
+}

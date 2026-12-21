@@ -33,7 +33,7 @@ type Suite = readonly Evenement[] | RaisonModele;
 
 type Contexte = { readonly saisie: SaisieModeles; readonly derniereAnneeDAchat: number; readonly faisable: (evenements: readonly Evenement[]) => boolean };
 
-type Modele = { readonly nom: string; readonly suites: (c: Contexte) => readonly { readonly nom: string; readonly suite: Suite }[] };
+type Modele = { readonly nom: string; readonly suites: (c: Contexte, nom: string) => readonly { readonly nom: string; readonly suite: Suite }[] };
 
 const acheter = (annee: number, bien: string, financement: Financement, apport?: number): Acheter => ({
   type: 'acheter',
@@ -101,76 +101,78 @@ function premiereFaisable(debut: number, fin: number, suite: (annee: number) => 
   return suite(annee ?? debut);
 }
 
-export const MODELES: readonly Modele[] = [
-  { nom: 'Rester locataire', suites: ({ saisie }) => seul('Rester locataire', deLocataire(saisie)) },
+export const MODELES = [
+  { nom: 'Rester locataire', suites: ({ saisie }, nom) => seul(nom, deLocataire(saisie)) },
   {
     nom: 'Acheter la résidence principale',
-    suites: ({ saisie }) => {
+    suites: ({ saisie }, nom) => {
       const r = saisie.residence;
-      if (!r) return seul('Acheter la résidence principale', 'sans-residence');
+      if (!r) return seul(nom, 'sans-residence');
       const achat = acheter(saisie.anneeDepart, r.bien, r.financement, r.apport);
-      return seul('Acheter la résidence principale', avec([achat], revendrePuisRacheter(saisie)));
+      return seul(nom, avec([achat], revendrePuisRacheter(saisie)));
     },
   },
   {
     nom: 'Acheter puis louer la résidence principale',
-    suites: ({ saisie }) => {
+    suites: ({ saisie }, nom) => {
       const r = saisie.residence;
-      if (!r) return seul('Acheter puis louer la résidence principale', 'sans-residence');
-      if (!saisie.demenagement) return seul('Acheter puis louer la résidence principale', 'sans-demenagement');
-      return seul('Acheter puis louer la résidence principale', avec([acheter(saisie.anneeDepart, r.bien, r.financement, r.apport)], louerPuisRevenir(saisie, saisie.anneeDepart)));
+      if (!r) return seul(nom, 'sans-residence');
+      if (!saisie.demenagement) return seul(nom, 'sans-demenagement');
+      return seul(nom, avec([acheter(saisie.anneeDepart, r.bien, r.financement, r.apport)], louerPuisRevenir(saisie, saisie.anneeDepart)));
     },
   },
   {
     nom: 'Locataire + bien locatif',
-    suites: ({ saisie }) => {
-      if (saisie.locatifs.length === 0) return seul('Locataire + bien locatif', 'sans-bien-locatif');
+    suites: ({ saisie }, nom) => {
+      if (saisie.locatifs.length === 0) return seul(nom, 'sans-bien-locatif');
       return saisie.locatifs.map((l) => ({
-        nom: saisie.locatifs.length === 1 ? 'Locataire + bien locatif' : `Locataire + ${l.bien}`,
+        nom: saisie.locatifs.length === 1 ? nom : `Locataire + ${l.bien}`,
         suite: [acheter(saisie.anneeDepart, l.bien, l.financement, l.apport), louer(saisie.anneeDepart, l.bien, l.location, l.meublee), ...deLocataire(saisie)],
       }));
     },
   },
   {
     nom: 'Louer puis acheter',
-    suites: ({ saisie, derniereAnneeDAchat }) => {
+    suites: ({ saisie, derniereAnneeDAchat }, nom) => {
       const r = saisie.residence;
-      if (!r) return seul('Louer puis acheter', 'sans-residence');
+      if (!r) return seul(nom, 'sans-residence');
       const annee = saisie.anneeDepart + r.anneesAvantAchat;
-      if (!saisie.demenagement && annee > derniereAnneeDAchat) return seul('Louer puis acheter', 'retraite-trop-proche');
-      return seul('Louer puis acheter', avec([differe(r, annee)], auDemenagement(saisie, annee)));
+      if (!saisie.demenagement && annee > derniereAnneeDAchat) return seul(nom, 'retraite-trop-proche');
+      return seul(nom, avec([differe(r, annee)], auDemenagement(saisie, annee)));
     },
   },
   {
     nom: 'Investir avant d’habiter',
-    suites: ({ saisie, derniereAnneeDAchat, faisable }) => {
+    suites: ({ saisie, derniereAnneeDAchat, faisable }, nom) => {
       const r = saisie.residence;
       const l = premierLocatif(saisie);
-      if (!r) return seul('Investir avant d’habiter', 'sans-residence');
-      if (!l) return seul('Investir avant d’habiter', 'sans-bien-locatif');
+      if (!r) return seul(nom, 'sans-residence');
+      if (!l) return seul(nom, 'sans-bien-locatif');
       const d = saisie.anneeDepart;
       const fin = saisie.demenagement ? saisie.demenagement.annee - 1 : derniereAnneeDAchat;
       const suite = (annee: number) => avec([acheter(d, l.bien, l.financement, l.apport), louer(d, l.bien, l.location, l.meublee), differe(r, annee)], auDemenagement(saisie, annee));
-      return seul('Investir avant d’habiter', premiereFaisable(d + r.anneesAvantAchat, fin, suite, faisable, saisie.demenagement ? 'achat-apres-demenagement' : 'retraite-trop-proche'));
+      return seul(nom, premiereFaisable(d + r.anneesAvantAchat, fin, suite, faisable, saisie.demenagement ? 'achat-apres-demenagement' : 'retraite-trop-proche'));
     },
   },
   {
     nom: 'Résidence principale puis locatif',
-    suites: ({ saisie, derniereAnneeDAchat, faisable }) => {
+    suites: ({ saisie, derniereAnneeDAchat, faisable }, nom) => {
       const r = saisie.residence;
       const l = premierLocatif(saisie);
-      if (!r) return seul('Résidence principale puis locatif', 'sans-residence');
-      if (!l) return seul('Résidence principale puis locatif', 'sans-bien-locatif');
-      if (l.location.regime && REGIMES_MEUBLES.includes(l.location.regime)) return seul('Résidence principale puis locatif', 'locatif-meuble-differe');
+      if (!r) return seul(nom, 'sans-residence');
+      if (!l) return seul(nom, 'sans-bien-locatif');
+      if (l.location.regime && REGIMES_MEUBLES.includes(l.location.regime)) return seul(nom, 'locatif-meuble-differe');
       const d = saisie.anneeDepart;
       const suite = (annee: number): Suite =>
         !saisie.retour && saisie.demenagement?.annee === annee
           ? 'achat-l-annee-du-rachat'
           : avec([acheter(d, r.bien, r.financement, r.apport), acheter(annee, l.bien, { ...l.financement, tauxAnnuel: r.tauxFutur }), louer(annee, l.bien, l.location)], auDemenagement(saisie, d));
-      return seul('Résidence principale puis locatif', premiereFaisable(d + 1, derniereAnneeDAchat, suite, faisable, 'retraite-trop-proche'));
+      return seul(nom, premiereFaisable(d + 1, derniereAnneeDAchat, suite, faisable, 'retraite-trop-proche'));
     },
   },
-];
+] as const satisfies readonly Modele[];
+
+export type NomModele = (typeof MODELES)[number]['nom'];
 
 export function proposer(saisie: SaisieModeles, entree: Omit<Entree, 'scenarios'>): ScenariosProposes {
   const scenario = (nom: string, evenements: readonly Evenement[]): Scenario => ({ nom, enveloppe: saisie.enveloppe, evenements });
@@ -178,7 +180,7 @@ export function proposer(saisie: SaisieModeles, entree: Omit<Entree, 'scenarios'
   const scenarios: Scenario[] = [];
   const nonProposes: NonPropose[] = [];
   for (const modele of MODELES) {
-    for (const { nom, suite } of modele.suites({ saisie, derniereAnneeDAchat: derniereAnneeDAchat(entree, saisie.enveloppe), faisable })) {
+    for (const { nom, suite } of modele.suites({ saisie, derniereAnneeDAchat: derniereAnneeDAchat(entree, saisie.enveloppe), faisable }, modele.nom)) {
       if (typeof suite === 'string') nonProposes.push({ nom, raison: suite });
       else if (scenarios.some((s) => JSON.stringify(s.evenements) === JSON.stringify(suite))) nonProposes.push({ nom, raison: 'meme-suite' });
       else scenarios.push(scenario(nom, suite));

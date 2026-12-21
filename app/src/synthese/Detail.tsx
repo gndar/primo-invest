@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Empile } from '../charts/differes';
 import { euros, eurosCompacts, eurosParAn, eurosParMois, pourcentage, taux } from '../format';
-import { REGIMES_MEUBLES, type Enveloppe, type Evenement } from '../moteur/simuler';
+import { REGIMES_MEUBLES, type Enveloppe } from '../moteur/simuler';
 import { ENVELOPPES, REGIMES } from '../saisie/champs';
 import { regimesAppliques } from '../saisie/regimes';
 import type { Simulation } from '../saisie/simulation';
@@ -10,6 +10,7 @@ import { Faits, type Fait } from '../ui/Faits';
 import grille from '../ui/Grille.module.css';
 import { Section } from '../ui/Section';
 import { anneeRetraite, fenetre, patrimoine, point, type Faisable, type Unite } from './donnees';
+import { dater } from './evenements';
 import styles from './Synthese.module.css';
 import { PARTS } from './parts';
 
@@ -18,10 +19,6 @@ const FISCALITE: Record<Enveloppe, string> = {
   'assurance-vie': 'Allégée après 8 ans',
   'compte-titres': 'Flat tax',
 };
-
-const EVENEMENTS: Record<Evenement['type'], string> = { acheter: 'Achat', 'mettre-en-location': 'Mise en location', revendre: 'Revente', demenager: 'Retour' };
-
-const libelleEvenement = (e: Evenement) => ('bien' in e ? `${EVENEMENTS[e.type]}\u202f: ${e.bien}` : 'Déménagement');
 
 export function Detail({ simulation, scenario, horizon, unite }: { simulation: Simulation; scenario: Faisable; horizon: number; unite: Unite }) {
   const [lue, setLue] = useState<number | null>(null);
@@ -34,7 +31,7 @@ export function Detail({ simulation, scenario, horizon, unite }: { simulation: S
   const def = scenario.trajectoire.map((x) => x[unite]);
   const retraite = anneeRetraite(simulation);
   const chronologie: (readonly [string, number])[] = [
-    ...scenario.faits.chronologie.map((e) => [libelleEvenement(e), e.annee] as const),
+    ...scenario.faits.chronologie.map(dater).map((e) => [e.texte, e.annee] as const),
     ...(scenario.faits.anneePlafondPea === null ? [] : [['Plafond du PEA atteint', scenario.faits.anneePlafondPea] as const]),
     ...(retraite === null ? [] : [['Retraite', retraite] as const]),
   ].sort((a, b) => a[1] - b[1]);

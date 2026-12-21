@@ -1,6 +1,6 @@
 # Hypothèses de marché : profils et événements de marché
 
-État au 21 décembre 2026. Fixe les profils Prudent, Central et Favorable et les trois événements de marché (krach comme en 2008, stagnation, crise à la japonaise). Les hypothèses sont des taux annuels nominaux, en euros courants, avant frais de gestion et avant impôts. Le moteur reçoit une série d'hypothèses par année (ADR 0006) ; un profil donne la même valeur chaque année, un événement de marché remplace certaines années.
+État au 21 décembre 2026. Fixe les profils Pessimiste, Prudent et Favorable et les trois événements de marché (krach, stagnation, crise à la japonaise). Les hypothèses sont des taux annuels nominaux, en euros courants, avant frais de gestion et avant impôts. Le moteur reçoit une série d'hypothèses par année (ADR 0006) ; un profil donne la même valeur chaque année, un événement de marché remplace certaines années.
 
 La partie A rassemble les données historiques, la partie B les valeurs retenues et les règles de construction de la série. L'oracle (`oracle/oracle/hypotheses.py`) et le moteur (`app/src/moteur/hypotheses.ts`) appliquent la partie B.
 
@@ -65,19 +65,24 @@ La partie A rassemble les données historiques, la partie B les valeurs retenues
 
 ### B.1 Profils
 
-Prudent combine des marchés faibles et une inflation haute ; Favorable des marchés forts et une inflation basse. Central se place sur la cible de la BCE.
+Pessimiste combine des marchés faibles et une inflation haute ; Favorable des marchés forts et une inflation basse. Prudent se place sur la cible de la BCE.
 
-| Hypothèse | Prudent | Central | Favorable | Justification |
+Prudent est le profil médian et le profil par défaut : chacun de ses taux est compris entre ceux des deux autres, ou leur est égal. Son nom a changé, pas ses taux. « Prudent » dit ce que le profil retient : des placements qui rapportent moins que leur moyenne de 1900 à 2024, et des prix immobiliers qui suivent l'inflation alors qu'ils ont augmenté plus vite depuis 2000. Le profil aux marchés faibles s'appelle donc Pessimiste.
+
+| Hypothèse | Pessimiste | Prudent | Favorable | Justification |
 |---|---|---|---|---|
-| Rendement des placements | 4% | 6% | 7% | Central : environ 4% réel, entre le réel depuis 2000 (3,5%) et le réel 1900-2024 (5,2%), diminué des frais d'un fonds indiciel. Prudent : 1,5% réel, sous la période 2000-2024. Favorable : 5,5% réel, proche de la moyenne 1900-2024. |
-| Hausse des prix immobiliers | 0,5% | 2% | 3% | La hausse de 2,8% à 4,1% par an depuis 2000 vient en partie d'une hausse plus rapide que les revenus (Insee Première n° 1297), non reproductible indéfiniment. Central : au rythme de l'inflation. Prudent : baisse réelle de 2% par an, cohérente avec 2023-2026. Favorable : sous le bas de la fourchette 2000-2026. |
+| Rendement des placements | 4% | 6% | 7% | Prudent : environ 4% réel, entre le réel depuis 2000 (3,5%) et le réel 1900-2024 (5,2%), diminué des frais d'un fonds indiciel. Pessimiste : 1,5% réel, sous la période 2000-2024. Favorable : 5,5% réel, proche de la moyenne 1900-2024. |
+| Hausse des prix immobiliers | 0,5% | 2% | 3% | La hausse de 2,8% à 4,1% par an depuis 2000 vient en partie d'une hausse plus rapide que les revenus (Insee Première n° 1297), non reproductible indéfiniment. Prudent : au rythme de l'inflation. Pessimiste : baisse réelle de 2% par an, cohérente avec 2023-2026. Favorable : sous le bas de la fourchette 2000-2026. |
 | Hausse des loyers | 1,5% | 2% | 2,5% | Loyers +1,9% par an sur 1998-2018 et en 2024, IRL indexé sur l'inflation. |
 | Inflation | 2,5% | 2% | 1,5% | Cible de la BCE ; projections de la Banque de France 2,1% à 2,9% pour 2026-2028 ; 1,4% en moyenne 1998-2018. |
 | Taux du Livret A | 1,7% | 1,7% | 1,7% | Taux en vigueur. |
 
 ### B.2 Événements de marché
 
-1. **Krach comme en 2008.** L'année choisie, le rendement des placements vaut −42,68% (CAC 40 en 2008) et la hausse des prix immobiliers −9,3% (logements anciens, T2 2009). Les loyers, l'inflation et le Livret A gardent la valeur du profil.
+1. **Krach.** L'année choisie, le rendement des placements et la hausse des prix immobiliers prennent les deux taux saisis. Les loyers, l'inflation et le Livret A gardent la valeur du profil.
+    - Valeurs par défaut : −45% pour les placements et −10% pour l'immobilier, proches de 2008, où le CAC 40 a perdu 42,68% (A.1) et les logements anciens 9,3% (A.3, T2 2009).
+    - Arrondi : à la tranche de 5 points la plus proche. Les taux sont modifiables : des chiffres au centième donneraient l'idée d'une prévision, alors qu'ils servent d'ordre de grandeur. Les deux arrondis vont vers une baisse un peu plus forte.
+    - Bornes : de −90% à 0%. Au-dessus de 0%, ce n'est plus un krach. À −100%, le placement ou le bien ne vaut plus rien et le rendement moyen n'est plus calculable ; −90% laisse place à plus du double de la pire année du CAC 40.
 2. **Stagnation.** De l'année de début, pendant la durée choisie, le rendement des placements et la hausse des prix immobiliers valent 0%. Les loyers, l'inflation et le Livret A gardent la valeur du profil : la stagnation est une baisse réelle.
 3. **Crise à la japonaise.** Pendant 10 ans à partir de l'année de début, les cinq hypothèses prennent les valeurs ci-dessous, tirées de A.5, quel que soit le profil.
 

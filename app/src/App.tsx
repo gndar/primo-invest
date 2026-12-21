@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import styles from './App.module.css';
 import { Invitation } from './formulaire/Invitation';
 import { Parcours } from './formulaire/Parcours';
@@ -8,24 +8,28 @@ import { useConservation } from './partage/useConservation';
 import { Retraite } from './retraite/Retraite';
 import type { Onglet } from './saisie/champs';
 import { marcheAffiche } from './saisie/champsMarche';
-import type { Cible } from './saisie/cibles';
+import type { Cible, Signalements } from './saisie/cibles';
 import { modifier } from './saisie/modification';
 import { questions } from './saisie/parcours';
 import { SAISIE_VIDE, type Saisie as SaisieMenage } from './saisie/saisie';
 import { calculer, type ChoixRetraite } from './saisie/simulation';
 import { fenetreDe, limitesRetraite, verifier, type IdErreur } from './saisie/verifier';
-import type { Unite } from './synthese/donnees';
+import { Scenarios } from './scenarios/Scenarios';
+import { signalements, type Unite } from './synthese/donnees';
 import { Synthese } from './synthese/Synthese';
 import { Entete } from './ui/Entete';
 import { TabBar, type TabItem } from './ui/TabBar';
 
-type Tab = 'synthese' | 'retraite' | 'saisie';
+type Tab = 'synthese' | 'retraite' | 'saisie' | 'scenarios';
 
 const tabs: readonly TabItem<Tab>[] = [
   { value: 'synthese', label: 'Synthèse', icon: 'synthese' },
   { value: 'retraite', label: 'Retraite', icon: 'retraite' },
   { value: 'saisie', label: 'Saisie', icon: 'saisie' },
+  { value: 'scenarios', label: 'Scénarios', icon: 'scenarios' },
 ];
+
+const SANS_SIGNALEMENT: Signalements = new Map();
 
 const TITRES = { synthese: 'Synthèse', retraite: 'Retraite' } as const;
 
@@ -48,13 +52,23 @@ export function App() {
     setTab('synthese');
     window.scrollTo({ top: 0 });
   };
+  const ouvrirSaisie = () => {
+    setParcours(false);
+    setCible(null);
+    setOnglet(erreurs[0]?.onglet ?? 'menage');
+    setTab('saisie');
+    window.scrollTo({ top: 0 });
+  };
   const { saisie, conserver, alerte, avis } = useConservation({ onOuvrir: ouvrirSynthese, onEffacer: () => setParcours(true) });
   const surSaisie = (s: SaisieMenage) => conserver(modifier(saisie, s, anneeDepart));
   const [parcours, setParcours] = useState(saisie === SAISIE_VIDE);
   const erreurs = useMemo(() => verifier(saisie, anneeDepart), [saisie, anneeDepart]);
-  const affichee = !avis && !parcours && tab !== 'saisie';
-  const calcul = useMemo(() => (affichee ? calculer(saisie, anneeDepart) : null), [affichee, saisie, anneeDepart]);
+  const affichee = !avis && !parcours && tab !== 'scenarios';
+  const saisieDifferee = useDeferredValue(saisie);
+  const saisieCalculee = tab === 'saisie' ? saisieDifferee : saisie;
+  const calcul = useMemo(() => (affichee ? calculer(saisieCalculee, anneeDepart) : null), [affichee, saisieCalculee, anneeDepart]);
   const simulation = calcul && 'simulation' in calcul ? calcul.simulation : null;
+  const signales = useMemo(() => (simulation ? signalements(simulation) : SANS_SIGNALEMENT), [simulation]);
   const select = (next: Tab) => {
     setCible(null);
     setTab(next);
@@ -80,7 +94,7 @@ export function App() {
       <div className={styles.shell}>
         <main className={styles.page}>
           {alerte !== null && <Alerte raison={alerte} />}
-          <Parcours saisie={saisie} erreurs={erreurs} onSaisie={surSaisie} onTerminer={ouvrirSynthese} onQuitter={ouvrirSynthese} />
+          <Parcours saisie={saisie} erreurs={erreurs} onSaisie={surSaisie} onTerminer={ouvrirSynthese} onQuitter={ouvrirSaisie} />
         </main>
       </div>
     );
@@ -89,12 +103,9 @@ export function App() {
   const vide = saisie === SAISIE_VIDE;
   const aGuider = erreurs.some((e) => e.manquant && guidees.has(e.id));
   const remplir = () => {
+    if (!aGuider) return ouvrirSaisie();
     window.scrollTo({ top: 0 });
-    if (aGuider) setParcours(true);
-    else {
-      setOnglet(erreurs[0]?.onglet ?? 'menage');
-      setTab('saisie');
-    }
+    setParcours(true);
   };
   return (
     <div className={styles.shell}>
@@ -119,8 +130,9 @@ export function App() {
             onCible={allerA}
           />
         )}
-        {tab === 'retraite' && simulation && <Retraite simulation={simulation} limites={limitesRetraite(saisie, anneeDepart)} onChoix={(c) => surSaisie(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
-        {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} anneeDepart={anneeDepart} ongletInitial={onglet} cibleInitiale={cible} onSaisie={surSaisie} />}
+        {tab === 'retraite' && simulation && <Retraite simulation={simulation} limites={limitesRetraite(saisie, anneeDepart)} unite={unite} onUnite={setUnite} onChoix={(c) => surSaisie(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
+        {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} signalements={signales} anneeDepart={anneeDepart} ongletInitial={onglet} cibleInitiale={cible} onSaisie={surSaisie} />}
+        {tab === 'scenarios' && <Scenarios />}
       </main>
       <TabBar items={tabs} current={tab} onSelect={select} />
     </div>

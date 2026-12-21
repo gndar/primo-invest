@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
-import { onglet, ouvrirOnglet, remplirParcours, section } from './remplir';
+import { animationsFinies, positionDeLAnnee } from './outils';
+import { imposerStagnation, onglet, ouvrirOnglet, remplirParcours, section } from './remplir';
 
 test.skip(process.env.PRIMO_CAPTURES !== '1', 'captures comparées seulement dans le conteneur Linux (ADR 0012)');
 
@@ -11,6 +12,14 @@ for (const tab of ['Synthèse', 'Retraite', 'Saisie']) {
     await expect(page).toHaveScreenshot(`${tab}.png`, { fullPage: true });
   });
 }
+
+test('capture de l’onglet Scénarios @largeurs', async ({ page }) => {
+  await remplirParcours(page);
+  await onglet(page, 'Scénarios').click();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Scénarios');
+  await expect(page).toHaveScreenshot('Scénarios.png', { fullPage: true });
+});
 
 for (const [nom, titre] of [['Résidence', 'Logement actuel'], ['Locatifs', 'Studio']] as const) {
   test(`capture de la section ${nom} de la Saisie @largeurs`, async ({ page }) => {
@@ -30,15 +39,15 @@ for (const tab of ['Synthèse', 'Retraite']) {
     await expect(page).toHaveScreenshot(`${tab}-non-proposés.png`, { fullPage: true });
   });
 
-  test(`capture des scénarios impossibles de l’onglet ${tab} @largeurs`, async ({ page }) => {
+  test(`capture des hypothèses non valides de l’onglet ${tab} @largeurs`, async ({ page }) => {
     await remplirParcours(page);
     await onglet(page, 'Saisie').click();
     await page.getByRole('region', { name: 'Ménage' }).getByRole('textbox', { name: 'Budget logement et épargne' }).fill('300');
     await onglet(page, tab).click();
     await page.evaluate(() => document.fonts.ready);
-    const impossibles = page.getByRole('region', { name: 'Scénarios impossibles', exact: true });
-    await expect(impossibles).toBeVisible();
-    await expect(impossibles).toHaveScreenshot(`${tab}-impossibles.png`);
+    const nonValides = page.getByRole('region', { name: 'Hypothèses non valides', exact: true });
+    await expect(nonValides).toBeVisible();
+    await expect(nonValides).toHaveScreenshot(`${tab}-hypothèses-non-valides.png`);
   });
 
   test(`capture du détail d’un scénario de l’onglet ${tab} @largeurs`, async ({ page }) => {
@@ -51,12 +60,40 @@ for (const tab of ['Synthèse', 'Retraite']) {
   });
 }
 
+test('capture d’un chiffre signalé dans la Saisie @largeurs', async ({ page }) => {
+  await remplirParcours(page);
+  await onglet(page, 'Saisie').click();
+  const menage = page.getByRole('region', { name: 'Ménage' });
+  await menage.getByRole('textbox', { name: 'Budget logement et épargne' }).fill('300');
+  await page.evaluate(() => document.fonts.ready);
+  const pastille = menage.getByRole('button', { name: /^Hypothèse non valide/ });
+  await expect(pastille).toBeVisible();
+  await expect(menage).toHaveScreenshot('Saisie-chiffre-signalé.png');
+  await pastille.click();
+  await expect(menage).toHaveScreenshot('Saisie-raison-affichée.png');
+});
+
 test('capture de la feuille Hypothèses de marché personnalisée @largeurs', async ({ page }) => {
   await ouvrirOnglet(page, 'Synthèse');
   await page.getByRole('button', { name: /^Hypothèses de marché/ }).click();
   const feuille = page.getByRole('dialog', { name: 'Hypothèses de marché' });
   await feuille.getByRole('textbox', { name: 'Rendement de la bourse' }).fill('9');
-  await feuille.getByRole('combobox', { name: 'Type' }).selectOption('Krach comme en 2008');
+  await feuille.getByRole('combobox', { name: 'Type' }).selectOption('Krach');
   await expect(feuille.getByRole('button', { name: 'Rétablir les valeurs par défaut' })).toBeVisible();
   await expect(page).toHaveScreenshot('Hypothèses-personnalisées.png');
+});
+
+test('capture des événements sur le graphique de la Synthèse @largeurs', async ({ page }) => {
+  await ouvrirOnglet(page, 'Synthèse');
+  await imposerStagnation(page, 2040, 10);
+  const achat = page.getByRole('list', { name: 'Scénarios' }).locator('li[data-id="Acheter la résidence principale"]').getByRole('button').first();
+  if ((await achat.getAttribute('aria-pressed')) === 'false') await achat.click();
+  await animationsFinies(page);
+  const graphique = page.getByRole('region', { name: /^Patrimoine net liquidable en/ });
+  await expect(graphique.locator('.recharts-line')).toHaveCount(3);
+  await expect(graphique).toHaveScreenshot('Synthèse-événements.png');
+  const { x, y } = await positionDeLAnnee(graphique.locator('figure'), 2035, { debut: 2027, fin: 2083 });
+  await page.mouse.move(x, y);
+  await expect(graphique.getByRole('status')).toHaveText(/Déménagement\s*$/);
+  await expect(graphique).toHaveScreenshot('Synthèse-événements-lus.png');
 });

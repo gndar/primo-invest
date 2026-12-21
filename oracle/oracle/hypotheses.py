@@ -1,14 +1,14 @@
 from decimal import Decimal
 
 PROFILS = {
-    "prudent": {
+    "pessimiste": {
         "rendementPlacements": Decimal("0.04"),
         "haussePrixImmobilier": Decimal("0.005"),
         "hausseLoyers": Decimal("0.015"),
         "inflation": Decimal("0.025"),
         "tauxLivret": Decimal("0.017"),
     },
-    "central": {
+    "prudent": {
         "rendementPlacements": Decimal("0.06"),
         "haussePrixImmobilier": Decimal("0.02"),
         "hausseLoyers": Decimal("0.02"),
@@ -24,7 +24,7 @@ PROFILS = {
     },
 }
 
-KRACH = {"rendementPlacements": Decimal("-0.4268"), "haussePrixImmobilier": Decimal("-0.093")}
+KRACH = {"rendementPlacements": Decimal("-0.45"), "haussePrixImmobilier": Decimal("-0.1")}
 STAGNATION = {"rendementPlacements": Decimal(0), "haussePrixImmobilier": Decimal(0)}
 
 CRISE_JAPONAISE = [
@@ -55,9 +55,17 @@ class HypothesesInvalides(ValueError):
     pass
 
 
+def taux_du_krach(evenement_marche: dict) -> dict:
+    taux = {nom: Decimal(str(evenement_marche.get(nom, defaut))) for nom, defaut in KRACH.items()}
+    for nom, valeur in taux.items():
+        if valeur <= -1:
+            raise HypothesesInvalides(f"krach, {nom} : {valeur}")
+    return taux
+
+
 def taux_imposes_de(evenement_marche: dict) -> list[tuple[int, dict]]:
     if evenement_marche["type"] == "krach":
-        return [(evenement_marche["annee"], KRACH)]
+        return [(evenement_marche["annee"], taux_du_krach(evenement_marche))]
     if evenement_marche["type"] == "stagnation":
         if evenement_marche["duree"] <= 0:
             raise HypothesesInvalides(f"stagnation de durée {evenement_marche['duree']}")

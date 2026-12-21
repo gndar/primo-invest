@@ -1,17 +1,26 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Line, LineChart, ReferenceLine, ResponsiveContainer } from 'recharts';
+import { Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer } from 'recharts';
 import { chart, color, motion } from '../tokens/tokens';
 import { easeOut, play, reducedMotion } from '../ui/motion';
 import { axes, echelle, Lecture, marges, type Fenetre } from './axes';
 
-export type Serie = { readonly id: string; readonly couleur: string; readonly valeurs: readonly number[] };
+export type Serie = { readonly id: string; readonly couleur: string; readonly valeurs: readonly number[]; readonly annees?: readonly number[] };
 type Affichee = Serie & { readonly sortante?: boolean };
 
+const DERRIERE_LES_COURBES = 300;
+
 const classeDe = (id: string) => `courbe-${id.replace(/[^a-z0-9]/gi, '-')}`;
+
+const pointsDe = ({ id, couleur, annees }: Serie) =>
+  annees !== undefined &&
+  annees.length > 0 &&
+  (({ cx, cy, payload }: { cx?: number; cy?: number; payload: { annee: number } }) =>
+    annees.includes(payload.annee) ? <circle className={`${classeDe(id)} point-evenement`} data-serie={id} cx={cx} cy={cy} r={chart.dot} fill={couleur} stroke={color.bg} /> : null);
 
 export function Courbes({
   label,
   series,
+  anneesCommunes = [],
   fenetre,
   repere,
   lue,
@@ -19,6 +28,7 @@ export function Courbes({
 }: {
   label: string;
   series: readonly Serie[];
+  anneesCommunes?: readonly number[];
   fenetre: Fenetre;
   repere: number;
   lue: number | null;
@@ -29,7 +39,7 @@ export function Courbes({
   const [affichees, setAffichees] = useState<readonly Affichee[]>(series);
   const avant = useRef({ affichees: series as readonly Affichee[], domaine: e.domaine });
   const racine = useRef<HTMLDivElement>(null);
-  const cle = JSON.stringify([series.map((s) => [s.id, s.couleur, s.valeurs]), e.domaine]);
+  const cle = JSON.stringify([series.map((s) => [s.id, s.couleur, s.valeurs, s.annees]), e.domaine]);
   useLayoutEffect(() => {
     const prec = avant.current;
     const [bas0, haut0] = prec.domaine;
@@ -62,12 +72,10 @@ export function Courbes({
       const el = racine.current;
       if (!el) return;
       for (const id of entrantes) {
-        const g = el.querySelector(`.${classeDe(id)}`);
-        if (g) void play(g, { from: { opacity: 0 }, to: { opacity: 1 }, duration: 'base', ease: 'out', reduced: 'fade' });
+        for (const g of el.querySelectorAll(`.${classeDe(id)}`)) void play(g, { from: { opacity: 0 }, to: { opacity: 1 }, duration: 'base', ease: 'out', reduced: 'fade' });
       }
       for (const s of sortantes) {
-        const g = el.querySelector(`.${classeDe(s.id)}`);
-        if (g) void play(g, { from: { opacity: 1 }, to: { opacity: 0 }, duration: 'fast', ease: 'in', reduced: 'fade' });
+        for (const g of el.querySelectorAll(`.${classeDe(s.id)}`)) void play(g, { from: { opacity: 1 }, to: { opacity: 0 }, duration: 'fast', ease: 'in', reduced: 'fade' });
       }
     });
     return () => {
@@ -86,6 +94,9 @@ export function Courbes({
           <LineChart data={lignes} margin={marges}>
             {axes({ min: e.domaine[0], max: e.domaine[1], fenetre })}
             <ReferenceLine x={lue ?? repere} stroke={lue === null ? color.textSecondary : color.textPrimary} strokeWidth={1} />
+            {[...new Set(anneesCommunes)].map((annee) => (
+              <ReferenceDot key={annee} className="point-commun" x={annee} y={e.domaine[0]} r={chart.dot} fill={color.textTertiary} stroke={color.bg} zIndex={DERRIERE_LES_COURBES} />
+            ))}
             {[...affichees].reverse().map((s) => (
               <Line
                 key={s.id}
@@ -94,7 +105,7 @@ export function Courbes({
                 type="monotone"
                 stroke={s.couleur}
                 strokeWidth={chart.stroke}
-                dot={false}
+                dot={pointsDe(s)}
                 activeDot={false}
                 isAnimationActive={false}
               />

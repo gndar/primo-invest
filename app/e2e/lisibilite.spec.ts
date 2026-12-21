@@ -6,6 +6,7 @@ import { onglet, ouvrirOnglet, remplirParcours, section } from './remplir';
 const region = (page: Page, nom: string) => page.getByRole('region', { name: nom, exact: true });
 const nonProposes = (page: Page) => region(page, 'Scénarios non proposés');
 const raison = (page: Page, texte: string) => nonProposes(page).getByRole('button', { name: `Modifier la saisie\u202f: ${texte}`, exact: true });
+const pastilles = (page: Page) => page.getByRole('button', { name: /^Hypothèse non valide/ });
 const sansTitre = (l: Locator) => l.locator('section:not([aria-labelledby])');
 const titres = (l: Page | Locator) => l.getByRole('heading').evaluateAll((els) => els.map((e) => [Number(e.tagName.slice(1)), e.textContent]));
 
@@ -31,10 +32,9 @@ test('titre chaque section de la Synthèse et de la Retraite', async ({ page }) 
 });
 
 const MARCHE = [
-  [3, 'Central, krach en 2027 comme en 2008'],
+  [3, 'Prudent, krach en 2027'],
   [3, 'Taux saisis'],
   [3, 'Événement de marché'],
-  [3, 'Taux imposés en 2027'],
 ];
 
 const deplier = async (l: Locator) => {
@@ -51,7 +51,7 @@ test('titre chaque section de la Saisie et de la feuille Hypothèses, avec un co
     ['Marché', [[2, 'Hypothèses de marché'], ...MARCHE]],
   ] as const) {
     await section(page, nom).check();
-    if (nom === 'Marché') await main.getByRole('combobox', { name: 'Type' }).selectOption('Krach comme en 2008');
+    if (nom === 'Marché') await main.getByRole('combobox', { name: 'Type' }).selectOption('Krach');
     await deplier(main);
     await animationsFinies(page);
     expect(await titres(main)).toEqual([[1, 'Saisie'], ...attendus]);
@@ -163,18 +163,76 @@ test('ouvre les paramètres avancés qui cachent le champ à remplir, une seule 
   await expect(depart).toBeHidden();
 });
 
-test('explique les scénarios impossibles, regroupés par raison @largeurs', async ({ page }) => {
+test('explique les hypothèses non valides et mène au champ à corriger @largeurs', async ({ page }) => {
   await remplirParcours(page);
   await onglet(page, 'Saisie').click();
-  await region(page, 'Ménage').getByRole('textbox', { name: 'Budget logement et épargne' }).fill('300');
+  const budget = region(page, 'Ménage').getByRole('textbox', { name: 'Budget logement et épargne' });
+  await budget.fill('300');
   for (const nom of ['Synthèse', 'Retraite']) {
     await onglet(page, nom).click();
-    const impossibles = region(page, 'Scénarios impossibles').getByRole('listitem');
-    await expect(impossibles.first()).toHaveText(/^Coût du logement supérieur au budget mensuel en 2027.*Rester locataire/);
-    const raisons = await impossibles.evaluateAll((els) => els.map((e) => e.firstElementChild?.textContent));
-    expect(new Set(raisons).size).toBe(raisons.length);
+    const lignes = region(page, 'Hypothèses non valides').getByRole('listitem');
+    await expect(lignes.first()).toHaveText(/^En 2027, votre logement coûte plus que votre budget mensuel.*Rester locataire/);
+    await expect(lignes.getByRole('button')).toHaveCount(await lignes.count());
+    await expect(page.getByText(/HCSF|impossible/i)).toHaveCount(0);
     expect(await textesHorsColonne(page)).toEqual([]);
+    expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+    await lignes.first().getByRole('button').click();
+    await expect(section(page, 'Ménage')).toBeChecked();
+    await expect(budget).toBeFocused();
+    await expect(budget).toHaveAccessibleDescription('En 2027, votre logement coûte plus que votre budget mensuel');
+    await expect(region(page, 'Ménage').getByText('En 2027, votre logement coûte plus que votre budget mensuel')).toBeVisible();
+    await expect(budget).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(pastilles(page)).toHaveCount(1);
+    await expect(pastilles(page)).toHaveAttribute('aria-expanded', 'true');
+    expect(await contrastesInsuffisants(page, 'main')).toEqual([]);
+    expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
   }
+});
+
+test('signale le chiffre du bon bien locatif jusqu’à sa correction @largeurs', async ({ page }) => {
+  await ouvrirOnglet(page, 'Saisie');
+  await section(page, 'Locatifs').check();
+  await page.getByRole('button', { name: 'Ajouter un bien locatif' }).click();
+  await page.getByRole('textbox', { name: 'Nom' }).last().fill('Deux-pièces');
+  const bien = region(page, 'Deux-pièces');
+  await bien.getByRole('combobox', { name: 'Ville type' }).selectOption('Moyenne nationale');
+  for (const [nom, valeur] of [['Surface', '40'], ['Prix d’achat', '500000'], ['Loyer perçu', '700'], ['Apport', '45000']] as const) await bien.getByRole('textbox', { name: nom, exact: true }).fill(valeur);
+  const prix = bien.getByRole('textbox', { name: 'Prix d’achat' });
+  const pastille = bien.getByRole('button', { name: 'Hypothèse non valide\u202f: Prix d’achat' });
+  await expect(prix).toHaveAccessibleDescription(/^Taux d’endettement trop élevé/);
+  await expect(pastilles(page)).toHaveCount(1);
+  await expect(pastille).toHaveAttribute('aria-expanded', 'false');
+  const raison = bien.getByText('Taux d’endettement trop élevé');
+  await expect(raison).toBeHidden();
+  const zone = (await pastille.boundingBox())!;
+  expect([zone.width, zone.height]).toEqual([44, 44]);
+  const hauteur = (nom: string) => bien.locator('[data-etat]').filter({ has: page.getByRole('textbox', { name: nom, exact: true }) }).evaluate((e) => e.getBoundingClientRect().height);
+  expect(await hauteur('Prix d’achat')).toBe(await hauteur('Apport'));
+  await prix.focus();
+  await page.keyboard.press('Tab');
+  await expect(pastille).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(raison).toBeVisible();
+  await expect(pastille).toHaveAttribute('aria-expanded', 'true');
+  expect(await contrastesInsuffisants(page, 'main')).toEqual([]);
+  await pastille.click();
+  await expect(raison).toBeHidden();
+  expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+
+  await onglet(page, 'Synthèse').click();
+  const ligne = region(page, 'Hypothèses non valides').getByRole('listitem');
+  await expect(ligne).toHaveText('Taux d’endettement trop élevéLocataire + Deux-pièces');
+  await expect(page.getByRole('list', { name: 'Scénarios', exact: true }).getByRole('button', { name: 'Détail\u202f: Locataire + Studio' })).toBeVisible();
+  await ligne.getByRole('button').click();
+  await expect(prix).toBeFocused();
+  await expect(prix).toBeInViewport();
+
+  await prix.fill('150000');
+  await expect(pastilles(page)).toHaveCount(0);
+  await expect(prix).not.toHaveAccessibleDescription(/endettement/);
+  await onglet(page, 'Synthèse').click();
+  await expect(region(page, 'Classement en 2059')).toContainText('Locataire + Deux-pièces');
+  await expect(region(page, 'Hypothèses non valides')).toHaveCount(0);
 });
 
 test('annonce l’année et les valeurs lues au survol des graphiques', async ({ page }) => {

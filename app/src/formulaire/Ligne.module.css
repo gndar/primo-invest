@@ -23,6 +23,7 @@
 }
 
 .precision,
+.raisons,
 .erreur {
   font-size: var(--type-label-size);
   line-height: var(--type-label-line);
@@ -32,6 +33,7 @@
   color: var(--color-text-secondary);
 }
 
+.raisons,
 .erreur {
   color: var(--state-bad);
 }
@@ -70,14 +72,14 @@
   color: transparent;
 }
 
-.valeur:placeholder-shown:not(:focus) + .unite {
+.valeur:placeholder-shown:not(:focus) ~ .unite {
   display: none;
 }
 
 .valeur::placeholder,
 .ligne[data-etat="bloquee"] .valeur,
-.ligne[data-etat="fixee"] .valeur,
-.ligne[data-etat="proposee"] .valeur,
+.ligne[data-etat="fixee"] :is(.valeur, .repere),
+.ligne[data-etat="proposee"] :is(.valeur, .repere),
 .ligne[data-etat="a-remplir"] .valeur {
   font-weight: var(--weight-regular);
 }
@@ -103,6 +105,68 @@
 
 .texte {
   inline-size: 200px;
+}
+
+.repere {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  inline-size: 0;
+  font-size: var(--type-input-size);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.pastille {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap-target);
+  block-size: var(--tap-target);
+  margin-inline-end: calc(-1 * var(--space-1));
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.pastille > span {
+  inline-size: calc(var(--space-4) + var(--space-1));
+  block-size: calc(var(--space-4) + var(--space-1));
+  border-radius: 50%;
+  background-color: var(--state-bad);
+  color: var(--color-bg);
+  font-size: var(--type-label-size);
+  line-height: calc(var(--space-4) + var(--space-1));
+  font-weight: var(--weight-strong);
+  text-align: center;
+}
+
+.pastille:focus-visible {
+  outline: none;
+}
+
+.pastille:focus-visible > span {
+  outline: var(--border-hairline) solid var(--color-text-primary);
+  outline-offset: var(--space-1);
+}
+
+.personnalisee {
+  flex: none;
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  margin-inline-end: var(--space-2);
+  border-radius: 50%;
+  background-color: var(--palette-blue);
+}
+
+.repere::after {
+  content: attr(data-copie);
+  visibility: hidden;
 }
 
 .unite {

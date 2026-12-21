@@ -1,5 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { TAUX_KRACH } from '../src/moteur/simuler';
 import { champsDe, champsMenage, champsResidence, REGIMES, type Champ } from '../src/saisie/champs';
 import { champsMarcheDe, marcheAffiche, type ChampMarche } from '../src/saisie/champsMarche';
 import { lire, serialiser } from '../src/persistance/format';
@@ -131,26 +132,26 @@ describe('paramètres sans effet', () => {
   it('ne compte une hypothèse masquée dans aucun état visible et la garde', () => {
     const affiche = marcheAffiche(poser(nu, 'marche.mobilier', 8000));
     expect(avancesModifies(affiche)).toEqual([]);
-    expect(profilDe(affiche)).toBe('central');
+    expect(profilDe(affiche)).toBe('prudent');
     expect(estParDefaut(affiche)).toBe(true);
-    const prudent = changerProfil(affiche.marche, 'prudent');
-    expect(profilDe({ ...affiche, marche: prudent })).toBe('prudent');
-    expect(prudent.mobilier).toBe(8000);
-    const modifiee = { ...affiche, marche: { ...prudent, vacance: 0.2, evenementsMarche: [{ type: 'krach' as const, annee: 2030 }] } };
+    const pessimiste = changerProfil(affiche.marche, 'pessimiste');
+    expect(profilDe({ ...affiche, marche: pessimiste })).toBe('pessimiste');
+    expect(pessimiste.mobilier).toBe(8000);
+    const modifiee = { ...affiche, marche: { ...pessimiste, vacance: 0.2, evenementsMarche: [{ type: 'krach' as const, annee: 2030, ...TAUX_KRACH }] } };
     expect(avancesModifies(modifiee)).toEqual(['vacance']);
-    expect(retablirMarche(modifiee)).toEqual({ ...marcheDuProfil('central'), mobilier: 8000 });
+    expect(retablirMarche(modifiee)).toEqual({ ...marcheDuProfil('prudent'), mobilier: 8000 });
   });
 
   it('compte le mobilier modifié dès qu’il est affiché', () => {
     const affiche = marcheAffiche(poser(poser(nu, 'marche.mobilier', 8000), 'locatifs.0.regime', 'lmnp-reel'));
     expect(avancesModifies(affiche)).toEqual(['mobilier']);
     expect(profilDe(affiche)).toBeNull();
-    expect(retablirMarche(affiche)).toEqual(marcheDuProfil('central'));
+    expect(retablirMarche(affiche)).toEqual(marcheDuProfil('prudent'));
   });
 
   it('rétablit en un clic toutes les hypothèses affichées et garde les masquées', async () => {
     const valeur = fc.constantFrom(0, 0.03, 0.2, 60000, null, 'illisible');
-    const evenements = fc.constantFrom<Saisie['marche']['evenementsMarche']>([], [{ type: 'krach', annee: 2030 }], [{ type: 'stagnation', debut: ANNEE, duree: 30 }]);
+    const evenements = fc.constantFrom<Saisie['marche']['evenementsMarche']>([], [{ type: 'krach', annee: 2030, ...TAUX_KRACH }], [{ type: 'stagnation', debut: ANNEE, duree: 30 }]);
     const cles = identifiants(nu).filter((id) => id.startsWith('marche.'));
     const modifications = fc.uniqueArray(fc.tuple(fc.constantFrom(...cles), valeur), { selector: ([id]) => id });
     await fc.assert(

@@ -30,7 +30,7 @@ export type Saisie = {
 
 export const LOCATIFS_MAX = 3;
 
-export const SAISIE_VIDE: Saisie = { menage: MENAGE_VIDE, residence: RESIDENCE_VIDE, suivante: SUIVANTE_VIDE, locatifs: [], marche: marcheDuProfil('central') };
+export const SAISIE_VIDE: Saisie = { menage: MENAGE_VIDE, residence: RESIDENCE_VIDE, suivante: SUIVANTE_VIDE, locatifs: [], marche: marcheDuProfil('prudent') };
 
 export function ajouterLocatif(s: Saisie, locatif: Partial<Locatif> = {}): Saisie {
   if (s.locatifs.length >= LOCATIFS_MAX) throw new Error(`${LOCATIFS_MAX} biens locatifs au plus`);

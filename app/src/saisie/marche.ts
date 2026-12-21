@@ -5,19 +5,23 @@ export type Valeur = number | string | null;
 
 export type Avancees = { readonly fraisRevente: number; readonly vacance: number; readonly gestion: number; readonly grosTravauxM2: number; readonly mobilier: number };
 
+export type EvenementMarcheSaisi = EvenementMarche<Valeur>;
+
 export type Marche = Avancees & { readonly valeurs: HypothesesMarcheAnnee; readonly evenementsMarche: readonly EvenementMarche[] };
 
 type Saisi<T> = { readonly [C in keyof T]: Valeur };
 
-export type MarcheSaisi = Saisi<Avancees> & { readonly valeurs: Saisi<HypothesesMarcheAnnee>; readonly evenementsMarche: readonly EvenementMarche[] };
+export type MarcheSaisi = Saisi<Avancees> & { readonly valeurs: Saisi<HypothesesMarcheAnnee>; readonly evenementsMarche: readonly EvenementMarcheSaisi[] };
 
 const AVANCEES: Avancees = { fraisRevente: FRAIS_REVENTE.valeur, vacance: VACANCE.valeur, gestion: GESTION.valeur, grosTravauxM2: GROS_TRAVAUX_M2.valeur, mobilier: MOBILIER.valeur };
 
-const NOMS: readonly NomProfil[] = ['prudent', 'central', 'favorable'];
+const NOMS: readonly NomProfil[] = ['pessimiste', 'prudent', 'favorable'];
+
+export const PROFIL_PAR_DEFAUT: NomProfil = 'prudent';
 
 export const marcheDuProfil = (profil: NomProfil): Marche => ({ ...AVANCEES, valeurs: valeursDuProfil(profil), evenementsMarche: [] });
 
-const CLES_TAUX = Object.keys(valeursDuProfil('central')) as (keyof HypothesesMarcheAnnee)[];
+const CLES_TAUX = Object.keys(valeursDuProfil('prudent')) as (keyof HypothesesMarcheAnnee)[];
 
 const distinguePar = (cle: keyof HypothesesMarcheAnnee) => new Set(NOMS.map((nom) => valeursDuProfil(nom)[cle])).size > 1;
 
@@ -36,14 +40,22 @@ export type CleMarche = keyof HypothesesMarcheAnnee | keyof Avancees;
 const CLES_AVANCEES = Object.keys(AVANCEES) as (keyof Avancees)[];
 
 export function avancesModifies({ marche, champs }: MarcheAffiche): readonly CleMarche[] {
-  const communs = valeursDuProfil('central');
+  const communs = valeursDuProfil('prudent');
   const modifiees = [...TAUX_COMMUNS.filter((cle) => marche.valeurs[cle] !== communs[cle]), ...CLES_AVANCEES.filter((cle) => marche[cle] !== AVANCEES[cle])];
   return modifiees.filter((cle) => champs.some((c) => c.cle === cle));
 }
 
-export const profilDe = (affiche: MarcheAffiche): NomProfil | null => (avancesModifies(affiche).length > 0 ? null : profilDesTaux(affiche.marche));
+function profilLePlusProche({ valeurs }: MarcheSaisi): HypothesesMarcheAnnee {
+  const ecarts = (nom: NomProfil) => TAUX_DU_PROFIL.filter((cle) => valeursDuProfil(nom)[cle] !== valeurs[cle]).length;
+  return valeursDuProfil(NOMS.reduce((proche, nom) => (ecarts(nom) < ecarts(proche) ? nom : proche), PROFIL_PAR_DEFAUT));
+}
 
-export const PROFIL_PAR_DEFAUT: NomProfil = 'central';
+export function tauxPersonnalises(affiche: MarcheAffiche): readonly CleMarche[] {
+  const profil = profilLePlusProche(affiche.marche);
+  return [...TAUX_DU_PROFIL.filter((cle) => affiche.marche.valeurs[cle] !== profil[cle]), ...avancesModifies(affiche)];
+}
+
+export const profilDe = (affiche: MarcheAffiche): NomProfil | null => (avancesModifies(affiche).length > 0 ? null : profilDesTaux(affiche.marche));
 
 export const estParDefaut = (affiche: MarcheAffiche): boolean => profilDe(affiche) === PROFIL_PAR_DEFAUT && affiche.marche.evenementsMarche.length === 0;
 

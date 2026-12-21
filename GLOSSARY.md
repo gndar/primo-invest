@@ -69,12 +69,20 @@ Une grande ville, ou la moyenne nationale, dont le prix, le loyer et la taxe fon
 _À éviter_ : ville de référence, marché
 
 **Valeur proposée** :
-Une valeur affichée en gris tant que le ménage n'a pas saisi la sienne ; elle est utilisée dans le calcul, modifiable et rétablissable.
+Une valeur affichée en gris tant que le ménage n'a pas saisi la sienne, qui s'affiche en blanc ; elle est utilisée dans le calcul, modifiable et rétablissable.
 _À éviter_ : préremplissage
 
 **Valeur par défaut** :
-La valeur d'une hypothèse de marché dans une saisie neuve : profil Central, paramètres avancés d'origine, aucun événement de marché. Contrairement à une valeur proposée, elle est écrite dans la saisie et ne dépend d'aucune autre réponse.
+La valeur d'une hypothèse de marché dans une saisie neuve : profil Prudent, paramètres avancés d'origine, aucun événement de marché. Contrairement à une valeur proposée, elle est écrite dans la saisie et ne dépend d'aucune autre réponse. Les deux taux du krach ont aussi la leur, écrite quand on choisit cet événement.
 _À éviter_ : valeur proposée pour une hypothèse de marché
+
+**Hypothèse non valide** :
+Une réponse acceptée par la saisie mais avec laquelle un scénario ne peut pas être calculé (budget, apport, prix, loyer ou durée du prêt) ; les autres scénarios gardent leurs résultats.
+_À éviter_ : scénario impossible, refus, erreur
+
+**Signalement** :
+La pastille rouge et la raison posées dans la Saisie sur la réponse à corriger d'une hypothèse non valide.
+_À éviter_ : alerte, avertissement
 
 **Lien de partage** :
 Une adresse qui contient toute la saisie ; quiconque la reçoit peut la lire.
@@ -103,13 +111,13 @@ Un bien acheté pour être loué dès l'achat, nommé par l'utilisateur ; trois 
 _À éviter_ : investissement, ville
 
 **Événement de marché** :
-Une trajectoire de marché défavorable imposée (krach comme en 2008, stagnation, crise à la japonaise) pour voir comment chaque scénario y résiste.
+Une trajectoire de marché défavorable imposée (krach, stagnation, crise à la japonaise) pour voir comment chaque scénario y résiste.
 _À éviter_ : stress test, scénario de marché, événement seul
 
 **Taux imposé** :
-Le taux qu'un événement de marché applique pendant ses années, à la place du taux saisi.
+Le taux qu'un événement de marché applique pendant ses années, à la place du taux saisi ; ceux du krach sont modifiables.
 _À éviter_ : choc, taux remplaçant
 
 **Profil** :
-Un jeu d'hypothèses de marché tout fait (rendement des placements, hausse des prix immobiliers, hausse des loyers, inflation) : Prudent, Central ou Favorable ; « Personnalisé » dès qu'un de ces taux ou un paramètre avancé est modifié. Changer de profil garde les paramètres avancés et l'événement de marché.
+Un jeu d'hypothèses de marché tout fait (rendement des placements, hausse des prix immobiliers, hausse des loyers, inflation) : Pessimiste, Prudent ou Favorable ; « Personnalisé » dès qu'un de ces taux ou un paramètre avancé est modifié. Changer de profil garde les paramètres avancés et l'événement de marché.
 _À éviter_ : scénario de marché, preset, jeu d'hypothèses

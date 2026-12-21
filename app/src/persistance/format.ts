@@ -1,7 +1,8 @@
-import type { EvenementMarche } from '../moteur/simuler';
+import { TAUX_KRACH } from '../moteur/simuler';
+import type { EvenementMarcheSaisi } from '../saisie/marche';
 import { ajouterLocatif, SAISIE_VIDE, type Saisie } from '../saisie/saisie';
 
-const VERSION = 2;
+const VERSION = 3;
 
 export const TAILLE_MAX = 64 * 1024;
 
@@ -11,8 +12,8 @@ export type Refus = { readonly refus: string };
 
 export type Lecture = { readonly saisie: Saisie } | Refus;
 
-const EVENEMENTS_MARCHE: { readonly [T in EvenementMarche['type']]: Required<Extract<EvenementMarche, { type: T }>> } = {
-  krach: { type: 'krach', annee: 0 },
+const EVENEMENTS_MARCHE: { readonly [T in EvenementMarcheSaisi['type']]: Required<Extract<EvenementMarcheSaisi, { type: T }>> } = {
+  krach: { type: 'krach', annee: 0, rendementPlacements: null, haussePrixImmobilier: null },
   stagnation: { type: 'stagnation', debut: 0, duree: 0 },
   'crise-japonaise': { type: 'crise-japonaise', debut: 0 },
 };
@@ -56,14 +57,27 @@ const tropVolumineux = (texte: string) => new Blob([texte]).size > TAILLE_MAX;
 
 type Contenu = Readonly<Record<string, unknown>>;
 
-function depuisVersion1(contenu: Contenu): Contenu {
-  const converti = { ...contenu, version: VERSION };
+function convertir(contenu: Contenu, version: number, marcheConverti: (marche: Contenu) => Contenu): Contenu {
   const { saisie } = contenu;
-  if (!estObjet(saisie) || !estObjet(saisie.marche)) return converti;
-  const { stressTests, ...marche } = saisie.marche;
-  const evenementsMarche = Object.hasOwn(marche, 'evenementsMarche') ? undefined : stressTests;
-  return { ...converti, saisie: { ...saisie, marche: { ...marche, evenementsMarche } } };
+  const converti = { ...contenu, version };
+  return estObjet(saisie) && estObjet(saisie.marche) ? { ...converti, saisie: { ...saisie, marche: marcheConverti(saisie.marche) } } : converti;
 }
+
+const depuisVersion1 = (contenu: Contenu) =>
+  convertir(contenu, 2, ({ stressTests, ...marche }) => ({ ...marche, evenementsMarche: Object.hasOwn(marche, 'evenementsMarche') ? undefined : stressTests }));
+
+function krachDepuisVersion2(e: unknown): unknown {
+  if (!estObjet(e) || e.type !== 'krach') return e;
+  return Object.keys(TAUX_KRACH).some((cle) => Object.hasOwn(e, cle)) ? undefined : { ...e, ...TAUX_KRACH };
+}
+
+const depuisVersion2 = (contenu: Contenu) =>
+  convertir(contenu, 3, (marche) => ({ ...marche, evenementsMarche: Array.isArray(marche.evenementsMarche) ? marche.evenementsMarche.map(krachDepuisVersion2) : marche.evenementsMarche }));
+
+const CONVERSIONS: ReadonlyMap<unknown, (contenu: Contenu) => Contenu> = new Map([
+  [1, (contenu) => depuisVersion2(depuisVersion1(contenu))],
+  [2, depuisVersion2],
+]);
 
 export function lire(texte: string): Lecture {
   if (tropVolumineux(texte)) return { refus: TROP_VOLUMINEUX };
@@ -74,7 +88,7 @@ export function lire(texte: string): Lecture {
     return { refus: 'Contenu abîmé' };
   }
   if (!estObjet(brut) || !Number.isSafeInteger(brut.version)) return { refus: 'Format inconnu' };
-  const contenu = brut.version === 1 ? depuisVersion1(brut) : brut;
+  const contenu = CONVERSIONS.get(brut.version)?.(brut) ?? brut;
   if (contenu.version !== VERSION) return { refus: `Version ${contenu.version} inconnue, cette application lit la version ${VERSION}` };
   const refus = ecart({ version: VERSION, saisie: MODELE }, contenu, '');
   return refus === null ? { saisie: contenu.saisie as Saisie } : { refus };

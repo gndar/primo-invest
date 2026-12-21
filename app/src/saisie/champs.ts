@@ -101,11 +101,25 @@ export const BAREME = dernierBareme(BAREMES);
 
 export const MODES: Record<ModeRetraite, string> = { rente: 'Rente', 'capital-preserve': 'Capital préservé' };
 
+const MODE_PROPOSE: ModeRetraite = 'rente';
+
+const PRECISIONS_MODES: Record<ModeRetraite, string> = {
+  rente: 'Vous dépensez tous vos placements au cours de la retraite',
+  'capital-preserve': 'Vous ne dépensez que les gains au-delà de l’inflation, votre capital reste intact',
+};
+
 const enOptions = (libelles: Readonly<Record<string, string>>): readonly Option[] => Object.entries(libelles).map(([value, label]) => ({ value, label }));
 
 const estEnveloppe = (v: Valeur): v is Enveloppe => typeof v === 'string' && Object.hasOwn(ENVELOPPES, v);
 
 export const anneesAvantRetraite = (enveloppe: Valeur) => (estEnveloppe(enveloppe) ? delaiAvantRetraite(enveloppe, BAREME) : 1);
+
+const estMode = (v: Valeur): v is ModeRetraite => typeof v === 'string' && Object.hasOwn(MODES, v);
+
+const precisionMode = ({ menage: { mode } }: Saisie) => {
+  const choisi = mode ?? MODE_PROPOSE;
+  return estMode(choisi) ? PRECISIONS_MODES[choisi] : null;
+};
 
 const ageSaisi = ({ menage: { age } }: Saisie) => (typeof age === 'number' ? age : null);
 
@@ -163,7 +177,7 @@ export function champsMenage(s: Saisie): readonly Champ[] {
       proposition: departPropose,
     }),
     menage.nombre('duree', 'Durée de la retraite', 'ans', DUREES_RETRAITE.min, DUREES_RETRAITE.max, { essentiel: false, entier: true, proposition: toujours(REFERENCES.dureeRetraite) }),
-    menage.choix('mode', 'Revenu du patrimoine', enOptions(MODES), { essentiel: false, proposition: toujours('rente') }),
+    menage.choix('mode', 'Revenu du patrimoine', enOptions(MODES), { essentiel: false, precision: precisionMode(s), proposition: toujours(MODE_PROPOSE) }),
     menage.choix('enveloppe', 'Placement boursier', enOptions(ENVELOPPES), { essentiel: false, question: q('Où placez-vous votre épargne en bourse'), aide: [AIDE_PEA], precision: `PEA exonéré d’impôt après ${BAREME.anneesExonerationPea.valeur}\u00a0ans`, proposition: peaPropose }),
   ]);
 }
@@ -383,14 +397,14 @@ export function champsLocatif(s: Saisie, rang: number): readonly Champ[] {
     prix,
     loyer,
     apport,
-    a.choix('regime', 'Régime fiscal', OPTIONS_REGIMES, { proposition: toujours(REGIME_AUTOMATIQUE), precision: 'Automatique\u202f: le plus avantageux par scénario, nu seulement pour un achat différé' }),
+    a.choix('regime', 'Régime fiscal', OPTIONS_REGIMES, { proposition: toujours(REGIME_AUTOMATIQUE), precision: 'Automatique\u202f: le plus avantageux par scénario' }),
     champTaxe(a, bien),
     a.nombre('cfe', 'Cotisation foncière (CFE)', '€/an', 0, 50000, { ...AVANCE, proposition: cfeProposee(bien, loyer, recuperables) }),
     champCopropriete(a, bien),
     champEntretien(a, bien, REFERENCES.entretienBailleurM2),
     ...pret,
     ...miseEnLocation,
-    a.nombre('terrain', 'Part du terrain', '%', 0, 90, { ...AVANCE, proposition: toujours(REFERENCES.terrain) }),
+    a.nombre('terrain', 'Part du terrain', '%', 0, 90, { ...AVANCE, precision: 'Pas d’amortissement pour le terrain', proposition: toujours(REFERENCES.terrain) }),
   ]);
 }
 

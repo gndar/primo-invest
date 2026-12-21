@@ -5,7 +5,8 @@ import { MODES } from '../saisie/champs';
 import type { Cible } from '../saisie/cibles';
 import type { ChoixRetraite, Simulation } from '../saisie/simulation';
 import type { LimitesRetraite } from '../saisie/verifier';
-import { anneeRetraite } from '../synthese/donnees';
+import { ChoixUnite } from '../synthese/ChoixUnite';
+import { anneeRetraite, type Unite } from '../synthese/donnees';
 import { Ecartes } from '../synthese/Ecartes';
 import { CarteCle, LigneListe } from '../ui/Carte';
 import { Classement, Parts, Pastille } from '../ui/Classement';
@@ -22,7 +23,21 @@ import { COUT_DU_LOGEMENT, PARTS_RETRAITE } from './parts';
 const COULEURS = PARTS_RETRAITE.map((p) => p.couleur);
 const LEGENDE = [...PARTS_RETRAITE, COUT_DU_LOGEMENT];
 
-export function Retraite({ simulation, limites, onChoix, onCible }: { simulation: Simulation; limites: LimitesRetraite; onChoix: (c: ChoixRetraite) => void; onCible: (c: Cible) => void }) {
+export function Retraite({
+  simulation,
+  limites,
+  unite,
+  onUnite,
+  onChoix,
+  onCible,
+}: {
+  simulation: Simulation;
+  limites: LimitesRetraite;
+  unite: Unite;
+  onUnite: (u: Unite) => void;
+  onChoix: (c: ChoixRetraite) => void;
+  onCible: (c: Cible) => void;
+}) {
   const [lue, setLue] = useState<number | null>(null);
   const [survol, setSurvol] = useState<string | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
@@ -68,7 +83,7 @@ export function Retraite({ simulation, limites, onChoix, onCible }: { simulation
 
       <Ecartes simulation={simulation} onCible={onCible} />
 
-      <Section titre={`Capital restant en ${annee}`} precision="En euros constants" annonce className={grille.grille}>
+      <Section titre={`Capital restant en ${annee}`} annonce actions={<ChoixUnite unite={unite} onUnite={onUnite} />} className={grille.grille}>
         <ul className={grille.liste} aria-label="Courbes affichées" aria-live="polite" data-liste="">
           {affichees.map((c) => (
             <li key={c.id} className={grille.elementLegende} aria-atomic="true">
@@ -76,8 +91,8 @@ export function Retraite({ simulation, limites, onChoix, onCible }: { simulation
               <span className={grille.nomLegende} data-nom="">
                 {c.id}
               </span>
-              <span className={grille.valeur} data-valeur={capital(c.retraite, annee)}>
-                {eurosCompacts(capital(c.retraite, annee))}
+              <span className={grille.valeur} data-valeur={capital(c.retraite, annee, unite)}>
+                {eurosCompacts(capital(c.retraite, annee, unite))}
               </span>
             </li>
           ))}
@@ -89,13 +104,13 @@ export function Retraite({ simulation, limites, onChoix, onCible }: { simulation
             repere={f.debut}
             lue={lue}
             onLire={setLue}
-            series={affichees.map((c) => ({ id: c.id, couleur: c.couleur, valeurs: c.retraite.trajectoire.map((p) => p.capital.constants) }))}
+            series={affichees.map((c) => ({ id: c.id, couleur: c.couleur, valeurs: c.retraite.trajectoire.map((p) => p.capital[unite]) }))}
           />
         </div>
       </Section>
 
       <Sheet open={!!ouvert} title={ouvert?.scenario.nom ?? ''} onRequestClose={() => setDetail(null)}>
-        {ouvert && <DetailRetraite {...ouvert} />}
+        {ouvert && <DetailRetraite {...ouvert} unite={unite} />}
       </Sheet>
       <FeuilleMode open={mode} choix={choix} limites={limites} depart={depart} onChoix={onChoix} onFermer={() => setMode(false)} />
     </>
