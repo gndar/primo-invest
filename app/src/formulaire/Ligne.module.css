@@ -15,7 +15,7 @@
 .intitule {
   font-size: var(--type-label-size);
   line-height: var(--type-label-line);
-  color: var(--color-text-secondary);
+  color: var(--color-text-primary);
 }
 
 .intitule label {

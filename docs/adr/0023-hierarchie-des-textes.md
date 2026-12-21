@@ -6,8 +6,8 @@ Titres, légendes et explications partageaient la même taille et le même gris.
 | --- | --- | --- |
 | Titre d'écran ou de feuille, montant clé | `type.title` | `textPrimary` |
 | Titre de section | `type.heading` | `textPrimary` |
-| Texte courant : noms, montants, raisons | `type.label` | `textPrimary` |
-| Texte secondaire : précisions, intitulés | `type.label` | `textSecondary` |
+| Texte courant : intitulés de champ, noms, montants, raisons | `type.label` | `textPrimary` |
+| Texte secondaire : précisions | `type.label` | `textSecondary` |
 | Légende des parts, axes | `type.meta` | `textSecondary`, `textTertiary` |
 
 - **Une section a toujours un titre.** `Section` (`app/src/ui/Section.tsx`) rend le titre visible et nomme la région avec ce même titre. Il n'y a pas de nom réservé aux lecteurs d'écran. La règle vaut aussi pour la Saisie et la feuille Hypothèses de marché, dont les actions de section sont sur la ligne du titre.
