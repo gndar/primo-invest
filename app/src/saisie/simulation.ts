@@ -102,7 +102,7 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
       apport: n(`${p}.apport`),
       financement: financement(p),
       location: { ...location(p), ...(regime === REGIME_AUTOMATIQUE ? {} : { regime: regime as RegimeFiscal }) },
-      ...(peutEtreMeuble(l) ? { meublee: { mobilier: marche.mobilier, dureeMobilier: DUREE_MOBILIER.valeur, partTerrain: n(`${p}.terrain`) / 100, tourisme: false, cfe: n(`${p}.cfe`) } } : {}),
+      ...(peutEtreMeuble(l) ? { meublee: { mobilier: marche.mobilier, dureeMobilier: DUREE_MOBILIER, partTerrain: n(`${p}.terrain`) / 100, tourisme: false, cfe: n(`${p}.cfe`) } } : {}),
     };
   });
   const modeles: SaisieModeles = {

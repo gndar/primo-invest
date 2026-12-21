@@ -1,46 +1,44 @@
 import { useId } from 'react';
 import { uniteCollee } from '../format';
-import type { Champ, Proposition } from '../saisie/champs';
+import type { Champ } from '../saisie/champs';
 import { valeurAffichee } from '../saisie/controle';
 import type { Valeur } from '../saisie/saisie';
 import { Icon } from '../ui/Icon';
+import { PourLecteurEcran } from '../ui/PourLecteurEcran';
 import styles from './Ligne.module.css';
 import { useBrouillon } from './useBrouillon';
 
-export type ChampDeLigne = Pick<Champ, 'type' | 'libelle' | 'suffixe' | 'options' | 'bornes'>;
+export type ChampDeLigne = Pick<Champ, 'type' | 'libelle' | 'suffixe' | 'options' | 'bornes'> & Partial<Pick<Champ, 'precision'>>;
 
 type Proprietes = {
   champ: ChampDeLigne;
   valeur: Valeur;
-  proposition?: Proposition | null;
+  proposition?: Valeur;
   erreur: string | null;
   onValeur: (v: Valeur) => void;
 };
 
 export function Ligne({ champ, valeur: saisie, proposition = null, erreur, onValeur }: Proprietes) {
   const id = useId();
-  const valeur = saisie ?? proposition?.valeur ?? null;
+  const valeur = saisie ?? proposition;
   const propose = saisie === null && proposition !== null;
   const brouillon = useBrouillon(champ, valeur, onValeur);
-  const modifie = saisie !== null && proposition !== null && saisie !== proposition.valeur;
-  const note = erreur !== null || modifie || propose ? `${id}-note` : undefined;
+  const modifie = saisie !== null && proposition !== null && saisie !== proposition;
+  const note = erreur ?? champ.precision ?? null;
+  const description = [note !== null && `${id}-note`, propose && `${id}-propose`].filter(Boolean).join(' ') || undefined;
   return (
     <div className={styles.ligne} data-propose={propose || undefined} data-manque={valeur === null || undefined}>
       <div className={styles.intitule}>
         <label htmlFor={id}>{champ.libelle}</label>
-        {erreur !== null && (
-          <p id={note} className={styles.erreur} role="alert">
-            {erreur}
+        {note !== null && (
+          <p key={erreur === null ? 'precision' : 'erreur'} id={`${id}-note`} className={erreur === null ? styles.precision : styles.erreur} role={erreur === null ? undefined : 'alert'}>
+            {note}
           </p>
         )}
-        {propose && erreur === null && (
-          <p id={note} className={styles.origine}>
-            {proposition.origine}
-          </p>
-        )}
+        {propose && <PourLecteurEcran id={`${id}-propose`}>Valeur proposée</PourLecteurEcran>}
         {modifie && (
           <button type="button" className={styles.retablir} onClick={() => onValeur(null)}>
-            Rétablir {valeurAffichee(champ, proposition.valeur)}
+            Rétablir {valeurAffichee(champ, proposition)}
           </button>
         )}
       </div>
@@ -52,7 +50,7 @@ export function Ligne({ champ, valeur: saisie, proposition = null, erreur, onVal
           <span className={styles.unite} data-unite="" aria-hidden="true">
             <Icon name="chevron" size="label" />
           </span>
-          <select id={id} value={valeur ?? ''} aria-invalid={erreur !== null} aria-describedby={note} onChange={(e) => onValeur(e.target.value)}>
+          <select id={id} value={valeur ?? ''} aria-invalid={erreur !== null} aria-describedby={description} onChange={(e) => onValeur(e.target.value)}>
             <option value="" disabled>
               Choisir
             </option>
@@ -65,7 +63,7 @@ export function Ligne({ champ, valeur: saisie, proposition = null, erreur, onVal
         </span>
       ) : (
         <span className={champ.type === 'texte' ? styles.texte : styles.saisie}>
-          <input id={id} className={styles.valeur} data-valeur-saisie="" placeholder="Saisir" aria-invalid={erreur !== null} aria-describedby={note} {...brouillon} />
+          <input id={id} className={styles.valeur} data-valeur-saisie="" placeholder="Saisir" aria-invalid={erreur !== null} aria-describedby={description} {...brouillon} />
           {champ.suffixe !== '' && (
             <span className={styles.unite} data-unite="">
               {uniteCollee(champ.suffixe) ? '' : '\u202f'}
