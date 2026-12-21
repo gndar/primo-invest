@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { animationsFinies, contrastesInsuffisants, debordement, survolerLeGraphique, textesSous12px } from './outils';
+import { animationsFinies, contrastesInsuffisants, debordement, survolerLeGraphique, textesHorsColonne, textesSous12px } from './outils';
 import { onglet, ouvrirOnglet, remplirParcours, section } from './remplir';
 
 const region = (page: Page, nom: string) => page.getByRole('region', { name: nom, exact: true });
@@ -163,7 +163,7 @@ test('ouvre les paramètres avancés qui cachent le champ à remplir, une seule 
   await expect(depart).toBeHidden();
 });
 
-test('explique les scénarios impossibles, regroupés par raison', async ({ page }) => {
+test('explique les scénarios impossibles, regroupés par raison @largeurs', async ({ page }) => {
   await remplirParcours(page);
   await onglet(page, 'Saisie').click();
   await region(page, 'Ménage').getByRole('textbox', { name: 'Budget logement et épargne' }).fill('300');
@@ -173,6 +173,7 @@ test('explique les scénarios impossibles, regroupés par raison', async ({ page
     await expect(impossibles.first()).toHaveText(/^Coût du logement supérieur au budget mensuel en 2027.*Rester locataire/);
     const raisons = await impossibles.evaluateAll((els) => els.map((e) => e.firstElementChild?.textContent));
     expect(new Set(raisons).size).toBe(raisons.length);
+    expect(await textesHorsColonne(page)).toEqual([]);
   }
 });
 

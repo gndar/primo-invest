@@ -12,6 +12,18 @@ export const debordement = (page: Page) =>
     return { scroll: document.documentElement.scrollWidth - vw, dehors };
   });
 
+export const textesHorsColonne = (page: Page) =>
+  page.evaluate(() => {
+    const lignes = (n: Node) => {
+      const texte = document.createRange();
+      texte.selectNodeContents(n);
+      return new Set([...texte.getClientRects()].map((r) => Math.round(r.top))).size;
+    };
+    return [...document.querySelectorAll('body *')]
+      .filter((e) => getComputedStyle(e).display.endsWith('grid'))
+      .flatMap((e) => [...e.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim() && lignes(n) > 1).map((n) => n.textContent));
+  });
+
 export const textesSous12px = (page: Page) =>
   page.evaluate(
     () =>
