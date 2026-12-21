@@ -5,7 +5,10 @@ import { onglet, remplirParcours } from './remplir';
 const TABS = ['Synthèse', 'Retraite', 'Saisie', 'Scénarios'] as const;
 
 const TEXTE_SCENARIOS = [
-  'Tous les scénarios partent d’un point de départ commun\u202f: un budget mensuel, une épargne disponible et un logement occupé. Dans tous les scénarios, un budget est alloué pour toutes les dépenses relatives au logement et à l’épargne. Le budget qui ne sert pas directement au logement est versé dans la partie épargne. Différents scénarios sont ensuite étudiés en fonction de ce qui est rempli dans l’onglet Saisie\u202f:',
+  'Tous les scénarios partent d’un point de départ commun\u202f: un budget mensuel, une épargne disponible et un logement occupé.',
+  'Dans tous les scénarios, un budget est alloué pour toutes les dépenses relatives au logement et à l’épargne.',
+  'Le budget qui ne sert pas directement au logement est versé dans la partie épargne.',
+  'Différents scénarios sont ensuite étudiés en fonction de ce qui est rempli dans l’onglet Saisie\u202f:',
   'Rester locataire',
   'Vous n’achetez jamais et investissez votre épargne en bourse.',
   'Acheter la résidence principale',
@@ -20,7 +23,8 @@ const TEXTE_SCENARIOS = [
   'Vous achetez d’abord un bien à louer, puis votre résidence principale.',
   'Résidence principale puis locatif',
   'Vous achetez d’abord votre logement, puis un bien à louer.',
-  'Un scénario n’apparaît dans les résultats que si votre saisie le permet. La Synthèse indique pourquoi les autres sont écartés.',
+  'Un scénario n’apparaît dans les résultats que si votre saisie le permet.',
+  'La Synthèse indique pourquoi les autres sont écartés.',
 ];
 
 test('ouvre la Synthèse après le parcours, avec la barre des quatre onglets', async ({ page }) => {

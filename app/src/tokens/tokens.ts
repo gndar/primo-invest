@@ -78,6 +78,7 @@ export const type = {
   title: { size: 24, line: 30, weight: weight.regular, tracking: tracking.snug },
   heading: { size: 17, line: 22, weight: weight.regular, tracking: tracking.snug },
   body,
+  reading: { ...body, line: 26 },
   label: { size: 14, line: 18, weight: weight.regular, tracking: tracking.normal },
   meta: { size: 12, line: 16, weight: weight.regular, tracking: tracking.normal },
   input: body,
