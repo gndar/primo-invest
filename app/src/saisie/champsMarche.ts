@@ -2,7 +2,7 @@ import type { HypothesesMarcheAnnee } from '../moteur/simuler';
 import { refus, type Controle } from './controle';
 import type { Avancees, Marche, MarcheSaisi, Valeur } from './marche';
 
-export type IdMarche = `marche.${keyof HypothesesMarcheAnnee | keyof Avancees | 'stressTests'}`;
+export type IdMarche = `marche.${keyof HypothesesMarcheAnnee | keyof Avancees | 'evenementsMarche'}`;
 
 export type ChampMarche = Controle & {
   readonly id: IdMarche;

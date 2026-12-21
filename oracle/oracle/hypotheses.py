@@ -27,30 +27,56 @@ PROFILS = {
 KRACH = {"rendementPlacements": Decimal("-0.4268"), "haussePrixImmobilier": Decimal("-0.093")}
 STAGNATION = {"rendementPlacements": Decimal(0), "haussePrixImmobilier": Decimal(0)}
 
+CRISE_JAPONAISE = [
+    (
+        3,
+        {
+            "rendementPlacements": Decimal("-0.242"),
+            "haussePrixImmobilier": Decimal("-0.035"),
+            "hausseLoyers": Decimal("0.026"),
+            "inflation": Decimal("0.027"),
+            "tauxLivret": Decimal("0.046"),
+        },
+    ),
+    (
+        7,
+        {
+            "rendementPlacements": Decimal(0),
+            "haussePrixImmobilier": Decimal("-0.024"),
+            "hausseLoyers": Decimal("0.012"),
+            "inflation": Decimal("0.006"),
+            "tauxLivret": Decimal("0.01"),
+        },
+    ),
+]
+
 
 class HypothesesInvalides(ValueError):
     pass
 
 
-def annees_touchees(stress: dict) -> list[int]:
-    if stress["type"] == "krach":
-        return [stress["annee"]]
-    if stress["type"] == "stagnation":
-        if stress["duree"] <= 0:
-            raise HypothesesInvalides(f"stagnation de durée {stress['duree']}")
-        return list(range(stress["debut"], stress["debut"] + stress["duree"]))
-    raise HypothesesInvalides(f"stress test inconnu : {stress['type']}")
+def chocs_de(evenement_marche: dict) -> list[tuple[int, dict]]:
+    if evenement_marche["type"] == "krach":
+        return [(evenement_marche["annee"], KRACH)]
+    if evenement_marche["type"] == "stagnation":
+        if evenement_marche["duree"] <= 0:
+            raise HypothesesInvalides(f"stagnation de durée {evenement_marche['duree']}")
+        return [(evenement_marche["debut"] + i, STAGNATION) for i in range(evenement_marche["duree"])]
+    if evenement_marche["type"] == "crise-japonaise":
+        valeurs = [taux for duree, taux in CRISE_JAPONAISE for _ in range(duree)]
+        return [(evenement_marche["debut"] + i, taux) for i, taux in enumerate(valeurs)]
+    raise HypothesesInvalides(f"événement de marché inconnu : {evenement_marche['type']}")
 
 
-def serie(profil: str, annee_depart: int, annees: int, stress_tests: list[dict]) -> list[dict]:
+def serie(profil: str, annee_depart: int, annees: int, evenements_marche: list[dict]) -> list[dict]:
     if annees <= 0:
         raise HypothesesInvalides("aucune année")
     chocs: dict[int, dict] = {}
-    for stress in stress_tests:
-        for annee in annees_touchees(stress):
+    for evenement_marche in evenements_marche:
+        for annee, choc in chocs_de(evenement_marche):
             if not annee_depart <= annee < annee_depart + annees:
                 raise HypothesesInvalides(f"{annee} hors de la période")
             if annee in chocs:
-                raise HypothesesInvalides(f"{annee} : deux stress tests")
-            chocs[annee] = KRACH if stress["type"] == "krach" else STAGNATION
+                raise HypothesesInvalides(f"{annee} : deux événements de marché")
+            chocs[annee] = choc
     return [{**PROFILS[profil], **chocs.get(annee_depart + i, {})} for i in range(annees)]

@@ -1,7 +1,7 @@
-import type { NomProfil, StressTest } from '../moteur/simuler';
+import { DUREE_CRISE_JAPONAISE, periodeEvenementMarche, type NomProfil, type EvenementMarche } from '../moteur/simuler';
 import { CHAMPS_MARCHE, type ChampMarche } from '../saisie/champsMarche';
 import { marcheDuProfil, profilDe, type MarcheSaisi } from '../saisie/marche';
-import { ID_STRESS_TEST, type Erreur, type Fenetre } from '../saisie/verifier';
+import { ID_EVENEMENTS_MARCHE, type Erreur, type Fenetre } from '../saisie/verifier';
 import { Segmented } from '../ui/Segmented';
 import { Ligne } from './Ligne';
 import styles from './Formulaire.module.css';
@@ -9,25 +9,39 @@ import { Repli } from './Repli';
 
 const PROFILS_AFFICHES: Record<NomProfil, string> = { prudent: 'Prudent', central: 'Central', favorable: 'Favorable' };
 
-const stressTestAffiche = (s: StressTest) => (s.type === 'krach' ? `krach en ${s.annee}` : `stagnation de ${s.debut} à ${s.debut + s.duree - 1}`);
+type TypeEvenementMarche = 'aucun' | EvenementMarche['type'];
+
+const EVENEMENTS_MARCHE: Record<TypeEvenementMarche, string> = {
+  aucun: 'Aucun',
+  krach: 'Krach comme en 2008',
+  stagnation: 'Stagnation',
+  'crise-japonaise': 'Crise à la japonaise',
+};
+
+const evenementMarcheAffiche = (e: EvenementMarche) => {
+  if (e.type === 'krach') return `krach en ${e.annee} comme en 2008`;
+  const { debut, fin } = periodeEvenementMarche(e);
+  return `${EVENEMENTS_MARCHE[e.type].toLowerCase()} de ${debut} à ${fin}`;
+};
 
 export const profilAffiche = (marche: MarcheSaisi) => {
   const p = profilDe(marche);
-  return [p ? PROFILS_AFFICHES[p] : 'Personnalisé', ...marche.stressTests.map(stressTestAffiche)].join(', ');
+  return [p ? PROFILS_AFFICHES[p] : 'Personnalisé', ...marche.evenementsMarche.map(evenementMarcheAffiche)].join(', ');
 };
 
 const OPTIONS = (Object.keys(PROFILS_AFFICHES) as NomProfil[]).map((value) => ({ value, label: PROFILS_AFFICHES[value] }));
 
-type TypeStress = 'aucun' | StressTest['type'];
-
-const STRESS: readonly { value: TypeStress; label: string }[] = [
-  { value: 'aucun', label: 'Aucun' },
-  { value: 'krach', label: 'Krach' },
-  { value: 'stagnation', label: 'Stagnation' },
-];
+const OPTIONS_EVENEMENTS_MARCHE = (Object.keys(EVENEMENTS_MARCHE) as TypeEvenementMarche[]).map((value) => ({ value, label: EVENEMENTS_MARCHE[value] }));
 
 const DUREES = [5, 10, 20, 30] as const;
 const DUREE_DEFAUT = 10;
+
+const EVENEMENTS_INITIAUX: Record<TypeEvenementMarche, (debut: number) => readonly EvenementMarche[]> = {
+  aucun: () => [],
+  krach: (annee) => [{ type: 'krach', annee }],
+  stagnation: (debut) => [{ type: 'stagnation', debut, duree: DUREE_DEFAUT }],
+  'crise-japonaise': (debut) => [{ type: 'crise-japonaise', debut }],
+};
 
 const SANS_BORNES = { min: 0, max: 0 };
 
@@ -39,19 +53,16 @@ function Choix({ libelle, valeur, valeurs, unite = '', erreur = null, onChange }
   return <Ligne champ={{ type: 'choix', libelle, suffixe: '', bornes: SANS_BORNES, options: options(proposees, unite) }} valeur={String(valeur)} erreur={erreur} onValeur={(v) => onChange(Number(v))} />;
 }
 
-function StressTests({ fenetre, stressTests, erreur, onChange }: { fenetre: Fenetre; stressTests: readonly StressTest[]; erreur: string | null; onChange: (s: readonly StressTest[]) => void }) {
-  const actuel = stressTests[0];
-  const type: TypeStress = actuel?.type ?? 'aucun';
-  const choisir = (t: TypeStress) => {
-    if (t === 'aucun') onChange([]);
-    else if (t === 'krach') onChange([{ type: 'krach', annee: fenetre.debut }]);
-    else onChange([{ type: 'stagnation', debut: fenetre.debut, duree: DUREE_DEFAUT }]);
-  };
+function EvenementsMarche({ fenetre, evenementsMarche, erreur, onChange }: { fenetre: Fenetre; evenementsMarche: readonly EvenementMarche[]; erreur: string | null; onChange: (e: readonly EvenementMarche[]) => void }) {
+  const actuel = evenementsMarche[0];
+  const type: TypeEvenementMarche = actuel?.type ?? 'aucun';
   return (
-    <section className={styles.groupe} aria-label="Stress test">
-      <h3 className={styles.titre}>Stress test</h3>
-      <Segmented legend="Stress test" options={STRESS} value={type} onChange={choisir} fill />
+    <section className={styles.groupe} aria-label="Événement de marché">
+      <Ligne champ={{ type: 'choix', libelle: 'Événement de marché', suffixe: '', bornes: SANS_BORNES, options: OPTIONS_EVENEMENTS_MARCHE }} valeur={type} erreur={null} onValeur={(v) => onChange(EVENEMENTS_INITIAUX[v as TypeEvenementMarche](fenetre.debut))} />
       {actuel?.type === 'krach' && <Choix libelle="Année du krach" valeur={actuel.annee} valeurs={annees(fenetre.debut, fenetre.fin)} erreur={erreur} onChange={(annee) => onChange([{ type: 'krach', annee }])} />}
+      {actuel?.type === 'crise-japonaise' && (
+        <Choix libelle="Début de la crise" valeur={actuel.debut} valeurs={annees(fenetre.debut, fenetre.fin - DUREE_CRISE_JAPONAISE + 1)} erreur={erreur} onChange={(debut) => onChange([{ ...actuel, debut }])} />
+      )}
       {actuel?.type === 'stagnation' && (
         <>
           <Choix libelle="Début de la stagnation" valeur={actuel.debut} valeurs={annees(fenetre.debut, fenetre.fin - actuel.duree + 1)} erreur={erreur} onChange={(debut) => onChange([{ ...actuel, debut }])} />
@@ -78,14 +89,14 @@ export function ChampsMarche({ marche, fenetre, erreurs, onMarche }: { marche: M
         legend="Hypothèses de marché"
         options={OPTIONS}
         value={profilDe(marche) ?? 'personnalise'}
-        onChange={(p) => p !== 'personnalise' && onMarche({ ...marcheDuProfil(p), stressTests: marche.stressTests })}
+        onChange={(p) => p !== 'personnalise' && onMarche({ ...marcheDuProfil(p), evenementsMarche: marche.evenementsMarche })}
         fill
       />
       <section aria-label="Hypothèses de marché">{CHAMPS_MARCHE.filter((c) => c.principal).map(rendre)}</section>
       {fenetre ? (
-        <StressTests fenetre={fenetre} stressTests={marche.stressTests} erreur={erreurDe(ID_STRESS_TEST)} onChange={(stressTests) => onMarche({ ...marche, stressTests })} />
+        <EvenementsMarche fenetre={fenetre} evenementsMarche={marche.evenementsMarche} erreur={erreurDe(ID_EVENEMENTS_MARCHE)} onChange={(evenementsMarche) => onMarche({ ...marche, evenementsMarche })} />
       ) : (
-        <p className={styles.note}>Renseignez votre âge pour appliquer un stress test.</p>
+        <p className={styles.note}>Renseignez votre âge pour appliquer un événement de marché.</p>
       )}
       <Repli titre="Paramètres avancés" force={avances.some((c) => erreurDe(c.id) !== null)}>
         {avances.map(rendre)}

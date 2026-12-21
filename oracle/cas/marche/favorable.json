@@ -18,7 +18,7 @@
     "marche": {
       "profil": "favorable",
       "annees": 12,
-      "stressTests": []
+      "evenementsMarche": []
     },
     "scenarios": [
       {

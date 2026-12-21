@@ -26,15 +26,15 @@ describe('profil d’un marché', () => {
     expect(profilDe({ ...marcheDuProfil('central'), ...modification })).toBeNull();
   });
 
-  it('garde le profil sous un stress test', () => {
-    expect(profilDe({ ...marcheDuProfil('favorable'), stressTests: [{ type: 'krach', annee: 2030 }] })).toBe('favorable');
+  it('garde le profil sous un événement de marché', () => {
+    expect(profilDe({ ...marcheDuProfil('favorable'), evenementsMarche: [{ type: 'krach', annee: 2030 }] })).toBe('favorable');
   });
 });
 
 describe('saisie complète sous un marché', () => {
   it('perd du patrimoine placé l’année d’un krach', () => {
     const sans = simulerExemple(2027, marcheDuProfil('central')).resultat.scenarios;
-    const avec = simulerExemple(2027, { ...marcheDuProfil('central'), stressTests: [{ type: 'krach', annee: 2027 }] }).resultat.scenarios;
+    const avec = simulerExemple(2027, { ...marcheDuProfil('central'), evenementsMarche: [{ type: 'krach', annee: 2027 }] }).resultat.scenarios;
     expect(netEn(avec, 'Rester locataire', 2027)).toBeLessThan(netEn(sans, 'Rester locataire', 2027));
   });
 
@@ -45,7 +45,7 @@ describe('saisie complète sous un marché', () => {
     expect(netEn(haut, 'Rester locataire', 2040)).toBe(netEn(bas, 'Rester locataire', 2040));
   });
 
-  it('refuse un stress test hors de la période simulée', () => {
-    expect(() => simulerExemple(2027, { ...marcheDuProfil('central'), stressTests: [{ type: 'krach', annee: 2090 }] })).toThrow(/hors de la période de 2027 à 2083/);
+  it('refuse un événement de marché hors de la période simulée', () => {
+    expect(() => simulerExemple(2027, { ...marcheDuProfil('central'), evenementsMarche: [{ type: 'krach', annee: 2090 }] })).toThrow(/hors de la période de 2027 à 2083/);
   });
 });

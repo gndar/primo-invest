@@ -110,7 +110,7 @@
       "inflation": 0.021,
       "tauxLivret": 0.017
     },
-    "stressTests": [
+    "evenementsMarche": [
       {
         "type": "krach",
         "annee": 2031

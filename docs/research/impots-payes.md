@@ -33,4 +33,4 @@ Pour chaque point de la trajectoire (activité et retraite) : `impotsPayes.coura
 Pour la feuille de détail (story 48), chaque scénario faisable porte, sur la phase d'activité (de l'année de départ à l'année qui précède la retraite, ou toutes les années simulées sans retraite) :
 
 - `versementMensuelMoyen` : somme des versements mensuels sur les placements pendant l'activité, hors capital placé au départ, divisée par 12 × nombre d'années d'activité. Les versements d'un achat différé (reliquat de l'épargne liquidée) n'en font pas partie.
-- `rendementAnnuelMoyen` : rendement annuel moyen géométrique des placements sur l'activité, (Π (1 + rendement de l'année))^(1 / nombre d'années) − 1, à partir de la série d'hypothèses (stress tests compris).
+- `rendementAnnuelMoyen` : rendement annuel moyen géométrique des placements sur l'activité, (Π (1 + rendement de l'année))^(1 / nombre d'années) − 1, à partir de la série d'hypothèses (événements de marché compris).

@@ -20,7 +20,7 @@ test('passe en Personnalisé et recalcule dès qu’une hypothèse change, sans 
   await rendement.fill('3,5');
   await expect(feuille).toBeVisible();
   await expect(ligne(page)).toContainText('Personnalisé');
-  await expect(feuille.getByRole('radio', { checked: true })).toHaveCount(1);
+  await expect(feuille.getByRole('radio', { checked: true })).toHaveCount(0);
   await expect(feuille.getByRole('radio', { name: 'Central' })).not.toBeChecked();
   await expect.poll(() => classement(page).allInnerTexts()).not.toEqual(avant);
   await feuille.getByRole('radio', { name: 'Central' }).check();
@@ -70,26 +70,39 @@ test('garde l’horizon et les courbes choisis pendant qu’une hypothèse est c
   await expect(page.locator('main figure .recharts-line')).toHaveCount(2);
 });
 
-test('applique un krach puis une stagnation longue', async ({ page }) => {
+test('applique un krach, une stagnation puis une crise à la japonaise', async ({ page }) => {
   const feuille = await ouvrir(page);
   const avant = await valeurCarte(page).innerText();
-  await feuille.getByRole('radio', { name: 'Krach' }).check();
+  const evenementMarche = feuille.getByRole('combobox', { name: 'Événement de marché' });
+  await expect(evenementMarche).toHaveValue('aucun');
+  await evenementMarche.selectOption('Krach comme en 2008');
   await expect(feuille.getByRole('combobox', { name: 'Année du krach' })).toHaveValue('2027');
   await expect(valeurCarte(page)).not.toHaveText(avant);
-  await expect(ligne(page)).toContainText('Central, krach en 2027');
+  await expect(ligne(page)).toContainText('Central, krach en 2027 comme en 2008');
   const anneesKrach = await feuille.getByRole('combobox', { name: 'Année du krach' }).locator('option').allInnerTexts();
   expect(anneesKrach.at(-1)).toBe('2083');
   const krachDebut = await valeurCarte(page).innerText();
   await feuille.getByRole('combobox', { name: 'Année du krach' }).selectOption('2059');
   await expect(valeurCarte(page)).not.toHaveText(krachDebut);
-  await feuille.getByRole('radio', { name: 'Stagnation' }).check();
+  await evenementMarche.selectOption('Stagnation');
   await expect(feuille.getByRole('combobox', { name: 'Année du krach' })).toHaveCount(0);
   await expect(feuille.getByRole('combobox', { name: 'Durée de la stagnation' })).toHaveValue('10');
   await feuille.getByRole('combobox', { name: 'Durée de la stagnation' }).selectOption('30');
   await expect(ligne(page)).toContainText(/Central, stagnation de \d{4} à \d{4}/);
   const debuts = await feuille.getByRole('combobox', { name: 'Début de la stagnation' }).locator('option').allInnerTexts();
   expect(debuts.at(-1)).toBe('2054');
-  await feuille.getByRole('radio', { name: 'Aucun' }).check();
+  await evenementMarche.selectOption('Crise à la japonaise');
+  await expect(feuille.getByRole('combobox', { name: 'Durée de la stagnation' })).toHaveCount(0);
+  const debutCrise = feuille.getByRole('combobox', { name: 'Début de la crise' });
+  await expect(debutCrise).toHaveValue('2027');
+  expect((await debutCrise.locator('option').allInnerTexts()).at(-1)).toBe('2074');
+  await expect(valeurCarte(page)).not.toHaveText(avant);
+  const criseDebut = await classement(page).allInnerTexts();
+  await debutCrise.selectOption('2050');
+  await expect(ligne(page)).toContainText('Central, crise à la japonaise de 2050 à 2059');
+  expect(await ligne(page).getByText('Hypothèses de marché', { exact: true }).evaluate((e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)))).toBe(1);
+  await expect.poll(() => classement(page).allInnerTexts()).not.toEqual(criseDebut);
+  await evenementMarche.selectOption('Aucun');
   await expect(valeurCarte(page)).toHaveText(avant);
   await expect(ligne(page)).not.toContainText(',');
 });

@@ -18,7 +18,7 @@
     "marche": {
       "profil": "prudent",
       "annees": 12,
-      "stressTests": [
+      "evenementsMarche": [
         {
           "type": "krach",
           "annee": 2028

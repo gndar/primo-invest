@@ -385,13 +385,15 @@ describe('biens locatifs', () => {
 });
 
 describe('marché', () => {
-  it('refuse une hypothèse hors bornes et un stress test hors de la période', () => {
+  it('refuse une hypothèse hors bornes et un événement de marché hors de la période', () => {
     const central = marcheDuProfil('central');
     const inflation = (v: Valeur) => refus({ ...SAISIE_ESSENTIELLE, marche: { ...central, valeurs: { ...central.valeurs, inflation: v } } });
     expect(inflation(0.4)).toEqual([['marche.inflation', 'Entre −5% et 15%']]);
     expect(inflation('abc')).toEqual([['marche.inflation', 'Nombre attendu']]);
     expect(inflation(null)).toEqual([['marche.inflation', 'À renseigner']]);
-    expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...central, stressTests: [{ type: 'krach', annee: 2090 }] } })).toEqual([['marche.stressTests', 'Stress test hors de la période de 2027 à 2083']]);
+    expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...central, evenementsMarche: [{ type: 'krach', annee: 2090 }] } })).toEqual([['marche.evenementsMarche', 'Événement de marché hors de la période de 2027 à 2083']]);
+    expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...central, evenementsMarche: [{ type: 'crise-japonaise', debut: 2074 }] } })).toEqual([]);
+    expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...central, evenementsMarche: [{ type: 'crise-japonaise', debut: 2075 }] } })).toEqual([['marche.evenementsMarche', 'Événement de marché hors de la période de 2027 à 2083']]);
   });
 });
 
@@ -444,7 +446,7 @@ describe('modèle de la saisie', () => {
   });
 
   it('borne l’âge de départ et la durée à des saisies valides', () => {
-    const s: Saisie = { ...SAISIE_COMPLETE, marche: { ...SAISIE_COMPLETE.marche, stressTests: [{ type: 'krach', annee: 2080 }] } };
+    const s: Saisie = { ...SAISIE_COMPLETE, marche: { ...SAISIE_COMPLETE.marche, evenementsMarche: [{ type: 'krach', annee: 2080 }] } };
     const { depart, duree } = limitesRetraite(s, ANNEE);
     expect(refus(menage({ depart: depart.min }, s))).toEqual([]);
     expect(refus(menage({ depart: depart.min - 1 }, s))).not.toEqual([]);

@@ -89,11 +89,11 @@ def cas_simulation(nom: str, entree: dict) -> dict:
     }
 
 
-def cas_marche(nom: str, marche: dict) -> dict:
-    entree = {"anneeDepart": 2027, "menage": menage(), "logement": LOGEMENT, "marche": marche, "scenarios": trois_enveloppes()}
+def cas_marche(nom: str, marche: dict, remplacements: dict | None = None) -> dict:
+    entree = {"anneeDepart": 2027, "menage": menage(), "logement": LOGEMENT, "marche": marche, "scenarios": trois_enveloppes(), **(remplacements or {})}
     texte = json.dumps(entree)
     calcul = json.loads(texte, parse_float=Decimal)
-    calcul["hypotheses"] = serie(marche["profil"], calcul["anneeDepart"], marche["annees"], marche["stressTests"])
+    calcul["hypotheses"] = serie(marche["profil"], calcul["anneeDepart"], marche["annees"], marche["evenementsMarche"])
     return {"format": FORMAT, "nom": nom, "fonction": "simulerMarche", "entree": json.loads(texte), "attendu": a_plat(simuler(calcul))}
 
 
@@ -316,20 +316,36 @@ def tous() -> dict[str, dict]:
                 "scenarios": trois_enveloppes()[:1],
             },
         ),
-        "marche/prudent.json": cas_marche("Profil Prudent sur 12 ans", {"profil": "prudent", "annees": 12, "stressTests": []}),
-        "marche/central.json": cas_marche("Profil Central sur 12 ans", {"profil": "central", "annees": 12, "stressTests": []}),
-        "marche/favorable.json": cas_marche("Profil Favorable sur 12 ans", {"profil": "favorable", "annees": 12, "stressTests": []}),
+        "marche/prudent.json": cas_marche("Profil Prudent sur 12 ans", {"profil": "prudent", "annees": 12, "evenementsMarche": []}),
+        "marche/central.json": cas_marche("Profil Central sur 12 ans", {"profil": "central", "annees": 12, "evenementsMarche": []}),
+        "marche/favorable.json": cas_marche("Profil Favorable sur 12 ans", {"profil": "favorable", "annees": 12, "evenementsMarche": []}),
         "marche/krach.json": cas_marche(
             "Profil Central, krach en 2030",
-            {"profil": "central", "annees": 12, "stressTests": [{"type": "krach", "annee": 2030}]},
+            {"profil": "central", "annees": 12, "evenementsMarche": [{"type": "krach", "annee": 2030}]},
         ),
         "marche/stagnation.json": cas_marche(
             "Profil Central, stagnation de 10 ans à partir de 2029",
-            {"profil": "central", "annees": 12, "stressTests": [{"type": "stagnation", "debut": 2029, "duree": 10}]},
+            {"profil": "central", "annees": 12, "evenementsMarche": [{"type": "stagnation", "debut": 2029, "duree": 10}]},
         ),
         "marche/krach-puis-stagnation.json": cas_marche(
             "Profil Prudent, krach en 2028 puis stagnation de 5 ans",
-            {"profil": "prudent", "annees": 12, "stressTests": [{"type": "krach", "annee": 2028}, {"type": "stagnation", "debut": 2029, "duree": 5}]},
+            {"profil": "prudent", "annees": 12, "evenementsMarche": [{"type": "krach", "annee": 2028}, {"type": "stagnation", "debut": 2029, "duree": 5}]},
+        ),
+        "marche/crise-japonaise.json": cas_marche(
+            "Profil Central, crise à la japonaise de 2028 à 2037",
+            {"profil": "central", "annees": 13, "evenementsMarche": [{"type": "crise-japonaise", "debut": 2028}]},
+        ),
+        "marche/crise-japonaise-proprietaire.json": cas_marche(
+            "Profil Central, crise à la japonaise de 2029 à 2038 : acheter en 2027 ou rester locataire",
+            {"profil": "central", "annees": 14, "evenementsMarche": [{"type": "crise-japonaise", "debut": 2029}]},
+            {
+                "menage": menage_acheteur(),
+                "biens": [T3],
+                "scenarios": [
+                    {"nom": "Rester locataire", "enveloppe": "pea", "evenements": []},
+                    {"nom": "Acheter la résidence principale", "enveloppe": "pea", "evenements": [acheter(T3, 40000)]},
+                ],
+            },
         ),
 
         "achat/seul-25-ans.json": cas_simulation(

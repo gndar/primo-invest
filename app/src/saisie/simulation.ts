@@ -91,7 +91,7 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
       ...s.locatifs.map((_, i) => bien(`locatifs.${i}`, texte(`locatifs.${i}.nom`))),
     ],
     retraite,
-    hypotheses: serieHypotheses({ valeurs: marche.valeurs, anneeDepart, annees: retraite.ageDepart - age + retraite.duree, stressTests: marche.stressTests }),
+    hypotheses: serieHypotheses({ valeurs: marche.valeurs, anneeDepart, annees: retraite.ageDepart - age + retraite.duree, evenementsMarche: marche.evenementsMarche }),
     baremes: BAREMES,
   };
   const locatifs = s.locatifs.map((l, i): LocatifSaisi => {
