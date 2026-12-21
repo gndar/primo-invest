@@ -2,6 +2,8 @@
 
 ## Règles d'or
 - Aucun texte descriptif dans le code : le code fait foi. Le pourquoi d'un choix va dans un ADR (`docs/adr/`).
+- Dépôt fait pour être repris par d'autres : propre, bien structuré, lisible sans explication.
+- Un concept porte un seul nom, celui de `GLOSSARY.md`, dans l'interface, les types, les champs, l'oracle, les tests et la documentation. Quand le terme change, tout est renommé dans la même pull request, format de la saisie compris : on augmente sa version et on convertit l'ancienne (ADR 0020). Un ancien nom ne survit que dans cette conversion et ses tests.
 - Modules profonds : une interface petite qui cache beaucoup de comportement (https://www.aihero.dev/skills-codebase-design).
 - Aucune donnée personnelle dans le dépôt (villes choisies, revenus, apports, prix).
 - Aucun calcul publié sans vérification indépendante (ADR 0008).

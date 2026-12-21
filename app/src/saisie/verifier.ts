@@ -1,5 +1,5 @@
 import { euros } from '../format';
-import { coutAchat, REGIMES_MEUBLES, type RegimeFiscal, type StressTest } from '../moteur/simuler';
+import { coutAchat, periodeEvenementMarche, REGIMES_MEUBLES, type RegimeFiscal, type EvenementMarche } from '../moteur/simuler';
 import { AGES_DEPART, anneesAvantRetraite, BAREME, champMenage, champsDe, demenage, DUREES_RETRAITE, nomLocatif, valeurEffective, type Champ, type IdChamp, type Onglet } from './champs';
 import { CHAMPS_MARCHE, type IdMarche } from './champsMarche';
 import { refus } from './controle';
@@ -12,7 +12,7 @@ export type IdErreur = IdChamp | IdMarche | 'locatifs';
 
 export type Erreur = { readonly id: IdErreur; readonly onglet: Onglet; readonly libelle: string; readonly message: string; readonly manquant: boolean };
 
-export const ID_STRESS_TEST: IdMarche = 'marche.stressTests';
+export const ID_EVENEMENTS_MARCHE: IdMarche = 'marche.evenementsMarche';
 
 const ans = (n: number) => `${n}\u00a0an${n > 1 ? 's' : ''}`;
 
@@ -21,8 +21,6 @@ const finSimulation = (anneeDepart: number, age: number, depart: number, duree: 
 export type Fenetre = { readonly debut: number; readonly fin: number };
 
 type Bornes = { readonly min: number; readonly max: number };
-
-const anneesDuStress = (t: StressTest) => (t.type === 'krach' ? { debut: t.annee, fin: t.annee } : { debut: t.debut, fin: t.debut + t.duree - 1 });
 
 const nombresMenage = (s: Saisie) => {
   const lire = (cle: keyof Menage) => {
@@ -43,19 +41,19 @@ export type LimitesRetraite = { readonly depart: Bornes; readonly duree: Bornes 
 export function limitesRetraite(s: Saisie, anneeDepart: number): LimitesRetraite {
   const { age, depart, duree, avance } = nombresMenage(s);
   if (age === null || depart === null || duree === null) return { depart: AGES_DEPART, duree: DUREES_RETRAITE };
-  const dernierStress = Math.max(anneeDepart, ...s.marche.stressTests.map((t) => anneesDuStress(t).fin)) - anneeDepart + 1;
+  const anneesJusquaFinEvenementsMarche = Math.max(anneeDepart, ...s.marche.evenementsMarche.map((e) => periodeEvenementMarche(e).fin)) - anneeDepart + 1;
   const demenagement = demenage(s) ? (typeof s.suivante.age === 'number' ? s.suivante.age : age + 1) : age;
   return {
-    depart: { min: Math.max(AGES_DEPART.min, demenagement + avance, dernierStress - duree + age), max: AGES_DEPART.max },
-    duree: { min: Math.max(DUREES_RETRAITE.min, dernierStress - (depart - age)), max: DUREES_RETRAITE.max },
+    depart: { min: Math.max(AGES_DEPART.min, demenagement + avance, anneesJusquaFinEvenementsMarche - duree + age), max: AGES_DEPART.max },
+    duree: { min: Math.max(DUREES_RETRAITE.min, anneesJusquaFinEvenementsMarche - (depart - age)), max: DUREES_RETRAITE.max },
   };
 }
 
-function erreurStress(tests: readonly StressTest[], debut: number, fin: number): string | null {
-  const periodes = tests.map(anneesDuStress);
-  if (periodes.some((p) => !Number.isInteger(p.debut) || !Number.isInteger(p.fin) || p.fin < p.debut)) return 'Stress test sans année';
-  if (periodes.some((p) => p.debut < debut || p.fin > fin)) return `Stress test hors de la période de ${debut} à ${fin}`;
-  return periodes.some((p, i) => periodes.some((x, j) => j > i && x.debut <= p.fin && p.debut <= x.fin)) ? 'Deux stress tests la même année' : null;
+function erreurEvenementsMarche(evenementsMarche: readonly EvenementMarche[], debut: number, fin: number): string | null {
+  const periodes = evenementsMarche.map(periodeEvenementMarche);
+  if (periodes.some((p) => !Number.isInteger(p.debut) || !Number.isInteger(p.fin) || p.fin < p.debut)) return 'Événement de marché sans année';
+  if (periodes.some((p) => p.debut < debut || p.fin > fin)) return `Événement de marché hors de la période de ${debut} à ${fin}`;
+  return periodes.some((p, i) => periodes.some((x, j) => j > i && x.debut <= p.fin && p.debut <= x.fin)) ? 'Deux événements de marché la même année' : null;
 }
 
 function contexte(s: Saisie, id: IdErreur): string {
@@ -150,8 +148,8 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
   });
   if (s.locatifs.length > LOCATIFS_MAX) signaler({ id: 'locatifs', onglet: 'locatifs', libelle: 'Biens locatifs' }, `${LOCATIFS_MAX} biens locatifs au plus`);
   croiser(['menage.age', 'menage.depart', 'menage.duree'], (age = 0, depart = 0, duree = 0) => {
-    const message = erreurStress(s.marche.stressTests, anneeDepart, finSimulation(anneeDepart, age, depart, duree));
-    if (message !== null) signaler({ id: ID_STRESS_TEST, onglet: 'marche', libelle: 'Stress test' }, message);
+    const message = erreurEvenementsMarche(s.marche.evenementsMarche, anneeDepart, finSimulation(anneeDepart, age, depart, duree));
+    if (message !== null) signaler({ id: ID_EVENEMENTS_MARCHE, onglet: 'marche', libelle: 'Événement de marché' }, message);
   });
   if (erreurs.size === 0) nonDeduits.forEach(manquer);
   return [...erreurs.values()];

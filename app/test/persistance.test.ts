@@ -24,14 +24,14 @@ const nombre = fc.double({ noNaN: true, noDefaultInfinity: true }).map((v) => v 
 const valeur: fc.Arbitrary<Valeur> = fc.oneof(fc.constant(null), nombre, fc.integer({ min: 0, max: 5_000_000 }), fc.string({ unit: 'binary', maxLength: 40 }));
 const groupe = <G extends object, V>(modele: G, v: fc.Arbitrary<V>) => fc.record(Object.fromEntries(Object.keys(modele).map((c) => [c, v]))) as unknown as fc.Arbitrary<G>;
 const { valeurs } = SAISIE_VIDE.marche;
-const avancees = Object.fromEntries(Object.entries(SAISIE_VIDE.marche).filter(([, v]) => typeof v === 'number')) as Omit<Saisie['marche'], 'valeurs' | 'stressTests'>;
-const stress = fc.oneof(fc.record({ type: fc.constant('krach' as const), annee: nombre }), fc.record({ type: fc.constant('stagnation' as const), debut: nombre, duree: nombre }));
+const avancees = Object.fromEntries(Object.entries(SAISIE_VIDE.marche).filter(([, v]) => typeof v === 'number')) as Omit<Saisie['marche'], 'valeurs' | 'evenementsMarche'>;
+const evenementMarche = fc.oneof(fc.record({ type: fc.constant('krach' as const), annee: nombre }), fc.record({ type: fc.constant('stagnation' as const), debut: nombre, duree: nombre }), fc.record({ type: fc.constant('crise-japonaise' as const), debut: nombre }));
 const saisies: fc.Arbitrary<Saisie> = fc.record({
   menage: groupe(SAISIE_VIDE.menage, valeur),
   residence: groupe(SAISIE_VIDE.residence, valeur),
   suivante: groupe(SAISIE_VIDE.suivante, valeur),
   locatifs: fc.array(groupe(ajouterLocatif(SAISIE_VIDE).locatifs[0]!, valeur), { maxLength: 3 }),
-  marche: fc.tuple(groupe(avancees, valeur), groupe(valeurs, valeur), fc.array(stress, { maxLength: 2 })).map(([a, v, stressTests]) => ({ ...a, valeurs: v, stressTests })),
+  marche: fc.tuple(groupe(avancees, valeur), groupe(valeurs, valeur), fc.array(evenementMarche, { maxLength: 2 })).map(([a, v, evenementsMarche]) => ({ ...a, valeurs: v, evenementsMarche })),
 });
 
 describe('partage par lien', () => {
@@ -66,7 +66,7 @@ const refusDe = (l: object) => ('refus' in l ? String(l.refus).replace(/\u202f/g
 
 type Brut = Record<string, unknown>;
 const contenuModifie = (chemin: readonly (string | number)[], modifier: (parent: Brut, cle: string) => void) => {
-  const contenu = JSON.parse(JSON.stringify({ version: 1, saisie: { ...SAISIE_COMPLETE, marche: { ...SAISIE_COMPLETE.marche, stressTests: [{ type: 'krach', annee: 2040 }] } } })) as Brut;
+  const contenu = JSON.parse(JSON.stringify({ version: 2, saisie: { ...SAISIE_COMPLETE, marche: { ...SAISIE_COMPLETE.marche, evenementsMarche: [{ type: 'krach', annee: 2040 }] } } })) as Brut;
   const parent = chemin.slice(0, -1).reduce((o, c) => o[c] as Brut, contenu);
   modifier(parent, String(chemin.at(-1)));
   return contenu;
@@ -75,7 +75,7 @@ const poser = (v: unknown) => (parent: Brut, cle: string) => void Object.defineP
 const oter = (parent: Brut, cle: string) => void delete parent[cle];
 
 const REFUS: readonly [string, unknown, string][] = [
-  ['une version ultérieure', contenuModifie(['version'], poser(2)), 'Version 2 inconnue, cette application lit la version 1'],
+  ['une version ultérieure', contenuModifie(['version'], poser(3)), 'Version 3 inconnue, cette application lit la version 2'],
   ['une version illisible', contenuModifie(['version'], poser('1')), 'Format inconnu'],
   ['un contenu sans version', contenuModifie(['version'], oter), 'Format inconnu'],
   ['un contenu qui n’est pas un objet', 'null', 'Format inconnu'],
@@ -93,8 +93,8 @@ const REFUS: readonly [string, unknown, string][] = [
   ['un groupe à la place des biens', contenuModifie(['saisie', 'locatifs'], poser({})), 'Valeur inattendue : saisie.locatifs'],
   ['une hypothèse d’un autre type', contenuModifie(['saisie', 'marche', 'vacance'], poser(true)), 'Valeur inattendue : saisie.marche.vacance'],
   ['un nombre infini', JSON.stringify(contenuModifie([], () => undefined)).replace('60000', '1e999'), 'Valeur inattendue : saisie.menage.epargne'],
-  ['un stress test inconnu', contenuModifie(['saisie', 'marche', 'stressTests', 0, 'type'], poser('crise')), 'Valeur inattendue : saisie.marche.stressTests.0'],
-  ['un stress test incomplet', contenuModifie(['saisie', 'marche', 'stressTests', 0, 'annee'], oter), 'Valeur inattendue : saisie.marche.stressTests.0'],
+  ['un événement de marché inconnu', contenuModifie(['saisie', 'marche', 'evenementsMarche', 0, 'type'], poser('crise')), 'Valeur inattendue : saisie.marche.evenementsMarche.0'],
+  ['un événement de marché incomplet', contenuModifie(['saisie', 'marche', 'evenementsMarche', 0, 'annee'], oter), 'Valeur inattendue : saisie.marche.evenementsMarche.0'],
 ];
 
 describe('refus d’un lien', () => {
@@ -144,10 +144,36 @@ describe('refus d’un lien', () => {
   });
 });
 
+const enVersion1 = (modifier: (marche: Brut) => void) => {
+  const { evenementsMarche, ...marche } = SAISIE_COMPLETE.marche;
+  const ancienne: Brut = { ...marche, stressTests: evenementsMarche };
+  modifier(ancienne);
+  return { version: 1, saisie: { ...SAISIE_COMPLETE, marche: ancienne } };
+};
+
 describe('format', () => {
-  it('lit encore un lien déjà partagé en version 1', async () => {
+  it.each(['v1', 'v2'])('lit un lien figé en %s', async (version) => {
     const lire = (nom: string) => readFileSync(new URL(`fixtures/partage/${nom}`, import.meta.url), 'utf8').trim();
-    expect(await lireLien(lire('v1.txt'))).toEqual({ saisie: JSON.parse(lire('v1.json')) });
+    expect(await lireLien(lire(`${version}.txt`))).toEqual({ saisie: JSON.parse(lire(`${version}.json`)) });
+  });
+
+  it.each<[string, (m: Brut) => void, string]>([
+    ['sans événements de marché', (m: Brut) => oter(m, 'stressTests'), 'Valeur inattendue : saisie.marche.evenementsMarche'],
+    ['avec le champ de la version 2', (m: Brut) => poser([])(m, 'evenementsMarche'), 'Valeur inattendue : saisie.marche.evenementsMarche'],
+    ['sans valeurs', (m: Brut) => oter(m, 'valeurs'), 'Champ manquant : saisie.marche.valeurs'],
+  ])('refuse un contenu de version 1 %s', async (_, modifier, message) => {
+    expect(refusDe(await lireLien(fragment(enVersion1(modifier))))).toBe(message);
+  });
+
+  it('retrouve une saisie conservée en version 1 et la réécrit en version 2', () => {
+    const { memoire, ouvrir } = appareil();
+    ouvrir().enregistrer(SAISIE_COMPLETE);
+    const [courant] = memoire.contenu();
+    memoire.setItem(memoire.key(0)!, JSON.stringify(enVersion1(() => undefined)));
+    const stockage = ouvrir();
+    expect(stockage.lire()).toEqual({ saisie: SAISIE_COMPLETE });
+    expect(stockage.enregistrer(SAISIE_COMPLETE)).toBeNull();
+    expect(memoire.contenu()).toEqual([courant]);
   });
 
   it('ne fait jamais planter le calcul, quelle que soit la saisie reçue', async () => {

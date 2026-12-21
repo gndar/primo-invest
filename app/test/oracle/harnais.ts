@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { BAREMES } from '../../src/moteur/baremes';
-import { serieHypotheses, type NomProfil, type StressTest } from '../../src/moteur/hypotheses';
+import { serieHypotheses, type NomProfil, type EvenementMarche } from '../../src/moteur/hypotheses';
 import { mensualite } from '../../src/moteur/pret';
 import { simuler, type Entree, type Resultat } from '../../src/moteur/simuler';
 
@@ -16,7 +16,7 @@ export type Cas = {
   attendu: Record<string, string>;
 };
 
-type Marche = { profil: NomProfil; annees: number; stressTests: StressTest[] };
+type Marche = { profil: NomProfil; annees: number; evenementsMarche: EvenementMarche[] };
 
 type Obtenu = Record<string, number | string>;
 type Executeur = (entree: Record<string, unknown>) => Obtenu;

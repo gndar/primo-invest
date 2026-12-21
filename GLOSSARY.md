@@ -98,9 +98,9 @@ _À éviter_ : RP dans l'interface, logement
 Un bien acheté pour être loué dès l'achat, nommé par l'utilisateur ; trois au plus.
 _À éviter_ : investissement, ville
 
-**Stress test** :
-Une trajectoire de marché défavorable imposée (krach, stagnation) pour voir comment chaque scénario y résiste.
-_À éviter_ : scénario de marché, crise
+**Événement de marché** :
+Une trajectoire de marché défavorable imposée (krach comme en 2008, stagnation, crise à la japonaise) pour voir comment chaque scénario y résiste.
+_À éviter_ : stress test, scénario de marché, événement seul
 
 **Profil** :
 Un jeu d'hypothèses de marché tout fait (rendement des placements, hausse des prix immobiliers, hausse des loyers, inflation) : Prudent, Central ou Favorable ; « Personnalisé » dès qu'une valeur est modifiée.

@@ -1,6 +1,6 @@
-# Hypothèses de marché : profils et stress tests
+# Hypothèses de marché : profils et événements de marché
 
-État au 21 décembre 2026. Fixe les profils Prudent, Central et Favorable et les deux stress tests (krach, stagnation longue). Les hypothèses sont des taux annuels nominaux, en euros courants, avant frais de gestion et avant impôts. Le moteur reçoit une série d'hypothèses par année (ADR 0006) ; un profil donne la même valeur chaque année, un stress test remplace certaines années.
+État au 21 décembre 2026. Fixe les profils Prudent, Central et Favorable et les trois événements de marché (krach comme en 2008, stagnation, crise à la japonaise). Les hypothèses sont des taux annuels nominaux, en euros courants, avant frais de gestion et avant impôts. Le moteur reçoit une série d'hypothèses par année (ADR 0006) ; un profil donne la même valeur chaque année, un événement de marché remplace certaines années.
 
 La partie A rassemble les données historiques, la partie B les valeurs retenues et les règles de construction de la série. L'oracle (`oracle/oracle/hypotheses.py`) et le moteur (`app/src/moteur/hypotheses.ts`) appliquent la partie B.
 
@@ -44,6 +44,23 @@ La partie A rassemble les données historiques, la partie B les valeurs retenues
 | Cible de la BCE | 2% à moyen terme | Banque centrale européenne, stratégie de politique monétaire (2021) |
 | Taux du Livret A | 1,7% du 01/08/2026 au 31/01/2027 | https://www.service-public.gouv.fr/particuliers/vosdroits/F2365 (vérifié le 01/08/2026), repris de `rester-locataire.md` |
 
+### A.5 Japon, 1989-2001
+
+| Donnée | 1989 | 1990 | 1991 | 1992 | 1993 | 1994 | 1995 | 1996 | 1997 | 1998 | 1999 | 2000 | 2001 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Nikkei 225, fin d'année | 38 915,87 | 23 848,71 | 22 983,77 | 16 924,95 | 17 417,24 | 19 723,06 | 19 868,15 | 19 361,35 | 15 258,74 | 13 842,17 | 18 934,34 | 13 785,69 | |
+| Prix résidentiels, T1, 2010 = 100 | 147,79 | 166,73 | 182,79 | 178,27 | 169,42 | 164,42 | 161,92 | 159,04 | 156,63 | 154,62 | 150,48 | 145,10 | 139,13 |
+| Inflation (%) | | 3,07 | 3,27 | 1,73 | 1,26 | 0,69 | −0,09 | 0,14 | 1,70 | 0,65 | −0,35 | | |
+| Hausse des loyers (%) | | 2,61 | 2,53 | 2,79 | 2,57 | 2,11 | 1,91 | 1,21 | 0,81 | −0,15 | −0,24 | | |
+| Taux au jour le jour (%) | | 7,40 | 7,53 | 4,66 | 3,06 | 2,20 | 1,21 | 0,47 | 0,48 | 0,37 | 0,06 | | |
+| Livret A selon la règle française (%) | | 5,2 | 5,4 | 3,2 | 2,2 | 1,4 | 0,6 | 0,5 | 1,1 | 0,5 | 0,5 | | |
+
+- **Nikkei 225** : Bureau des statistiques du Japon, Statistiques historiques du Japon, tableau 14-26, archivé par la Bibliothèque nationale de la Diète, https://warp.da.ndl.go.jp/20191221/20191203020221/www.stat.go.jp/data/chouki/zuhyou/14-26.xls (07/12/2012).
+- **Prix résidentiels** : BRI, série nominale Q.JP.N.628, https://stats.bis.org/api/v2/data/dataflow/BIS/WS_SPP/1.0/Q.JP.N.628?startPeriod=1989&endPeriod=2015&format=csv (consultée le 21/12/2026) ; prix de terrains résidentiels urbains jusqu'au T1 2008, https://www.bis.org/statistics/pp_selected_documentation.pdf. Recoupement : ministère japonais du territoire (MLIT), enquête préfectorale 2000, terrains résidentiels, −21,4% cumulés sur les enquêtes 1992 à 2000, https://www.mlit.go.jp/tochimizushigen/tocchi/2000/04_h11.html.
+- **Inflation et loyers** : Bureau des statistiques du Japon, indice des prix à la consommation, base 2020, moyennes annuelles des indices mensuels, loyers hors loyers imputés, https://www.e-stat.go.jp/stat-search/file-download?statInfId=000032103842&fileKind=1 (18/12/2026).
+- **Taux au jour le jour** : OCDE, `IRSTCI`, Japon, moyennes annuelles des taux mensuels, https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_FINMARK,4.0/JPN.M.IRSTCI.PA.....?startPeriod=1989-01&endPeriod=2000-12&format=csvfile (consulté le 21/12/2026).
+- **Règle du Livret A** : moyenne de l'inflation et du taux au jour le jour, arrondie au dixième de point, au moins 0,5%. Arrêté du 27/01/2021 (NOR ECOT2101218A), lu sur le fac-similé du Journal officiel https://cercledelepargne.com/wp-content/uploads/2015/01/joe_20210211_0036_0011.pdf, Légifrance refusant l'accès automatisé ; règle toujours appliquée selon la Banque de France, https://www.banque-france.fr/system/files/2026-07/CP-Livret-A-LEP-Juillet-2026.pdf (15/07/2026). Simplifications : année civile, tabac compris, dérogations ignorées.
+
 ## B. Valeurs retenues et règles
 
 ### B.1 Profils
@@ -58,15 +75,29 @@ Prudent combine des marchés faibles et une inflation haute ; Favorable des marc
 | Inflation | 2,5% | 2% | 1,5% | Cible de la BCE ; projections de la Banque de France 2,1% à 2,9% pour 2026-2028 ; 1,4% en moyenne 1998-2018. |
 | Taux du Livret A | 1,7% | 1,7% | 1,7% | Taux en vigueur. |
 
-### B.2 Stress tests
+### B.2 Événements de marché
 
-1. **Krach.** L'année choisie, le rendement des placements vaut −42,68% (CAC 40 en 2008) et la hausse des prix immobiliers −9,3% (logements anciens, T2 2009). Les loyers, l'inflation et le Livret A gardent la valeur du profil.
-2. **Stagnation longue.** De l'année de début, pendant la durée choisie, le rendement des placements et la hausse des prix immobiliers valent 0%. Les loyers, l'inflation et le Livret A gardent la valeur du profil : la stagnation est une baisse réelle.
-3. **Combinaison.** Plusieurs stress tests s'appliquent ensemble. Deux stress tests sur une même année sont refusés, comme un stress test hors de la période simulée ou une stagnation d'une durée nulle : le simulateur refuse plutôt que de choisir.
+1. **Krach comme en 2008.** L'année choisie, le rendement des placements vaut −42,68% (CAC 40 en 2008) et la hausse des prix immobiliers −9,3% (logements anciens, T2 2009). Les loyers, l'inflation et le Livret A gardent la valeur du profil.
+2. **Stagnation.** De l'année de début, pendant la durée choisie, le rendement des placements et la hausse des prix immobiliers valent 0%. Les loyers, l'inflation et le Livret A gardent la valeur du profil : la stagnation est une baisse réelle.
+3. **Crise à la japonaise.** Pendant 10 ans à partir de l'année de début, les cinq hypothèses prennent les valeurs ci-dessous, tirées de A.5, quel que soit le profil.
+
+    | Hypothèse | Années 1 à 3 | Années 4 à 10 | Cumul sur 10 ans | Cumul observé |
+    |---|---|---|---|---|
+    | Rendement des placements | −24,2% | 0% | −56,4% | −51,3% (fin 1989 - fin 1999) |
+    | Hausse des prix immobiliers | −3,5% | −2,4% | −24,2% | −23,9% (T1 1991 - T1 2001) |
+    | Hausse des loyers | 2,6% | 1,2% | +17,4% | +17,3% (1989-1999) |
+    | Inflation | 2,7% | 0,6% | +13,0% | +12,7% (1989-1999) |
+    | Taux du Livret A | 4,6% | 1% | +22,7% | +22,4% (1990-1999) |
+
+    - Découpage : 3 ans, du sommet du Nikkei fin 1989 à la dernière clôture avant sa première année de hausse (1993), puis les 7 ans restants.
+    - Taux d'une phase : (fin / début)^(1 / nombre d'années) − 1, arrondi au dixième de point ; moyenne simple des taux annuels pour le Livret A.
+    - Placements, années 4 à 10 : 0% par convention. Le taux observé dépend de l'année d'arrivée (+1,6% par an jusqu'en 1999, −3,3% jusqu'en 1998).
+    - Prix immobiliers : ils n'ont pas stagné mais baissé sans interruption. 0% après 3 ans donnerait −10,1% au lieu de −23,9%.
+4. **Combinaison.** Plusieurs événements de marché s'appliquent ensemble. Deux événements de marché sur une même année sont refusés, comme un événement de marché hors de la période simulée ou une stagnation d'une durée nulle : le simulateur refuse plutôt que de choisir.
 
 ### B.3 Construction de la série
 
-La série compte une entrée par année simulée, de l'année de départ à l'année de départ + nombre d'années − 1. Chaque entrée porte rendement des placements, hausse des prix immobiliers, hausse des loyers, inflation et taux du Livret A. Les valeurs sont celles du profil, sauf les années touchées par un stress test (B.2).
+La série compte une entrée par année simulée, de l'année de départ à l'année de départ + nombre d'années − 1. Chaque entrée porte rendement des placements, hausse des prix immobiliers, hausse des loyers, inflation et taux du Livret A. Les valeurs sont celles du profil, sauf les années touchées par un événement de marché (B.2).
 
 ### B.4 Hypothèses avancées
 
@@ -90,3 +121,6 @@ Ces valeurs sont celles de la saisie par défaut, identiques pour les trois prof
 5. **Montant du mobilier** (B.4) : sans source primaire. Le mobilier n'est pas renouvelé (`lmnp.md`, point ouvert 10) ; une hypothèse prudente le renouvellerait à la fin de sa durée d'amortissement.
 6. **Gestion** (B.4) : seule source publique trouvée de 2019, sans précision hors taxes ou toutes taxes ni sur l'assiette (loyers hors charges ou charges comprises).
 7. **Vacance** (B.4) : moyenne nationale d'appartements ; les écarts entre départements ne sont pas lus dans le dossier Clameur. Une valeur par ville type demanderait une source par ville.
+8. **Crise à la japonaise, prix immobiliers** : la série de la BRI mesure des prix de terrains résidentiels urbains, pas de logements. Sommet atteint 15 mois après celui des actions ; le simulateur fait commencer les deux baisses la même année. Les six grandes villes ont perdu 58% (T3 1990 - T3 2000) : le niveau national est retenu, comme pour la France.
+9. **Crise à la japonaise, Livret A** : les 4,6% des 3 premières années viennent des taux japonais de 1990-1991, supérieurs à 7%. Le livret rapporte alors plus sur 10 ans qu'au taux actuel de 1,7% (+18,4%).
+10. **Crise à la japonaise, placements** : le Nikkei est un indice de prix, hors dividendes, comme le CAC 40 du krach ; la perte d'un fonds qui réinvestit est un peu surestimée.

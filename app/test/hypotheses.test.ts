@@ -5,13 +5,13 @@ const central = { rendementPlacements: 0.06, haussePrixImmobilier: 0.02, hausseL
 
 describe('série d’hypothèses par année', () => {
   it('répète les valeurs du profil Central chaque année', () => {
-    expect(serieHypotheses({ profil: 'central', anneeDepart: 2027, annees: 3, stressTests: [] })).toEqual([central, central, central]);
+    expect(serieHypotheses({ profil: 'central', anneeDepart: 2027, annees: 3, evenementsMarche: [] })).toEqual([central, central, central]);
   });
 
   it('impose le krach de 2008 l’année choisie, loyers, inflation et Livret A inchangés', () => {
     const prudent = { rendementPlacements: 0.04, haussePrixImmobilier: 0.005, hausseLoyers: 0.015, inflation: 0.025, tauxLivret: 0.017 };
     const krach = { ...prudent, rendementPlacements: -0.4268, haussePrixImmobilier: -0.093 };
-    expect(serieHypotheses({ profil: 'prudent', anneeDepart: 2027, annees: 4, stressTests: [{ type: 'krach', annee: 2029 }] })).toEqual([
+    expect(serieHypotheses({ profil: 'prudent', anneeDepart: 2027, annees: 4, evenementsMarche: [{ type: 'krach', annee: 2029 }] })).toEqual([
       prudent,
       prudent,
       krach,
@@ -23,53 +23,69 @@ describe('série d’hypothèses par année', () => {
     const favorable = { rendementPlacements: 0.07, haussePrixImmobilier: 0.03, hausseLoyers: 0.025, inflation: 0.015, tauxLivret: 0.017 };
     const stagnation = { ...favorable, rendementPlacements: 0, haussePrixImmobilier: 0 };
     expect(
-      serieHypotheses({ profil: 'favorable', anneeDepart: 2027, annees: 5, stressTests: [{ type: 'stagnation', debut: 2028, duree: 3 }] }),
+      serieHypotheses({ profil: 'favorable', anneeDepart: 2027, annees: 5, evenementsMarche: [{ type: 'stagnation', debut: 2028, duree: 3 }] }),
     ).toEqual([favorable, stagnation, stagnation, stagnation, favorable]);
+  });
+
+  it('remplace toutes les hypothèses pendant les dix ans d’une crise à la japonaise : trois ans de chute, sept ans de suite', () => {
+    const chute = { rendementPlacements: -0.242, haussePrixImmobilier: -0.035, hausseLoyers: 0.026, inflation: 0.027, tauxLivret: 0.046 };
+    const suite = { rendementPlacements: 0, haussePrixImmobilier: -0.024, hausseLoyers: 0.012, inflation: 0.006, tauxLivret: 0.01 };
+    expect(serieHypotheses({ profil: 'central', anneeDepart: 2027, annees: 12, evenementsMarche: [{ type: 'crise-japonaise', debut: 2028 }] })).toEqual([
+      central,
+      ...Array.from({ length: 3 }, () => chute),
+      ...Array.from({ length: 7 }, () => suite),
+      central,
+    ]);
   });
 });
 
-describe('stress tests refusés', () => {
+describe('événements de marché refusés', () => {
   const base = { profil: 'central', anneeDepart: 2027, annees: 10 } as const;
 
-  it('refuse deux stress tests sur une même année', () => {
-    const stressTests = [
+  it('refuse deux événements de marché sur une même année', () => {
+    const evenementsMarche = [
       { type: 'stagnation', debut: 2028, duree: 4 },
       { type: 'krach', annee: 2030 },
     ] as const;
-    expect(() => serieHypotheses({ ...base, stressTests })).toThrow(/2030 : deux stress tests/);
+    expect(() => serieHypotheses({ ...base, evenementsMarche })).toThrow(/2030 : deux événements de marché/);
   });
 
   it('refuse un krach hors de la période simulée', () => {
-    expect(() => serieHypotheses({ ...base, stressTests: [{ type: 'krach', annee: 2037 }] })).toThrow(/2037 : hors de 2027-2036/);
+    expect(() => serieHypotheses({ ...base, evenementsMarche: [{ type: 'krach', annee: 2037 }] })).toThrow(/2037 : hors de 2027-2036/);
   });
 
   it('refuse une stagnation qui déborde de la période simulée', () => {
-    expect(() => serieHypotheses({ ...base, stressTests: [{ type: 'stagnation', debut: 2033, duree: 5 }] })).toThrow(/2037 : hors de 2027-2036/);
+    expect(() => serieHypotheses({ ...base, evenementsMarche: [{ type: 'stagnation', debut: 2033, duree: 5 }] })).toThrow(/2037 : hors de 2027-2036/);
+  });
+
+  it('refuse une crise à la japonaise qui déborde ou qui chevauche un krach', () => {
+    expect(() => serieHypotheses({ ...base, evenementsMarche: [{ type: 'crise-japonaise', debut: 2028 }] })).toThrow(/2037 : hors de 2027-2036/);
+    expect(() => serieHypotheses({ ...base, evenementsMarche: [{ type: 'crise-japonaise', debut: 2027 }, { type: 'krach', annee: 2036 }] })).toThrow(/2036 : deux événements/);
   });
 
   it('refuse une stagnation de durée nulle', () => {
-    expect(() => serieHypotheses({ ...base, stressTests: [{ type: 'stagnation', debut: 2030, duree: 0 }] })).toThrow(/durée 0/);
+    expect(() => serieHypotheses({ ...base, evenementsMarche: [{ type: 'stagnation', debut: 2030, duree: 0 }] })).toThrow(/durée 0/);
   });
 
   it('refuse une année de krach non entière', () => {
-    expect(() => serieHypotheses({ ...base, stressTests: [{ type: 'krach', annee: 2030.5 }] })).toThrow(/2030.5 : doit être une année entière/);
+    expect(() => serieHypotheses({ ...base, evenementsMarche: [{ type: 'krach', annee: 2030.5 }] })).toThrow(/2030.5 : doit être une année entière/);
   });
 
   it('refuse une période sans année', () => {
-    expect(() => serieHypotheses({ ...base, annees: 0, stressTests: [] })).toThrow(/aucune année/);
+    expect(() => serieHypotheses({ ...base, annees: 0, evenementsMarche: [] })).toThrow(/aucune année/);
   });
 });
 
 describe('hypothèses personnalisées', () => {
   const valeurs = { rendementPlacements: 0.05, haussePrixImmobilier: -0.01, hausseLoyers: 0.01, inflation: 0.03, tauxLivret: 0.02 };
 
-  it('répète les valeurs saisies chaque année et y applique les stress tests', () => {
+  it('répète les valeurs saisies chaque année et y applique les événements de marché', () => {
     const krach = { ...valeurs, rendementPlacements: -0.4268, haussePrixImmobilier: -0.093 };
-    expect(serieHypotheses({ valeurs, anneeDepart: 2027, annees: 3, stressTests: [{ type: 'krach', annee: 2028 }] })).toEqual([valeurs, krach, valeurs]);
+    expect(serieHypotheses({ valeurs, anneeDepart: 2027, annees: 3, evenementsMarche: [{ type: 'krach', annee: 2028 }] })).toEqual([valeurs, krach, valeurs]);
   });
 
   it('refuse une valeur non finie ou une baisse de 100% ou plus', () => {
-    expect(() => serieHypotheses({ valeurs: { ...valeurs, inflation: Number.NaN, hausseLoyers: -1 }, anneeDepart: 2027, annees: 3, stressTests: [] })).toThrow(
+    expect(() => serieHypotheses({ valeurs: { ...valeurs, inflation: Number.NaN, hausseLoyers: -1 }, anneeDepart: 2027, annees: 3, evenementsMarche: [] })).toThrow(
       /hausseLoyers -1 : .*inflation NaN : /,
     );
   });

@@ -78,7 +78,7 @@ Pour un portefeuille diversifié vendu en proportion, le prix moyen pondéré re
     - patrimoine immobilier : celui de `acheter-residence-principale.md` B.11 et B.12, avec le capital restant dû après les échéances payées jusqu'au 31 décembre de `a` (B.13) ; pour un bien locatif, moins l'impôt de revente de `locatif-nu.md` B.9 ou `lmnp.md` B.10, durée de détention `a − anneeDepart + 1` ; nul pour un locataire sans bien ;
     - fiscalité locative du point : celle de `locatif-nu.md` B.11 et `lmnp.md` B.12 ;
     - patrimoine net liquidable : patrimoine liquide + patrimoine immobilier ; euros constants divisés par `I(a + 1)`.
-    Le patrimoine net liquidable existe ainsi à l'année de la retraite et au-delà : l'horizon par défaut de la comparaison est `anneeRetraite`, et un stress test peut tomber sur une année de retraite.
+    Le patrimoine net liquidable existe ainsi à l'année de la retraite et au-delà : l'horizon par défaut de la comparaison est `anneeRetraite`, et un événement de marché peut tomber sur une année de retraite.
 
 ## Points ouverts
 

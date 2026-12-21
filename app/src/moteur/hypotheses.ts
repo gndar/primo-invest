@@ -48,15 +48,18 @@ export const GESTION = sourcee(0.1, 'Rapport « Louer en confiance », M. Nogal,
 export const GROS_TRAVAUX_M2 = sourcee(25, 'SDES, compte du logement 2025');
 export const MOBILIER = sourcee(5000, 'Valeur prudente sans source primaire, durée BOI-BIC-AMT-10-40-30');
 
-export type StressTest = { readonly type: 'krach'; readonly annee: number } | { readonly type: 'stagnation'; readonly debut: number; readonly duree: number };
+export type EvenementMarche =
+  | { readonly type: 'krach'; readonly annee: number }
+  | { readonly type: 'stagnation'; readonly debut: number; readonly duree: number }
+  | { readonly type: 'crise-japonaise'; readonly debut: number };
 
 export type EntreeSerie = ({ readonly profil: NomProfil } | { readonly valeurs: HypothesesMarcheAnnee }) & {
   readonly anneeDepart: number;
   readonly annees: number;
-  readonly stressTests: readonly StressTest[];
+  readonly evenementsMarche: readonly EvenementMarche[];
 };
 
-type Choc = Pick<HypothesesMarcheAnnee, 'rendementPlacements' | 'haussePrixImmobilier'>;
+type Choc = Partial<HypothesesMarcheAnnee>;
 
 export const KRACH = {
   rendementPlacements: sourcee(-0.4268, 'CAC 40 en 2008, dépêche AFP du 31/12/2008'),
@@ -68,43 +71,89 @@ export const STAGNATION = {
   haussePrixImmobilier: sourcee(0, 'Nikkei 225, sommet du 29/12/1989 dépassé le 22/02/2024'),
 } as const;
 
-function anneesTouchees(s: StressTest): number[] {
-  return s.type === 'krach' ? [s.annee] : Array.from({ length: s.duree }, (_, i) => s.debut + i);
+const NIKKEI = 'Bureau des statistiques du Japon, Statistiques historiques, tableau 14-26, Nikkei 225 en fin d’année';
+const TERRAINS_JAPON = 'BRI, prix résidentiels nominaux du Japon, série Q.JP.N.628';
+const PRIX_JAPON = 'Bureau des statistiques du Japon, indice des prix à la consommation, base 2020, publié le 18/12/2026';
+const LIVRET_JAPON = 'Arrêté du 27/01/2021 (NOR ECOT2101218A) appliqué à l’inflation et au taux au jour le jour japonais (OCDE, IRSTCI)';
+
+export const CRISE_JAPONAISE: readonly { readonly duree: number; readonly valeurs: Profil }[] = [
+  {
+    duree: 3,
+    valeurs: {
+      rendementPlacements: sourcee(-0.242, NIKKEI),
+      haussePrixImmobilier: sourcee(-0.035, TERRAINS_JAPON),
+      hausseLoyers: sourcee(0.026, PRIX_JAPON),
+      inflation: sourcee(0.027, PRIX_JAPON),
+      tauxLivret: sourcee(0.046, LIVRET_JAPON),
+    },
+  },
+  {
+    duree: 7,
+    valeurs: {
+      rendementPlacements: sourcee(0, NIKKEI),
+      haussePrixImmobilier: sourcee(-0.024, TERRAINS_JAPON),
+      hausseLoyers: sourcee(0.012, PRIX_JAPON),
+      inflation: sourcee(0.006, PRIX_JAPON),
+      tauxLivret: sourcee(0.01, LIVRET_JAPON),
+    },
+  },
+];
+
+export const DUREE_CRISE_JAPONAISE = CRISE_JAPONAISE.reduce((total, phase) => total + phase.duree, 0);
+
+const valeursDe = (p: Profil): HypothesesMarcheAnnee => ({
+  rendementPlacements: p.rendementPlacements.valeur,
+  haussePrixImmobilier: p.haussePrixImmobilier.valeur,
+  hausseLoyers: p.hausseLoyers.valeur,
+  inflation: p.inflation.valeur,
+  tauxLivret: p.tauxLivret.valeur,
+});
+
+export function periodeEvenementMarche(e: EvenementMarche): { readonly debut: number; readonly fin: number } {
+  switch (e.type) {
+    case 'krach':
+      return { debut: e.annee, fin: e.annee };
+    case 'stagnation':
+      return { debut: e.debut, fin: e.debut + e.duree - 1 };
+    case 'crise-japonaise':
+      return { debut: e.debut, fin: e.debut + DUREE_CRISE_JAPONAISE - 1 };
+  }
 }
 
-function choc(s: StressTest): Choc {
-  const valeurs = s.type === 'krach' ? KRACH : STAGNATION;
-  return { rendementPlacements: valeurs.rendementPlacements.valeur, haussePrixImmobilier: valeurs.haussePrixImmobilier.valeur };
+const chocDe = ({ rendementPlacements, haussePrixImmobilier }: typeof KRACH | typeof STAGNATION): Choc => ({ rendementPlacements: rendementPlacements.valeur, haussePrixImmobilier: haussePrixImmobilier.valeur });
+
+function chocs(e: EvenementMarche): readonly Choc[] {
+  switch (e.type) {
+    case 'krach':
+      return [chocDe(KRACH)];
+    case 'stagnation':
+      return Array.from({ length: e.duree }, () => chocDe(STAGNATION));
+    case 'crise-japonaise':
+      return CRISE_JAPONAISE.flatMap(({ duree, valeurs }) => Array.from({ length: duree }, () => valeursDe(valeurs)));
+  }
 }
 
-function chocsParAnnee(anneeDepart: number, annees: number, stressTests: readonly StressTest[]): Map<number, Choc> {
+function chocsParAnnee(anneeDepart: number, annees: number, evenementsMarche: readonly EvenementMarche[]): Map<number, Choc> {
   const erreurs: string[] = [];
   if (!(Number.isInteger(annees) && annees > 0)) erreurs.push(`aucune année à simuler (${annees})`);
   const derniere = anneeDepart + annees - 1;
-  const chocs = new Map<number, Choc>();
-  for (const s of stressTests) {
-    if (s.type === 'stagnation' && !(Number.isInteger(s.duree) && s.duree > 0)) erreurs.push(`stagnation de durée ${s.duree} : doit être un entier positif`);
-    for (const a of anneesTouchees(s)) {
+  const parAnnee = new Map<number, Choc>();
+  for (const e of evenementsMarche) {
+    if (e.type === 'stagnation' && !(Number.isInteger(e.duree) && e.duree > 0)) erreurs.push(`stagnation de durée ${e.duree} : doit être un entier positif`);
+    const { debut } = periodeEvenementMarche(e);
+    for (const [rang, choc] of chocs(e).entries()) {
+      const a = debut + rang;
       if (!Number.isInteger(a)) erreurs.push(`${a} : doit être une année entière`);
       else if (a < anneeDepart || a > derniere) erreurs.push(`${a} : hors de ${anneeDepart}-${derniere}`);
-      else if (chocs.has(a)) erreurs.push(`${a} : deux stress tests la même année`);
-      else chocs.set(a, choc(s));
+      else if (parAnnee.has(a)) erreurs.push(`${a} : deux événements de marché la même année`);
+      else parAnnee.set(a, choc);
     }
   }
   if (erreurs.length > 0) throw new Error(`Hypothèses refusées : ${erreurs.join(' ; ')}.`);
-  return chocs;
+  return parAnnee;
 }
 
-export function valeursDuProfil(profil: NomProfil): HypothesesMarcheAnnee {
-  const p = PROFILS[profil];
-  return {
-    rendementPlacements: p.rendementPlacements.valeur,
-    haussePrixImmobilier: p.haussePrixImmobilier.valeur,
-    hausseLoyers: p.hausseLoyers.valeur,
-    inflation: p.inflation.valeur,
-    tauxLivret: p.tauxLivret.valeur,
-  };
-}
+export const valeursDuProfil = (profil: NomProfil): HypothesesMarcheAnnee => valeursDe(PROFILS[profil]);
 
 function validerValeurs(valeurs: HypothesesMarcheAnnee): HypothesesMarcheAnnee {
   const erreurs = Object.entries(valeurs)
@@ -115,8 +164,8 @@ function validerValeurs(valeurs: HypothesesMarcheAnnee): HypothesesMarcheAnnee {
 }
 
 export function serieHypotheses(entree: EntreeSerie): HypothesesMarcheAnnee[] {
-  const { anneeDepart, annees, stressTests } = entree;
+  const { anneeDepart, annees, evenementsMarche } = entree;
   const valeurs = 'profil' in entree ? valeursDuProfil(entree.profil) : validerValeurs(entree.valeurs);
-  const chocs = chocsParAnnee(anneeDepart, annees, stressTests);
+  const chocs = chocsParAnnee(anneeDepart, annees, evenementsMarche);
   return Array.from({ length: annees }, (_, i) => ({ ...valeurs, ...chocs.get(anneeDepart + i) }));
 }
