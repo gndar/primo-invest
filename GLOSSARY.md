@@ -73,7 +73,7 @@ Une valeur affichée en gris tant que le ménage n'a pas saisi la sienne ; elle 
 _À éviter_ : préremplissage
 
 **Valeur par défaut** :
-La valeur d'une hypothèse de marché dans une saisie neuve : profil Prudent, paramètres avancés d'origine, aucun événement de marché. Contrairement à une valeur proposée, elle est écrite dans la saisie et ne dépend d'aucune autre réponse.
+La valeur d'une hypothèse de marché dans une saisie neuve : profil Prudent, paramètres avancés d'origine, aucun événement de marché. Contrairement à une valeur proposée, elle est écrite dans la saisie et ne dépend d'aucune autre réponse. Les deux taux du krach ont aussi la leur, écrite quand on choisit cet événement.
 _À éviter_ : valeur proposée pour une hypothèse de marché
 
 **Lien de partage** :
@@ -103,11 +103,11 @@ Un bien acheté pour être loué dès l'achat, nommé par l'utilisateur ; trois 
 _À éviter_ : investissement, ville
 
 **Événement de marché** :
-Une trajectoire de marché défavorable imposée (krach comme en 2008, stagnation, crise à la japonaise) pour voir comment chaque scénario y résiste.
+Une trajectoire de marché défavorable imposée (krach, stagnation, crise à la japonaise) pour voir comment chaque scénario y résiste.
 _À éviter_ : stress test, scénario de marché, événement seul
 
 **Taux imposé** :
-Le taux qu'un événement de marché applique pendant ses années, à la place du taux saisi.
+Le taux qu'un événement de marché applique pendant ses années, à la place du taux saisi ; ceux du krach sont modifiables.
 _À éviter_ : choc, taux remplaçant
 
 **Profil** :

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { EvenementMarche } from '../src/moteur/simuler';
+import { TAUX_KRACH, type EvenementMarche } from '../src/moteur/simuler';
 import { faisables } from '../src/synthese/donnees';
 import { evenementsCommuns, evenementsDuScenario, textesEn } from '../src/synthese/evenements';
 import { simulerExemple } from './exemples';
@@ -62,7 +62,7 @@ describe('événements communs à tous les scénarios', () => {
   });
 
   it.each<[string, EvenementMarche, readonly (readonly [number, string])[]]>([
-    ['un krach', { type: 'krach', annee: 2030 }, [[2030, 'Krach']]],
+    ['un krach', { type: 'krach', annee: 2030, ...TAUX_KRACH }, [[2030, 'Krach']]],
     ['une stagnation de dix ans', { type: 'stagnation', debut: 2040, duree: 10 }, [[2040, 'Début de la stagnation'], [2049, 'Fin de la stagnation']]],
     ['une crise à la japonaise', { type: 'crise-japonaise', debut: 2050 }, [[2050, 'Début de la crise'], [2059, 'Fin de la crise']]],
     ['une stagnation qui finit après la période affichée', { type: 'stagnation', debut: 2080, duree: 10 }, [[2080, 'Début de la stagnation']]],
@@ -71,6 +71,6 @@ describe('événements communs à tous les scénarios', () => {
   });
 
   it('cite ensemble le déménagement et un krach de la même année', () => {
-    expect(textesEn(evenementsCommuns(simulation, [{ type: 'krach', annee: 2035 }]), 2035)).toEqual(['Déménagement', 'Krach']);
+    expect(textesEn(evenementsCommuns(simulation, [{ type: 'krach', annee: 2035, ...TAUX_KRACH }]), 2035)).toEqual(['Déménagement', 'Krach']);
   });
 });
