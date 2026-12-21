@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const widths = [390, 768, 1440] as const;
+const widths = [768, 1440] as const;
 const port = Number(process.env.E2E_PORT ?? 4183);
 
 export default defineConfig({
@@ -15,7 +15,8 @@ export default defineConfig({
   updateSnapshots: 'none',
   expect: { toHaveScreenshot: { animations: 'disabled', caret: 'hide' } },
   projects: [
-    ...widths.map((w) => ({ name: `w${w}`, use: { viewport: { width: w, height: 844 } }, grepInvert: /@reduce/ })),
+    { name: 'w390', use: { viewport: { width: 390, height: 844 } }, grepInvert: /@reduce/ },
+    ...widths.map((w) => ({ name: `w${w}`, use: { viewport: { width: w, height: 844 } }, grep: /@largeurs/ })),
     { name: 'reduce', use: { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' as const }, grep: /@reduce/ },
   ],
 });

@@ -4,7 +4,7 @@ import { onglet, ouvrirOnglet, remplirParcours, section } from './remplir';
 test.skip(process.env.PRIMO_CAPTURES !== '1', 'captures comparées seulement dans le conteneur Linux (ADR 0012)');
 
 for (const tab of ['Synthèse', 'Retraite', 'Saisie']) {
-  test(`capture de l’onglet ${tab}`, async ({ page }) => {
+  test(`capture de l’onglet ${tab} @largeurs`, async ({ page }) => {
     await ouvrirOnglet(page, tab);
     if (tab === 'Saisie') await section(page, 'Ménage').check();
     await expect(tab === 'Saisie' ? page.getByRole('region', { name: 'Ménage' }) : page.locator('svg.recharts-surface').first()).toBeVisible();
@@ -13,7 +13,7 @@ for (const tab of ['Synthèse', 'Retraite', 'Saisie']) {
 }
 
 for (const [nom, titre] of [['Résidence', 'Logement actuel'], ['Locatifs', 'Studio']] as const) {
-  test(`capture de la section ${nom} de la Saisie`, async ({ page }) => {
+  test(`capture de la section ${nom} de la Saisie @largeurs`, async ({ page }) => {
     await ouvrirOnglet(page, 'Saisie');
     await section(page, nom).check();
     await expect(page.getByRole('region', { name: titre })).toBeVisible();
@@ -22,7 +22,7 @@ for (const [nom, titre] of [['Résidence', 'Logement actuel'], ['Locatifs', 'Stu
 }
 
 for (const tab of ['Synthèse', 'Retraite']) {
-  test(`capture des scénarios non proposés de l’onglet ${tab}`, async ({ page }) => {
+  test(`capture des scénarios non proposés de l’onglet ${tab} @largeurs`, async ({ page }) => {
     await remplirParcours(page);
     await onglet(page, tab).click();
     await page.evaluate(() => document.fonts.ready);
@@ -30,7 +30,7 @@ for (const tab of ['Synthèse', 'Retraite']) {
     await expect(page).toHaveScreenshot(`${tab}-non-proposés.png`, { fullPage: true });
   });
 
-  test(`capture du détail d’un scénario de l’onglet ${tab}`, async ({ page }) => {
+  test(`capture du détail d’un scénario de l’onglet ${tab} @largeurs`, async ({ page }) => {
     await ouvrirOnglet(page, tab);
     await page.getByRole('button', { name: 'Détail\u202f: Acheter la résidence principale' }).click();
     const feuille = page.getByRole('dialog');
@@ -40,7 +40,7 @@ for (const tab of ['Synthèse', 'Retraite']) {
   });
 }
 
-test('capture de la feuille Hypothèses de marché personnalisée', async ({ page }) => {
+test('capture de la feuille Hypothèses de marché personnalisée @largeurs', async ({ page }) => {
   await ouvrirOnglet(page, 'Synthèse');
   await page.getByRole('button', { name: /^Hypothèses de marché/ }).click();
   const feuille = page.getByRole('dialog', { name: 'Hypothèses de marché' });

@@ -22,7 +22,7 @@ for (const tab of TABS) {
   });
 }
 
-test('ne déborde pas en largeur et garde la barre en bas de l’écran', async ({ page }) => {
+test('ne déborde pas en largeur et garde la barre en bas de l’écran @largeurs', async ({ page }) => {
   await remplirParcours(page);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);

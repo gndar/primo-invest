@@ -17,6 +17,11 @@ jobs:
     name: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      site: ${{ steps.site.outputs.nom }}
     defaults:
       run:
         working-directory: app
@@ -29,11 +34,25 @@ jobs:
       HOME: /root
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+      - id: site
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tooling/site-verifie.ts
+      - if: steps.site.outputs.execution != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ steps.site.outputs.nom }}
+          path: app/dist
+          run-id: ${{ steps.site.outputs.execution }}
+          github-token: ${{ github.token }}
+      - if: steps.site.outputs.execution == ''
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
         with:
           version: 0.13.10
-      - run: npm ci --no-audit --no-fund
-      - run: npm run verify
+      - if: steps.site.outputs.execution == ''
+        run: npm ci --no-audit --no-fund
+      - if: steps.site.outputs.execution == ''
+        run: npm run verify
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -42,10 +61,10 @@ jobs:
           retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: site
+          name: ${{ steps.site.outputs.nom }}
           path: app/dist/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
 
   deploiement:
     name: deploiement
@@ -68,7 +87,7 @@ jobs:
           package-manager-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: site
+          name: ${{ needs.verify.outputs.site }}
           path: dist
       - id: publication
         env:

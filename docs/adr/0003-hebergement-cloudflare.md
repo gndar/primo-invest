@@ -4,7 +4,7 @@ L'application est servie par Cloudflare (actifs statiques), pas par Vercel : usa
 
 Le build reste portable : aucun fichier ni service propre à Cloudflare dans l'application statique, pour qu'un changement d'hébergeur ne touche que le déploiement.
 
-Le site est un projet Cloudflare Pages, alimenté par le job `deploiement` de `verification.yml`. Le build a besoin de Chromium pour rendre les icônes (ADR 0011) : la CI l'a déjà, l'image de build de Cloudflare ne le garantit pas. Le job publie donc le `dist/` que `verify` vient de tester, sans second build : `main` en production, chaque pull request du dépôt en aperçu public. Il n'exécute aucun code du dépôt, car il détient les secrets `CLOUDFLARE_ACCOUNT_ID` et `CLOUDFLARE_API_TOKEN`. Les pull requests de forks et de Dependabot n'ont pas d'aperçu.
+Le site est un projet Cloudflare Pages, alimenté par le job `deploiement` de `verification.yml`. Le build a besoin de Chromium pour rendre les icônes (ADR 0011) : la CI l'a déjà, l'image de build de Cloudflare ne le garantit pas. Le job publie donc le `dist/` que `verify` vient de tester, ou de reprendre s'il l'a déjà été (ADR 0025), sans second build : `main` en production, chaque pull request du dépôt en aperçu public. Il n'exécute aucun code du dépôt, car il détient les secrets `CLOUDFLARE_ACCOUNT_ID` et `CLOUDFLARE_API_TOKEN`. Les pull requests de forks et de Dependabot n'ont pas d'aperçu.
 
 Quand l'authentification échoue, `wrangler` affiche l'adresse e-mail du compte Cloudflare. Les journaux étant publics avec le dépôt, le job masque toute adresse dans cette sortie (ADR 0010).
 
