@@ -12,7 +12,8 @@
 
 ## Tests
 - Un bon test vérifie un comportement observable par l'interface publique d'un module, jamais un détail interne. La valeur attendue vient d'une source indépendante : l'oracle, un exemple chiffré, la spec. Jamais recalculée comme le code la calcule.
-- `npm run verify` est la seule porte : typecheck, lint, cas de l'oracle, Vitest, build, Playwright. Elle tourne en CI à chaque pull request et sur `main`.
+- `npm run verify` est la seule porte : typecheck, lint, cas de l'oracle, Vitest, build, Playwright. Elle tourne en CI à chaque pull request et sur `main`, sauf si ce contenu a déjà été vérifié : le site testé est alors repris (ADR 0025).
+- Un test Playwright tourne à 390px. S'il vérifie une mise en page (alignement, débordement, capture), ajouter `@largeurs` à son titre : il tourne aussi à 768 et 1440px (ADR 0025).
 - Déterminisme : le moteur (`app/src/moteur/`) ne lit ni l'horloge ni le hasard ; une date ou une graine est une entrée. Fuseau, langue et graine de fast-check sont fixés par la configuration de Vitest (ADR 0013).
 
 ### Ajouter un cas d'oracle
@@ -25,7 +26,7 @@
 Dans `app/test/invariants.test.ts`, une propriété fast-check sur l'interface publique du moteur, toujours avec `await fc.assert(...)` : fast-check 5 est asynchrone et un `assert` sans `await` ne fait jamais échouer le test.
 
 ### Ajouter une capture
-1. Dans `app/e2e/captures.spec.ts`, ouvrir l'écran avec l'horloge figée des fixtures, attendre `document.fonts.ready`, puis `expect(page).toHaveScreenshot(...)`. Chaque capture est prise à 390, 768 et 1440px.
+1. Dans `app/e2e/captures.spec.ts`, ouvrir l'écran avec l'horloge figée des fixtures, attendre `document.fonts.ready`, puis `expect(page).toHaveScreenshot(...)`. Avec `@largeurs` dans son titre, la capture est prise à 390, 768 et 1440px.
 2. Pousser la branche, puis `npm run captures:maj` ; relire les images de `app/e2e/__screenshots__/` avant de les commiter. Les captures ne sont comparées qu'en CI (ADR 0012).
 
 ## Pull requests

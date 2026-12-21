@@ -300,7 +300,7 @@ test('propose la cotisation foncière d’un meublé et l’affiche dans le dét
   await expect(page.getByRole('dialog').getByText('Cotisation foncière en 2e année')).toBeVisible();
 });
 
-test('aligne valeurs et unités sur le bord droit sans déborder', async ({ page }) => {
+test('aligne valeurs et unités sur le bord droit sans déborder @largeurs', async ({ page }) => {
   await remplirSaisie(page);
   for (const nom of ['Ménage', 'Résidence', 'Locatifs', 'Marché']) {
     await section(page, nom).check();

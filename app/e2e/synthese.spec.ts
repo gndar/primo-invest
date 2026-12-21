@@ -65,7 +65,7 @@ test('passe des euros constants aux euros courants', async ({ page }) => {
   await expect.poll(lire).toBeGreaterThan(constants);
 });
 
-test('aligne au pixel près les colonnes de la carte, du classement et de la légende', async ({ page }) => {
+test('aligne au pixel près les colonnes de la carte, du classement et de la légende @largeurs', async ({ page }) => {
   await ouvrir(page);
   const ligneHypotheses = page.getByRole('button', { name: /^Hypothèses de marché/ });
   const valeurHypotheses = (await bords(ligneHypotheses.locator('[data-valeur-liste]')))[0]!;
@@ -202,7 +202,7 @@ test('choisit le profil d’hypothèses', async ({ page }) => {
   await expect(carte(page).locator('[data-valeur]')).not.toHaveText(avant);
 });
 
-test('ne déborde pas et n’écrit aucun texte sous 12px', async ({ page }) => {
+test('ne déborde pas et n’écrit aucun texte sous 12px @largeurs', async ({ page }) => {
   await ouvrir(page);
   expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
   expect(await textesSous12px(page)).toBe(0);

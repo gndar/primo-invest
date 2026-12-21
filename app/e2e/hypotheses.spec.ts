@@ -212,7 +212,7 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
 }
 
 for (const [ecran, afficher] of Object.entries(ECRANS)) {
-  test(`${ecran}\u202f: nomme les hypothèses en deux lignes au plus et laisse les champs en place`, async ({ page }) => {
+  test(`${ecran}\u202f: nomme les hypothèses en deux lignes au plus et laisse les champs en place @largeurs`, async ({ page }) => {
     const zone = await afficher(page);
     await animationsFinies(page);
     const champ = taux(zone, 'Rendement de la bourse');

@@ -89,7 +89,7 @@ test('change le mode, l’âge de départ et la durée dans la feuille Mode', as
   await expect(page.getByLabel('Horizon')).toHaveValue('2062');
 });
 
-test('aligne au pixel près les colonnes de la carte, du classement et de la légende', async ({ page }) => {
+test('aligne au pixel près les colonnes de la carte, du classement et de la légende @largeurs', async ({ page }) => {
   await ouvrir(page);
   const valeurMode = (await bords(ligneMode(page).locator('[data-valeur-liste]')))[0]!;
   const lignesValeurs = await bords(page.locator('[data-liste] [data-valeur]'));
@@ -113,7 +113,7 @@ test('aligne au pixel près les colonnes de la carte, du classement et de la lé
   expect(Math.abs(cle.left - mode.left)).toBe(0);
 });
 
-test('range la légende du reste à vivre sur une ligne ou en deux lignes de deux, au repos et au survol', async ({ page }) => {
+test('range la légende du reste à vivre sur une ligne ou en deux lignes de deux, au repos et au survol @largeurs', async ({ page }) => {
   await ouvrir(page);
   const parts = page.locator('[data-parts]');
   const parLigne = async () => {
@@ -235,7 +235,7 @@ test('ouvre la feuille de détail du reste à vivre d’un scénario', async ({ 
   await expect(feuille).toBeHidden();
 });
 
-test('ne déborde pas et n’écrit aucun texte sous 12px', async ({ page }) => {
+test('ne déborde pas et n’écrit aucun texte sous 12px @largeurs', async ({ page }) => {
   await ouvrir(page);
   expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
   expect(await textesSous12px(page)).toBe(0);
