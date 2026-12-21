@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { champsLocatif, champsMenage, champsResidence, champsSuivante, nomLocatif, type Champ, type Onglet } from '../saisie/champs';
 import { Partager } from '../partage/Partager';
+import { retablir } from '../saisie/propositions';
 import { ajouterLocatif, LOCATIFS_MAX, retirerLocatif, type Saisie as SaisieMenage } from '../saisie/saisie';
 import { fenetreDe, type Erreur } from '../saisie/verifier';
 import { Entete } from '../ui/Entete';
+import { PourLecteurEcran } from '../ui/PourLecteurEcran';
 import { Segmented } from '../ui/Segmented';
 import { ChampsMarche } from './ChampsMarche';
 import styles from './Formulaire.module.css';
@@ -27,11 +29,17 @@ function Champs({ titre, action, champs, saisie, erreurs, onSaisie }: Edition & 
   const rendre = (c: Champ) => (
     <Ligne key={c.id} champ={c} valeur={c.valeur(saisie)} proposition={c.proposition(saisie)} erreur={erreurDe(c)} onValeur={(v) => onSaisie(c.ecrire(saisie, v))} />
   );
+  const retablie = retablir(saisie, champs);
   const avances = champs.filter((c) => !c.essentiel);
   return (
     <section className={styles.formulaire} aria-label={titre}>
       <div className={styles.entete}>
         <h2>{titre}</h2>
+        {retablie !== saisie && (
+          <button type="button" className={styles.actionDeSection} onClick={() => onSaisie(retablie)}>
+            Rétablir<PourLecteurEcran> les valeurs proposées</PourLecteurEcran>
+          </button>
+        )}
         {action}
       </div>
       {champs.filter((c) => c.essentiel).map(rendre)}
@@ -69,7 +77,7 @@ export function Saisie({ saisie, erreurs, anneeDepart, ongletInitial, onSaisie }
                 key={`${rang}/${saisie.locatifs.length}`}
                 titre={nomLocatif(saisie, rang)}
                 action={
-                  <button type="button" className={styles.retirer} onClick={() => onSaisie(retirerLocatif(saisie, rang))}>
+                  <button type="button" className={styles.actionDeSection} onClick={() => onSaisie(retirerLocatif(saisie, rang))}>
                     Retirer
                   </button>
                 }
