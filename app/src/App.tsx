@@ -119,7 +119,7 @@ export function App() {
             onCible={allerA}
           />
         )}
-        {tab === 'retraite' && simulation && <Retraite simulation={simulation} limites={limitesRetraite(saisie, anneeDepart)} onChoix={(c) => surSaisie(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
+        {tab === 'retraite' && simulation && <Retraite simulation={simulation} limites={limitesRetraite(saisie, anneeDepart)} unite={unite} onUnite={setUnite} onChoix={(c) => surSaisie(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
         {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} anneeDepart={anneeDepart} ongletInitial={onglet} cibleInitiale={cible} onSaisie={surSaisie} />}
       </main>
       <TabBar items={tabs} current={tab} onSelect={select} />
