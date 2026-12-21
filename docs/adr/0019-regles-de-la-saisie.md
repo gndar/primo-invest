@@ -13,7 +13,7 @@ La saisie (`app/src/saisie/saisie.ts`) est un objet simple, sérialisable en JSO
 
 Une hypothèse de marché invalide ou vide est gardée dans la saisie, donc conservée et partagée telle quelle. La Synthèse retire ses résultats mais garde la ligne et la feuille Hypothèses de marché, pour que la correction se fasse sur place ; l'horizon et les courbes choisis sont retrouvés ensuite.
 
-Sur la Synthèse, la ligne Hypothèses de marché tient en un mot : l'événement de marché s'il y en a un (Krach, Stagnation, Crise), sinon le profil. L'événement remplace le profil parce qu'il pèse davantage sur les résultats, et la ligne reste courte à 390px. La feuille donne le détail : profil, événement, dates et taux.
+Sur la Synthèse, la ligne Hypothèses de marché tient en un mot : l'événement de marché s'il y en a un (Krach, Stagnation, Crise), sinon le profil. Les deux ne s'affichent jamais ensemble, pour que la ligne tienne sur une seule ligne à 390px. La feuille donne le détail : profil, événement, dates et taux.
 
 Un événement de marché ne modifie pas les taux saisis : ses taux imposés s'affichent à part, avec leurs années, et chaque taux saisi qu'il remplace indique les années où il ne vaut pas. Un taux remplacé pendant toute la période simulée est bloqué et reste affiché avec la raison, parce qu'il redevient utile dès que l'événement change. Sa valeur est conservée, et n'est plus vérifiée : une valeur invalide remplacée partout ne retire pas les résultats, sinon le ménage devrait corriger un champ bloqué. Elle est de nouveau refusée dès qu'une année simulée en dépend.
 
