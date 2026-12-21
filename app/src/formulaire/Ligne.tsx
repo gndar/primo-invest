@@ -88,7 +88,11 @@ export function Ligne({ champ, valeur: saisie, proposition: proposee, erreur, si
       ) : (
         <span className={champ.type === 'texte' ? styles.texte : styles.saisie}>
           <input id={id} autoFocus={autoFocus} className={styles.valeur} data-valeur-saisie="" placeholder={bloque ? '' : 'Saisir'} disabled={bloque} aria-invalid={erreur !== null} aria-describedby={description} {...brouillon} />
-          {raisons.length > 0 && <span className={styles.pastille} data-pastille="" data-valeur={brouillon.value} aria-hidden="true" />}
+          {raisons.length > 0 && (
+            <span className={styles.repere} data-valeur={brouillon.value} aria-hidden="true">
+              <span className={styles.pastille} data-pastille="" />
+            </span>
+          )}
           {champ.suffixe !== '' && (
             <span className={styles.unite} data-unite="">
               {uniteCollee(champ.suffixe) ? '' : '\u202f'}

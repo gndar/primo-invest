@@ -79,7 +79,7 @@
 .valeur::placeholder,
 .ligne[data-etat="bloquee"] .valeur,
 .ligne[data-etat="fixee"] .valeur,
-.ligne[data-etat="proposee"] :is(.valeur, .pastille),
+.ligne[data-etat="proposee"] :is(.valeur, .repere),
 .ligne[data-etat="a-remplir"] .valeur {
   font-weight: var(--weight-regular);
 }
@@ -107,7 +107,7 @@
   inline-size: 200px;
 }
 
-.pastille {
+.repere {
   flex: none;
   display: flex;
   align-items: center;
@@ -121,8 +121,7 @@
   pointer-events: none;
 }
 
-.pastille::before {
-  content: "";
+.pastille {
   flex: none;
   inline-size: var(--space-2);
   block-size: var(--space-2);
@@ -130,7 +129,7 @@
   background-color: var(--state-bad);
 }
 
-.pastille::after {
+.repere::after {
   content: attr(data-valeur);
   visibility: hidden;
 }
