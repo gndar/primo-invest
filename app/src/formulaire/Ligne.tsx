@@ -18,6 +18,7 @@ type Proprietes = {
   valeur: Valeur;
   proposition?: Valeur;
   erreur: string | null;
+  bloque?: boolean;
   onValeur: (v: Valeur) => void;
 };
 
@@ -29,7 +30,7 @@ function etatDe(saisie: Valeur, proposition: Valeur | undefined, erreur: string 
   return estModifiee(saisie, proposition) ? 'modifiee' : 'saisie';
 }
 
-export function Ligne({ champ, valeur: saisie, proposition: proposee, erreur, onValeur }: Proprietes) {
+export function Ligne({ champ, valeur: saisie, proposition: proposee, erreur, bloque = false, onValeur }: Proprietes) {
   const id = useId();
   const proposition = proposee ?? null;
   const valeur = saisie ?? proposition;
@@ -40,7 +41,7 @@ export function Ligne({ champ, valeur: saisie, proposition: proposee, erreur, on
   const note = erreur ?? (precision || null);
   const description = [note !== null && `${id}-note`, propose && `${id}-propose`].filter(Boolean).join(' ') || undefined;
   return (
-    <div className={styles.ligne} data-etat={etat}>
+    <div className={styles.ligne} data-etat={etat} data-bloque={bloque || undefined}>
       <div className={styles.intitule}>
         <label htmlFor={id}>{champ.libelle}</label>
         {note !== null && (
@@ -75,7 +76,7 @@ export function Ligne({ champ, valeur: saisie, proposition: proposee, erreur, on
         </span>
       ) : (
         <span className={champ.type === 'texte' ? styles.texte : styles.saisie}>
-          <input id={id} className={styles.valeur} data-valeur-saisie="" placeholder="Saisir" aria-invalid={erreur !== null} aria-describedby={description} {...brouillon} />
+          <input id={id} className={styles.valeur} data-valeur-saisie="" placeholder={bloque ? '' : 'Saisir'} disabled={bloque} aria-invalid={erreur !== null} aria-describedby={description} {...brouillon} />
           {champ.suffixe !== '' && (
             <span className={styles.unite} data-unite="">
               {uniteCollee(champ.suffixe) ? '' : '\u202f'}
