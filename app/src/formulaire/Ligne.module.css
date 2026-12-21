@@ -23,8 +23,7 @@
 }
 
 .precision,
-.erreur,
-.retablir {
+.erreur {
   font-size: var(--type-meta-size);
   line-height: var(--type-meta-line);
 }
@@ -37,22 +36,9 @@
   color: var(--state-bad);
 }
 
-.retablir {
-  position: relative;
-  display: block;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-text-primary);
-  text-align: start;
-  cursor: pointer;
-}
-
-.retablir::before {
-  content: "";
-  position: absolute;
-  inset-block: calc(-1 * var(--space-1)) calc(-1 * var(--space-4));
-  inset-inline: 0;
+.erreur svg {
+  margin-inline-end: var(--space-1);
+  vertical-align: bottom;
 }
 
 .valeur {
@@ -66,6 +52,7 @@
   color: var(--color-text-primary);
   font-size: var(--type-input-size);
   line-height: var(--tap-target);
+  font-weight: var(--weight-strong);
   text-align: end;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -87,13 +74,21 @@
   display: none;
 }
 
-.ligne[data-propose] .valeur:not([aria-invalid="true"]),
-.ligne[data-manque] .valeur:not([aria-invalid="true"]),
-.ligne[data-bloque] .valeur {
+.valeur::placeholder,
+.ligne[data-etat="bloquee"] .valeur,
+.ligne[data-etat="fixee"] .valeur,
+.ligne[data-etat="proposee"] .valeur,
+.ligne[data-etat="a-remplir"] .valeur {
+  font-weight: var(--weight-regular);
+}
+
+.ligne[data-etat="proposee"] .valeur,
+.ligne[data-etat="a-remplir"] .valeur:not([aria-invalid="true"]),
+.ligne[data-etat="bloquee"] .valeur {
   color: var(--color-text-tertiary);
 }
 
-.ligne[data-bloque] .valeur {
+.ligne[data-etat="bloquee"] .valeur {
   opacity: 1;
   -webkit-text-fill-color: currentcolor;
   cursor: not-allowed;

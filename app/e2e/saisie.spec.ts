@@ -96,7 +96,9 @@ test('ouvre les paramètres avancés quand une réponse y manque ou y est refus�
   await expect(menage.getByRole('alert')).toHaveText(/^Au moins 5\u00a0ans après votre âge actuel avec un PEA$/);
 });
 
-test('modifie puis rétablit une valeur proposée', async ({ page }) => {
+const retablir = (r: Locator) => r.getByRole('button', { name: 'Rétablir les valeurs proposées' });
+
+test('rétablit toutes les valeurs proposées d’une section en une fois', async ({ page }) => {
   await remplirParcours(page);
   await ouvrirSaisie(page, 'Résidence');
   const actuel = region(page, 'Logement actuel');
@@ -105,10 +107,68 @@ test('modifie puis rétablit une valeur proposée', async ({ page }) => {
   await expect(prix).toHaveAccessibleDescription('Valeur proposée');
   const grisee = await couleur(prix);
   await prix.fill('250000');
-  await expect(prix).toHaveAccessibleDescription('');
+  await expect(prix).toHaveAccessibleDescription('Modifié');
   expect(await couleur(prix)).not.toBe(grisee);
-  await actuel.getByRole('button', { name: /^Rétablir 199/ }).click();
+  const loyer = actuel.getByRole('textbox', { name: 'Loyer du même logement' });
+  await loyer.fill('900');
+  await expect(loyer).toHaveAccessibleDescription('Modifié · Hors charges');
+  await expect(page.getByRole('button', { name: /^Rétablir/ })).toHaveCount(1);
+  await retablir(actuel).click();
   await expect(prix).toHaveValue('199\u202f000');
+  await expect(loyer).toHaveAccessibleDescription('Hors charges Valeur proposée');
+  await expect(actuel.getByRole('textbox', { name: 'Surface' })).toHaveValue('60');
+  await expect(actuel.getByRole('combobox', { name: 'Ville type' })).toHaveValue('Moyenne nationale');
+  await expect(retablir(actuel)).toHaveCount(0);
+});
+
+test('retrouve la seule valeur proposée d’un champ vidé', async ({ page }) => {
+  await remplirParcours(page);
+  await ouvrirSaisie(page, 'Ménage');
+  const menage = region(page, 'Ménage');
+  await menage.getByRole('button', { name: 'Paramètres avancés' }).click();
+  const duree = menage.getByRole('textbox', { name: 'Durée de la retraite' });
+  const mode = menage.getByRole('combobox', { name: 'Revenu du patrimoine' });
+  await expect(mode.getByRole('option', { name: /^Valeur proposée/ })).toHaveCount(0);
+  await duree.fill('30');
+  await mode.selectOption('capital-preserve');
+  await expect(mode).toHaveAccessibleDescription('Modifié');
+  await duree.fill('');
+  await duree.blur();
+  await expect(duree).toHaveValue('26');
+  await expect(mode).toHaveValue('capital-preserve');
+  await mode.selectOption({ label: 'Valeur proposée\u202f: Rente' });
+  await expect(mode).toHaveValue('rente');
+  await expect(mode).toHaveAccessibleDescription('Valeur proposée');
+  await expect(retablir(menage)).toHaveCount(0);
+});
+
+test('distingue les quatre états d’une ligne sans la couleur', async ({ page }) => {
+  await remplirParcours(page);
+  await ouvrirSaisie(page, 'Locatifs');
+  await page.getByRole('button', { name: 'Ajouter un bien locatif' }).click();
+  const bien = region(page, 'Bien locatif 1');
+  const ligne = (nom: string) => bien.locator('[data-etat]').filter({ has: page.getByLabel(nom, { exact: true }) });
+  await expect(ligne('Surface')).toHaveAttribute('data-etat', 'a-remplir');
+  await expect(bien.getByRole('textbox', { name: 'Surface' })).toHaveAttribute('placeholder', 'Saisir');
+  await expect(ligne('Ville type')).toContainText('Choisir');
+  await bien.getByRole('combobox', { name: 'Ville type' }).selectOption('Lyon');
+  await bien.getByRole('textbox', { name: 'Surface' }).fill('30');
+  await expect(ligne('Surface')).toHaveAttribute('data-etat', 'saisie');
+  await expect(ligne('Prix d’achat')).toHaveAttribute('data-etat', 'proposee');
+  await expect(ligne('Prix d’achat')).not.toContainText('Modifié');
+  await bien.getByRole('textbox', { name: 'Prix d’achat' }).fill('90000');
+  await expect(ligne('Prix d’achat')).toHaveAttribute('data-etat', 'modifiee');
+  await expect(ligne('Prix d’achat').getByText('Modifié')).toBeVisible();
+  await bien.getByRole('textbox', { name: 'Prix d’achat' }).fill('5');
+  await expect(ligne('Prix d’achat')).toHaveAttribute('data-etat', 'refusee');
+  await expect(ligne('Prix d’achat').getByRole('alert').locator('svg')).toBeVisible();
+  await expect(ligne('Prix d’achat').getByRole('alert')).toHaveText(/^Entre 10/);
+  const epaisseur = (nom: string) => bien.getByRole('textbox', { name: nom }).evaluate((e) => Number(getComputedStyle(e).fontWeight));
+  expect(await epaisseur('Surface')).toBeGreaterThan(await epaisseur('Loyer perçu'));
+  await retablir(bien).click();
+  await expect(bien.getByRole('textbox', { name: 'Surface' })).toHaveValue('30');
+  await bien.getByRole('textbox', { name: 'Nom' }).fill('Studio');
+  await expect(retablir(region(page, 'Studio'))).toHaveCount(0);
 });
 
 test('n’affiche ni source, ni date, ni origine dans la saisie', async ({ page }) => {
@@ -122,7 +182,7 @@ test('n’affiche ni source, ni date, ni origine dans la saisie', async ({ page 
   for (const nom of ['Ménage', 'Résidence', 'Locatifs']) {
     await section(page, nom).check();
     for (const repli of await page.getByRole('button', { name: 'Paramètres avancés' }).all()) await repli.click();
-    await expect(page.locator('[data-propose]').first()).toBeVisible();
+    await expect(page.locator('[data-etat="proposee"]').first()).toBeVisible();
     await expect(page.getByRole('main')).not.toContainText(ORIGINES);
   }
 });
@@ -135,7 +195,7 @@ test('garde les précisions utiles au choix, valeur proposée ou saisie', async 
   const precision = 'Automatique\u202f: le plus avantageux par scénario, nu seulement pour un achat différé';
   await expect(regime).toHaveAccessibleDescription(`${precision} Valeur proposée`);
   await regime.selectOption('micro-bic');
-  await expect(regime).toHaveAccessibleDescription(precision);
+  await expect(regime).toHaveAccessibleDescription(`Modifié · ${precision}`);
   await ouvrirSaisie(page, 'Résidence');
   await expect(region(page, 'Logement actuel').getByRole('textbox', { name: 'Loyer du même logement' })).toHaveAccessibleDescription('Hors charges Valeur proposée');
 });
