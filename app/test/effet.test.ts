@@ -163,15 +163,19 @@ describe('paramètres sans effet', () => {
   });
 
   it.each([
-    ['locatifs.0.cfe', (s: Saisie) => champsLocatif(s, 0), 'locatifs.0.taxe'],
-    ['locatifs.0.terrain', (s: Saisie) => champsLocatif(s, 0), 'locatifs.0.taxe'],
-    ['residence.bail', champsResidence, 'residence.taxe'],
-    ['menage.revenu2', champsMenage, 'menage.duree'],
-  ] as const)('ne rétablit pas %s masqué', (id, champs, visible) => {
-    const propose = retablir(nu, champs(nu));
-    const s = poser(propose, id, 7);
-    expect(retablir(s, champs(s))).toBe(s);
-    const modifiee = poser(s, visible, 33);
-    expect(retablir(modifiee, champs(modifiee))).toEqual(s);
+    ['locatifs.0.cfe', (s: Saisie) => champsLocatif(s, 0)],
+    ['locatifs.0.terrain', (s: Saisie) => champsLocatif(s, 0)],
+    ['residence.bail', champsResidence],
+    ['menage.revenu2', champsMenage],
+  ] as const)('garde %s masqué quand sa section est rétablie', (id, champs) => {
+    const s = poser(nu, id, 7);
+    expect(retablir(s, champs(s))).toEqual(poser(retablir(nu, champs(nu)), id, 7));
+  });
+
+  it('ne propose pas de rétablir une section dont seule une valeur masquée est modifiée', () => {
+    const s = poser(retablir(nu, champsResidence(nu)), 'residence.bail', 7);
+    expect(retablir(s, champsResidence(s))).toBe(s);
+    const demenageant = poser(s, 'suivante.surface', 90);
+    expect(retablir(demenageant, champsResidence(demenageant)).residence.bail).toBeNull();
   });
 });
