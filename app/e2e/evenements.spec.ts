@@ -15,7 +15,7 @@ const legende = (page: Page, nom: string) => graphique(page).getByRole('listitem
 const lus = (page: Page) => graphique(page).locator('[data-evenements]');
 const communs = (page: Page) => graphique(page).getByRole('status').locator('[data-evenements]');
 const pointsCommuns = (page: Page) => figure(page).locator('.point-commun circle');
-const pointsDe = (page: Page, nom: string) => figure(page).locator(`.point-evenement.courbe-${nom.replace(/[^a-z0-9]/gi, '-')}`);
+const pointsDe = (page: Page, nom: string) => figure(page).locator(`.point-evenement[data-serie="${nom}"]`);
 
 async function afficher(page: Page, noms: readonly string[]) {
   const presses = page.getByRole('list', { name: 'Scénarios' }).locator('li[data-id]:has([aria-pressed="true"])');
@@ -104,26 +104,25 @@ test('ajoute ou retire les points avec leur courbe, sans décalage pendant l’a
   await expect(pointsDe(page, LOCATIF)).toHaveCount(0);
   await verifierAnnees(page, pointsCommuns(page), [2035, 2040, 2049]);
   await animationsFinies(page);
-  await page.getByRole('radio', { name: '€ courants' }).evaluate((e: HTMLElement) => {
-    const releves: number[] = [];
+  await page.getByRole('radio', { name: '€ courants' }).evaluate((e: HTMLElement, serie) => {
+    const surLaCourbe: boolean[] = [];
     const positions = new Set<number>();
-    Object.assign(window, { releves, positions });
+    Object.assign(window, { surLaCourbe, positions });
     const relever = () => {
-      const courbe = document.querySelector<SVGPathElement>('main .recharts-line.courbe-Acheter-la-r-sidence-principale .recharts-line-curve');
-      const nombres = (courbe?.getAttribute('d')?.match(/-?[\d.]+/g) ?? []).map(Number);
-      const sommet = nombres.slice(2 + 7 * 6 + 4, 2 + 8 * 6);
-      const points = [...document.querySelectorAll('main .point-evenement.courbe-Acheter-la-r-sidence-principale')].map((c) => [Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))] as const);
-      const point = points.sort((a, b) => a[0] - b[0])[1];
-      releves.push(point && sommet.length === 2 ? Math.hypot(point[0] - sommet[0]!, point[1] - sommet[1]!) : Infinity);
-      if (point) positions.add(point[1]);
-      if (releves.length < 30) requestAnimationFrame(relever);
+      const points = [...document.querySelectorAll<SVGCircleElement>(`main .point-evenement[data-serie="${serie}"]`)].sort((a, b) => a.cx.baseVal.value - b.cx.baseVal.value);
+      const point = points[1];
+      const courbe = [...document.querySelectorAll<SVGPathElement>('main .recharts-line-curve')].find((c) => c.getAttribute('stroke') === point?.getAttribute('fill'));
+      const [x, y] = [point?.cx.baseVal.value, point?.cy.baseVal.value];
+      surLaCourbe.push(courbe?.isPointInStroke(new DOMPoint(x, y)) ?? false);
+      if (y !== undefined) positions.add(y);
+      if (surLaCourbe.length < 30) requestAnimationFrame(relever);
     };
     e.click();
     requestAnimationFrame(relever);
-  });
-  const lireReleves = () => page.evaluate(() => (window as unknown as { releves: number[] }).releves);
+  }, ACHAT);
+  const lireReleves = () => page.evaluate(() => (window as unknown as { surLaCourbe: boolean[] }).surLaCourbe);
   await expect.poll(async () => (await lireReleves()).length).toBe(30);
-  expect(Math.max(...(await lireReleves()))).toBeLessThan(0.5);
+  expect(await lireReleves()).not.toContain(false);
   expect(await page.evaluate(() => (window as unknown as { positions: Set<number> }).positions.size)).toBeGreaterThan(3);
 });
 

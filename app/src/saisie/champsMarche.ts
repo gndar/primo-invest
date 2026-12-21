@@ -102,9 +102,12 @@ export const tauxImposesAffiches = (m: MarcheSaisi): readonly TauxAffiches[] =>
     return { debut, fin, taux: CHAMPS_MARCHE.filter(({ cle }) => cle in taux).map((c) => [c.libelle, valeurAffichee(c, c.valeur(impose))]) };
   });
 
-export const champsMarcheUtiles = (s: Saisie, fenetre: Periode | null): readonly ChampMarche[] => champsMarcheDe(s).filter((c) => !portee(c, s.marche.evenementsMarche, fenetre).remplacePartout);
+export const champsMarcheUtiles = (s: Saisie, fenetre: Periode | null): readonly ChampSaisi[] => [
+  ...champsMarcheDe(s).filter((c) => !portee(c, s.marche.evenementsMarche, fenetre).remplacePartout),
+  ...champsKrachDe(s.marche),
+];
 
 export function valeursMarche(s: Saisie, fenetre: Periode | null): ReadonlyMap<IdMarche, Valeur> {
   const imposes = s.marche.evenementsMarche.flatMap((e) => tauxImposes(e)).flatMap(({ taux }) => Object.entries(taux).map(([cle, v]) => [`marche.${cle}` as IdMarche, v] as const));
-  return new Map<IdMarche, Valeur>([...imposes, ...[...champsMarcheUtiles(s, fenetre), ...champsKrachDe(s.marche)].map((c) => [c.id, c.lire(s.marche)] as const)]);
+  return new Map<IdMarche, Valeur>([...imposes, ...champsMarcheUtiles(s, fenetre).map((c) => [c.id, c.lire(s.marche)] as const)]);
 }

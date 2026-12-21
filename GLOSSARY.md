@@ -80,6 +80,10 @@ _À éviter_ : valeur proposée pour une hypothèse de marché
 Une réponse acceptée par la saisie mais avec laquelle un scénario ne peut pas être calculé (budget, apport, prix, loyer ou durée du prêt) ; les autres scénarios gardent leurs résultats.
 _À éviter_ : scénario impossible, refus, erreur
 
+**Signalement** :
+La pastille rouge et la raison posées dans la Saisie sur la réponse à corriger d'une hypothèse non valide.
+_À éviter_ : alerte, avertissement
+
 **Lien de partage** :
 Une adresse qui contient toute la saisie ; quiconque la reçoit peut la lire.
 _À éviter_ : lien public, export

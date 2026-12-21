@@ -201,7 +201,7 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
 }
 
 for (const [ecran, afficher] of Object.entries(ECRANS)) {
-  test(`${ecran}\u202f: modifie les taux du krach, les garde quand l’année change et les remet par défaut`, async ({ page }) => {
+  test(`${ecran}\u202f: modifie les taux du krach, les garde quand l’année change et les remet par défaut @largeurs`, async ({ page }) => {
     const zone = await afficher(page);
     const evenementMarche = zone.getByRole('combobox', { name: 'Type' });
     await evenementMarche.selectOption('Krach');

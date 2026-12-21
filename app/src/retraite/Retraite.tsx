@@ -65,7 +65,7 @@ export function Retraite({
       {meilleur && <CarteCle titre="Meilleur reste à vivre à la retraite" nom={meilleur.nom} valeur={meilleur.total} texte={eurosParMois(meilleur.total)} />}
       <LigneListe libelle="Mode" valeur={MODES[choix.mode]} onOuvrir={() => setMode(true)} />
 
-      <Section titre="Reste à vivre à la retraite" precision={`Moyenne de ${f.debut} à ${f.fin} en € constants`} className={grille.grille}>
+      <Section titre="Reste à vivre à la retraite" precision={`Moyenne de ${f.debut} à ${f.fin} en euros constants`} className={grille.grille}>
         <Parts parts={LEGENDE} valeurs={enSurvol ? legende(enSurvol.source.retraite.resteAVivre).map(euros) : null} />
         <Classement
           label="Scénarios"

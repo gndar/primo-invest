@@ -6,11 +6,12 @@ Titres, légendes et explications partageaient la même taille et le même gris.
 | --- | --- | --- |
 | Titre d'écran ou de feuille, montant clé | `type.title` | `textPrimary` |
 | Titre de section | `type.heading` | `textPrimary` |
-| Texte courant : intitulés de champ, noms, montants, raisons | `type.label` | `textPrimary` |
+| Texte courant : intitulés de champ, noms, montants, raisons des scénarios non proposés et des hypothèses non valides | `type.label` | `textPrimary` |
 | Texte secondaire : précisions | `type.label` | `textSecondary` |
 | Réponse du ménage dans la Saisie | `type.input` | `palette.blue` |
-| Raison affichée d'une hypothèse non valide, refus | `type.label` | `state.bad` |
+| Raison d'un signalement, refus | `type.label` | `state.bad` |
 | Texte à lire : onglet Scénarios | `type.reading` | `textPrimary`, `textSecondary` |
+| Événements lus sur le graphique | `type.meta` | `textSecondary` |
 | Légende des parts, axes | `type.meta` | `textSecondary`, `textTertiary` |
 
 - **Une section a toujours un titre.** `Section` (`app/src/ui/Section.tsx`) rend le titre visible et nomme la région avec ce même titre. Il n'y a pas de nom réservé aux lecteurs d'écran. La règle vaut aussi pour la Saisie et la feuille Hypothèses de marché, dont les actions de section sont sur la ligne du titre.

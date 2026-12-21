@@ -1,10 +1,10 @@
 import { useId, useState } from 'react';
 import { Courbes } from '../charts/differes';
 import { Invitation } from '../formulaire/Invitation';
-import { marcheEnUnMot } from '../formulaire/ChampsMarche';
 import { eurosCompacts } from '../format';
 import type { Simulation } from '../saisie/simulation';
 import type { MarcheAffiche } from '../saisie/champsMarche';
+import { marcheEnUnMot } from '../saisie/libellesMarche';
 import type { MarcheSaisi } from '../saisie/marche';
 import type { Cible } from '../saisie/cibles';
 import type { Erreur, Fenetre } from '../saisie/verifier';

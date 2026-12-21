@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { Saisie } from '../src/formulaire/Saisie';
-import type { Signalements } from '../src/synthese/donnees';
+import type { Signalements } from '../src/saisie/cibles';
 import { SAISIE_ESSENTIELLE } from './exemples';
 
 const rendre = (signalements: Signalements) =>
