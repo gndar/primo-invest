@@ -1,7 +1,8 @@
-import { anneeDeRetraite, type Patrimoine, type PointTrajectoire, type RaisonInfaisabilite, type ResultatScenario } from '../moteur/simuler';
+import { anneeDeRetraite, type Entree, type Evenement, type Patrimoine, type PointTrajectoire, type RaisonInfaisabilite, type ResultatScenario } from '../moteur/simuler';
 import type { Simulation } from '../saisie/simulation';
-import { cibleACorriger, CIBLES, type Cible } from '../saisie/cibles';
+import { cibleACorriger, ciblePrix, CIBLES, depassementDuBudget, type Cible, type Depassement } from '../saisie/cibles';
 import type { RaisonModele } from '../saisie/modeles';
+import { NOM_RESIDENCE } from '../saisie/verifier';
 
 export type Unite = 'constants' | 'courants';
 export type Faisable = Extract<ResultatScenario, { faisable: true }>;
@@ -27,13 +28,7 @@ export const point = (s: Faisable, annee: number): PointTrajectoire => enAnnee(s
 
 export const patrimoine = (s: Faisable, annee: number, unite: Unite): Patrimoine => point(s, annee)[unite];
 
-const RAISONS: Record<RaisonInfaisabilite['code'] | RaisonModele, string> = {
-  'cout-logement-superieur-au-budget': 'coût du logement supérieur au budget mensuel',
-  'apport-superieur-a-l-epargne': 'apport supérieur à l’épargne',
-  'apport-inferieur-aux-frais': 'apport inférieur aux frais d’achat',
-  'duree-hcsf': 'durée du prêt trop longue',
-  'taux-endettement-hcsf': 'taux d’endettement trop élevé',
-  'statut-lmp': 'recettes meublées au-delà du seuil de loueur professionnel, non pris en charge',
+const RAISONS: Record<RaisonModele, string> = {
   'sans-residence': 'aucune résidence principale saisie',
   'sans-bien-locatif': 'aucun bien locatif saisi',
   'sans-demenagement': 'aucun déménagement saisi',
@@ -64,12 +59,45 @@ function regrouper<C extends Cible | null>(ecartes: readonly Ecarte<C>[]): reado
 
 export const nonProposes = ({ nonProposes: n }: Simulation) => regrouper(n.map(({ nom, raison }) => ({ nom, raison: enTete(RAISONS[raison]), cible: CIBLES[raison] })));
 
-const SANS_ANNEE: ReadonlySet<RaisonInfaisabilite['code']> = new Set(['duree-hcsf', 'taux-endettement-hcsf']);
+function raisonDuDepassement(depassement: Depassement, annee: number): string {
+  if (depassement === 'logement') return `En ${annee}, votre logement coûte plus que votre budget mensuel`;
+  if (depassement === 'non-etabli') return `En ${annee}, votre logement et votre bien loué coûtent plus que votre budget mensuel`;
+  const bien = depassement.bienLoue === NOM_RESIDENCE ? 'votre résidence principale mise en location' : `« ${depassement.bienLoue} »`;
+  return `En ${annee}, ${bien} vous fait dépasser votre budget mensuel`;
+}
 
-const raisonAffichee = ({ code, annee }: RaisonInfaisabilite) => enTete(SANS_ANNEE.has(code) ? RAISONS[code] : `${RAISONS[code]} en ${annee}`);
+type AutreRaison = { readonly code: Exclude<RaisonInfaisabilite['code'], 'cout-logement-superieur-au-budget'>; readonly annee: number };
 
-const nonCalculables = ({ entree, resultat }: Simulation) =>
-  resultat.scenarios.flatMap((s) => (s.faisable ? [] : [{ nom: s.nom, code: s.raison.code, annee: s.raison.annee, raison: raisonAffichee(s.raison), cible: cibleACorriger(entree, s.nom, s.raison) }]));
+function raisonNonValide({ anneeDepart, menage }: Entree, evenements: readonly Evenement[], { code, annee }: AutreRaison): string {
+  switch (code) {
+    case 'apport-superieur-a-l-epargne': {
+      const apportSeul = evenements.some((e) => e.type === 'acheter' && e.annee === annee && (e.apport ?? 0) > menage.epargne - menage.epargnePrecaution);
+      return `${apportSeul ? 'Votre apport dépasse' : 'Votre apport et le mobilier dépassent'} votre épargne disponible`;
+    }
+    case 'apport-inferieur-aux-frais': {
+      if (annee === anneeDepart) return 'Votre apport ne couvre pas les frais d’achat';
+      const revente = evenements.some((e) => e.type === 'revendre' && e.annee === annee);
+      return `En ${annee}, votre épargne disponible ${revente ? 'et la revente de votre logement ne couvriront' : 'ne couvrira'} pas les frais d’achat`;
+    }
+    case 'duree-hcsf':
+      return 'Durée du prêt trop longue';
+    case 'taux-endettement-hcsf':
+      return 'Taux d’endettement trop élevé';
+    case 'statut-lmp':
+      return 'Loyers meublés trop élevés\u202f: le statut de loueur professionnel n’est pas pris en charge';
+  }
+}
+
+function expliquer(entree: Entree, nom: string, { code, annee }: RaisonInfaisabilite): { readonly raison: string; readonly cible: Cible } {
+  if (code === 'cout-logement-superieur-au-budget') {
+    const depassement = depassementDuBudget(entree, nom, annee);
+    return { raison: raisonDuDepassement(depassement, annee), cible: typeof depassement === 'object' ? ciblePrix(entree, depassement.bienLoue) : cibleACorriger(entree, nom, { code, annee }) };
+  }
+  const evenements = entree.scenarios.find((s) => s.nom === nom)?.evenements ?? [];
+  return { raison: raisonNonValide(entree, evenements, { code, annee }), cible: cibleACorriger(entree, nom, { code, annee }) };
+}
+
+const nonCalculables = ({ entree, resultat }: Simulation) => resultat.scenarios.flatMap((s) => (s.faisable ? [] : [{ nom: s.nom, ...s.raison, ...expliquer(entree, s.nom, s.raison) }]));
 
 export const hypothesesNonValides = (simulation: Simulation) => regrouper(nonCalculables(simulation).map(({ nom, raison, cible }) => ({ nom, raison, cible })));
 

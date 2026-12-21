@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { bords, debordement, ecart, textesSous12px } from './outils';
+import { bords, contrastesInsuffisants, debordement, ecart, textesSous12px } from './outils';
 import { onglet, remplirParcours, remplirSaisie, repondre, section } from './remplir';
 
 const continuer = (page: Page) => page.getByRole('button', { name: 'Continuer' });
@@ -162,11 +162,11 @@ test('rétablit toutes les valeurs proposées d’une section en une fois', asyn
   await expect(prix).toHaveAccessibleDescription('Valeur proposée');
   const grisee = await couleur(prix);
   await prix.fill('250000');
-  await expect(prix).toHaveAccessibleDescription('Modifié');
+  await expect(prix).toHaveAccessibleDescription('');
   expect(await couleur(prix)).not.toBe(grisee);
   const loyer = actuel.getByRole('textbox', { name: 'Loyer du même logement' });
   await loyer.fill('900');
-  await expect(loyer).toHaveAccessibleDescription('Modifié · Hors charges');
+  await expect(loyer).toHaveAccessibleDescription('Hors charges');
   await expect(page.getByRole('button', { name: /^Rétablir/ })).toHaveCount(1);
   await retablir(actuel).click();
   await expect(prix).toHaveValue('199\u202f000');
@@ -174,6 +174,20 @@ test('rétablit toutes les valeurs proposées d’une section en une fois', asyn
   await expect(actuel.getByRole('textbox', { name: 'Surface' })).toHaveValue('60');
   await expect(actuel.getByRole('combobox', { name: 'Ville type' })).toHaveValue('Moyenne nationale');
   await expect(retablir(actuel)).toHaveCount(0);
+});
+
+test('écrit en bleu ce que le ménage a saisi, nombre, texte ou liste', async ({ page }) => {
+  await remplirSaisie(page);
+  const studio = region(page, 'Studio');
+  const affichee = (nom: string) => studio.locator('[data-etat]').filter({ has: page.getByLabel(nom, { exact: true }) }).locator('[data-valeur-saisie]');
+  const bleu = 'rgb(106, 134, 255)';
+  for (const nom of ['Nom', 'Ville type', 'Surface', 'Prix d’achat']) await expect(affichee(nom)).toHaveCSS('color', bleu);
+  for (const nom of ['Régime fiscal', 'Frais de garantie']) await expect(affichee(nom)).not.toHaveCSS('color', bleu);
+  await expect(page.getByRole('main')).not.toContainText('Modifié');
+  expect(await contrastesInsuffisants(page, 'main')).toEqual([]);
+  await section(page, 'Marché').check();
+  await expect(region(page, 'Studio')).toHaveCount(0);
+  for (const valeur of await page.locator('[data-valeur-saisie]').all()) await expect(valeur).not.toHaveCSS('color', bleu);
 });
 
 test('retrouve la seule valeur proposée d’un champ vidé', async ({ page }) => {
@@ -186,7 +200,7 @@ test('retrouve la seule valeur proposée d’un champ vidé', async ({ page }) =
   await expect(mode.getByRole('option', { name: /^Valeur proposée/ })).toHaveCount(0);
   await duree.fill('30');
   await mode.selectOption('capital-preserve');
-  await expect(mode).toHaveAccessibleDescription('Modifié · Vous ne dépensez que les gains au-delà de l’inflation, votre capital reste intact');
+  await expect(mode).toHaveAccessibleDescription('Vous ne dépensez que les gains au-delà de l’inflation, votre capital reste intact');
   await duree.fill('');
   await duree.blur();
   await expect(duree).toHaveValue('26');
@@ -210,10 +224,8 @@ test('distingue les quatre états d’une ligne sans la couleur', async ({ page 
   await bien.getByRole('textbox', { name: 'Surface' }).fill('30');
   await expect(ligne('Surface')).toHaveAttribute('data-etat', 'saisie');
   await expect(ligne('Prix d’achat')).toHaveAttribute('data-etat', 'proposee');
-  await expect(ligne('Prix d’achat')).not.toContainText('Modifié');
   await bien.getByRole('textbox', { name: 'Prix d’achat' }).fill('90000');
-  await expect(ligne('Prix d’achat')).toHaveAttribute('data-etat', 'modifiee');
-  await expect(ligne('Prix d’achat').getByText('Modifié')).toBeVisible();
+  await expect(ligne('Prix d’achat')).toHaveAttribute('data-etat', 'saisie');
   await bien.getByRole('textbox', { name: 'Prix d’achat' }).fill('5');
   await expect(ligne('Prix d’achat')).toHaveAttribute('data-etat', 'refusee');
   await expect(ligne('Prix d’achat').getByRole('alert').locator('svg')).toBeVisible();
@@ -260,7 +272,6 @@ test('rétablit en un clic une cotisation foncière refusée que le régime rét
   await retablir(studio).click();
   await expect(regime).toHaveValue('automatique');
   await expect(cfe).toHaveAccessibleDescription('Valeur proposée');
-  await expect(studio.getByText('Modifié')).toHaveCount(0);
   await expect(retablir(studio)).toHaveCount(0);
   await onglet(page, 'Synthèse').click();
   await expect(page.getByRole('region', { name: /^Meilleur scénario en/ })).toBeVisible();
@@ -290,7 +301,7 @@ test('garde les précisions utiles au choix, valeur proposée ou saisie', async 
   const precision = 'Automatique\u202f: le plus avantageux par scénario';
   await expect(regime).toHaveAccessibleDescription(`${precision} Valeur proposée`);
   await regime.selectOption('micro-bic');
-  await expect(regime).toHaveAccessibleDescription(`Modifié · ${precision}`);
+  await expect(regime).toHaveAccessibleDescription(precision);
   await page.getByRole('button', { name: 'Paramètres avancés' }).click();
   await expect(page.getByRole('textbox', { name: 'Part du terrain' })).toHaveAccessibleDescription('Pas d’amortissement pour le terrain Valeur proposée');
   await ouvrirSaisie(page, 'Résidence');
