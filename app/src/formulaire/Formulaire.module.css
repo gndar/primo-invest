@@ -3,20 +3,10 @@
   flex-direction: column;
 }
 
-.entete {
+.hypotheses {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--space-5);
-  min-block-size: var(--tap-target);
-}
-
-.entete h2 {
-  flex: 1;
-  min-inline-size: 0;
-  font-size: var(--type-heading-size);
-  line-height: var(--type-heading-line);
-  letter-spacing: var(--type-heading-tracking);
-  overflow-wrap: anywhere;
 }
 
 .actionDeSection {
@@ -71,20 +61,6 @@
   font-size: var(--type-label-size);
   line-height: var(--type-label-line);
   color: var(--color-text-secondary);
-}
-
-.etat {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-block-size: var(--tap-target);
-}
-
-.retablir {
-  max-inline-size: 144px;
-  line-height: var(--type-label-line);
-  text-align: end;
 }
 
 .action {

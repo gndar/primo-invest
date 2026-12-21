@@ -21,10 +21,10 @@ La règle a été désactivée, puis chaque paramètre a été modifié en crois
 
 - **Rien n'est effacé.** Une valeur masquée reste dans la saisie, le stockage et le lien partagé. Invalide, elle ne bloque pas le calcul ; son erreur revient avec le champ.
 - **Le calcul ne peut pas lire une valeur masquée.** Il lit les seuls paramètres affichés et échoue si l'un manque : une condition fausse se voit au lieu de donner un résultat faux.
-- **Une valeur masquée ne compte dans aucun état visible.** Elle ne fait pas passer en « Personnalisé », n'entre pas dans le nombre de paramètres avancés modifiés et ne fait pas apparaître « Rétablir ». Changer de profil ou rétablir les valeurs par défaut ne la remplace pas. Un taux bloqué par un événement n'est pas masqué : il compte.
+- **Une valeur masquée ne compte dans aucun état visible.** Elle ne fait pas passer en « Personnalisé », n'entre pas dans le nombre de paramètres avancés modifiés et ne fait pas apparaître « Rétablir ». Changer de profil ou rétablir ne la remplace pas, sauf si le rétablissement fait réapparaître le champ (ADR 0019). Un taux bloqué par un événement n'est pas masqué : il compte.
 
 ## Restent affichés
 
 - **Ce qui dépend d'un nombre saisi.** La part du terrain d'un micro-BIC ne sert qu'après deux années au-delà du plafond, le taux du prêt ne sert pas si l'apport paie tout, l'attente avant un achat différé ne sert pas si la retraite est trop proche. Masquer ces champs les ferait apparaître et disparaître pendant la frappe.
-- **Un taux remplacé par un événement de marché.** `portee` dit quelles années l'événement remplace. S'il couvre toute la période simulée, le taux reste affiché, bloqué avec la raison : l'utilisateur vient de choisir l'événement et doit voir ce qu'il change. `aUnEffet` ne traite pas ce cas ; `champsMarcheUtiles` réunit les deux pour le contrôle et le calcul.
+- **Un taux remplacé par un événement de marché.** `portee` dit quelles années l'événement remplace. S'il couvre toute la période simulée, le taux reste affiché, bloqué avec la raison : l'utilisateur vient de choisir l'événement et doit voir ce qu'il change. « Sans effet » désigne seulement un paramètre que masque `aUnEffet`, qui ne traite pas les taux remplacés par un événement : `portee` les signale par `remplacePartout`. `champsMarcheUtiles` réunit les deux pour le contrôle et le calcul.
 - **Le champ vers lequel renvoie un scénario non proposé** (`app/src/saisie/cibles.ts`), quand sa raison apparaît. Un test le vérifie.

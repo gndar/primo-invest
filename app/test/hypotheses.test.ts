@@ -27,7 +27,7 @@ describe('série d’hypothèses par année', () => {
     ).toEqual([favorable, stagnation, stagnation, stagnation, favorable]);
   });
 
-  it('remplace toutes les hypothèses pendant les dix ans d’une crise à la japonaise : trois ans de chute, sept ans de suite', () => {
+  it('remplace toutes les hypothèses pendant les dix ans d’une crise à la japonaise\u202f: trois ans de chute, sept ans de suite', () => {
     const chute = { rendementPlacements: -0.242, haussePrixImmobilier: -0.035, hausseLoyers: 0.026, inflation: 0.027, tauxLivret: 0.046 };
     const suite = { rendementPlacements: 0, haussePrixImmobilier: -0.024, hausseLoyers: 0.012, inflation: 0.006, tauxLivret: 0.01 };
     expect(serieHypotheses({ profil: 'central', anneeDepart: 2027, annees: 12, evenementsMarche: [{ type: 'crise-japonaise', debut: 2028 }] })).toEqual([

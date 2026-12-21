@@ -312,7 +312,7 @@ describe('retraite', () => {
     expect(pendant.map((p) => p.constants.netLiquidable)).toEqual(scenario.retraite?.trajectoire.map((p) => p.capital.constants));
   });
 
-  it('cumule les impôts payés : rien pendant l’activité du locataire, puis l’impôt des retraits', () => {
+  it('cumule les impôts payés\u202f: rien pendant l’activité du locataire, puis l’impôt des retraits', () => {
     const [scenario] = simuler(retraitable).scenarios;
     if (!scenario?.faisable) throw new Error('infaisable');
     expect(scenario.trajectoire.slice(0, 7).map((p) => p.impotsPayes.courants)).toEqual([0, 0, 0, 0, 0, 0, 0]);

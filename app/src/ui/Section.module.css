@@ -1,11 +1,25 @@
 .tete {
   grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.tete[data-actions] {
+  min-block-size: var(--tap-target);
+}
+
+.textes {
+  flex: 1;
+  min-inline-size: 0;
 }
 
 .titre {
   font-size: var(--type-heading-size);
   line-height: var(--type-heading-line);
   letter-spacing: var(--type-heading-tracking);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .precision {

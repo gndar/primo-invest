@@ -58,13 +58,17 @@ export const CHAMPS_MARCHE: readonly ChampMarche[] = [
 
 export const champsMarcheDe = (s: Saisie): readonly ChampMarche[] => CHAMPS_MARCHE.filter((c) => aUnEffet(s, c.id));
 
-export type Portee = { readonly remplacements: readonly Periode[]; readonly sansEffet: boolean };
+export type MarcheAffiche = { readonly marche: MarcheSaisi; readonly champs: readonly ChampMarche[] };
+
+export const marcheAffiche = (s: Saisie): MarcheAffiche => ({ marche: s.marche, champs: champsMarcheDe(s) });
+
+export type Portee = { readonly remplacements: readonly Periode[]; readonly remplacePartout: boolean };
 
 export function portee({ cle }: ChampMarche, evenementsMarche: readonly EvenementMarche[], fenetre: Periode | null): Portee {
   const remplacements = evenementsMarche.filter((e) => tauxImposes(e).some(({ taux }) => cle in taux)).map(periodeEvenementMarche);
   const remplace = (annee: number) => remplacements.some(({ debut, fin }) => debut <= annee && annee <= fin);
-  const sansEffet = fenetre !== null && Array.from({ length: fenetre.fin - fenetre.debut + 1 }, (_, i) => fenetre.debut + i).every(remplace);
-  return { remplacements, sansEffet };
+  const remplacePartout = fenetre !== null && Array.from({ length: fenetre.fin - fenetre.debut + 1 }, (_, i) => fenetre.debut + i).every(remplace);
+  return { remplacements, remplacePartout };
 }
 
 export type TauxAffiches = Periode & { readonly taux: readonly (readonly [string, string])[] };
@@ -75,7 +79,7 @@ export const tauxImposesAffiches = (m: MarcheSaisi): readonly TauxAffiches[] =>
     return { debut, fin, taux: CHAMPS_MARCHE.filter(({ cle }) => cle in taux).map((c) => [c.libelle, valeurAffichee(c, c.valeur(impose))]) };
   });
 
-export const champsMarcheUtiles = (s: Saisie, fenetre: Periode | null): readonly ChampMarche[] => champsMarcheDe(s).filter((c) => !portee(c, s.marche.evenementsMarche, fenetre).sansEffet);
+export const champsMarcheUtiles = (s: Saisie, fenetre: Periode | null): readonly ChampMarche[] => champsMarcheDe(s).filter((c) => !portee(c, s.marche.evenementsMarche, fenetre).remplacePartout);
 
 export function valeursMarche(s: Saisie, fenetre: Periode | null): ReadonlyMap<IdMarche, Valeur> {
   const imposes = s.marche.evenementsMarche.flatMap(tauxImposes).flatMap(({ taux }) => Object.entries(taux).map(([cle, v]) => [`marche.${cle}` as IdMarche, v] as const));

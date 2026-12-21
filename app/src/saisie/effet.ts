@@ -11,13 +11,19 @@ export const demenage = ({ residence, suivante }: Saisie) =>
     return avant !== null && apres !== null && avant !== apres;
   });
 
-export const peutEtreMeuble = ({ regime }: Locatif) => regime === null || regime === REGIME_AUTOMATIQUE || REGIMES_MEUBLES.includes(regime as RegimeFiscal);
+export const aDeux = (s: Saisie) => s.menage.personnes === '2';
+
+export function peutEtreMeuble(s: Saisie, rang: number): boolean {
+  const locatif = s.locatifs[rang];
+  if (locatif === undefined) return false;
+  const { regime } = locatif;
+  return regime === null || regime === REGIME_AUTOMATIQUE || REGIMES_MEUBLES.includes(regime as RegimeFiscal);
+}
 
 type Condition = (s: Saisie) => boolean;
 
-const aDeux: Condition = (s) => s.menage.personnes === '2';
 const metEnLocation: Condition = (s) => demenage(s) || s.locatifs.length > 0;
-const loueMeuble: Condition = (s) => s.locatifs.some(peutEtreMeuble);
+const loueMeuble: Condition = (s) => s.locatifs.some((_, rang) => peutEtreMeuble(s, rang));
 
 const surCondition = <I extends string>(condition: Condition, ...ids: readonly I[]) => ids.map((id) => [id, condition] as const);
 
@@ -34,6 +40,5 @@ const DU_MEUBLE: readonly string[] = ['cfe', 'terrain'] satisfies readonly (keyo
 export function aUnEffet(s: Saisie, id: IdChamp | IdMarche): boolean {
   const [groupe, rang, cle = ''] = id.split('.');
   if (groupe !== 'locatifs') return CONDITIONS.get(id)?.(s) ?? true;
-  const locatif = s.locatifs[Number(rang)];
-  return !DU_MEUBLE.includes(cle) || (locatif !== undefined && peutEtreMeuble(locatif));
+  return !DU_MEUBLE.includes(cle) || peutEtreMeuble(s, Number(rang));
 }

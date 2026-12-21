@@ -62,7 +62,7 @@ describe('partage par lien', () => {
 });
 
 const fragment = (contenu: unknown) => `#simulation=${gzipSync(typeof contenu === 'string' ? contenu : JSON.stringify(contenu)).toString('base64url')}`;
-const refusDe = (l: object) => ('refus' in l ? String(l.refus).replace(/\u202f/g, ' ') : null);
+const refusDe = (l: object) => ('refus' in l ? String(l.refus) : null);
 
 type Brut = Record<string, unknown>;
 const contenuModifie = (chemin: readonly (string | number)[], modifier: (parent: Brut, cle: string) => void) => {
@@ -80,21 +80,21 @@ const REFUS: readonly [string, unknown, string][] = [
   ['un contenu sans version', contenuModifie(['version'], oter), 'Format inconnu'],
   ['un contenu qui n’est pas un objet', 'null', 'Format inconnu'],
   ['un JSON tronqué', '{"version":1,"saisie":', 'Contenu abîmé'],
-  ['une saisie absente', contenuModifie(['saisie'], oter), 'Champ manquant : saisie'],
-  ['un champ manquant', contenuModifie(['saisie', 'menage', 'age'], oter), 'Champ manquant : saisie.menage.age'],
-  ['un champ manquant dans un bien locatif', contenuModifie(['saisie', 'locatifs', 0, 'nom'], oter), 'Champ manquant : saisie.locatifs.0.nom'],
-  ['une hypothèse manquante', contenuModifie(['saisie', 'marche', 'valeurs', 'inflation'], oter), 'Champ manquant : saisie.marche.valeurs.inflation'],
+  ['une saisie absente', contenuModifie(['saisie'], oter), 'Champ manquant\u202f: saisie'],
+  ['un champ manquant', contenuModifie(['saisie', 'menage', 'age'], oter), 'Champ manquant\u202f: saisie.menage.age'],
+  ['un champ manquant dans un bien locatif', contenuModifie(['saisie', 'locatifs', 0, 'nom'], oter), 'Champ manquant\u202f: saisie.locatifs.0.nom'],
+  ['une hypothèse manquante', contenuModifie(['saisie', 'marche', 'valeurs', 'inflation'], oter), 'Champ manquant\u202f: saisie.marche.valeurs.inflation'],
   ['un champ inconnu', contenuModifie(['saisie', 'menage', 'autre'], poser(1)), 'Champ inconnu dans saisie.menage'],
   ['un champ __proto__', contenuModifie(['saisie', 'menage', '__proto__'], poser({ age: 1 })), 'Champ inconnu dans saisie.menage'],
   ['un champ inconnu à côté de la saisie', contenuModifie(['autre'], poser(1)), 'Champ inconnu dans le contenu'],
-  ['un booléen', contenuModifie(['saisie', 'menage', 'age'], poser(true)), 'Valeur inattendue : saisie.menage.age'],
-  ['un objet à la place d’une valeur', contenuModifie(['saisie', 'residence', 'ville'], poser({})), 'Valeur inattendue : saisie.residence.ville'],
-  ['un tableau à la place d’un groupe', contenuModifie(['saisie', 'menage'], poser([])), 'Valeur inattendue : saisie.menage'],
-  ['un groupe à la place des biens', contenuModifie(['saisie', 'locatifs'], poser({})), 'Valeur inattendue : saisie.locatifs'],
-  ['une hypothèse d’un autre type', contenuModifie(['saisie', 'marche', 'vacance'], poser(true)), 'Valeur inattendue : saisie.marche.vacance'],
-  ['un nombre infini', JSON.stringify(contenuModifie([], () => undefined)).replace('60000', '1e999'), 'Valeur inattendue : saisie.menage.epargne'],
-  ['un événement de marché inconnu', contenuModifie(['saisie', 'marche', 'evenementsMarche', 0, 'type'], poser('crise')), 'Valeur inattendue : saisie.marche.evenementsMarche.0'],
-  ['un événement de marché incomplet', contenuModifie(['saisie', 'marche', 'evenementsMarche', 0, 'annee'], oter), 'Valeur inattendue : saisie.marche.evenementsMarche.0'],
+  ['un booléen', contenuModifie(['saisie', 'menage', 'age'], poser(true)), 'Valeur inattendue\u202f: saisie.menage.age'],
+  ['un objet à la place d’une valeur', contenuModifie(['saisie', 'residence', 'ville'], poser({})), 'Valeur inattendue\u202f: saisie.residence.ville'],
+  ['un tableau à la place d’un groupe', contenuModifie(['saisie', 'menage'], poser([])), 'Valeur inattendue\u202f: saisie.menage'],
+  ['un groupe à la place des biens', contenuModifie(['saisie', 'locatifs'], poser({})), 'Valeur inattendue\u202f: saisie.locatifs'],
+  ['une hypothèse d’un autre type', contenuModifie(['saisie', 'marche', 'vacance'], poser(true)), 'Valeur inattendue\u202f: saisie.marche.vacance'],
+  ['un nombre infini', JSON.stringify(contenuModifie([], () => undefined)).replace('60000', '1e999'), 'Valeur inattendue\u202f: saisie.menage.epargne'],
+  ['un événement de marché inconnu', contenuModifie(['saisie', 'marche', 'evenementsMarche', 0, 'type'], poser('crise')), 'Valeur inattendue\u202f: saisie.marche.evenementsMarche.0'],
+  ['un événement de marché incomplet', contenuModifie(['saisie', 'marche', 'evenementsMarche', 0, 'annee'], oter), 'Valeur inattendue\u202f: saisie.marche.evenementsMarche.0'],
 ];
 
 describe('refus d’un lien', () => {
@@ -140,7 +140,7 @@ describe('refus d’un lien', () => {
     const nommee = (nom: string) => creerLien(ajouterLocatif(SAISIE_VIDE, { nom }), ORIGINE);
     expect(refusDe(await nommee('é'.repeat(40_000)))).toBe('Contenu trop volumineux');
     const illisible = { ...SAISIE_VIDE, marche: { ...SAISIE_VIDE.marche, vacance: Infinity } };
-    expect(refusDe(await creerLien(illisible, ORIGINE))).toBe('Valeur inattendue : saisie.marche.vacance');
+    expect(refusDe(await creerLien(illisible, ORIGINE))).toBe('Valeur inattendue\u202f: saisie.marche.vacance');
   });
 });
 
@@ -158,9 +158,9 @@ describe('format', () => {
   });
 
   it.each<[string, (m: Brut) => void, string]>([
-    ['sans événements de marché', (m: Brut) => oter(m, 'stressTests'), 'Valeur inattendue : saisie.marche.evenementsMarche'],
-    ['avec le champ de la version 2', (m: Brut) => poser([])(m, 'evenementsMarche'), 'Valeur inattendue : saisie.marche.evenementsMarche'],
-    ['sans valeurs', (m: Brut) => oter(m, 'valeurs'), 'Champ manquant : saisie.marche.valeurs'],
+    ['sans événements de marché', (m: Brut) => oter(m, 'stressTests'), 'Valeur inattendue\u202f: saisie.marche.evenementsMarche'],
+    ['avec le champ de la version 2', (m: Brut) => poser([])(m, 'evenementsMarche'), 'Valeur inattendue\u202f: saisie.marche.evenementsMarche'],
+    ['sans valeurs', (m: Brut) => oter(m, 'valeurs'), 'Champ manquant\u202f: saisie.marche.valeurs'],
   ])('refuse un contenu de version 1 %s', async (_, modifier, message) => {
     expect(refusDe(await lireLien(fragment(enVersion1(modifier))))).toBe(message);
   });

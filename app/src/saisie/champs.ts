@@ -1,6 +1,6 @@
 import { anneesAvantRetraite as delaiAvantRetraite, BAREMES, coutAchat, dernierBareme, REGIMES_FISCAUX, type Enveloppe, type ModeRetraite, type RegimeFiscal } from '../moteur/simuler';
 import { refus } from './controle';
-import { aUnEffet, peutEtreMeuble, REGIME_AUTOMATIQUE } from './effet';
+import { aDeux, aUnEffet, peutEtreMeuble, REGIME_AUTOMATIQUE } from './effet';
 import { DUREE_BAIL, REFERENCES } from './references';
 import type { Locatif, Menage, Residence, Saisie, Suivante, Valeur } from './saisie';
 import { RECETTES_CFE, VILLES } from './villes';
@@ -43,7 +43,7 @@ export const valeurEffective = (s: Saisie, c: Champ): Valeur => c.valeur(s) ?? c
 
 type Lentille<C extends string> = { readonly id: (cle: C) => IdChamp; readonly onglet: Onglet; readonly lire: (s: Saisie, cle: C) => Valeur; readonly ecrire: (s: Saisie, cle: C, v: Valeur) => Saisie };
 
-const SANS_BORNES = { min: 0, max: 0 };
+export const SANS_BORNES = { min: 0, max: 0 };
 
 function fabrique<C extends Cles>({ id, onglet, lire, ecrire }: Lentille<C>) {
   const champ = (cle: C, type: Champ['type'], libelle: string, suffixe: string, bornes: Champ['bornes'], o: Reglages): Champ => ({
@@ -130,7 +130,7 @@ const NET_IMPOSABLE = 'avant le prélèvement à la source.';
 const avecEffet = (s: Saisie, champs: readonly Champ[]) => champs.filter((c) => aUnEffet(s, c.id));
 
 export function champsMenage(s: Saisie): readonly Champ[] {
-  const deux = s.menage.personnes === '2';
+  const deux = aDeux(s);
   return avecEffet(s, [
     menage.choix('personnes', 'Personnes', [{ value: '1', label: 'Une personne' }, { value: '2', label: 'Deux personnes' }], { question: q('Combien êtes-vous à acheter') }),
     menage.nombre('age', deux ? 'Âge moyen' : 'Âge', 'ans', 18, 69, { entier: true, question: deux ? q('Quel âge avez-vous en moyenne') : q('Quel âge avez-vous') }),
@@ -373,11 +373,7 @@ export function champsLocatif(s: Saisie, rang: number): readonly Champ[] {
   const a = lentilleLocatif(rang);
   const bien = locatifDe(rang);
   const prix = champPrix(a, bien);
-  const meublable = (x: Saisie) => {
-    const l = x.locatifs[rang];
-    return l !== undefined && peutEtreMeuble(l);
-  };
-  const { apport, pret } = champsPret(a, prix, (x) => (meublable(x) ? x.marche.mobilier : 0));
+  const { apport, pret } = champsPret(a, prix, (x) => (peutEtreMeuble(x, rang) ? x.marche.mobilier : 0));
   const loyer = champLoyer(a, bien, 'Loyer perçu');
   const { recuperables, champs: miseEnLocation } = champsMiseEnLocation(a, bien);
   return avecEffet(s, [

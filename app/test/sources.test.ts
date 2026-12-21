@@ -9,7 +9,7 @@ import { SAISIE_ESSENTIELLE } from './exemples';
 const lignes = (note: string, titre: string): readonly (readonly string[])[] => {
   const texte = readFileSync(new URL(`../../docs/research/${note}.md`, import.meta.url), 'utf8');
   const section = texte.split(/^#+ /m).find((s) => s.startsWith(titre));
-  if (section === undefined) throw new Error(`section absente : ${note}, ${titre}`);
+  if (section === undefined) throw new Error(`section absente\u202f: ${note}, ${titre}`);
   return section
     .split('\n')
     .filter((l) => l.startsWith('|'))
@@ -20,7 +20,7 @@ const nombres = (cellule = '') => [...cellule.replace(/(?<=\d) (?=\d{3})/g, '').
 
 const ligne = (note: string, titre: string, nom: string) => {
   const trouvees = lignes(note, titre).filter(([premiere]) => premiere === nom);
-  if (trouvees.length !== 1) throw new Error(`${trouvees.length} lignes « ${nom} » : ${note}, ${titre}`);
+  if (trouvees.length !== 1) throw new Error(`${trouvees.length} lignes « ${nom} »\u202f: ${note}, ${titre}`);
   return trouvees[0] ?? [];
 };
 

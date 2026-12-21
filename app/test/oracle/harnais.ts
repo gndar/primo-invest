@@ -94,14 +94,14 @@ export function chargerCas(dossier = resolve(import.meta.dirname, '../../../orac
     .map((f) => {
       const chemin = join(dossier, f);
       const cas = JSON.parse(readFileSync(chemin, 'utf8')) as Omit<Cas, 'fichier'>;
-      if (cas.format !== FORMAT) throw new Error(`${relative(dossier, chemin)} : format ${cas.format} inconnu, attendu ${FORMAT}`);
+      if (cas.format !== FORMAT) throw new Error(`${relative(dossier, chemin)}\u202f: format ${cas.format} inconnu, attendu ${FORMAT}`);
       return { fichier: f, ...cas };
     });
 }
 
 export function executer(cas: Cas): Obtenu {
   const executeur = executeurs[cas.fonction];
-  if (!executeur) throw new Error(`${cas.fichier} : aucun exécuteur pour « ${cas.fonction} »`);
+  if (!executeur) throw new Error(`${cas.fichier}\u202f: aucun exécuteur pour « ${cas.fonction} »`);
   return executeur(cas.entree);
 }
 
@@ -115,9 +115,9 @@ export function ecartsAuCentime(attendu: Record<string, string>, obtenu: Obtenu)
   return Object.entries(attendu).flatMap(([champ, texte]) => {
     const voulu = centimes(Number(texte));
     const valeur = obtenu[champ];
-    if (valeur === undefined) return [`${champ} : attendu ${texte}€, absent du résultat`];
-    if (typeof valeur === 'string' || Number.isNaN(voulu)) return String(valeur) === texte ? [] : [`${champ} : attendu « ${texte} », obtenu « ${valeur} »`];
+    if (valeur === undefined) return [`${champ}\u202f: attendu ${texte}€, absent du résultat`];
+    if (typeof valeur === 'string' || Number.isNaN(voulu)) return String(valeur) === texte ? [] : [`${champ}\u202f: attendu « ${texte} », obtenu « ${valeur} »`];
     const recu = centimes(valeur);
-    return recu === voulu ? [] : [`${champ} : attendu ${texte}€, obtenu ${enEuros(recu)}€, écart ${enEuros(recu - voulu)}€`];
+    return recu === voulu ? [] : [`${champ}\u202f: attendu ${texte}€, obtenu ${enEuros(recu)}€, écart ${enEuros(recu - voulu)}€`];
   });
 }

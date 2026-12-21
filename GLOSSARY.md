@@ -70,7 +70,11 @@ _À éviter_ : ville de référence, marché
 
 **Valeur proposée** :
 Une valeur affichée en gris tant que le ménage n'a pas saisi la sienne ; elle est utilisée dans le calcul, modifiable et rétablissable.
-_À éviter_ : valeur par défaut, préremplissage
+_À éviter_ : préremplissage
+
+**Valeur par défaut** :
+La valeur d'une hypothèse de marché dans une saisie neuve : profil Central, paramètres avancés d'origine, aucun événement de marché. Contrairement à une valeur proposée, elle est écrite dans la saisie et ne dépend d'aucune autre réponse.
+_À éviter_ : valeur proposée pour une hypothèse de marché
 
 **Lien de partage** :
 Une adresse qui contient toute la saisie ; quiconque la reçoit peut la lire.

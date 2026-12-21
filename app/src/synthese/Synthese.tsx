@@ -4,7 +4,7 @@ import { Invitation } from '../formulaire/Invitation';
 import { profilAffiche } from '../formulaire/ChampsMarche';
 import { eurosCompacts } from '../format';
 import type { Simulation } from '../saisie/simulation';
-import type { ChampMarche } from '../saisie/champsMarche';
+import type { MarcheAffiche } from '../saisie/champsMarche';
 import type { MarcheSaisi } from '../saisie/marche';
 import type { Cible } from '../saisie/cibles';
 import type { Erreur, Fenetre } from '../saisie/verifier';
@@ -36,8 +36,7 @@ export function Synthese({
   periode,
   unite,
   onUnite,
-  marche,
-  champsMarche,
+  marcheAffiche,
   onMarche,
   onRemplir,
   onCible,
@@ -47,8 +46,7 @@ export function Synthese({
   periode: Fenetre | null;
   unite: Unite;
   onUnite: (u: Unite) => void;
-  marche: MarcheSaisi;
-  champsMarche: readonly ChampMarche[];
+  marcheAffiche: MarcheAffiche;
   onMarche: (m: MarcheSaisi) => void;
   onRemplir: () => void;
   onCible: (c: Cible) => void;
@@ -83,7 +81,7 @@ export function Synthese({
         {simulation && <Segmented legend="Unité" options={UNITES} value={unite} onChange={onUnite} />}
       </Entete>
       {meilleur && <CarteCle titre={`Meilleur scénario en ${horizon}`} nom={meilleur.nom} valeur={meilleur.total} texte={eurosCompacts(meilleur.total)} />}
-      <LigneListe libelle="Hypothèses de marché" valeur={profilAffiche(marche, champsMarche)} onOuvrir={() => setHypotheses(true)} />
+      <LigneListe libelle="Hypothèses de marché" valeur={profilAffiche(marcheAffiche)} onOuvrir={() => setHypotheses(true)} />
 
       {!simulation && <Invitation vide={false} erreurs={erreurs} onRemplir={onRemplir} />}
       {simulation && f && (
@@ -144,7 +142,7 @@ export function Synthese({
       <Sheet open={!!ouvert} title={ouvert?.nom ?? ''} onRequestClose={() => setDetail(null)}>
         {simulation && ouvert && <Detail simulation={simulation} scenario={ouvert} horizon={horizon} unite={unite} />}
       </Sheet>
-      <FeuilleHypotheses open={hypotheses} marche={marche} champs={champsMarche} fenetre={periode} erreurs={erreurs} onMarche={onMarche} onFermer={() => setHypotheses(false)} />
+      <FeuilleHypotheses open={hypotheses} affiche={marcheAffiche} fenetre={periode} erreurs={erreurs} onMarche={onMarche} onFermer={() => setHypotheses(false)} />
     </>
   );
 }
