@@ -39,15 +39,15 @@ for (const tab of ['Synthèse', 'Retraite']) {
     await expect(page).toHaveScreenshot(`${tab}-non-proposés.png`, { fullPage: true });
   });
 
-  test(`capture des scénarios impossibles de l’onglet ${tab} @largeurs`, async ({ page }) => {
+  test(`capture des hypothèses non valides de l’onglet ${tab} @largeurs`, async ({ page }) => {
     await remplirParcours(page);
     await onglet(page, 'Saisie').click();
     await page.getByRole('region', { name: 'Ménage' }).getByRole('textbox', { name: 'Budget logement et épargne' }).fill('300');
     await onglet(page, tab).click();
     await page.evaluate(() => document.fonts.ready);
-    const impossibles = page.getByRole('region', { name: 'Scénarios impossibles', exact: true });
-    await expect(impossibles).toBeVisible();
-    await expect(impossibles).toHaveScreenshot(`${tab}-impossibles.png`);
+    const nonValides = page.getByRole('region', { name: 'Hypothèses non valides', exact: true });
+    await expect(nonValides).toBeVisible();
+    await expect(nonValides).toHaveScreenshot(`${tab}-hypothèses-non-valides.png`);
   });
 
   test(`capture du détail d’un scénario de l’onglet ${tab} @largeurs`, async ({ page }) => {
@@ -59,6 +59,16 @@ for (const tab of ['Synthèse', 'Retraite']) {
     await expect(page).toHaveScreenshot(`${tab}-détail.png`);
   });
 }
+
+test('capture d’un chiffre signalé dans la Saisie @largeurs', async ({ page }) => {
+  await remplirParcours(page);
+  await onglet(page, 'Saisie').click();
+  const menage = page.getByRole('region', { name: 'Ménage' });
+  await menage.getByRole('textbox', { name: 'Budget logement et épargne' }).fill('300');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(menage.locator('[data-pastille]')).toBeVisible();
+  await expect(menage).toHaveScreenshot('Saisie-chiffre-signalé.png');
+});
 
 test('capture de la feuille Hypothèses de marché personnalisée @largeurs', async ({ page }) => {
   await ouvrirOnglet(page, 'Synthèse');

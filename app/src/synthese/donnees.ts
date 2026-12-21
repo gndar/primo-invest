@@ -1,6 +1,6 @@
 import { anneeDeRetraite, type Patrimoine, type PointTrajectoire, type RaisonInfaisabilite, type ResultatScenario } from '../moteur/simuler';
 import type { Simulation } from '../saisie/simulation';
-import { CIBLES, type Cible } from '../saisie/cibles';
+import { cibleACorriger, CIBLES, type Cible } from '../saisie/cibles';
 import type { RaisonModele } from '../saisie/modeles';
 
 export type Unite = 'constants' | 'courants';
@@ -31,8 +31,8 @@ const RAISONS: Record<RaisonInfaisabilite['code'] | RaisonModele, string> = {
   'cout-logement-superieur-au-budget': 'coût du logement supérieur au budget mensuel',
   'apport-superieur-a-l-epargne': 'apport supérieur à l’épargne',
   'apport-inferieur-aux-frais': 'apport inférieur aux frais d’achat',
-  'duree-hcsf': 'durée du prêt au-delà de la règle du HCSF',
-  'taux-endettement-hcsf': 'taux d’endettement au-delà de la règle du HCSF',
+  'duree-hcsf': 'durée du prêt trop longue',
+  'taux-endettement-hcsf': 'taux d’endettement trop élevé',
   'statut-lmp': 'recettes meublées au-delà du seuil de loueur professionnel, non pris en charge',
   'sans-residence': 'aucune résidence principale saisie',
   'sans-bien-locatif': 'aucun bien locatif saisi',
@@ -47,16 +47,40 @@ const RAISONS: Record<RaisonInfaisabilite['code'] | RaisonModele, string> = {
   'meme-suite': 'mêmes événements qu’un autre scénario',
 };
 
-export type Groupe = { readonly raison: string; readonly cible: Cible | null; readonly noms: readonly string[] };
+export type Groupe<C extends Cible | null = Cible | null> = { readonly raison: string; readonly cible: C; readonly noms: readonly string[] };
 
 const enTete = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1);
 
-function regrouper(ecartes: readonly { readonly nom: string; readonly raison: string; readonly cible: Cible | null }[]): readonly Groupe[] {
-  const groupes = new Map<string, Groupe>();
-  for (const { nom, raison, cible } of ecartes) groupes.set(raison, { raison: enTete(raison), cible, noms: [...(groupes.get(raison)?.noms ?? []), nom] });
+type Ecarte<C extends Cible | null> = { readonly nom: string; readonly raison: string; readonly cible: C };
+
+function regrouper<C extends Cible | null>(ecartes: readonly Ecarte<C>[]): readonly Groupe<C>[] {
+  const groupes = new Map<string, Groupe<C>>();
+  for (const { nom, raison, cible } of ecartes) {
+    const cle = `${raison}/${cible?.champ}`;
+    groupes.set(cle, { raison, cible, noms: [...(groupes.get(cle)?.noms ?? []), nom] });
+  }
   return [...groupes.values()];
 }
 
-export const nonProposes = ({ nonProposes: n }: Simulation) => regrouper(n.map(({ nom, raison }) => ({ nom, raison: RAISONS[raison], cible: CIBLES[raison] })));
+export const nonProposes = ({ nonProposes: n }: Simulation) => regrouper(n.map(({ nom, raison }) => ({ nom, raison: enTete(RAISONS[raison]), cible: CIBLES[raison] })));
 
-export const impossibles = ({ resultat }: Simulation) => regrouper(resultat.scenarios.flatMap((s) => (s.faisable ? [] : [{ nom: s.nom, raison: `${RAISONS[s.raison.code]} en ${s.raison.annee}`, cible: null }])));
+const SANS_ANNEE: ReadonlySet<RaisonInfaisabilite['code']> = new Set(['duree-hcsf', 'taux-endettement-hcsf']);
+
+const raisonAffichee = ({ code, annee }: RaisonInfaisabilite) => enTete(SANS_ANNEE.has(code) ? RAISONS[code] : `${RAISONS[code]} en ${annee}`);
+
+const nonCalculables = ({ entree, resultat }: Simulation) =>
+  resultat.scenarios.flatMap((s) => (s.faisable ? [] : [{ nom: s.nom, code: s.raison.code, annee: s.raison.annee, raison: raisonAffichee(s.raison), cible: cibleACorriger(entree, s.nom, s.raison) }]));
+
+export const hypothesesNonValides = (simulation: Simulation) => regrouper(nonCalculables(simulation).map(({ nom, raison, cible }) => ({ nom, raison, cible })));
+
+export type Signalements = ReadonlyMap<string, readonly string[]>;
+
+export function signalements(simulation: Simulation): Signalements {
+  const parChamp = new Map<string, Map<string, string>>();
+  for (const { code, raison, cible } of nonCalculables(simulation).sort((a, b) => a.annee - b.annee)) {
+    const raisons = parChamp.get(cible.champ) ?? new Map<string, string>();
+    if (!raisons.has(code)) raisons.set(code, raison);
+    parChamp.set(cible.champ, raisons);
+  }
+  return new Map([...parChamp].map(([champ, raisons]) => [champ, [...raisons.values()]]));
+}

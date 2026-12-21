@@ -18,6 +18,7 @@ type Proprietes = {
   valeur: Valeur;
   proposition?: Valeur;
   erreur: string | null;
+  signalements?: readonly string[] | undefined;
   bloque?: boolean;
   autoFocus?: boolean;
   onValeur: (v: Valeur) => void;
@@ -32,7 +33,7 @@ function etatDe(saisie: Valeur, proposition: Valeur | undefined, erreur: string 
   return estModifiee(saisie, proposition) ? 'modifiee' : 'saisie';
 }
 
-export function Ligne({ champ, valeur: saisie, proposition: proposee, erreur, bloque = false, autoFocus = false, onValeur }: Proprietes) {
+export function Ligne({ champ, valeur: saisie, proposition: proposee, erreur, signalements = [], bloque = false, autoFocus = false, onValeur }: Proprietes) {
   const id = useId();
   const proposition = proposee ?? null;
   const valeur = saisie ?? proposition;
@@ -41,11 +42,19 @@ export function Ligne({ champ, valeur: saisie, proposition: proposee, erreur, bl
   const brouillon = useBrouillon(champ, valeur, onValeur);
   const precision = [etat === 'modifiee' && 'Modifié', champ.precision].filter(Boolean).join(' · ');
   const note = erreur ?? (precision || null);
-  const description = [note !== null && `${id}-note`, propose && `${id}-propose`].filter(Boolean).join(' ') || undefined;
+  const raisons = erreur === null ? signalements : [];
+  const description = [raisons.length > 0 && `${id}-raisons`, note !== null && `${id}-note`, propose && `${id}-propose`].filter(Boolean).join(' ') || undefined;
   return (
     <div className={styles.ligne} data-etat={etat}>
       <div className={styles.intitule}>
         <label htmlFor={id}>{champ.libelle}</label>
+        {raisons.length > 0 && (
+          <div id={`${id}-raisons`} className={styles.raisons}>
+            {raisons.map((raison) => (
+              <p key={raison}>{raison}</p>
+            ))}
+          </div>
+        )}
         {note !== null && (
           <p key={erreur === null ? 'precision' : 'erreur'} id={`${id}-note`} className={erreur === null ? styles.precision : styles.erreur} role={erreur === null ? undefined : 'alert'}>
             {erreur !== null && <Icon name="alerte" size="label" />}
@@ -79,6 +88,11 @@ export function Ligne({ champ, valeur: saisie, proposition: proposee, erreur, bl
       ) : (
         <span className={champ.type === 'texte' ? styles.texte : styles.saisie}>
           <input id={id} autoFocus={autoFocus} className={styles.valeur} data-valeur-saisie="" placeholder={bloque ? '' : 'Saisir'} disabled={bloque} aria-invalid={erreur !== null} aria-describedby={description} {...brouillon} />
+          {raisons.length > 0 && (
+            <span className={styles.repere} data-valeur={brouillon.value} aria-hidden="true">
+              <span className={styles.pastille} data-pastille="" />
+            </span>
+          )}
           {champ.suffixe !== '' && (
             <span className={styles.unite} data-unite="">
               {uniteCollee(champ.suffixe) ? '' : '\u202f'}
