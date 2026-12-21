@@ -8,6 +8,7 @@ import type { Simulation } from '../saisie/simulation';
 import { Pastille } from '../ui/Classement';
 import { Faits, type Fait } from '../ui/Faits';
 import grille from '../ui/Grille.module.css';
+import { Section } from '../ui/Section';
 import { anneeRetraite, fenetre, patrimoine, point, type Faisable, type Unite } from './donnees';
 import styles from './Synthese.module.css';
 import { PARTS } from './parts';
@@ -50,14 +51,13 @@ export function Detail({ simulation, scenario, horizon, unite }: { simulation: S
   const resteAVivre = scenario.retraite?.resteAVivre.total;
   return (
     <>
-      <section className={`${grille.grille} ${grille.sansChevron}`}>
-        <p className={styles.totalDetail}>{eurosCompacts(lu.netLiquidable)}</p>
-        <p className={styles.anneeDetail} aria-live="polite">
-          {annee}
+      <Section titre={`Patrimoine net liquidable en ${annee}`} niveau={3} annonce className={`${grille.grille} ${grille.sansChevron}`}>
+        <p className={styles.totalDetail} aria-live="polite" data-total="">
+          {eurosCompacts(lu.netLiquidable)}
         </p>
-        <ul className={grille.liste}>
+        <ul className={grille.liste} aria-live="polite">
           {PARTS.map((part, i) => (
-            <li key={part.libelle} className={grille.elementLegende}>
+            <li key={part.libelle} className={grille.elementLegende} aria-atomic="true">
               <Pastille couleur={part.couleur} />
               <span className={grille.nomLegende}>{part.libelle}</span>
               <span className={grille.valeur}>{eurosCompacts(i === 0 ? lu.liquide : lu.immobilier)}</span>
@@ -75,9 +75,9 @@ export function Detail({ simulation, scenario, horizon, unite }: { simulation: S
             onLire={setLue}
           />
         </div>
-      </section>
+      </Section>
       <Faits
-        titre={`En ${horizon}`}
+        titre={`Résultats en ${horizon}`}
         faits={[
           ['Patrimoine liquide', euros(p.liquide)],
           ['Immobilier après revente', euros(p.immobilier)],

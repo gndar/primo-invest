@@ -11,7 +11,7 @@ import { useBrouillon } from './useBrouillon';
 
 export type ChampDeLigne = Pick<Champ, 'type' | 'libelle' | 'suffixe' | 'options' | 'bornes'> & Partial<Pick<Champ, 'precision'>>;
 
-type Etat = 'refusee' | 'a-remplir' | 'proposee' | 'modifiee' | 'saisie' | 'fixee';
+type Etat = 'bloquee' | 'refusee' | 'a-remplir' | 'proposee' | 'modifiee' | 'saisie' | 'fixee';
 
 type Proprietes = {
   champ: ChampDeLigne;
@@ -19,10 +19,12 @@ type Proprietes = {
   proposition?: Valeur;
   erreur: string | null;
   bloque?: boolean;
+  autoFocus?: boolean;
   onValeur: (v: Valeur) => void;
 };
 
-function etatDe(saisie: Valeur, proposition: Valeur | undefined, erreur: string | null): Etat {
+function etatDe(saisie: Valeur, proposition: Valeur | undefined, erreur: string | null, bloque: boolean): Etat {
+  if (bloque) return 'bloquee';
   if (saisie === null && (proposition ?? null) === null) return 'a-remplir';
   if (erreur !== null) return 'refusee';
   if (proposition === undefined) return 'fixee';
@@ -30,18 +32,18 @@ function etatDe(saisie: Valeur, proposition: Valeur | undefined, erreur: string 
   return estModifiee(saisie, proposition) ? 'modifiee' : 'saisie';
 }
 
-export function Ligne({ champ, valeur: saisie, proposition: proposee, erreur, bloque = false, onValeur }: Proprietes) {
+export function Ligne({ champ, valeur: saisie, proposition: proposee, erreur, bloque = false, autoFocus = false, onValeur }: Proprietes) {
   const id = useId();
   const proposition = proposee ?? null;
   const valeur = saisie ?? proposition;
-  const etat = etatDe(saisie, proposee, erreur);
+  const etat = etatDe(saisie, proposee, erreur, bloque);
   const propose = saisie === null && proposition !== null;
   const brouillon = useBrouillon(champ, valeur, onValeur);
   const precision = [etat === 'modifiee' && 'Modifié', champ.precision].filter(Boolean).join(' · ');
   const note = erreur ?? (precision || null);
   const description = [note !== null && `${id}-note`, propose && `${id}-propose`].filter(Boolean).join(' ') || undefined;
   return (
-    <div className={styles.ligne} data-etat={etat} data-bloque={bloque || undefined}>
+    <div className={styles.ligne} data-etat={etat}>
       <div className={styles.intitule}>
         <label htmlFor={id}>{champ.libelle}</label>
         {note !== null && (
@@ -60,7 +62,7 @@ export function Ligne({ champ, valeur: saisie, proposition: proposee, erreur, bl
           <span className={styles.unite} data-unite="" aria-hidden="true">
             <Icon name="chevron" size="label" />
           </span>
-          <select id={id} value={valeur ?? ''} aria-invalid={erreur !== null} aria-describedby={description} onChange={(e) => onValeur(e.target.value || null)}>
+          <select id={id} autoFocus={autoFocus} value={valeur ?? ''} aria-invalid={erreur !== null} aria-describedby={description} onChange={(e) => onValeur(e.target.value || null)}>
             {proposition === null && (
               <option value="" disabled>
                 Choisir
@@ -76,7 +78,7 @@ export function Ligne({ champ, valeur: saisie, proposition: proposee, erreur, bl
         </span>
       ) : (
         <span className={champ.type === 'texte' ? styles.texte : styles.saisie}>
-          <input id={id} className={styles.valeur} data-valeur-saisie="" placeholder={bloque ? '' : 'Saisir'} disabled={bloque} aria-invalid={erreur !== null} aria-describedby={description} {...brouillon} />
+          <input id={id} autoFocus={autoFocus} className={styles.valeur} data-valeur-saisie="" placeholder={bloque ? '' : 'Saisir'} disabled={bloque} aria-invalid={erreur !== null} aria-describedby={description} {...brouillon} />
           {champ.suffixe !== '' && (
             <span className={styles.unite} data-unite="">
               {uniteCollee(champ.suffixe) ? '' : '\u202f'}

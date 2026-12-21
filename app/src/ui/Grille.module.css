@@ -44,13 +44,6 @@
   color: var(--color-text-tertiary);
 }
 
-.legende {
-  grid-column: 1 / -1;
-  font-size: var(--type-label-size);
-  line-height: var(--type-label-line);
-  color: var(--color-text-secondary);
-}
-
 .parts {
   grid-column: 2 / -1;
   display: grid;
@@ -136,7 +129,6 @@
   grid-column: 1;
   grid-row: 1 / span 2;
   align-self: stretch;
-  color: var(--color-text-tertiary);
   text-align: end;
 }
 
@@ -215,7 +207,6 @@
 
 .nomLegende {
   grid-column: 2;
-  color: var(--color-text-secondary);
 }
 
 .pleine {

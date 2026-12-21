@@ -75,6 +75,7 @@
 }
 
 .valeur::placeholder,
+.ligne[data-etat="bloquee"] .valeur,
 .ligne[data-etat="fixee"] .valeur,
 .ligne[data-etat="proposee"] .valeur,
 .ligne[data-etat="a-remplir"] .valeur {
@@ -83,11 +84,11 @@
 
 .ligne[data-etat="proposee"] .valeur,
 .ligne[data-etat="a-remplir"] .valeur:not([aria-invalid="true"]),
-.ligne[data-bloque] .valeur {
+.ligne[data-etat="bloquee"] .valeur {
   color: var(--color-text-tertiary);
 }
 
-.ligne[data-bloque] .valeur {
+.ligne[data-etat="bloquee"] .valeur {
   opacity: 1;
   -webkit-text-fill-color: currentcolor;
   cursor: not-allowed;

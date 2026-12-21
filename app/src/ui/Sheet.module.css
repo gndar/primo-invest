@@ -41,9 +41,9 @@
 
 .title {
   padding-block: var(--space-3) var(--space-2);
-  font-size: var(--type-heading-size);
-  line-height: var(--type-heading-line);
-  letter-spacing: var(--type-heading-tracking);
+  font-size: var(--type-title-size);
+  line-height: var(--type-title-line);
+  letter-spacing: var(--type-title-tracking);
 }
 
 .body {
