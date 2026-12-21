@@ -24,7 +24,7 @@ describe('scénarios d’une saisie complète', () => {
   });
 
   it('explique chaque scénario des résultats, sous le même nom', () => {
-    const { resultat, nonProposes } = simulerExemple(2027, 'central');
+    const { resultat, nonProposes } = simulerExemple(2027, 'prudent');
     const noms = [...resultat.scenarios, ...nonProposes].map((s) => s.nom);
     expect(EXPLICATIONS.map((e) => e.nom).sort()).toEqual(noms.sort());
   });
