@@ -1,4 +1,4 @@
-import type { Acheter, Entree, Evenement, MettreEnLocation, RaisonInfaisabilite } from '../moteur/simuler';
+import { simuler, type Acheter, type Entree, type Evenement, type MettreEnLocation, type RaisonInfaisabilite } from '../moteur/simuler';
 import type { IdChamp, Onglet } from './champs';
 import type { RaisonModele } from './modeles';
 import { NOM_RESIDENCE, NOM_SUIVANTE } from './verifier';
@@ -37,10 +37,32 @@ function bienEnCause({ scenarios }: Entree, nom: string, { code, annee }: Raison
   return bien;
 }
 
+export type Depassement = 'logement' | 'non-etabli' | { readonly bienLoue: string };
+
+export function depassementDuBudget(entree: Entree, nom: string, annee: number): Depassement {
+  const scenario = entree.scenarios.find((s) => s.nom === nom);
+  const loues = scenario?.evenements.filter((e) => e.type === 'mettre-en-location' && e.annee <= annee) ?? [];
+  const [loue] = loues;
+  if (!scenario || loue?.type !== 'mettre-en-location') return 'logement';
+  if (loues.length > 1) return 'non-etabli';
+  const sansLeBien = { ...scenario, evenements: scenario.evenements.filter((e) => !('bien' in e) || e.bien !== loue.bien) };
+  const [resultat] = simuler({ ...entree, scenarios: [sansLeBien] }).scenarios;
+  if (!resultat) throw new Error(`${nom}\u202f: scénario sans « ${loue.bien} » non simulé`);
+  if (resultat.faisable || resultat.raison.annee > annee) return { bienLoue: loue.bien };
+  return resultat.raison.code === 'cout-logement-superieur-au-budget' && resultat.raison.annee === annee ? 'logement' : 'non-etabli';
+}
+
+const ciblerGroupe = (groupe: Groupe, champ: IdChamp): Cible => ({ onglet: groupe === 'residence' || groupe === 'suivante' ? 'residence' : 'locatifs', champ });
+
+export function ciblePrix(entree: Entree, bien: string): Cible {
+  const groupe = groupeDuBien(entree, bien);
+  return ciblerGroupe(groupe, `${groupe}.prix`);
+}
+
 export function cibleACorriger(entree: Entree, nom: string, raison: RaisonInfaisabilite): Cible {
   if (raison.code === 'cout-logement-superieur-au-budget') return { onglet: 'menage', champ: 'menage.budget' };
   const groupe = groupeDuBien(entree, bienEnCause(entree, nom, raison));
-  return { onglet: groupe === 'residence' || groupe === 'suivante' ? 'residence' : 'locatifs', champ: champDuBien(groupe, raison, entree.anneeDepart) };
+  return ciblerGroupe(groupe, champDuBien(groupe, raison, entree.anneeDepart));
 }
 
 function champDuBien(groupe: Groupe, { code, annee }: RaisonInfaisabilite, anneeDepart: number): IdChamp {

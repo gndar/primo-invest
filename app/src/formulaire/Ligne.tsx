@@ -1,8 +1,7 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { uniteCollee } from '../format';
 import type { Champ } from '../saisie/champs';
 import { valeurAffichee } from '../saisie/controle';
-import { estModifiee } from '../saisie/propositions';
 import type { Valeur } from '../saisie/saisie';
 import { Icon } from '../ui/Icon';
 import { PourLecteurEcran } from '../ui/PourLecteurEcran';
@@ -11,7 +10,7 @@ import { useBrouillon } from './useBrouillon';
 
 export type ChampDeLigne = Pick<Champ, 'type' | 'libelle' | 'suffixe' | 'options' | 'bornes'> & Partial<Pick<Champ, 'precision'>>;
 
-type Etat = 'bloquee' | 'refusee' | 'a-remplir' | 'proposee' | 'modifiee' | 'saisie' | 'fixee';
+type Etat = 'bloquee' | 'refusee' | 'a-remplir' | 'proposee' | 'saisie' | 'fixee';
 
 type Proprietes = {
   champ: ChampDeLigne;
@@ -29,8 +28,7 @@ function etatDe(saisie: Valeur, proposition: Valeur | undefined, erreur: string 
   if (saisie === null && (proposition ?? null) === null) return 'a-remplir';
   if (erreur !== null) return 'refusee';
   if (proposition === undefined) return 'fixee';
-  if (saisie === null) return 'proposee';
-  return estModifiee(saisie, proposition) ? 'modifiee' : 'saisie';
+  return saisie === null ? 'proposee' : 'saisie';
 }
 
 export function Ligne({ champ, valeur: saisie, proposition: proposee, erreur, signalements = [], bloque = false, autoFocus = false, onValeur }: Proprietes) {
@@ -40,16 +38,18 @@ export function Ligne({ champ, valeur: saisie, proposition: proposee, erreur, si
   const etat = etatDe(saisie, proposee, erreur, bloque);
   const propose = saisie === null && proposition !== null;
   const brouillon = useBrouillon(champ, valeur, onValeur);
-  const precision = [etat === 'modifiee' && 'Modifié', champ.precision].filter(Boolean).join(' · ');
-  const note = erreur ?? (precision || null);
+  const note = erreur ?? champ.precision ?? null;
   const raisons = erreur === null ? signalements : [];
-  const description = [raisons.length > 0 && `${id}-raisons`, note !== null && `${id}-note`, propose && `${id}-propose`].filter(Boolean).join(' ') || undefined;
+  const signale = raisons.length > 0;
+  const [raisonOuverte, setRaisonOuverte] = useState(autoFocus && signale);
+  if (raisonOuverte && !signale) setRaisonOuverte(false);
+  const description = [signale && `${id}-raisons`, note !== null && `${id}-note`, propose && `${id}-propose`].filter(Boolean).join(' ') || undefined;
   return (
     <div className={styles.ligne} data-etat={etat}>
       <div className={styles.intitule}>
         <label htmlFor={id}>{champ.libelle}</label>
-        {raisons.length > 0 && (
-          <div id={`${id}-raisons`} className={styles.raisons}>
+        {signale && (
+          <div id={`${id}-raisons`} className={styles.raisons} hidden={!raisonOuverte}>
             {raisons.map((raison) => (
               <p key={raison}>{raison}</p>
             ))}
@@ -88,9 +88,11 @@ export function Ligne({ champ, valeur: saisie, proposition: proposee, erreur, si
       ) : (
         <span className={champ.type === 'texte' ? styles.texte : styles.saisie}>
           <input id={id} autoFocus={autoFocus} className={styles.valeur} data-valeur-saisie="" placeholder={bloque ? '' : 'Saisir'} disabled={bloque} aria-invalid={erreur !== null} aria-describedby={description} {...brouillon} />
-          {raisons.length > 0 && (
-            <span className={styles.repere} data-valeur={brouillon.value} aria-hidden="true">
-              <span className={styles.pastille} data-pastille="" />
+          {signale && (
+            <span className={styles.repere} data-valeur={brouillon.value}>
+              <button type="button" className={styles.pastille} aria-label={`Hypothèse non valide\u202f: ${champ.libelle}`} aria-expanded={raisonOuverte} aria-controls={`${id}-raisons`} onClick={() => setRaisonOuverte(!raisonOuverte)}>
+                <span aria-hidden="true">!</span>
+              </button>
             </span>
           )}
           {champ.suffixe !== '' && (

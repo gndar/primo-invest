@@ -66,8 +66,11 @@ test('capture d’un chiffre signalé dans la Saisie @largeurs', async ({ page }
   const menage = page.getByRole('region', { name: 'Ménage' });
   await menage.getByRole('textbox', { name: 'Budget logement et épargne' }).fill('300');
   await page.evaluate(() => document.fonts.ready);
-  await expect(menage.locator('[data-pastille]')).toBeVisible();
+  const pastille = menage.getByRole('button', { name: /^Hypothèse non valide/ });
+  await expect(pastille).toBeVisible();
   await expect(menage).toHaveScreenshot('Saisie-chiffre-signalé.png');
+  await pastille.click();
+  await expect(menage).toHaveScreenshot('Saisie-raison-affichée.png');
 });
 
 test('capture de la feuille Hypothèses de marché personnalisée @largeurs', async ({ page }) => {
