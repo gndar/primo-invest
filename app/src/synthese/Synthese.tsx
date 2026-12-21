@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { Courbes } from '../charts/differes';
 import { Invitation } from '../formulaire/Invitation';
+import { useVideDepuisLOuverture } from '../formulaire/useVideDepuisLOuverture';
 import { eurosCompacts } from '../format';
 import type { Simulation } from '../saisie/simulation';
 import type { MarcheAffiche } from '../saisie/champsMarche';
@@ -28,6 +29,7 @@ import styles from './Synthese.module.css';
 const COULEURS_PARTS = PARTS.map((p) => p.couleur);
 
 export function Synthese({
+  vide,
   simulation,
   erreurs,
   periode,
@@ -38,6 +40,7 @@ export function Synthese({
   onRemplir,
   onCible,
 }: {
+  vide: boolean;
   simulation: Simulation | null;
   erreurs: readonly Erreur[];
   periode: Fenetre | null;
@@ -48,6 +51,7 @@ export function Synthese({
   onRemplir: () => void;
   onCible: (c: Cible) => void;
 }) {
+  const accueil = useVideDepuisLOuverture(vide);
   const f = simulation && fenetre(simulation);
   const [choisi, setHorizon] = useState<number | null>(null);
   const horizon = simulation && f ? Math.min(choisi ?? horizonParDefaut(simulation), f.fin) : 0;
@@ -74,6 +78,14 @@ export function Synthese({
   const communs = simulation ? evenementsCommuns(simulation, marcheAffiche.marche.evenementsMarche) : [];
   const places = affichees.flatMap((c) => textesParAnnee(c.evenements));
   const ouvert = scenarios.find((s) => s.nom === detail);
+  if (accueil) {
+    return (
+      <>
+        <Entete titre="Synthèse" logo />
+        <Invitation vide erreurs={erreurs} onRemplir={onRemplir} />
+      </>
+    );
+  }
   return (
     <>
       <Entete titre="Synthèse" logo>

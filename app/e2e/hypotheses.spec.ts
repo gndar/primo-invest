@@ -146,6 +146,32 @@ test('résume les hypothèses de marché en un mot sur une ligne et garde le dé
   }
 });
 
+for (const [geste, agir, focus] of [
+  ['« Rétablir »', (f: Locator) => f.getByRole('button', { name: 'Rétablir les valeurs du profil' }).click(), (f: Locator) => f.getByRole('radio', { name: 'Prudent' })],
+  ['la frappe', (f: Locator) => f.getByRole('textbox', { name: 'Inflation' }).fill('2'), (f: Locator) => f.getByRole('textbox', { name: 'Inflation' })],
+  ['le choix d’un profil', (f: Locator) => f.getByRole('radio', { name: 'Prudent' }).check(), (f: Locator) => f.getByRole('radio', { name: 'Prudent' })],
+] as const) {
+  test(`garde la feuille ouverte quand ${geste} vide la saisie`, async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Quitter le parcours' }).click();
+    await section(page, 'Marché').check();
+    await page.getByRole('textbox', { name: 'Inflation' }).fill('3');
+    await onglet(page, 'Synthèse').click();
+    await ligne(page).click();
+    const feuille = page.getByRole('dialog', { name: 'Hypothèses de marché' });
+    await agir(feuille);
+    await expect(feuille.getByRole('textbox', { name: 'Inflation' })).toHaveValue('2');
+    await expect(feuille.getByRole('heading', { level: 3, name: 'Prudent', exact: true })).toBeVisible();
+    await expect(focus(feuille)).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(feuille).toBeHidden();
+    await expect(ligne(page)).toBeFocused();
+    await onglet(page, 'Saisie').click();
+    await onglet(page, 'Synthèse').click();
+    await expect(page.getByRole('button', { name: 'Remplir ma saisie' })).toBeVisible();
+  });
+}
+
 const imposes = (zone: Locator, periode: string) => zone.getByRole('region', { name: `Taux imposés ${periode}`, exact: true }).locator('dl > div');
 const taux = (zone: Locator, nom: string) => zone.getByRole('textbox', { name: nom, exact: true });
 

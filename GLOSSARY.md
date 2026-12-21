@@ -64,6 +64,10 @@ _À éviter_ : revenu de retraite, revenu disponible
 Les réponses du ménage sur sa situation, ses biens et le marché ; incomplète ou invalide, elle ne donne aucun résultat.
 _À éviter_ : formulaire, données, profil utilisateur
 
+**Parcours guidé** :
+La suite de questions, une par écran, qui remplit l'essentiel de la saisie ; il s'ouvre au premier lancement et peut être repris depuis la Saisie.
+_À éviter_ : assistant, tutoriel, questionnaire
+
 **Ville type** :
 Une grande ville, ou la moyenne nationale, dont le prix, le loyer et la taxe foncière au m² servent à proposer des valeurs.
 _À éviter_ : ville de référence, marché

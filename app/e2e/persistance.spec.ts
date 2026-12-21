@@ -280,6 +280,43 @@ test('suit la saisie changée dans une autre fenêtre', async ({ page, context }
   await verifierEpargne(page, '90\u202f000');
 });
 
+test('quitte la page de bienvenue quand une autre fenêtre enregistre une réponse', async ({ page, context }) => {
+  await page.goto('/');
+  await expect(titre(page)).toHaveText('Bienvenue');
+  const autre = await context.newPage();
+  await commencer(autre);
+  await repondre(autre, 1, ['choix', 'Une personne']);
+  await expect(page.getByText('2/10')).toBeVisible();
+});
+
+test('ne revient pas à la page de bienvenue quand une autre fenêtre vide la saisie pendant le parcours', async ({ page, context }) => {
+  await page.goto('/');
+  const autre = await context.newPage();
+  await autre.goto('/');
+  await autre.getByRole('button', { name: 'Quitter le parcours' }).click();
+  const age = autre.getByRole('region', { name: 'Ménage' }).getByRole('textbox', { name: /^Âge/ });
+  await age.fill('41');
+  await expect(page.getByText('1/10')).toBeVisible();
+  const question = await titre(page).innerText();
+  await age.fill('');
+  await expect(titre(page)).toHaveText(question);
+  await page.getByRole('button', { name: 'Une personne' }).click();
+  await expect(page.getByRole('textbox')).toHaveValue('');
+});
+
+test('ouvre un lien sans demander d’accord quand la saisie conservée a été vidée', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Quitter le parcours' }).click();
+  const age = page.getByRole('region', { name: 'Ménage' }).getByRole('textbox', { name: /^Âge/ });
+  await age.fill('41');
+  await age.fill('');
+  expect(await page.evaluate((c) => localStorage.getItem(c), CLE)).not.toBeNull();
+  await page.goto('about:blank');
+  await page.goto(`/${readFileSync(new URL('../test/fixtures/partage/v4.txt', import.meta.url), 'utf8').trim()}`);
+  await expect(titre(page)).toHaveText('Synthèse');
+  await expect(page.getByRole('list', { name: 'À corriger' })).toContainText('Personnes');
+});
+
 test('ouvre un lien hors connexion', async ({ page, context }) => {
   await remplirParcours(page);
   await modifierEpargne(page, '70000');

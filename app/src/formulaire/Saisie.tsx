@@ -56,7 +56,7 @@ function Champs({ titre, action, champsDeSection, saisie, erreurs, signalements,
   );
 }
 
-export function Saisie({ saisie, erreurs, signalements, anneeDepart, ongletInitial, cibleInitiale, onSaisie, onParcours }: Omit<Edition, 'cible'> & { ongletInitial: Onglet; cibleInitiale: Cible | null; onParcours: () => void }) {
+export function Saisie({ saisie, erreurs, signalements, anneeDepart, ongletInitial, cibleInitiale, onSaisie, onParcours }: Omit<Edition, 'cible'> & { ongletInitial: Onglet; cibleInitiale: Cible | null; onParcours: (depart: Onglet) => void }) {
   const [onglet, setOnglet] = useState(ongletInitial);
   const [cible, setCible] = useState(cibleInitiale?.champ ?? null);
   useEffect(() => setCible(null), []);
@@ -101,7 +101,7 @@ export function Saisie({ saisie, erreurs, signalements, anneeDepart, ongletIniti
           <ChampsMarche affiche={marcheAffiche(saisie)} fenetre={fenetreDe(saisie, anneeDepart)} erreurs={erreurs} onMarche={(marche) => onSaisie({ ...saisie, marche })} />
         </Section>
       )}
-      <button type="button" className={styles.reprendre} onClick={onParcours}>
+      <button type="button" className={styles.reprendre} onClick={() => onParcours(onglet)}>
         Reprendre le parcours guidé
       </button>
     </>

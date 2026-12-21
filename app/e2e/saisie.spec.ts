@@ -6,6 +6,8 @@ import { commencer, onglet, remplirParcours, remplirSaisie, repondre, section } 
 const continuer = (page: Page) => page.getByRole('button', { name: 'Continuer' });
 const quitter = (page: Page) => page.getByRole('main').getByRole('button', { name: 'Quitter le parcours', exact: true });
 const reprendre = (page: Page) => page.getByRole('main').getByRole('button', { name: 'Reprendre le parcours guidé', exact: true });
+const stockage = (page: Page) => page.evaluate(() => JSON.stringify(localStorage));
+const titre = (page: Page) => page.getByRole('heading', { level: 1 });
 const champ = (page: Page) => page.getByRole('main').getByRole('textbox');
 const region = (page: Page, nom: string) => page.getByRole('region', { name: nom });
 const ouvrirSaisie = async (page: Page, nom: string) => {
@@ -155,7 +157,6 @@ for (const [etat, valeur, conservee] of [['vide', '', ''], ['refusée', '5', '5'
   });
 }
 
-const conservee = (page: Page) => page.evaluate(() => JSON.stringify(localStorage));
 
 test('termine chaque section de la Saisie par la reprise du parcours, visible en entier dès 320px @largeurs', async ({ page }) => {
   await remplirSaisie(page);
@@ -174,11 +175,54 @@ test('termine chaque section de la Saisie par la reprise du parcours, visible en
   }
 });
 
+test('ramène à la section de départ quand on quitte le parcours repris depuis la Saisie', async ({ page }) => {
+  await remplirSaisie(page);
+  for (const nom of ['Résidence', 'Locatifs', 'Marché', 'Ménage']) {
+    await section(page, nom).check();
+    await reprendre(page).click();
+    await quitter(page).click();
+    await expect(section(page, nom)).toBeChecked();
+  }
+  await region(page, 'Ménage').getByRole('textbox', { name: 'Âge moyen' }).fill('');
+  await section(page, 'Marché').check();
+  await onglet(page, 'Synthèse').click();
+  await page.getByRole('button', { name: 'Compléter ma saisie' }).click();
+  await quitter(page).click();
+  await expect(section(page, 'Ménage')).toBeChecked();
+});
+
+test('donne le focus au titre du nouvel écran, ou à son champ', async ({ page }) => {
+  await page.goto('/');
+  await expect(titre(page)).not.toBeFocused();
+  await quitter(page).click();
+  await expect(titre(page)).toHaveText('Saisie');
+  await expect(titre(page)).toBeFocused();
+  await reprendre(page).click();
+  await expect(titre(page)).toHaveText('Bienvenue');
+  await expect(titre(page)).toBeFocused();
+  await expect(titre(page)).toHaveCSS('outline-style', 'none');
+  await page.getByRole('button', { name: 'Commencer' }).click();
+  await expect(titre(page)).toHaveText(/^Combien êtes-vous/);
+  await expect(titre(page)).toBeFocused();
+  await repondre(page, 1, ['choix', 'Une personne']);
+  await expect(champ(page)).toBeFocused();
+  await champ(page).fill('41');
+  await quitter(page).click();
+  await expect(titre(page)).toBeFocused();
+  await reprendre(page).click();
+  await expect(page.getByText('3/10')).toBeVisible();
+  await expect(champ(page)).toBeFocused();
+  await quitter(page).click();
+  await onglet(page, 'Scénarios').click();
+  await expect(titre(page)).toHaveText('Scénarios');
+  await expect(titre(page)).not.toBeFocused();
+});
+
 test('reprend un parcours complet à la première question et le quitte sans modifier la saisie', async ({ page }) => {
   await remplirSaisie(page);
   await section(page, 'Marché').check();
   await page.getByRole('textbox', { name: 'Inflation' }).fill('3');
-  const avant = await conservee(page);
+  const avant = await stockage(page);
   await reprendre(page).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByText('1/11')).toBeVisible();
@@ -187,7 +231,7 @@ test('reprend un parcours complet à la première question et le quitte sans mod
   await expect(champ(page)).toHaveValue('32');
   await quitter(page).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Saisie');
-  expect(await conservee(page)).toBe(avant);
+  expect(await stockage(page)).toBe(avant);
   await section(page, 'Marché').check();
   await expect(page.getByRole('textbox', { name: 'Inflation' })).toHaveValue('3');
 });
