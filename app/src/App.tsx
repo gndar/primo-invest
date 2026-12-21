@@ -60,6 +60,10 @@ export function App() {
     setTab('saisie');
     window.scrollTo({ top: 0 });
   };
+  const ouvrirParcours = () => {
+    window.scrollTo({ top: 0 });
+    setParcours(true);
+  };
   const { saisie, conserver, alerte, avis } = useConservation({ onOuvrir: ouvrirSynthese, onEffacer: () => setParcours(true) });
   const surSaisie = (s: SaisieMenage) => conserver(modifier(saisie, s, anneeDepart));
   const [parcours, setParcours] = useState(saisie === SAISIE_VIDE);
@@ -103,11 +107,7 @@ export function App() {
   const guidees = new Set<IdErreur>(questions(saisie).map((c) => c.id));
   const vide = saisie === SAISIE_VIDE;
   const aGuider = erreurs.some((e) => e.manquant && guidees.has(e.id));
-  const remplir = () => {
-    if (!aGuider) return ouvrirSaisie();
-    window.scrollTo({ top: 0 });
-    setParcours(true);
-  };
+  const remplir = aGuider ? ouvrirParcours : ouvrirSaisie;
   return (
     <div className={styles.shell}>
       <main className={styles.page}>
@@ -133,7 +133,7 @@ export function App() {
             />
           )}
           {tab === 'retraite' && simulation && <Retraite simulation={simulation} limites={limitesRetraite(saisie, anneeDepart)} unite={unite} onUnite={setUnite} onChoix={(c) => surSaisie(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
-          {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} signalements={signales} anneeDepart={anneeDepart} ongletInitial={onglet} cibleInitiale={cible} onSaisie={surSaisie} />}
+          {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} signalements={signales} anneeDepart={anneeDepart} ongletInitial={onglet} cibleInitiale={cible} onSaisie={surSaisie} onParcours={ouvrirParcours} />}
           {tab === 'scenarios' && <Scenarios />}
         </OuvrirSynthese>
       </main>

@@ -20,6 +20,11 @@
   cursor: pointer;
 }
 
+.reprendre {
+  composes: actionDeSection;
+  align-self: flex-start;
+}
+
 .repli {
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content;

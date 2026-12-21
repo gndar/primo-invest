@@ -105,6 +105,54 @@ for (const [etat, valeur, conservee] of [['vide', '', ''], ['refusée', '5', '5'
   });
 }
 
+const reprendre = (page: Page) => page.getByRole('main').getByRole('button', { name: 'Reprendre le parcours guidé', exact: true });
+const conservee = (page: Page) => page.evaluate(() => JSON.stringify(localStorage));
+
+test('termine chaque section de la Saisie par la reprise du parcours, visible en entier dès 320px @largeurs', async ({ page }) => {
+  await remplirSaisie(page);
+  for (const largeur of [320, page.viewportSize()!.width]) {
+    await page.setViewportSize({ width: largeur, height: 844 });
+    for (const nom of ['Ménage', 'Résidence', 'Locatifs', 'Marché']) {
+      await section(page, nom).check();
+      await animationsFinies(page);
+      await expect(reprendre(page)).toHaveCount(1);
+      await expect(page.locator('main > *').last()).toHaveText('Reprendre le parcours guidé');
+      const [bouton] = await bords(reprendre(page));
+      expect(bouton!.bottom - bouton!.top).toBeGreaterThanOrEqual(44);
+      expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+      expect(await contrastesInsuffisants(page, 'main')).toEqual([]);
+    }
+  }
+});
+
+test('reprend un parcours complet à la première question et le quitte sans modifier la saisie', async ({ page }) => {
+  await remplirSaisie(page);
+  await section(page, 'Marché').check();
+  await page.getByRole('textbox', { name: 'Inflation' }).fill('3');
+  const avant = await conservee(page);
+  await reprendre(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('1/11')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Deux personnes' })).toHaveAttribute('aria-pressed', 'true');
+  await continuer(page).click();
+  await expect(champ(page)).toHaveValue('32');
+  await quitter(page).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Saisie');
+  expect(await conservee(page)).toBe(avant);
+  await section(page, 'Marché').check();
+  await expect(page.getByRole('textbox', { name: 'Inflation' })).toHaveValue('3');
+});
+
+test('reprend un parcours incomplet à la première question sans réponse et ouvre la Synthèse à la fin', async ({ page }) => {
+  await remplirParcours(page);
+  await ouvrirSaisie(page, 'Résidence');
+  await region(page, 'Logement actuel').getByRole('textbox', { name: 'Surface' }).fill('');
+  await reprendre(page).click();
+  await expect(page.getByText('11/11')).toBeVisible();
+  await repondre(page, 11, ['nombre', '70']);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Synthèse');
+});
+
 test('invite à remplir la saisie sur la Synthèse et la Retraite tant qu’elle est vide', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Quitter le parcours' }).click();
