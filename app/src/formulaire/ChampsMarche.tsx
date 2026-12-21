@@ -12,7 +12,7 @@ import styles from './Formulaire.module.css';
 import { Repli } from './Repli';
 import { Retablir } from './Retablir';
 
-const PROFILS_AFFICHES: Record<NomProfil, string> = { prudent: 'Prudent', central: 'Central', favorable: 'Favorable' };
+const PROFILS_AFFICHES: Record<NomProfil, string> = { pessimiste: 'Pessimiste', prudent: 'Prudent', favorable: 'Favorable' };
 
 type TypeEvenementMarche = 'aucun' | EvenementMarche['type'];
 

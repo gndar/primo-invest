@@ -17,7 +17,7 @@ const SCENARIOS = [
   'Acheter puis louer la résidence principale',
 ];
 const COURBES_MAX = 3;
-const resultatExemple = () => simulerExemple(FROZEN_NOW.getFullYear(), 'central').resultat;
+const resultatExemple = () => simulerExemple(FROZEN_NOW.getFullYear(), 'prudent').resultat;
 const PAR_MOIS = /^−?\d{1,3}( \d{3})*€\/mois$/;
 
 const ouvrir = (page: Page) => ouvrirOnglet(page, 'Retraite');
@@ -209,7 +209,7 @@ test('lit la courbe du capital au survol et revient au départ en la quittant', 
 
 test('affiche dans la part loyers nets la valeur du moteur pour le bien loué', async ({ page }) => {
   await ouvrir(page);
-  const { resultat } = simulerExemple(FROZEN_NOW.getFullYear(), 'central');
+  const { resultat } = simulerExemple(FROZEN_NOW.getFullYear(), 'prudent');
   const locatif = resultat.scenarios.find((s) => s.nom === SCENARIOS[2]);
   if (!locatif?.faisable || !locatif.retraite) throw new Error(SCENARIOS[2]);
   const attendu = euros(locatif.retraite.resteAVivre.loyersNets);

@@ -374,14 +374,14 @@ describe('biens locatifs', () => {
 
 describe('marché', () => {
   it('refuse une hypothèse hors bornes et un événement de marché hors de la période', () => {
-    const central = marcheDuProfil('central');
-    const inflation = (v: Valeur) => refus({ ...SAISIE_ESSENTIELLE, marche: { ...central, valeurs: { ...central.valeurs, inflation: v } } });
+    const prudent = marcheDuProfil('prudent');
+    const inflation = (v: Valeur) => refus({ ...SAISIE_ESSENTIELLE, marche: { ...prudent, valeurs: { ...prudent.valeurs, inflation: v } } });
     expect(inflation(0.4)).toEqual([['marche.inflation', 'Entre −5% et 15%']]);
     expect(inflation('abc')).toEqual([['marche.inflation', 'Nombre attendu']]);
     expect(inflation(null)).toEqual([['marche.inflation', 'À renseigner']]);
-    expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...central, evenementsMarche: [{ type: 'krach', annee: 2090 }] } })).toEqual([['marche.evenementsMarche', 'Événement de marché hors de la période de 2027 à 2083']]);
-    expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...central, evenementsMarche: [{ type: 'crise-japonaise', debut: 2074 }] } })).toEqual([]);
-    expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...central, evenementsMarche: [{ type: 'crise-japonaise', debut: 2075 }] } })).toEqual([['marche.evenementsMarche', 'Événement de marché hors de la période de 2027 à 2083']]);
+    expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...prudent, evenementsMarche: [{ type: 'krach', annee: 2090 }] } })).toEqual([['marche.evenementsMarche', 'Événement de marché hors de la période de 2027 à 2083']]);
+    expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...prudent, evenementsMarche: [{ type: 'crise-japonaise', debut: 2074 }] } })).toEqual([]);
+    expect(refus({ ...SAISIE_ESSENTIELLE, marche: { ...prudent, evenementsMarche: [{ type: 'crise-japonaise', debut: 2075 }] } })).toEqual([['marche.evenementsMarche', 'Événement de marché hors de la période de 2027 à 2083']]);
   });
 });
 

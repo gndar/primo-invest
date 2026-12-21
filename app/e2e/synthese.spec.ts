@@ -193,12 +193,12 @@ test('ouvre la feuille de détail d’un scénario', async ({ page }) => {
 test('choisit le profil d’hypothèses', async ({ page }) => {
   await ouvrir(page);
   const ligneHypotheses = page.getByRole('button', { name: /^Hypothèses de marché/ });
-  await expect(ligneHypotheses).toContainText('Central');
+  await expect(ligneHypotheses).toContainText('Prudent');
   const avant = await carte(page).locator('[data-valeur]').innerText();
   await ligneHypotheses.click();
-  await page.getByRole('dialog', { name: 'Hypothèses de marché' }).getByRole('radio', { name: 'Prudent' }).check();
+  await page.getByRole('dialog', { name: 'Hypothèses de marché' }).getByRole('radio', { name: 'Pessimiste' }).check();
   await page.keyboard.press('Escape');
-  await expect(ligneHypotheses).toContainText('Prudent');
+  await expect(ligneHypotheses).toContainText('Pessimiste');
   await expect(carte(page).locator('[data-valeur]')).not.toHaveText(avant);
 });
 
