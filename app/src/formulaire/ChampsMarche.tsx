@@ -3,7 +3,7 @@ import { DUREE_CRISE_JAPONAISE, periodeEvenementMarche, TAUX_KRACH, type NomProf
 import { SANS_BORNES } from '../saisie/champs';
 import { champsKrachDe, portee, tauxImposesAffiches, type ChampMarche, type MarcheAffiche, type Portee } from '../saisie/champsMarche';
 import { EVENEMENTS_MARCHE, nomDuProfil, PROFILS } from '../saisie/libellesMarche';
-import { avancesModifies, changerProfil, estParDefaut, PROFIL_PAR_DEFAUT, profilDesTaux, retablirMarche, type EvenementMarcheSaisi, type MarcheSaisi } from '../saisie/marche';
+import { avancesModifies, changerProfil, estParDefaut, PROFIL_PAR_DEFAUT, profilDesTaux, retablirMarche, tauxPersonnalises, type EvenementMarcheSaisi, type MarcheSaisi } from '../saisie/marche';
 import { ID_EVENEMENTS_MARCHE, type Erreur, type Fenetre } from '../saisie/verifier';
 import { Faits } from '../ui/Faits';
 import { Section } from '../ui/Section';
@@ -65,7 +65,7 @@ function EvenementsMarche({ fenetre, marche, erreurDe, onMarche }: { fenetre: Fe
       <Ligne champ={{ type: 'choix', libelle: 'Type', suffixe: '', bornes: SANS_BORNES, options: OPTIONS_EVENEMENTS_MARCHE }} valeur={type} erreur={null} onValeur={(v) => onChange(EVENEMENTS_INITIAUX[v as TypeEvenementMarche](fenetre.debut))} />
       {actuel?.type === 'krach' && <Choix libelle="Année du krach" valeur={actuel.annee} valeurs={annees(fenetre.debut, fenetre.fin)} erreur={erreur} onChange={(annee) => onChange([{ ...actuel, annee }])} />}
       {champsKrachDe(marche).map((c) => (
-        <Ligne key={c.id} champ={c} valeur={c.valeur(marche)} erreur={erreurDe(c.id)} onValeur={(v) => onMarche(c.ecrire(marche, v))} />
+        <Ligne key={c.id} champ={c} valeur={c.valeur(marche)} erreur={erreurDe(c.id)} personnalisee={c.lire(marche) !== c.parDefaut} onValeur={(v) => onMarche(c.ecrire(marche, v))} />
       ))}
       {actuel?.type === 'crise-japonaise' && (
         <Choix libelle={EVENEMENTS_MARCHE[actuel.type].debut} valeur={actuel.debut} valeurs={annees(fenetre.debut, fenetre.fin - DUREE_CRISE_JAPONAISE + 1)} erreur={erreur} onChange={(debut) => onChange([{ ...actuel, debut }])} />
@@ -109,9 +109,10 @@ function Profils({ affiche, onMarche }: { affiche: MarcheAffiche; onMarche: (m: 
 export function ChampsMarche({ affiche, fenetre, erreurs, onMarche }: { affiche: MarcheAffiche; fenetre: Fenetre | null; erreurs: readonly Erreur[]; onMarche: (m: MarcheSaisi) => void }) {
   const { marche, champs } = affiche;
   const erreurDe = (id: Erreur['id']) => erreurs.find((e) => e.id === id)?.message ?? null;
+  const personnalises = tauxPersonnalises(affiche);
   const rendre = (c: ChampMarche) => {
     const p = portee(c, marche.evenementsMarche, fenetre);
-    return <Ligne key={c.id} champ={{ ...c, precision: porteeAffichee(p) }} valeur={c.valeur(marche)} erreur={erreurDe(c.id)} bloque={p.remplacePartout} onValeur={(v) => onMarche(c.ecrire(marche, v))} />;
+    return <Ligne key={c.id} champ={{ ...c, precision: porteeAffichee(p) }} valeur={c.valeur(marche)} erreur={erreurDe(c.id)} personnalisee={personnalises.includes(c.cle)} bloque={p.remplacePartout} onValeur={(v) => onMarche(c.ecrire(marche, v))} />;
   };
   const avances = champs.filter((c) => !c.principal);
   return (

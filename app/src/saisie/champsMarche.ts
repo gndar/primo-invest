@@ -19,7 +19,7 @@ type ChampSaisi = Controle & {
 
 export type ChampMarche = ChampSaisi & { readonly cle: CleMarche; readonly principal: boolean };
 
-export type ChampKrach = ChampSaisi & { readonly precision: string };
+export type ChampKrach = ChampSaisi & { readonly precision: string; readonly parDefaut: number };
 
 const CHIFFRES = 12;
 
@@ -79,7 +79,7 @@ const champKrach = (rang: number, cle: keyof TauxKrach, libelle: string): ChampK
     },
     poser: (m, v) => ({ ...m, evenementsMarche: m.evenementsMarche.map((e, i) => (i === rang && e.type === 'krach' ? { ...e, [cle]: v } : e)) }),
   };
-  return { ...champSaisi(`marche.evenementsMarche.${rang}.${cle}`, lentille, libelle, '%', -90, 0), precision: `Proche de 2008\u202f: ${taux(TAUX_KRACH[cle])}` };
+  return { ...champSaisi(`marche.evenementsMarche.${rang}.${cle}`, lentille, libelle, '%', -90, 0), precision: `Proche de 2008\u202f: ${taux(TAUX_KRACH[cle])}`, parDefaut: TAUX_KRACH[cle] };
 };
 
 export const champsKrachDe = ({ evenementsMarche }: MarcheSaisi): readonly ChampKrach[] =>

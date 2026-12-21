@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHAMPS_MARCHE, type MarcheAffiche } from '../src/saisie/champsMarche';
-import { avancesModifies, changerProfil, estParDefaut, marcheDuProfil, profilDe, profilDesTaux, type MarcheSaisi } from '../src/saisie/marche';
+import { avancesModifies, changerProfil, estParDefaut, marcheDuProfil, profilDe, profilDesTaux, tauxPersonnalises, type MarcheSaisi } from '../src/saisie/marche';
 import { simulerExemple } from './exemples';
 import { TAUX_KRACH, type ResultatScenario } from '../src/moteur/simuler';
 
@@ -57,6 +57,22 @@ describe('changement de profil', () => {
     expect(profilDesTaux(pessimiste)).toBe('pessimiste');
     expect(avancesModifies(affiche(pessimiste))).toEqual(['tauxLivret', 'vacance', 'mobilier']);
     expect(profilDe(affiche(pessimiste))).toBeNull();
+  });
+});
+
+describe('taux personnalisés', () => {
+  const pessimiste = marcheDuProfil('pessimiste');
+
+  it.each(['pessimiste', 'prudent', 'favorable'] as const)('sont absents du profil %s', (profil) => {
+    expect(tauxPersonnalises(affiche(marcheDuProfil(profil)))).toEqual([]);
+  });
+
+  it('sont comparés au profil de départ, pas au profil par défaut', () => {
+    expect(tauxPersonnalises(affiche({ ...pessimiste, valeurs: { ...pessimiste.valeurs, rendementPlacements: 0.05 } }))).toEqual(['rendementPlacements']);
+  });
+
+  it('comprennent les paramètres avancés modifiés', () => {
+    expect(tauxPersonnalises(affiche({ ...pessimiste, vacance: 0.08 }))).toEqual(['vacance']);
   });
 });
 

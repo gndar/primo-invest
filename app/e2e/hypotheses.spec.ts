@@ -201,6 +201,27 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
 }
 
 for (const [ecran, afficher] of Object.entries(ECRANS)) {
+  test(`${ecran}\u202f: marque d’une pastille les seuls taux personnalisés @largeurs`, async ({ page }) => {
+    const zone = await afficher(page);
+    const pastilles = zone.locator('[data-personnalisee]');
+    await zone.getByRole('combobox', { name: 'Type' }).selectOption('Krach');
+    await zone.getByRole('radio', { name: 'Pessimiste' }).check();
+    await expect(pastilles).toHaveCount(0);
+    for (const [nom, valeur, defaut] of [['Rendement de la bourse', '5', '4'], ['Immobilier', '-25,5', '-10']] as const) {
+      await taux(zone, nom).fill(valeur);
+      await expect(pastilles).toHaveCount(1);
+      await expect(taux(zone, nom)).toHaveAccessibleDescription(/Valeur personnalisée$/);
+      expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+      await taux(zone, nom).fill(defaut);
+      await expect(pastilles).toHaveCount(0);
+    }
+    await taux(zone, 'Rendement de la bourse').fill('');
+    await expect(taux(zone, 'Rendement de la bourse')).toHaveAttribute('aria-invalid', 'true');
+    await expect(pastilles).toHaveCount(0);
+  });
+}
+
+for (const [ecran, afficher] of Object.entries(ECRANS)) {
   test(`${ecran}\u202f: modifie les taux du krach, les garde quand l’année change et les remet par défaut @largeurs`, async ({ page }) => {
     const zone = await afficher(page);
     const evenementMarche = zone.getByRole('combobox', { name: 'Type' });

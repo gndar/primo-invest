@@ -17,6 +17,8 @@ const AVANCEES: Avancees = { fraisRevente: FRAIS_REVENTE.valeur, vacance: VACANC
 
 const NOMS: readonly NomProfil[] = ['pessimiste', 'prudent', 'favorable'];
 
+export const PROFIL_PAR_DEFAUT: NomProfil = 'prudent';
+
 export const marcheDuProfil = (profil: NomProfil): Marche => ({ ...AVANCEES, valeurs: valeursDuProfil(profil), evenementsMarche: [] });
 
 const CLES_TAUX = Object.keys(valeursDuProfil('prudent')) as (keyof HypothesesMarcheAnnee)[];
@@ -43,9 +45,17 @@ export function avancesModifies({ marche, champs }: MarcheAffiche): readonly Cle
   return modifiees.filter((cle) => champs.some((c) => c.cle === cle));
 }
 
-export const profilDe = (affiche: MarcheAffiche): NomProfil | null => (avancesModifies(affiche).length > 0 ? null : profilDesTaux(affiche.marche));
+function profilLePlusProche({ valeurs }: MarcheSaisi): HypothesesMarcheAnnee {
+  const ecarts = (nom: NomProfil) => TAUX_DU_PROFIL.filter((cle) => valeursDuProfil(nom)[cle] !== valeurs[cle]).length;
+  return valeursDuProfil(NOMS.reduce((proche, nom) => (ecarts(nom) < ecarts(proche) ? nom : proche), PROFIL_PAR_DEFAUT));
+}
 
-export const PROFIL_PAR_DEFAUT: NomProfil = 'prudent';
+export function tauxPersonnalises(affiche: MarcheAffiche): readonly CleMarche[] {
+  const profil = profilLePlusProche(affiche.marche);
+  return [...TAUX_DU_PROFIL.filter((cle) => affiche.marche.valeurs[cle] !== profil[cle]), ...avancesModifies(affiche)];
+}
+
+export const profilDe = (affiche: MarcheAffiche): NomProfil | null => (avancesModifies(affiche).length > 0 ? null : profilDesTaux(affiche.marche));
 
 export const estParDefaut = (affiche: MarcheAffiche): boolean => profilDe(affiche) === PROFIL_PAR_DEFAUT && affiche.marche.evenementsMarche.length === 0;
 

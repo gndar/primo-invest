@@ -176,19 +176,20 @@ test('rétablit toutes les valeurs proposées d’une section en une fois', asyn
   await expect(retablir(actuel)).toHaveCount(0);
 });
 
-test('écrit en bleu ce que le ménage a saisi, nombre, texte ou liste', async ({ page }) => {
+test('écrit en blanc et en gras ce que le ménage a saisi, sans autre marque', async ({ page }) => {
   await remplirSaisie(page);
   const studio = region(page, 'Studio');
   const affichee = (nom: string) => studio.locator('[data-etat]').filter({ has: page.getByLabel(nom, { exact: true }) }).locator('[data-valeur-saisie]');
-  const bleu = 'rgb(106, 134, 255)';
-  for (const nom of ['Nom', 'Ville type', 'Surface', 'Prix d’achat']) await expect(affichee(nom)).toHaveCSS('color', bleu);
-  for (const nom of ['Régime fiscal', 'Frais de garantie']) await expect(affichee(nom)).not.toHaveCSS('color', bleu);
+  const blanc = await studio.getByRole('heading').evaluate((e) => getComputedStyle(e).color);
+  for (const nom of ['Nom', 'Ville type', 'Surface', 'Prix d’achat']) {
+    await expect(affichee(nom)).toHaveCSS('color', blanc);
+    await expect(affichee(nom)).toHaveCSS('font-weight', '600');
+  }
+  for (const nom of ['Régime fiscal', 'Frais de garantie']) await expect(affichee(nom)).not.toHaveCSS('color', blanc);
   await expect(page.getByRole('main')).not.toContainText('Modifié');
+  await expect(page.locator('[data-personnalisee]')).toHaveCount(0);
   await animationsFinies(page);
   expect(await contrastesInsuffisants(page, 'main')).toEqual([]);
-  await section(page, 'Marché').check();
-  await expect(region(page, 'Studio')).toHaveCount(0);
-  for (const valeur of await page.locator('[data-valeur-saisie]').all()) await expect(valeur).not.toHaveCSS('color', bleu);
 });
 
 test('retrouve la seule valeur proposée d’un champ vidé', async ({ page }) => {

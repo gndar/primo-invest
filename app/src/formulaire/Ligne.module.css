@@ -78,7 +78,7 @@
 
 .valeur::placeholder,
 .ligne[data-etat="bloquee"] .valeur,
-.ligne[data-etat="fixee"] .valeur,
+.ligne[data-etat="fixee"] :is(.valeur, .repere),
 .ligne[data-etat="proposee"] :is(.valeur, .repere),
 .ligne[data-etat="a-remplir"] .valeur {
   font-weight: var(--weight-regular);
@@ -88,10 +88,6 @@
 .ligne[data-etat="a-remplir"] .valeur:not([aria-invalid="true"]),
 .ligne[data-etat="bloquee"] .valeur {
   color: var(--color-text-tertiary);
-}
-
-.ligne[data-etat="saisie"] .valeur {
-  color: var(--palette-blue);
 }
 
 .ligne[data-etat="bloquee"] .valeur {
@@ -159,8 +155,17 @@
   outline-offset: var(--space-1);
 }
 
+.personnalisee {
+  flex: none;
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  margin-inline-end: var(--space-2);
+  border-radius: 50%;
+  background-color: var(--palette-blue);
+}
+
 .repere::after {
-  content: attr(data-valeur);
+  content: attr(data-copie);
   visibility: hidden;
 }
 

@@ -8,7 +8,7 @@ Titres, légendes et explications partageaient la même taille et le même gris.
 | Titre de section | `type.heading` | `textPrimary` |
 | Texte courant : intitulés de champ, noms, montants, raisons des scénarios non proposés et des hypothèses non valides | `type.label` | `textPrimary` |
 | Texte secondaire : précisions | `type.label` | `textSecondary` |
-| Réponse du ménage dans la Saisie | `type.input` | `palette.blue` |
+| Réponse du ménage dans la Saisie | `type.input` | `textPrimary` |
 | Raison d'un signalement, refus | `type.label` | `state.bad` |
 | Texte à lire : onglet Scénarios | `type.reading` | `textPrimary`, `textSecondary` |
 | Événements lus sur le graphique | `type.meta` | `textSecondary` |
