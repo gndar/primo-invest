@@ -1,23 +1,22 @@
 import type { Entree, RaisonInfaisabilite } from '../moteur/simuler';
 import type { IdChamp, Onglet } from './champs';
 import type { RaisonModele } from './modeles';
+import { NOMS_PROJETS } from './projets';
 import { estHabite, estProjet, PROJETS, type Habite } from './saisie';
-import { NOM_RESIDENCE, NOMS_PROJETS } from './verifier';
+import { NOM_RESIDENCE } from './verifier';
 
 export type Cible = { readonly onglet: Onglet; readonly champ: IdChamp | 'locatifs.ajout' };
 
 export type Signalements = ReadonlyMap<Cible['champ'], readonly string[]>;
 
-const CIBLES: Record<RaisonModele, Cible> = {
+export const CIBLES_DES_MODELES: Readonly<Record<RaisonModele, Cible>> = {
   'sans-bien-locatif': { onglet: 'locatifs', champ: 'locatifs.ajout' },
   'retraite-trop-proche': { onglet: 'menage', champ: 'menage.departALaRetraite' },
   'plafond-micro-depasse': { onglet: 'locatifs', champ: 'locatifs.0.regime' },
   'locatif-meuble-differe': { onglet: 'locatifs', champ: 'locatifs.0.regime' },
 };
 
-export const cibleDuModele = (raison: RaisonModele): Cible => CIBLES[raison];
-
-const projetDuBien = (nom: string) => PROJETS.find((p) => NOMS_PROJETS[p] === nom);
+const projetDuBien = (nom: string) => PROJETS.find((p) => NOMS_PROJETS[p].logement === nom);
 
 type IdGroupe = Habite | `locatifs.${number}`;
 

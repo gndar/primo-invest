@@ -1,4 +1,4 @@
-import { NOMS_COURTS_PROJETS } from '../saisie/projets';
+import { NOMS_PROJETS } from '../saisie/projets';
 import type { Projet } from '../saisie/saisie';
 import type { Erreur } from '../saisie/verifier';
 import styles from './Formulaire.module.css';
@@ -12,7 +12,7 @@ export function Invitation({ vide, erreurs, projetsIncomplets = [], onRemplir }:
         <p className={styles.note}>Renseignez votre situation pour comparer les scénarios.</p>
       ) : (
         <>
-          {projetsIncomplets.length > 0 && <p className={styles.note}>Les résultats ne comptent pas encore votre {projetsIncomplets.map((p) => NOMS_COURTS_PROJETS[p]).join(' ni votre ')}.</p>}
+          {projetsIncomplets.length > 0 && <p className={styles.note}>Les résultats ne comptent pas encore votre {projetsIncomplets.map((p) => NOMS_PROJETS[p].projet).join(' ni votre ')}.</p>}
           {refus.length > 0 && (
             <ul className={styles.manques} data-refus="" aria-label="À corriger">
               {refus.map((e) => (

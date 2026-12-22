@@ -7,7 +7,8 @@ import { proposer, type Demenagement, type Financement, type Groupe, type Locati
 import { DUREE_MOBILIER } from './references';
 import { regimesAppliques } from './regimes';
 import { biensLocatifs, estHabite, PROJETS, type Habite, type Projet, type Saisie, type Valeur } from './saisie';
-import { NOM_RESIDENCE, NOMS_PROJETS, ecarterProjetsIncomplets, fenetreDe, verifier, type Erreur, type SaisieCalculee } from './verifier';
+import { NOMS_PROJETS } from './projets';
+import { NOM_RESIDENCE, ecarterProjetsIncomplets, fenetreDe, verifier, type Erreur, type SaisieCalculee } from './verifier';
 
 type Loue = `locatifs.${number}`;
 
@@ -96,7 +97,7 @@ function simulerGroupes(s: Saisie, anneeDepart: number): readonly Simulation[] {
     logement: logement('logementAAcquerir'),
     biens: [
       bien('logementAAcquerir', NOM_RESIDENCE),
-      ...projets.map((p) => bien(p, NOMS_PROJETS[p])),
+      ...projets.map((p) => bien(p, NOMS_PROJETS[p].logement)),
       ...biensLocatifs(s).map((_, i) => bien(`locatifs.${i}`, texte(`locatifs.${i}.nom`))),
     ],
     retraite,
@@ -114,7 +115,7 @@ function simulerGroupes(s: Saisie, anneeDepart: number): readonly Simulation[] {
       ...(peutEtreMeuble(s, i) ? { meublee: { mobilier: n('marche.mobilier'), dureeMobilier: DUREE_MOBILIER, partTerrain: n(`${p}.terrain`) / 100, tourisme: false, cfe: n(`${p}.cfe`) } } : {}),
     };
   });
-  const demenagement = (p: Projet): Demenagement => ({ annee: anneeDepart + n(`${p}.age`) - age, bien: NOMS_PROJETS[p], logement: logement(p), location: location('logementAAcquerir') });
+  const demenagement = (p: Projet): Demenagement => ({ annee: anneeDepart + n(`${p}.age`) - age, bien: NOMS_PROJETS[p].logement, logement: logement(p), location: location('logementAAcquerir') });
   const saisie: SaisieModeles = {
     anneeDepart,
     enveloppe: texte('menage.enveloppe') as Enveloppe,

@@ -279,6 +279,7 @@ function champsPret(a: Atelier<'apport' | 'taux' | 'dureePret' | 'assurance' | '
   return { apport, taux, pret };
 }
 
+const champSurface = (a: Atelier<'surface'>, question: string, { bornes = SURFACES, aide = [] }: Partial<Pick<Champ, 'bornes' | 'aide'>> = {}) => a.nombre('surface', 'Surface', 'm²', bornes.min, bornes.max, { question: q(question), aide });
 const champPrix = (a: Atelier<'prix'>, bien: LireBien) => a.nombre('prix', 'Prix d’achat', '€', 10000, 10000000, { proposition: auM2(bien, 'prixM2', 1000) });
 const champLoyer = (a: Atelier<'loyer'>, bien: LireBien, libelle: string) => a.nombre('loyer', libelle, '€/mois', 50, 30000, { precision: 'Hors charges', proposition: auM2(bien, 'loyerM2', 10) });
 const champTaxe = (a: Atelier<'taxe'>, bien: LireBien) => a.nombre('taxe', 'Taxe foncière', '€/an', 0, 50000, { ...AVANCE, precision: 'Montant exact sur l’avis du bien', proposition: auM2(bien, 'taxeM2', 10) });
@@ -327,7 +328,7 @@ export function champsLogementAAcquerir(s: Saisie): readonly Champ[] {
       question: q('Dans quelle ville voulez-vous acheter'),
       aide: ['Le logement à acquérir est comparé à la location du même logement.', 'Un déménagement prévu plus tard se décrit à part.'],
     }),
-    logementAAcquerir.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max, { question: q('Quelle surface vous faut-il') }),
+    champSurface(logementAAcquerir, 'Quelle surface vous faut-il'),
     prix,
     champLoyer(logementAAcquerir, logementAAcquerirDe, 'Loyer du même logement'),
     apport,
@@ -375,7 +376,7 @@ export function champsDepart(s: Saisie): readonly Champ[] {
     depart.ouiNon('prevu', 'Départ prévu', { precision: 'Vivre dans une autre ville, à tout âge' }),
     champAge(s, depart, 'Âge au départ', aDeux(s) ? 'À quel âge moyen partirez-vous vivre ailleurs' : 'À quel âge partirez-vous vivre ailleurs'),
     depart.choix('ville', 'Ville', OPTIONS_VILLES, { question: q('Dans quelle ville habiterez-vous ensuite') }),
-    surfaceInchangee(s, depart.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max, { question: q('Quelle surface vous faudra-t-il') }), villeChangee),
+    surfaceInchangee(s, champSurface(depart, 'Quelle surface vous faudra-t-il'), villeChangee),
     champPrix(depart, departDe),
     champLoyer(depart, departDe, 'Loyer du même logement'),
     ...champsLogement(depart, departDe),
@@ -392,7 +393,7 @@ export function champsLogementPlusGrand(s: Saisie): readonly Champ[] {
   return avecEffet(s, [
     logementPlusGrand.ouiNon('prevu', 'Logement plus grand prévu', { precision: 'Plus grand ou plus cher, dans la même ville' }),
     champAge(s, logementPlusGrand, 'Âge au déménagement', aDeux(s) ? 'À quel âge moyen prendrez-vous un logement plus grand' : 'À quel âge prendrez-vous un logement plus grand'),
-    surfaceInchangee(s, logementPlusGrand.nombre('surface', 'Surface', 'm²', SURFACES_PLUS_GRAND.min, SURFACES_PLUS_GRAND.max, { question: q('Quelle surface vous faudra-t-il'), aide: ['Dans la même ville que le logement à acquérir.'] }), prixSaisiPlusCher),
+    surfaceInchangee(s, champSurface(logementPlusGrand, 'Quelle surface vous faudra-t-il', { bornes: SURFACES_PLUS_GRAND, aide: ['Dans la même ville que le logement à acquérir.'] }), prixSaisiPlusCher),
     champPrix(logementPlusGrand, logementPlusGrandDe),
     champLoyer(logementPlusGrand, logementPlusGrandDe, 'Loyer du même logement'),
     ...champsLogement(logementPlusGrand, logementPlusGrandDe),
@@ -437,7 +438,7 @@ export function champsLocatif(s: Saisie, rang: number): readonly Champ[] {
       question: q('Dans quelle ville achèteriez-vous le bien à louer'),
       aide: [...(biensLocatifs(s).length > 1 ? [`Cet écran porte sur « ${nomLocatif(s, rang)} ».`] : []), 'Le reste du bien se modifie dans la Saisie, où vous pouvez en ajouter d’autres.'],
     }),
-    a.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max, { question: q('Quelle surface aurait-il') }),
+    champSurface(a, 'Quelle surface aurait-il'),
     prix,
     loyer,
     apport,

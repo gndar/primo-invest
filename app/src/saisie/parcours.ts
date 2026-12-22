@@ -5,8 +5,8 @@ import { raisonsChoisies } from './projets';
 import { biensLocatifs, type Locatif, type Projet, type Saisie, type Valeur } from './saisie';
 import { verifier, type Erreur } from './verifier';
 
-type Condition = `${Projet}.prevu` | 'locatifs.prevu';
-type EcranPrevu = { readonly questions: readonly [IdChamp] | readonly [IdChamp, IdChamp]; readonly derives?: readonly IdChamp[]; readonly decrit?: readonly Condition[]; readonly projets?: true; readonly requiert?: readonly IdChamp[] };
+type IdPrevu = `${Projet}.prevu` | 'locatifs.prevu';
+type EcranPrevu = { readonly questions: readonly [IdChamp] | readonly [IdChamp, IdChamp]; readonly derives?: readonly IdChamp[]; readonly decrit?: readonly IdPrevu[]; readonly projets?: true; readonly requiert?: readonly IdChamp[] };
 type EtapePrevue = { readonly nom: string; readonly ecrans: readonly EcranPrevu[] };
 
 const PROJETS_PREVUS = ['depart.prevu', 'logementPlusGrand.prevu'] as const;
@@ -60,16 +60,14 @@ const ETAPES: readonly EtapePrevue[] = [
 
 const PREVUS = ETAPES.flatMap(({ nom, ecrans }) => ecrans.map((e) => ({ ...e, etape: nom }))).map((e, position) => ({ ...e, position }));
 
-export type Ecran = { readonly position: number; readonly etape: string; readonly questions: readonly Champ[]; readonly derives: readonly Champ[]; readonly decrit: readonly Condition[]; readonly projets: boolean };
+export type Ecran = { readonly position: number; readonly etape: string; readonly questions: readonly Champ[]; readonly derives: readonly Champ[]; readonly decrit: readonly IdPrevu[]; readonly projets: boolean };
 
-type Suite = { readonly saisie: Saisie; readonly anneeDepart: number; readonly ouverte?: number };
-
-function suiteDesEcrans({ saisie: s, anneeDepart, ouverte }: Suite): readonly Ecran[] {
+function suiteDesEcrans(s: Saisie, anneeDepart: number, ouverte: number | null): readonly Ecran[] {
   const champs = new Map([...champsDe(s), LOCATIF_PREVU].map((c) => [c.id, c]));
   let erreurs: readonly Erreur[] | null = null;
   const estRefusee = (c: Champ) => c.valeur(s) !== null && refusDe((erreurs ??= verifier(s, anneeDepart)), c) !== null;
   const lire = (ids: readonly IdChamp[]) => ids.flatMap((id) => champs.get(id) ?? []);
-  const estRemplie = (decrit: readonly Condition[]) => decrit.length === 0 || decrit.some((c) => champs.get(c)?.valeur(s) === OUI);
+  const estRemplie = (decrit: readonly IdPrevu[]) => decrit.length === 0 || decrit.some((c) => champs.get(c)?.valeur(s) === OUI);
   const estConnue = (c: Champ) => {
     const v = c.valeur(s);
     return v !== null && refus(c, v) === null;
@@ -87,7 +85,7 @@ function suiteDesEcrans({ saisie: s, anneeDepart, ouverte }: Suite): readonly Ec
   return suite;
 }
 
-export const ecrans = (saisie: Saisie, anneeDepart: number) => suiteDesEcrans({ saisie, anneeDepart });
+export const ecrans = (s: Saisie, anneeDepart: number) => suiteDesEcrans(s, anneeDepart, null);
 
 export const questions = (s: Saisie, anneeDepart: number): readonly Champ[] => ecrans(s, anneeDepart).flatMap((e) => e.questions);
 
@@ -104,8 +102,8 @@ export function premierIncomplet(s: Saisie, anneeDepart: number): Ecran {
 
 export type Etat = { readonly ecran: Ecran; readonly rang: number; readonly total: number; readonly precedent: Ecran | null };
 
-export function etatDuParcours(saisie: Saisie, position: number, anneeDepart: number): Etat {
-  const suite = suiteDesEcrans({ saisie, anneeDepart, ouverte: position });
+export function etatDuParcours(s: Saisie, position: number, anneeDepart: number): Etat {
+  const suite = suiteDesEcrans(s, anneeDepart, position);
   const ecran = existant(suite.find((e) => e.position >= position) ?? suite.at(-1));
   const index = suite.indexOf(ecran);
   return { ecran, rang: index + 1, total: suite.length, precedent: suite[index - 1] ?? null };

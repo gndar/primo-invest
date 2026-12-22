@@ -1,14 +1,12 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Courbes } from '../charts/differes';
 import { Invitation } from '../formulaire/Invitation';
 import { useVideDepuisLOuverture } from '../formulaire/useVideDepuisLOuverture';
 import { eurosCompacts } from '../format';
-import type { NomGroupe } from '../saisie/groupes';
 import type { Simulation } from '../saisie/simulation';
 import type { MarcheAffiche } from '../saisie/champsMarche';
 import { marcheEnUnMot } from '../saisie/libellesMarche';
 import type { MarcheSaisi } from '../saisie/marche';
-import type { Projet } from '../saisie/saisie';
 import type { Cible } from '../saisie/cibles';
 import type { Erreur, Fenetre } from '../saisie/verifier';
 import { CarteCle, LigneListe } from '../ui/Carte';
@@ -18,7 +16,6 @@ import grille from '../ui/Grille.module.css';
 import { Section } from '../ui/Section';
 import { Sheet } from '../ui/Sheet';
 import { useSelection } from '../ui/useSelection';
-import { ChoixGroupe } from './ChoixGroupe';
 import { ChoixUnite } from './ChoixUnite';
 import { Detail } from './Detail';
 import { Ecartes } from './Ecartes';
@@ -34,10 +31,9 @@ const COULEURS_PARTS = PARTS.map((p) => p.couleur);
 export function Synthese({
   vide,
   simulation,
-  simulations,
-  onGroupe,
+  choixGroupe,
+  avis,
   erreurs,
-  projetsIncomplets,
   periode,
   unite,
   onUnite,
@@ -48,10 +44,9 @@ export function Synthese({
 }: {
   vide: boolean;
   simulation: Simulation | null;
-  simulations: readonly Simulation[];
-  onGroupe: (g: NomGroupe) => void;
+  choixGroupe: ReactNode;
+  avis: ReactNode;
   erreurs: readonly Erreur[];
-  projetsIncomplets: readonly Projet[];
   periode: Fenetre | null;
   unite: Unite;
   onUnite: (u: Unite) => void;
@@ -100,11 +95,11 @@ export function Synthese({
       <Entete titre="Synthèse" logo>
         {simulation && <ChoixUnite unite={unite} onUnite={onUnite} />}
       </Entete>
-      {simulation && <ChoixGroupe simulations={simulations} groupe={simulation.groupe} onGroupe={onGroupe} />}
+      {choixGroupe}
       {meilleur && <CarteCle titre={`Meilleur scénario pour ${horizon}`} nom={meilleur.nom} valeur={meilleur.total} texte={eurosCompacts(meilleur.total)} />}
       <LigneListe libelle="Hypothèses de marché" valeur={marcheEnUnMot(marcheAffiche)} onOuvrir={() => setHypotheses(true)} />
 
-      {(!simulation || projetsIncomplets.length > 0) && <Invitation vide={false} erreurs={erreurs} projetsIncomplets={projetsIncomplets} onRemplir={onRemplir} />}
+      {avis}
       {simulation && f && (
         <>
           <div className={styles.horizon}>

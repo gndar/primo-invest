@@ -5,10 +5,10 @@ import { champsMarcheUtiles, type IdMarche } from './champsMarche';
 import { refus } from './controle';
 import { aDeux, estPrevu } from './effet';
 import type { EvenementMarcheSaisi } from './marche';
+import { NOMS_PROJETS } from './projets';
 import { biensLocatifs, estProjet, LOCATIFS_MAX, PROJETS, type Menage, type Projet, type Saisie } from './saisie';
 
 export const NOM_RESIDENCE = 'Résidence principale';
-export const NOMS_PROJETS: Record<Projet, string> = { depart: 'Logement après le départ', logementPlusGrand: 'Logement plus grand' };
 
 export type IdErreur = IdChamp | IdMarche | 'locatifs';
 
@@ -63,8 +63,8 @@ const groupeDe = (id: IdErreur) => id.split('.')[0] ?? id;
 function contexte(s: Saisie, id: IdErreur): string {
   if (id === 'depart.prevu' || id === 'depart.age' || id === 'logementPlusGrand.prevu') return '';
   if (id === 'logementPlusGrand.age') return ' dans le logement plus grand';
-  if (id.startsWith('depart.')) return ' du logement après le départ';
-  if (id.startsWith('logementPlusGrand.')) return ' du logement plus grand';
+  const groupe = groupeDe(id);
+  if (estProjet(groupe)) return ` ${NOMS_PROJETS[groupe].duLogement}`;
   if (id.startsWith('marche.evenementsMarche.')) return ' l’année du krach';
   const rang = /^locatifs\.(\d+)\./.exec(id)?.[1];
   return rang === undefined ? '' : ` de « ${nomLocatif(s, Number(rang))} »`;
@@ -176,7 +176,7 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
       if (recettes > plafond) refuser(`locatifs.${i}.regime`, `Réservé aux ${meuble ? 'recettes' : 'loyers'} de ${euros(plafond)} par an au plus, ici ${euros(Math.ceil(recettes))}`);
     });
   });
-  const noms = [NOM_RESIDENCE, ...Object.values(NOMS_PROJETS)];
+  const noms = [NOM_RESIDENCE, ...PROJETS.map((p) => NOMS_PROJETS[p].logement)];
   biensLocatifs(s).forEach((_, i) => {
     const nom = String(valide(`locatifs.${i}.nom`) ?? '').trim();
     if (noms.includes(nom)) refuser(`locatifs.${i}.nom`, 'Nom déjà utilisé');

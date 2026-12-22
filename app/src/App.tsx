@@ -16,6 +16,7 @@ import { estVide, type Saisie as SaisieMenage } from './saisie/saisie';
 import { calculer, type ChoixRetraite, type Simulation } from './saisie/simulation';
 import { fenetreDe, limitesRetraite, verifier, type IdErreur } from './saisie/verifier';
 import { Scenarios } from './scenarios/Scenarios';
+import { ChoixGroupe } from './synthese/ChoixGroupe';
 import { signalements, type Unite } from './synthese/donnees';
 import { Synthese } from './synthese/Synthese';
 import { OuvrirSynthese } from './ui/ouvrirSynthese';
@@ -123,6 +124,8 @@ export function App() {
   const vide = estVide(saisie);
   const aGuider = erreurs.some((e) => e.manquant && guidees.has(e.id));
   const remplir = () => (aGuider ? ouvrirParcours : ouvrirSaisie)(null);
+  const choixGroupe = simulation && <ChoixGroupe simulations={simulations} groupe={simulation.groupe} onGroupe={setGroupe} />;
+  const avisDeSaisie = (!simulation || projetsIncomplets.length > 0) && <Invitation vide={false} erreurs={erreurs} projetsIncomplets={projetsIncomplets} onRemplir={remplir} />;
   return (
     <div className={styles.shell}>
       <main className={styles.page}>
@@ -139,10 +142,9 @@ export function App() {
               <Synthese
                 vide={vide}
                 simulation={simulation}
-                simulations={simulations}
-                onGroupe={setGroupe}
+                choixGroupe={choixGroupe}
+                avis={avisDeSaisie}
                 erreurs={erreurs}
-                projetsIncomplets={projetsIncomplets}
                 periode={fenetreDe(retenue, anneeDepart)}
                 unite={unite}
                 onUnite={setUnite}
@@ -152,7 +154,7 @@ export function App() {
                 onCible={allerA}
               />
             )}
-            {tab === 'retraite' && simulation && <Retraite simulation={simulation} simulations={simulations} onGroupe={setGroupe} avis={projetsIncomplets.length > 0 && <Invitation vide={false} erreurs={erreurs} projetsIncomplets={projetsIncomplets} onRemplir={remplir} />} limites={limitesRetraite(retenue, anneeDepart)} unite={unite} onUnite={setUnite} onChoix={(c) => surSaisie(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
+            {tab === 'retraite' && simulation && <Retraite simulation={simulation} choixGroupe={choixGroupe} avis={avisDeSaisie} limites={limitesRetraite(retenue, anneeDepart)} unite={unite} onUnite={setUnite} onChoix={(c) => surSaisie(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
             {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} signalements={signales} anneeDepart={anneeDepart} ongletInitial={onglet} cibleInitiale={cible} onSaisie={surSaisie} onParcours={ouvrirParcours} />}
             {tab === 'scenarios' && <Scenarios />}
           </OuvrirSynthese>

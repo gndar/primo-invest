@@ -1,7 +1,7 @@
 import { eurosAuDessus, eurosCompactsAuDessus, pourcentage, pourcentageAuDessus } from '../format';
 import { anneeDeRetraite, type Entree, type Evenement, type Patrimoine, type PointTrajectoire, type RaisonInfaisabilite, type ResultatScenario } from '../moteur/simuler';
 import type { Simulation } from '../saisie/simulation';
-import { cibleACorriger, cibleDuModele, type Cible, type Signalements } from '../saisie/cibles';
+import { cibleACorriger, CIBLES_DES_MODELES, type Cible, type Signalements } from '../saisie/cibles';
 import type { RaisonModele } from '../saisie/modeles';
 import { NOM_RESIDENCE } from '../saisie/verifier';
 
@@ -36,13 +36,13 @@ const RAISONS: Record<RaisonModele, string> = {
   'locatif-meuble-differe': 'Achat différé possible seulement en location nue',
 };
 
-export type Raison = { readonly raison: string; readonly cible: Cible };
+export type RaisonAffichee = { readonly raison: string; readonly cible: Cible };
 
-export const cleRaison = ({ raison, cible }: Raison) => `${raison}/${cible.champ}`;
+export const cleRaison = ({ raison, cible }: RaisonAffichee) => `${raison}/${cible.champ}`;
 
-const sansDoublon = (raisons: readonly Raison[]): readonly Raison[] => [...new Map(raisons.map(({ raison, cible }) => [cleRaison({ raison, cible }), { raison, cible }])).values()];
+const sansDoublon = (raisons: readonly RaisonAffichee[]): readonly RaisonAffichee[] => [...new Map(raisons.map(({ raison, cible }) => [cleRaison({ raison, cible }), { raison, cible }])).values()];
 
-export const nonProposes = ({ nonProposes: n }: Simulation) => sansDoublon(n.map(({ raison }) => ({ raison: RAISONS[raison], cible: cibleDuModele(raison) })));
+export const nonProposes = ({ nonProposes: n }: Simulation) => sansDoublon(n.map(({ raison }) => ({ raison: RAISONS[raison], cible: CIBLES_DES_MODELES[raison] })));
 
 function raisonDuDepassement(bienLoue: string | null, annee: number, montant: number): string {
   const depassement = `votre budget de ${eurosAuDessus(montant)} par mois`;
@@ -88,7 +88,7 @@ function expliquer({ anneeDepart, menage }: Entree, evenements: readonly Eveneme
   }
 }
 
-type NonCalculable = Raison & Explication & { readonly motif: RaisonInfaisabilite };
+type NonCalculable = RaisonAffichee & Explication & { readonly motif: RaisonInfaisabilite };
 
 function nonCalculables({ entree, resultat }: Simulation): readonly NonCalculable[] {
   return resultat.scenarios.flatMap((s) => {

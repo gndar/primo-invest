@@ -3,10 +3,8 @@ import { Courbes } from '../charts/differes';
 import { eurosCompacts, eurosParMois } from '../format';
 import { MODES } from '../saisie/champs';
 import type { Cible } from '../saisie/cibles';
-import type { NomGroupe } from '../saisie/groupes';
 import type { ChoixRetraite, Simulation } from '../saisie/simulation';
 import type { LimitesRetraite } from '../saisie/verifier';
-import { ChoixGroupe } from '../synthese/ChoixGroupe';
 import { ChoixUnite } from '../synthese/ChoixUnite';
 import { anneeRetraite, type Unite } from '../synthese/donnees';
 import { Ecartes } from '../synthese/Ecartes';
@@ -28,9 +26,8 @@ const LEGENDE = [...PARTS_RETRAITE, COUT_DU_LOGEMENT];
 
 export function Retraite({
   simulation,
+  choixGroupe,
   avis,
-  simulations,
-  onGroupe,
   limites,
   unite,
   onUnite,
@@ -38,9 +35,8 @@ export function Retraite({
   onCible,
 }: {
   simulation: Simulation;
+  choixGroupe: ReactNode;
   avis: ReactNode;
-  simulations: readonly Simulation[];
-  onGroupe: (g: NomGroupe) => void;
   limites: LimitesRetraite;
   unite: Unite;
   onUnite: (u: Unite) => void;
@@ -71,7 +67,7 @@ export function Retraite({
   return (
     <>
       <Entete titre="Retraite" logo />
-      <ChoixGroupe simulations={simulations} groupe={simulation.groupe} onGroupe={onGroupe} />
+      {choixGroupe}
       {meilleur && <CarteCle titre="Meilleur reste à vivre à la retraite" nom={meilleur.nom} valeur={meilleur.total} texte={eurosParMois(meilleur.total)} />}
       <LigneListe libelle="Mode" valeur={MODES[choix.mode]} onOuvrir={() => setMode(true)} />
       {avis}

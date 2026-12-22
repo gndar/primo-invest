@@ -3,10 +3,10 @@ import type { Simulation } from '../saisie/simulation';
 import grille from '../ui/Grille.module.css';
 import { Icon } from '../ui/Icon';
 import { Section } from '../ui/Section';
-import { cleRaison, hypothesesNonValides, nonProposes, type Raison } from './donnees';
+import { cleRaison, hypothesesNonValides, nonProposes, type RaisonAffichee } from './donnees';
 import styles from './Ecartes.module.css';
 
-function Raisons({ titre, raisons, onCible }: { titre: string; raisons: readonly Raison[]; onCible: (c: Cible) => void }) {
+function Raisons({ titre, raisons, onCible }: { titre: string; raisons: readonly RaisonAffichee[]; onCible: (c: Cible) => void }) {
   if (raisons.length === 0) return null;
   return (
     <Section titre={titre} className={grille.grille}>

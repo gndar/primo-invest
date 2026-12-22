@@ -82,7 +82,7 @@ function QuestionProjets({ ecran, saisie, erreurs, onReponse }: { ecran: Ecran; 
   const cadre = { id, aide: AIDE_PROJETS, erreur: ecran.questions.map((c) => refusDe(erreurs, c)).find((e) => e !== null) ?? null };
   return (
     <CadreDeQuestion {...cadre} titre={<span id={id}>{QUESTION_PROJETS}</span>} seule>
-      <Boutons id={id} description={descriptionDe(cadre)} options={RAISONS} estChoisi={(r) => choisies.includes(r)} onChoix={(r) => onReponse(basculer(saisie, r), r === 'non')} />
+      <Boutons id={id} description={descriptionDe(cadre)} options={RAISONS} estChoisi={(r) => choisies.includes(r)} onChoix={(r) => onReponse(basculer(saisie, r), r === NON)} />
     </CadreDeQuestion>
   );
 }

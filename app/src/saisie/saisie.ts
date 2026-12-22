@@ -2,20 +2,20 @@ import { marcheDuProfil, PROFIL_PAR_DEFAUT, type MarcheSaisi, type Valeur } from
 
 export type { Valeur } from './marche';
 
-type Groupe<C extends string> = Readonly<Record<C, Valeur>>;
+type ValeursDe<C extends string> = Readonly<Record<C, Valeur>>;
 
-const groupe = <const C extends string>(...cles: readonly C[]) => Object.fromEntries(cles.map((c) => [c, null])) as Groupe<C>;
+const sansReponse = <const C extends string>(...cles: readonly C[]) => Object.fromEntries(cles.map((c) => [c, null])) as ValeursDe<C>;
 
 const LOGEMENT_SANS_VILLE = ['surface', 'prix', 'loyer', 'charges', 'taxe', 'copropriete', 'entretien', 'assuranceHabitation'] as const;
 const LOGEMENT = ['ville', ...LOGEMENT_SANS_VILLE] as const;
 const PRET = ['taux', 'dureePret', 'assurance', 'garantie', 'formalites'] as const;
 const LOCATION = ['recuperables', 'assuranceBailleur', 'relocation', 'bail'] as const;
 
-const MENAGE_VIDE = groupe('personnes', 'age', 'revenu1', 'revenu2', 'tranche', 'epargne', 'precaution', 'budget', 'pension', 'departALaRetraite', 'duree', 'mode', 'enveloppe');
-const LOGEMENT_A_ACQUERIR_VIDE = groupe(...LOGEMENT, 'apport', ...PRET, 'attente', 'tauxFutur', ...LOCATION);
-const DEPART_VIDE = groupe('prevu', 'age', ...LOGEMENT);
-const LOGEMENT_PLUS_GRAND_VIDE = groupe('prevu', 'age', ...LOGEMENT_SANS_VILLE);
-export const LOCATIF_VIDE = groupe('nom', 'ville', 'surface', 'prix', 'loyer', 'apport', 'regime', 'taxe', 'cfe', 'copropriete', 'entretien', ...PRET, ...LOCATION, 'terrain');
+const MENAGE_VIDE = sansReponse('personnes', 'age', 'revenu1', 'revenu2', 'tranche', 'epargne', 'precaution', 'budget', 'pension', 'departALaRetraite', 'duree', 'mode', 'enveloppe');
+const LOGEMENT_A_ACQUERIR_VIDE = sansReponse(...LOGEMENT, 'apport', ...PRET, 'attente', 'tauxFutur', ...LOCATION);
+const DEPART_VIDE = sansReponse('prevu', 'age', ...LOGEMENT);
+const LOGEMENT_PLUS_GRAND_VIDE = sansReponse('prevu', 'age', ...LOGEMENT_SANS_VILLE);
+export const LOCATIF_VIDE = sansReponse('nom', 'ville', 'surface', 'prix', 'loyer', 'apport', 'regime', 'taxe', 'cfe', 'copropriete', 'entretien', ...PRET, ...LOCATION, 'terrain');
 
 export type Menage = typeof MENAGE_VIDE;
 export type LogementAAcquerir = typeof LOGEMENT_A_ACQUERIR_VIDE;
