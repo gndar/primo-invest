@@ -34,6 +34,25 @@ jobs:
       HOME: /root
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - name: secrets
+        working-directory: .
+        shell: bash
+        env:
+          VERSION: 8.30.1
+          EMPREINTE: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: safe.directory
+          GIT_CONFIG_VALUE_0: '*'
+        run: |
+          outil=$(mktemp -d)
+          curl -fsSL --retry 3 -o "$outil/gitleaks.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v$VERSION/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "$EMPREINTE  $outil/gitleaks.tar.gz" | sha256sum -c -
+          tar xzf "$outil/gitleaks.tar.gz" -C "$outil" gitleaks
+          [ "$(git rev-parse --is-shallow-repository)" = false ]
+          git log -m -p HEAD > /dev/null
+          "$outil/gitleaks" git --log-opts="-m HEAD" --redact --no-banner --verbose .
       - run: node tooling/docs-sans-ticket.ts
       - id: site
         env:
@@ -71,10 +90,11 @@ jobs:
     name: deploiement
     needs: verify
     if: >-
-      github.event_name == 'push' ||
+      github.repository == 'gndar/primo-invest' &&
+      (github.event_name == 'push' ||
       (github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
-      github.head_ref != 'main')
+      github.head_ref != 'main'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions: {}
@@ -108,7 +128,7 @@ jobs:
   site-servi:
     name: site-servi
     needs: [verify, deploiement]
-    if: github.event_name == 'push'
+    if: github.repository == 'gndar/primo-invest' && github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

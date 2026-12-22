@@ -13,7 +13,7 @@
 
 ## Tests
 - Un bon test vérifie un comportement observable par l'interface publique d'un module, jamais un détail interne. La valeur attendue vient d'une source indépendante : l'oracle, un exemple chiffré, la spec. Jamais recalculée comme le code la calcule.
-- `npm run verify` est la seule porte : documentation, typecheck, lint, tests et cas de l'oracle, Vitest, build, Playwright. Elle tourne en CI à chaque pull request et sur `main`, sauf si ce contenu a déjà été vérifié : le site testé est alors repris (ADR 0025).
+- `npm run verify` est la seule porte : documentation, typecheck, lint, tests et cas de l'oracle, Vitest, build, Playwright. Elle tourne en CI à chaque pull request et sur `main`, sauf si ce contenu a déjà été vérifié : le site testé est alors repris (ADR 0025). La CI y ajoute une recherche de secrets dans l'historique (ADR 0034).
 - Un test Playwright tourne à 390px. S'il vérifie une mise en page (alignement, débordement, capture), ajouter `@largeurs` à son titre : il tourne aussi à 768 et 1440px (ADR 0025).
 - Déterminisme : le moteur (`app/src/moteur/`) ne lit ni l'horloge ni le hasard ; une date ou une graine est une entrée. Fuseau, langue et graine de fast-check sont fixés par la configuration de Vitest (ADR 0013).
 
