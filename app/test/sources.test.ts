@@ -55,8 +55,8 @@ describe('sources des valeurs proposées', () => {
   });
 
   it.each(Object.entries(VILLES))('retrouve les valeurs de %s dans les notes', (nom, ville) => {
-    const [, , , prix, , , loyer, taxe] = ligne('villes-types', 'C.1', nom);
-    expect([prix, loyer, taxe].flatMap(nombres)).toEqual([ville.prixM2, ville.loyerM2, ville.taxeM2]);
+    const [, , , prix, , , loyer, taxe, , ordures] = ligne('villes-types', 'C.1', nom);
+    expect([prix, loyer, taxe, ordures].flatMap(nombres)).toEqual([ville.prixM2, ville.loyerM2, ville.taxeM2, ville.orduresM2]);
     expect(ligne('valeurs-proposees', 'B.12', nomDansLaNote(nom)).slice(2).flatMap(nombres)).toEqual(ville.cfe);
   });
 

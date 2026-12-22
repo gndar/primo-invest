@@ -22,8 +22,8 @@ const TEXTES: Textes = {
       'Acheter et y vivre': 'Vous achetez votre logement dès maintenant et vous y vivez toute votre vie.',
       'Louer puis acheter': 'Vous louez votre logement pendant quelques années. Vous en achetez ensuite un équivalent et vous y vivez toute votre vie.',
       'Locataire + bien locatif': 'Vous louez votre logement toute votre vie. Dès maintenant, vous achetez un autre bien et vous le mettez en location.',
-      'Investir avant d’habiter': 'Vous louez votre logement et vous achetez un autre bien, que vous mettez en location. Plus tard, vous achetez un logement équivalent au vôtre et vous y vivez toute votre vie.',
-      'Résidence principale puis locatif': 'Vous achetez votre logement dès maintenant et vous y vivez toute votre vie. Plus tard, vous achetez un autre bien et vous le mettez en location.',
+      'Investir avant d’habiter': 'Vous louez votre logement et vous achetez un autre bien, que vous mettez en location. Plus tard, vous achetez un logement équivalent au vôtre et vous y vivez toute votre vie. Si vous avez saisi plusieurs biens locatifs, seul le premier est acheté.',
+      'Résidence principale puis locatif': 'Vous achetez votre logement dès maintenant et vous y vivez toute votre vie. Plus tard, vous achetez un autre bien et vous le mettez en location. Si vous avez saisi plusieurs biens locatifs, seul le premier est acheté.',
     },
   },
   'Je pars, je reviens à la retraite': {

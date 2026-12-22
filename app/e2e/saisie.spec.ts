@@ -97,7 +97,7 @@ test('montre prix et loyer déduits de la surface sans leur source', async ({ pa
   await saisir(page, ['Lyon']);
   await expect(page.getByRole('definition')).toHaveCount(0);
   await saisir(page, ['50']);
-  await expect(page.getByRole('definition')).toHaveText(['223\u202f000€', '760€/mois', '660€/an']);
+  await expect(page.getByRole('definition')).toHaveText(['223\u202f000€', '760€/mois', '760€/an']);
   await expect(page.getByRole('term')).toHaveText(['Prix d’achat, valeur proposée', 'Loyer du même logement, valeur proposée', 'Taxe foncière, valeur proposée']);
   await expect(page.getByRole('main')).not.toContainText(ORIGINES);
 });
@@ -488,7 +488,7 @@ test('demande à 59 ans l’âge de départ et le placement avant l’âge au d�
   await avancer(page).click();
   await expect(titre(page)).toHaveText('Synthèse');
   await expect(choixDuGroupe(page)).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Meilleur scénario pour 2032' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Meilleur scénario pour 2031' })).toBeVisible();
 });
 
 test('redemande dans le parcours une retraite déjà saisie qu’un départ rend trop proche, et la laisse corriger dès 320px', async ({ page }) => {
@@ -606,7 +606,7 @@ test('décrit un bien locatif, le crée dans la Saisie et compare ses scénarios
   await expect(page.getByRole('alert')).toHaveText('Entre 9\u202fm² et 400\u202fm²');
   await saisir(page, ['30']);
   await expect(page.getByRole('term')).toHaveText(['Prix d’achat, valeur proposée', 'Loyer perçu, valeur proposée', 'Taxe foncière, valeur proposée']);
-  await expect(page.getByRole('definition')).toHaveText(['134\u202f000€', '450€/mois', '400€/an']);
+  await expect(page.getByRole('definition')).toHaveText(['134\u202f000€', '450€/mois', '460€/an']);
   await continuer(page).click();
   await saisir(page, ['2800']);
   await avancer(page).click();
@@ -905,7 +905,7 @@ test('retrouve la seule valeur proposée d’un champ vidé', async ({ page }) =
   await expect(mode.getByRole('option', { name: /^Valeur proposée/ })).toHaveCount(0);
   await duree.fill('30');
   await mode.selectOption('capital-preserve');
-  await expect(mode).toHaveAccessibleDescription('Vous ne dépensez que les gains au-delà de l’inflation, votre capital reste intact');
+  await expect(mode).toHaveAccessibleDescription('Vous ne dépensez que les gains au-delà de l’inflation. Une baisse des marchés réduit votre capital');
   await duree.fill('');
   await duree.blur();
   await expect(duree).toHaveValue('26');
@@ -1109,7 +1109,7 @@ test('demande l’âge de départ à 60 ans dans le parcours', async ({ page }) 
   await expect(question(page, /^À quel âge partirez-vous à la retraite/)).toBeVisible();
   await champ(page).pressSequentially('66');
   await avancer(page).click();
-  await expect(page.getByRole('region', { name: 'Meilleur scénario pour 2033' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Meilleur scénario pour 2032' })).toBeVisible();
 });
 
 test('détaille le taux saisi, le passage au réel et les régimes comparés', async ({ page }) => {

@@ -97,7 +97,7 @@ Le projet de prendre un logement plus grand ou plus cher que le logement à acqu
 _À éviter_ : logement à la retraite, logement suivant, montée en gamme
 
 **Ville type** :
-Une grande ville, ou la moyenne nationale, dont le prix, le loyer et la taxe foncière au m² servent à proposer des valeurs.
+Une grande ville, ou la moyenne nationale, dont le prix, le loyer et la taxe foncière au m², taxe d'ordures ménagères comprise, servent à proposer des valeurs.
 _À éviter_ : ville de référence, marché
 
 **Valeur proposée** :

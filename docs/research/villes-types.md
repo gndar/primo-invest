@@ -1,6 +1,6 @@
-# Villes types : prix, loyer et taxe foncière au m²
+# Villes types : prix, loyer, taxe foncière et taxe d'ordures ménagères au m²
 
-État au 21 décembre 2026. Fixe les valeurs qui pré-remplissent la saisie pour douze grandes villes et la moyenne nationale. Toutes les sources ont été consultées le 21/12/2026. Aucune ville n'est choisie pour une raison personnelle (ADR 0010) : la liste suit le critère écrit en B.1.
+État au 22 décembre 2026. Fixe les valeurs qui pré-remplissent la saisie pour douze grandes villes et la moyenne nationale. Les sources ont été consultées le 21/12/2026, celles de la taxe d'ordures ménagères le 22/12/2026. Aucune ville n'est choisie pour une raison personnelle (ADR 0010) : la liste suit le critère écrit en B.1.
 
 La partie A rassemble les sources, la partie B la méthode, la partie C le tableau à reprendre, la partie D les contrôles.
 
@@ -13,7 +13,9 @@ La partie A rassemble les sources, la partie B la méthode, la partie C le table
 | Loyer charges comprises | « Estimations ANIL, à partir des données du Groupe SeLoger et de leboncoin », carte des loyers 2025, appartements, 3e trimestre 2025 : https://www.data.gouv.fr/datasets/carte-des-loyers-indicateurs-de-loyers-dannonce-par-commune-en-2025 | 11/12/2025 |
 | Loyer hors charges observé | Observatoires locaux des loyers, résultats nationaux 2025 : https://www.observatoires-des-loyers.org/datagouv/2025/Base_OP_2025_Nationale.csv ; 2024 : https://www.observatoires-des-loyers.org/datagouv/2024/Base_OP_2024_Nationale.csv | 09/12/2026 ; 14/10/2026 |
 | Taxe foncière au m² par intercommunalité, 2024 | DGFiP Statistiques n° 34, onglet « Cartes 1 » : https://www.impots.gouv.fr/sites/default/files/media/9_statistiques/0_etudes_et_stats/0_publications/dgfip_statistiques/2025/num34_05/dgfip_stat_34_tf_2025.xlsx ; moyenne nationale dans le texte : https://www.impots.gouv.fr/sites/default/files/media/9_statistiques/0_etudes_et_stats/0_publications/dgfip_statistiques/2025/num34_05/dgfip_stat_34_tf_2025.pdf | Mai 2025 |
-| Taux et valeur locative moyenne par commune, 2025 | DGFiP, fichier de recensement des éléments d'imposition (REI) 2025 : https://www.data.gouv.fr/datasets/impots-locaux-fichier-de-recensement-des-elements-dimposition-a-la-fiscalite-directe-locale-rei-4 | 21/08/2026 |
+| Taux de taxe foncière et de taxe d'ordures ménagères, valeur locative moyenne par commune, 2025 | DGFiP, fichier de recensement des éléments d'imposition (REI) 2025 : https://www.data.gouv.fr/datasets/impots-locaux-fichier-de-recensement-des-elements-dimposition-a-la-fiscalite-directe-locale-rei-4 | 21/08/2026 |
+| Frais de gestion de la taxe d'ordures ménagères : 8% | Réponse ministérielle à la question n° 917, Assemblée nationale (CGI art. 1641) : https://www.assemblee-nationale.fr/dyn/17/questions/QANR5L17QE917.pdf | Lue le 22/12/2026 |
+| Redevable de la taxe d'ordures ménagères, remboursement par le locataire | Service-public, fiche F22730 : https://www.service-public.gouv.fr/particuliers/vosdroits/F22730 | 25/09/2026 |
 | Surface et occupation des logements | Insee, recensement 2023, fichier détail « Logements ordinaires » : https://www.insee.fr/fr/statistiques/9070285 | 2026 |
 | Prix, recoupement | Notaires de France, note de conjoncture immobilière n° 71, prix médian des appartements anciens au 4e trimestre 2025 : https://scp-mourer-trens.notaires.fr/images/note_conjonc-immo/2026/Note_conjoncture_immo_n71.pdf | Avril 2026 |
 | Taxe foncière, recoupement | UNPI, Observatoire national des taxes foncières, 20e édition, données 2025 : https://unpi.org/fr/1/164/1306/Observatoire-national-des-taxes-foncieres-(periode-2005-2025-et-donnees-2026-pour-200-grandes-villes).html | 15/10/2026 |
@@ -54,31 +56,59 @@ Montant moyen par m² des locaux d'habitation en 2024, publié par la DGFiP : 
 
 L'édition suivante (n° 46, mai 2026, année 2025) est écartée : ses montants au m² sont inférieurs d'environ 40% à ceux de 2024 alors qu'elle annonce elle-même une hausse, et ils ne redonnent pas le total national (D.3).
 
+### B.5 Taxe d'enlèvement des ordures ménagères au m²
+
+Le propriétaire la paie avec la taxe foncière, sur le même avis. Un locataire la rembourse : elle est déjà dans ses charges (`valeurs-proposees.md` B.6). **Estimation** par commune, à partir du REI 2025 :
+
+montant au m² = valeur locative moyenne (`VLMTEOMCOM`) × 50% × taux × 1,08 / surface moyenne
+
+- **Taux** : montant de la taxe / base, sur toutes les zones de la commune (`F21` à `F83`). Une seule de ces villes a deux zones, Bordeaux : 9,31% et 7,18%, soit 7,60% en moyenne.
+- **1,08** : frais de gestion de l'État. La taxe foncière de B.4 comprend aussi les siens.
+- **Surface** : méthode de D.3, pour les résidences principales de la commune.
+- **Moyenne nationale** : somme des montants / somme des surfaces, sur les 24 232 communes qui perçoivent cette taxe, part incitative comprise. Les autres font payer une redevance ou utilisent leur budget général : ces montants ne sont pas dans la source.
+
+| Ville | Valeur locative moyenne | Taux 2025 | Surface moyenne | Taxe au m², frais compris |
+|---|---|---|---|---|
+| Paris | 8 485€ | 6,21% | 56,8 m² | 5,01€ |
+| Marseille | 3 914€ | 18,10% | 66,4 m² | 5,76€ |
+| Toulouse | 4 019€ | 8,10% | 64,1 m² | 2,74€ |
+| Lyon | 4 706€ | 5,19% | 65,6 m² | 2,01€ |
+| Nice | 4 911€ | 10,46% | 62,9 m² | 4,41€ |
+| Nantes | 3 899€ | 7,95% | 68,0 m² | 2,46€ |
+| Montpellier | 4 190€ | 14,62% | 62,3 m² | 5,31€ |
+| Bordeaux | 4 734€ | 7,60% | 68,4 m² | 2,84€ |
+| Lille | 2 717€ | 14,64% | 62,9 m² | 3,42€ |
+| Rennes | 3 837€ | 9,85% | 65,8 m² | 3,10€ |
+| Reims | 4 177€ | 9,00% | 71,9 m² | 2,82€ |
+| Toulon | 4 378€ | 11,84% | 69,7 m² | 4,02€ |
+
+**Bien loué.** La taxe est dans la taxe foncière payée par le bailleur et dans les charges qu'il récupère (13€ par m², `valeurs-proposees.md` B.6) : les deux s'annulent, sans double compte. Elle reste à sa charge pendant la vacance, et quand une copropriété faible ou nulle plafonne les charges récupérables sous son montant.
+
 ## C. Valeurs retenues
 
 ### C.1 Tableau à reprendre
 
-Unités : prix en € par m² ; loyers en € par m² et par mois ; taxe foncière en € par m² et par an. « Mesuré » : valeur lue ou médiane calculée sur la source. « Estimé » : formule de B.3. Le loyer charges comprises est donné pour contrôle ; le simulateur reprend le loyer hors charges.
+Unités : prix en € par m² ; loyers en € par m² et par mois ; taxe foncière et taxe d'ordures ménagères en € par m² et par an. « Mesuré » : valeur lue ou médiane calculée sur la source. « Estimé » : formule de B.3 ou de B.5. Le simulateur propose la somme des deux taxes. Le loyer charges comprises est donné pour contrôle ; le simulateur reprend le loyer hors charges.
 
-| Ville | Code Insee | Population 2025 | Prix (mesuré, 2025) | Ventes | Loyer charges comprises (T3 2025) | Loyer hors charges (estimé, T3 2025) | Taxe foncière (mesuré, 2024) | Intercommunalité de la taxe foncière |
-|---|---|---|---|---|---|---|---|---|
-| Paris | 75056 | 2 089 752 | 9 712 | 29 175 | 31,72 (estimé) | 28,9 | 19,96 | Métropole du Grand Paris |
-| Marseille | 13055 | 891 244 | 3 197 | 10 479 | 16,18 (estimé) | 14,7 | 17,53 | Métropole d'Aix-Marseille-Provence |
-| Toulouse | 31555 | 523 875 | 3 250 | 6 781 | 13,98 | 12,7 | 16,96 | Toulouse Métropole |
-| Lyon | 69123 | 518 921 | 4 462 | 6 723 | 16,55 (estimé) | 15,1 | 13,24 | Métropole de Lyon |
-| Nice | 06088 | 360 751 | 4 853 | 7 298 | 20,43 | 18,6 | 18,73 | Métropole Nice Côte d'Azur |
-| Nantes | 44109 | 331 105 | 3 389 | 3 972 | 14,50 | 13,2 | 15,35 | Nantes Métropole |
-| Montpellier | 34172 | 314 309 | 3 393 | 4 098 | 15,49 | 14,1 | 20,69 | Montpellier Méditerranée Métropole |
-| Bordeaux | 33063 | 272 596 | 4 124 | 3 429 | 15,99 | 14,6 | 17,33 | Bordeaux Métropole |
-| Lille | 59350 | 236 369 | 3 713 | 2 599 | 15,76 | 14,3 | 11,18 | Métropole Européenne de Lille |
-| Rennes | 35238 | 233 392 | 3 702 | 2 863 | 14,87 | 13,5 | 13,52 | Rennes Métropole |
-| Reims | 51454 | 179 079 | 2 638 | 1 932 | 13,10 | 11,9 | 12,30 | CU du Grand Reims |
-| Toulon | 83137 | 175 839 | 2 701 | 2 592 | 14,43 | 13,1 | 20,35 | Métropole Toulon-Provence-Méditerranée |
-| Moyenne nationale | — | — | 3 311 | 358 122 | 15,95 (estimé) | 14,5 | 12,5 | France entière |
+| Ville | Code Insee | Population 2025 | Prix (mesuré, 2025) | Ventes | Loyer charges comprises (T3 2025) | Loyer hors charges (estimé, T3 2025) | Taxe foncière (mesuré, 2024) | Intercommunalité de la taxe foncière | Taxe d'ordures ménagères (estimé, 2025) |
+|---|---|---|---|---|---|---|---|---|---|
+| Paris | 75056 | 2 089 752 | 9 712 | 29 175 | 31,72 (estimé) | 28,9 | 19,96 | Métropole du Grand Paris | 5,01 |
+| Marseille | 13055 | 891 244 | 3 197 | 10 479 | 16,18 (estimé) | 14,7 | 17,53 | Métropole d'Aix-Marseille-Provence | 5,76 |
+| Toulouse | 31555 | 523 875 | 3 250 | 6 781 | 13,98 | 12,7 | 16,96 | Toulouse Métropole | 2,74 |
+| Lyon | 69123 | 518 921 | 4 462 | 6 723 | 16,55 (estimé) | 15,1 | 13,24 | Métropole de Lyon | 2,01 |
+| Nice | 06088 | 360 751 | 4 853 | 7 298 | 20,43 | 18,6 | 18,73 | Métropole Nice Côte d'Azur | 4,41 |
+| Nantes | 44109 | 331 105 | 3 389 | 3 972 | 14,50 | 13,2 | 15,35 | Nantes Métropole | 2,46 |
+| Montpellier | 34172 | 314 309 | 3 393 | 4 098 | 15,49 | 14,1 | 20,69 | Montpellier Méditerranée Métropole | 5,31 |
+| Bordeaux | 33063 | 272 596 | 4 124 | 3 429 | 15,99 | 14,6 | 17,33 | Bordeaux Métropole | 2,84 |
+| Lille | 59350 | 236 369 | 3 713 | 2 599 | 15,76 | 14,3 | 11,18 | Métropole Européenne de Lille | 3,42 |
+| Rennes | 35238 | 233 392 | 3 702 | 2 863 | 14,87 | 13,5 | 13,52 | Rennes Métropole | 3,1 |
+| Reims | 51454 | 179 079 | 2 638 | 1 932 | 13,10 | 11,9 | 12,30 | CU du Grand Reims | 2,82 |
+| Toulon | 83137 | 175 839 | 2 701 | 2 592 | 14,43 | 13,1 | 20,35 | Métropole Toulon-Provence-Méditerranée | 4,02 |
+| Moyenne nationale | — | — | 3 311 | 358 122 | 15,95 (estimé) | 14,5 | 12,5 | France entière | 2,75 |
 
 ### C.2 Valeur manquante : Strasbourg
 
-Prix DVF : **manquant**, la source ne couvre pas l'Alsace. Loyer 15,57€ charges comprises, 14,2€ hors charges (estimé) ; taxe foncière 12,99€ (Eurométropole de Strasbourg). Les notaires donnent 3 470€ par m² au 4e trimestre 2025, sur un trimestre et une autre base : la valeur n'entre pas dans la colonne.
+Prix DVF : **manquant**, la source ne couvre pas l'Alsace. Loyer 15,57€ charges comprises, 14,2€ hors charges (estimé) ; taxe foncière 12,99€ (Eurométropole de Strasbourg) ; taxe d'ordures ménagères 3,38€ (estimé, B.5). Les notaires donnent 3 470€ par m² au 4e trimestre 2025, sur un trimestre et une autre base : la valeur n'entre pas dans la colonne.
 
 ## D. Contrôles
 
@@ -135,7 +165,11 @@ Les montants de 2024 redonnent le total à 1% près, ceux de 2025 non. La DGFiP 
 | Reims | 12,30 | 15,9 | +30% |
 | Toulon | 20,35 | 20,0 | −2% |
 
-### D.5 Vraisemblance
+### D.5 Taxe d'ordures ménagères : retour au total national
+
+Sur tous les logements des communes du REI, la formule de B.5 sans frais de gestion donne 6,8 milliards d'euros, soit 77% des 8,8 milliards du fichier, locaux professionnels compris. La part des seuls logements n'est pas publiée : le résultat est plausible, pas vérifié. La même formule appliquée à la taxe foncière donne 32,3 milliards d'euros sans frais de gestion, contre 40,2 publiés frais compris (D.3) : la taxe d'ordures ménagères est donc plutôt sous-estimée.
+
+### D.6 Vraisemblance
 
 Loyer hors charges annuel / prix : de 3,6% à Paris à 5,8% à Toulon, 5,3% pour la France. Taxe foncière / loyer hors charges mensuel : de 0,7 mois à Paris à 1,6 mois à Toulon, 0,9 pour la France. Aucune ville ne sort du groupe.
 
@@ -148,4 +182,5 @@ Loyer hors charges annuel / prix : de 3,6% à Paris à 5,8% à Toulon, 5,3% po
 5. **Loyer d'un appartement type de 52 m²** : un studio se loue plus cher au m², un grand logement moins cher. Le plafond légal des villes en encadrement des loyers n'est pas vérifié.
 6. **Prix** : surface réelle bâtie déclarée à la DGFiP, pas surface Carrez. Un logement neuf vendu achevé porte aussi la nature « Vente » et n'est pas écarté.
 7. **Périmètre national** : le prix exclut l'Alsace, la Moselle et Mayotte ; le loyer n'exclut que Mayotte.
-8. **Mise à jour** : DVF en avril et en octobre, carte des loyers en décembre. La carte des loyers 2026 n'était pas trouvée sur data.gouv.fr au 21/12/2026.
+8. **Taxe d'ordures ménagères** : estimée (B.5), plutôt basse (D.5), aux taux de 2025. L'avis de taxe foncière du bien donne le montant exact.
+9. **Mise à jour** : DVF en avril et en octobre, carte des loyers en décembre. La carte des loyers 2026 n'était pas trouvée sur data.gouv.fr au 21/12/2026.
