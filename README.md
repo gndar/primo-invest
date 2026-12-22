@@ -15,8 +15,8 @@ Les scénarios sont rangés par groupes, selon ce que vous prévoyez :
 
 | Groupe | Question |
 |---|---|
-| Je reste | Vaut-il mieux louer ou acheter, avec ou sans bien locatif ? |
-| Je pars, je reviens à la retraite | Faut-il acheter avant de partir ? |
+| Je reste toute ma vie là où je suis | Vaut-il mieux louer ou acheter, avec ou sans bien locatif ? |
+| Je pars de ma ville, je reviens à la retraite | Faut-il acheter avant de partir ? |
 | Je pars pour de bon | Faut-il revendre son logement ou le garder en location ? |
 | Plus-value | A-t-on intérêt à revendre pour acheter plus grand ? |
 
