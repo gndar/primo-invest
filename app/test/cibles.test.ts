@@ -33,7 +33,6 @@ describe('champ à remplir pour qu’un scénario soit proposé', () => {
     expect(ecartes(SAISIE_ESSENTIELLE).find((g) => g.raison === 'Aucun bien locatif saisi')).toEqual({
       raison: 'Aucun bien locatif saisi',
       cible: { onglet: 'locatifs', champ: 'locatifs.ajout' },
-      noms: ['Locataire + bien locatif', 'Investir avant d’habiter', 'Résidence principale puis locatif'],
     });
   });
 });
@@ -44,24 +43,24 @@ const DEUX_LOCATIFS = ajouterLocatif(SAISIE_COMPLETE, { ...SAISIE_COMPLETE.locat
 const TROP_CHER = { prix: 500000, apport: 45000 };
 const enTropCher = (rang: number) => ({ [`locatifs.${rang}.prix`]: TROP_CHER.prix, [`locatifs.${rang}.apport`]: TROP_CHER.apport });
 
-const lignes = (s: Saisie) => hypothesesNonValides(simuler(s)).map(({ raison, cible, noms }) => [raison, cible?.champ, noms]);
+const lignes = (s: Saisie) => hypothesesNonValides(simuler(s)).map(({ raison, cible }) => [raison, cible?.champ]);
 
 describe('champ à corriger pour qu’un scénario soit calculable', () => {
-  it.each<[RegExp, Readonly<Record<string, Valeur>>, Cible['champ'], string]>([
-    [/^En 2027, votre logement dépasse votre budget de [\d\u202f]+€ par mois$/, { 'menage.budget': 300 }, 'menage.budget', 'Rester locataire'],
-    [/^En 2027, « Studio » vous fait dépasser votre budget de [\d\u202f]+€ par mois$/, { 'menage.budget': 1900, 'locatifs.0.loyer': 100 }, 'locatifs.0.prix', 'Locataire + bien locatif'],
-    [/^En 2035, votre résidence principale mise en location vous fait dépasser votre budget de [\d\u202f]+€ par mois$/, { 'menage.budget': 1900 }, 'logementAAcquerir.prix', 'Acheter puis louer la résidence principale'],
-    [/^En 2030, votre épargne disponible ne couvrira pas les frais d’achat\u202f: il manquera \d+k€$/, { 'logementAAcquerir.prix': 2000000 }, 'logementAAcquerir.prix', 'Louer puis acheter'],
-    [/^En 2035, votre épargne disponible et la revente de votre logement ne couvriront pas les frais d’achat\u202f: il manquera \d+k€$/, { 'suivante.prix': 9000000 }, 'suivante.prix', 'Acheter la résidence principale'],
-    [/^Votre apport dépasse votre épargne disponible de 5k€$/, { 'logementAAcquerir.apport': 50000 }, 'logementAAcquerir.apport', 'Acheter la résidence principale'],
-    [/^Votre apport ne couvre pas les frais d’achat\u202f: il manque \d+k€$/, { 'logementAAcquerir.apport': 5000 }, 'logementAAcquerir.apport', 'Acheter la résidence principale'],
-    [/^Votre apport et le mobilier dépassent votre épargne disponible de \d+k€$/, { 'locatifs.0.regime': 'lmnp-reel', 'locatifs.0.apport': 45000 }, 'locatifs.0.apport', 'Locataire + bien locatif'],
-    [/^Taux d’endettement trop élevé\u202f: \d+(,\d)?% pour 35% au plus$/, { 'logementAAcquerir.prix': 480000, 'logementAAcquerir.apport': 45000 }, 'logementAAcquerir.prix', 'Acheter la résidence principale'],
-    [/^Taux d’endettement trop élevé\u202f: \d+(,\d)?% pour 35% au plus$/, { 'suivante.prix': 1200000 }, 'suivante.prix', 'Acheter la résidence principale'],
-    [/^Loyers meublés trop élevés\u202f: le statut de loueur professionnel n’est pas pris en charge$/, { 'locatifs.0.regime': 'lmnp-reel', 'locatifs.0.loyer': 4500 }, 'locatifs.0.loyer', 'Locataire + bien locatif'],
-  ])('%s, %o', (raison, valeurs, champ, nom) => {
+  it.each<[RegExp, Readonly<Record<string, Valeur>>, Cible['champ']]>([
+    [/^En 2027, votre logement dépasse votre budget de [\d\u202f]+€ par mois$/, { 'menage.budget': 300 }, 'menage.budget'],
+    [/^En 2027, « Studio » vous fait dépasser votre budget de [\d\u202f]+€ par mois$/, { 'menage.budget': 1900, 'locatifs.0.loyer': 100 }, 'locatifs.0.prix'],
+    [/^En 2035, votre résidence principale mise en location vous fait dépasser votre budget de [\d\u202f]+€ par mois$/, { 'menage.budget': 1900 }, 'logementAAcquerir.prix'],
+    [/^En 2030, votre épargne disponible ne couvrira pas les frais d’achat\u202f: il manquera \d+k€$/, { 'logementAAcquerir.prix': 2000000 }, 'logementAAcquerir.prix'],
+    [/^En 2035, votre épargne disponible et la revente de votre logement ne couvriront pas les frais d’achat\u202f: il manquera \d+k€$/, { 'suivante.prix': 9000000 }, 'suivante.prix'],
+    [/^Votre apport dépasse votre épargne disponible de 5k€$/, { 'logementAAcquerir.apport': 50000 }, 'logementAAcquerir.apport'],
+    [/^Votre apport ne couvre pas les frais d’achat\u202f: il manque \d+k€$/, { 'logementAAcquerir.apport': 5000 }, 'logementAAcquerir.apport'],
+    [/^Votre apport et le mobilier dépassent votre épargne disponible de \d+k€$/, { 'locatifs.0.regime': 'lmnp-reel', 'locatifs.0.apport': 45000 }, 'locatifs.0.apport'],
+    [/^Taux d’endettement trop élevé\u202f: \d+(,\d)?% pour 35% au plus$/, { 'logementAAcquerir.prix': 480000, 'logementAAcquerir.apport': 45000 }, 'logementAAcquerir.prix'],
+    [/^Taux d’endettement trop élevé\u202f: \d+(,\d)?% pour 35% au plus$/, { 'suivante.prix': 1200000 }, 'suivante.prix'],
+    [/^Loyers meublés trop élevés\u202f: le statut de loueur professionnel n’est pas pris en charge$/, { 'locatifs.0.regime': 'lmnp-reel', 'locatifs.0.loyer': 4500 }, 'locatifs.0.loyer'],
+  ])('%s, %o', (raison, valeurs, champ) => {
     const saisie = modifier(SAISIE_COMPLETE, valeurs);
-    expect(lignes(saisie)).toContainEqual([expect.stringMatching(raison), champ, expect.arrayContaining([nom])]);
+    expect(lignes(saisie)).toContainEqual([expect.stringMatching(raison), champ]);
     expect(signalements(simuler(saisie)).get(champ)).toContainEqual(expect.stringMatching(raison));
     expect(signalements(simuler(SAISIE_COMPLETE)).size).toBe(0);
   });
@@ -69,20 +68,19 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
   it('désigne le bon bien locatif', () => {
     const saisie = modifier(DEUX_LOCATIFS, enTropCher(1));
     const endettement = expect.stringMatching(/^Taux d’endettement trop élevé/);
-    expect(lignes(saisie)).toEqual([[endettement, 'locatifs.1.prix', ['Locataire + Deux-pièces']]]);
+    expect(lignes(saisie)).toEqual([[endettement, 'locatifs.1.prix']]);
     expect([...signalements(simuler(saisie))]).toEqual([['locatifs.1.prix', [endettement]]]);
   });
 
   it('désigne le bien loué qui fait dépasser le budget, pas le budget', () => {
     const saisie = modifier(DEUX_LOCATIFS, { 'menage.budget': 2000, 'locatifs.1.prix': 200000, 'locatifs.1.loyer': 100 });
-    expect(lignes(saisie)).toContainEqual([expect.stringMatching(/^En 2027, « Deux-pièces » vous fait dépasser votre budget de/), 'locatifs.1.prix', ['Locataire + Deux-pièces']]);
+    expect(lignes(saisie)).toContainEqual([expect.stringMatching(/^En 2027, « Deux-pièces » vous fait dépasser votre budget de/), 'locatifs.1.prix']);
     expect(signalements(simuler(saisie)).has('menage.budget')).toBe(false);
   });
 
   it('garde le budget quand le logement suffit à le dépasser', () => {
     const lignesDuBudget = lignes(modifier(SAISIE_COMPLETE, { 'menage.budget': 300 }));
-    expect(lignesDuBudget).toContainEqual([expect.stringMatching(/^En 2027, votre logement dépasse votre budget de/), 'menage.budget', expect.arrayContaining(['Rester locataire'])]);
-    expect(lignesDuBudget).toContainEqual([expect.stringMatching(/^En 2027, votre logement dépasse votre budget de/), 'menage.budget', expect.arrayContaining(['Locataire + bien locatif'])]);
+    expect(lignesDuBudget).toContainEqual([expect.stringMatching(/^En 2027, votre logement dépasse votre budget de/), 'menage.budget']);
   });
 
   it.each<[string | null, string, Cible['champ']]>([
@@ -92,14 +90,21 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
     const base = simuler(DEUX_LOCATIFS);
     const nom = 'Locataire + Studio';
     const simulation: Simulation = { ...base, resultat: { scenarios: [{ nom, faisable: false, raison: { code: 'cout-logement-superieur-au-budget', annee: 2030, bien, montant: 166.5 } }] } };
-    expect(hypothesesNonValides(simulation)).toEqual([{ raison, cible: expect.objectContaining({ champ }), noms: [nom] }]);
+    expect(hypothesesNonValides(simulation)).toEqual([{ raison, cible: expect.objectContaining({ champ }) }]);
+  });
+
+  it('ne montre qu’une fois une raison commune à plusieurs scénarios', () => {
+    const base = simuler(SAISIE_COMPLETE);
+    const bloque = (nom: string, annee: number) => ({ nom, faisable: false as const, raison: { code: 'cout-logement-superieur-au-budget' as const, annee, bien: null, montant: 166.5 } });
+    const simulation: Simulation = { ...base, resultat: { scenarios: [bloque('Rester locataire', 2030), bloque('Louer puis acheter', 2030), bloque('Locataire + bien locatif', 2031)] } };
+    expect(hypothesesNonValides(simulation).map((l) => l.raison)).toEqual(['En 2030, votre logement dépasse votre budget de 167€ par mois', 'En 2031, votre logement dépasse votre budget de 167€ par mois']);
   });
 
   it('sépare deux biens en cause pour la même raison', () => {
     const saisie = modifier(DEUX_LOCATIFS, { ...enTropCher(0), ...enTropCher(1) });
     const endettement = lignes(saisie).filter(([raison]) => (raison as string).startsWith('Taux d’endettement trop élevé'));
-    expect(endettement).toContainEqual([expect.any(String), 'locatifs.0.prix', expect.arrayContaining(['Locataire + Studio'])]);
-    expect(endettement).toContainEqual([expect.any(String), 'locatifs.1.prix', ['Locataire + Deux-pièces']]);
+    expect(endettement).toContainEqual([expect.any(String), 'locatifs.0.prix']);
+    expect(endettement).toContainEqual([expect.any(String), 'locatifs.1.prix']);
   });
 
   it.each([
@@ -108,7 +113,7 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
     ['Locataire + bien locatif', 2027, 'Studio', 'locatifs.0.dureePret'],
   ])('mène à la durée du prêt trop longue\u202f: %s en %i', (nom, annee, bien, champ) => {
     const simulation: Simulation = { ...simuler(SAISIE_COMPLETE), resultat: { scenarios: [{ nom, faisable: false, raison: { code: 'duree-hcsf', annee, bien } }] } };
-    expect(hypothesesNonValides(simulation)).toEqual([{ raison: 'Durée du prêt trop longue', cible: expect.objectContaining({ champ }), noms: [nom] }]);
+    expect(hypothesesNonValides(simulation)).toEqual([{ raison: 'Durée du prêt trop longue', cible: expect.objectContaining({ champ }) }]);
   });
 
   it('désigne le bien que donne le moteur quand deux achats tombent la même année', () => {
@@ -121,7 +126,7 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
       entree: { ...base.entree, scenarios: [{ nom, enveloppe: 'pea', evenements: [residence!, achat!] }] },
       resultat: { scenarios: [{ nom, faisable: false, raison: { code: 'taux-endettement-hcsf', annee: 2027, bien: 'Studio', tauxEndettement: 0.3564, tauxMax: 0.35 } }] },
     };
-    expect(hypothesesNonValides(simulation)).toEqual([{ raison: 'Taux d’endettement trop élevé\u202f: 35,7% pour 35% au plus', cible: { onglet: 'locatifs', champ: 'locatifs.0.prix' }, noms: [nom] }]);
+    expect(hypothesesNonValides(simulation)).toEqual([{ raison: 'Taux d’endettement trop élevé\u202f: 35,7% pour 35% au plus', cible: { onglet: 'locatifs', champ: 'locatifs.0.prix' } }]);
   });
 
   it('ne signale que la première année d’une même raison', () => {
