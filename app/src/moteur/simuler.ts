@@ -87,7 +87,8 @@ export type Faits = {
 
 export type RaisonInfaisabilite = { readonly annee: number } & (
   | { readonly code: 'cout-logement-superieur-au-budget'; readonly bien: string | null; readonly montant: number }
-  | { readonly code: 'apport-superieur-a-l-epargne' | 'apport-inferieur-aux-frais' | 'vente-inferieure-au-pret'; readonly bien: string; readonly montant: number }
+  | { readonly code: 'apport-superieur-a-l-epargne' | 'apport-inferieur-aux-frais'; readonly bien: string; readonly montant: number }
+  | { readonly code: 'vente-inferieure-au-pret'; readonly bien: string; readonly montant: number }
   | { readonly code: 'taux-endettement-hcsf'; readonly bien: string; readonly tauxEndettement: number | 'aucun-revenu'; readonly tauxMax: number }
   | { readonly code: 'statut-lmp' | 'duree-hcsf'; readonly bien: string }
 );
