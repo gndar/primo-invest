@@ -340,8 +340,10 @@ describe('parcours guidé, de bout en bout', () => {
       const essais = ids.reduce<readonly (readonly Valeur[])[]>((suite, id) => suite.flatMap((debut) => (valeurs[id] ?? []).map((v) => [...debut, v])), [[]]);
       let acceptee: Reponses | null = null;
       const proposee = accepteProposition();
-      const tentatives = ouvert.projets ? [poserLesProjets(depart.projets.length > 0 ? depart.projets : ['non']), poserLesProjets(['non'])] : proposee ? [proposee] : ordonner(essais).map((essai) => essai.reduce((avant, v, i) => taper(avant, ids[i]!, v), r));
-      for (const x of tentatives) {
+      const essayer = (essai: readonly Valeur[]) => () => essai.reduce((avant, v, i) => taper(avant, ids[i]!, v), r);
+      const projets = [depart.projets, []].map((p) => () => poserLesProjets(p.length > 0 ? p : ['non']));
+      for (const tentative of ouvert.projets ? projets : proposee ? [() => proposee] : ordonner(essais).map(essayer)) {
+        const x = tentative();
         const s = saisieDuParcours(x);
         const { ecran } = etatDuParcours(s, ici);
         if (ecran.position !== ici || !estAccepte(s, ecran, verifier(s, ANNEE))) continue;
