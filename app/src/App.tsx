@@ -78,7 +78,9 @@ export function App() {
   const saisieDifferee = useDeferredValue(saisie);
   const saisieCalculee = tab === 'saisie' ? saisieDifferee : saisie;
   const calcul = useMemo(() => (affichee ? calculer(saisieCalculee, anneeDepart) : null), [affichee, saisieCalculee, anneeDepart]);
-  const simulation = calcul && 'simulation' in calcul ? calcul.simulation : null;
+  const reussi = calcul && 'simulation' in calcul ? calcul : null;
+  const simulation = reussi?.simulation ?? null;
+  const { saisie: retenue, projetsIncomplets } = reussi ?? { saisie, projetsIncomplets: [] };
   const signales = useMemo(() => (simulation ? signalements(simulation) : SANS_SIGNALEMENT), [simulation]);
   const select = (next: Tab) => {
     setParAction(false);
@@ -135,7 +137,8 @@ export function App() {
                 vide={vide}
                 simulation={simulation}
                 erreurs={erreurs}
-                periode={fenetreDe(saisie, anneeDepart)}
+                projetsIncomplets={projetsIncomplets}
+                periode={fenetreDe(retenue, anneeDepart)}
                 unite={unite}
                 onUnite={setUnite}
                 marcheAffiche={marcheAffiche(saisie)}
@@ -144,7 +147,7 @@ export function App() {
                 onCible={allerA}
               />
             )}
-            {tab === 'retraite' && simulation && <Retraite simulation={simulation} limites={limitesRetraite(saisie, anneeDepart)} unite={unite} onUnite={setUnite} onChoix={(c) => surSaisie(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
+            {tab === 'retraite' && simulation && <Retraite simulation={simulation} avis={projetsIncomplets.length > 0 && <Invitation vide={false} erreurs={erreurs} projetsIncomplets={projetsIncomplets} onRemplir={remplir} />} limites={limitesRetraite(retenue, anneeDepart)} unite={unite} onUnite={setUnite} onChoix={(c) => surSaisie(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
             {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} signalements={signales} anneeDepart={anneeDepart} ongletInitial={onglet} cibleInitiale={cible} onSaisie={surSaisie} onParcours={ouvrirParcours} />}
             {tab === 'scenarios' && <Scenarios />}
           </OuvrirSynthese>

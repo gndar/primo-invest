@@ -6,7 +6,7 @@ import { proposer, type Financement, type LocatifSaisi, type Location, type NonP
 import { DUREE_MOBILIER } from './references';
 import { regimesAppliques } from './regimes';
 import { biensLocatifs, estHabite, PROJETS, type Habite, type Saisie, type Valeur } from './saisie';
-import { NOM_RESIDENCE, NOMS_PROJETS, fenetreDe, verifier, type Erreur } from './verifier';
+import { NOM_RESIDENCE, NOMS_PROJETS, ecarterProjetsIncomplets, fenetreDe, verifier, type Erreur, type SaisieCalculee } from './verifier';
 
 type Loue = `locatifs.${number}`;
 
@@ -14,11 +14,12 @@ export type ChoixRetraite = Pick<Retraite, 'mode' | 'ageDepart' | 'duree'>;
 
 export type Simulation = { readonly entree: Entree; readonly resultat: Resultat; readonly nonProposes: readonly NonPropose[] };
 
-export type Calcul = { readonly simulation: Simulation } | { readonly erreurs: readonly Erreur[] };
+export type Calcul = (SaisieCalculee & { readonly simulation: Simulation }) | { readonly erreurs: readonly Erreur[] };
 
 export function calculer(s: Saisie, anneeDepart: number): Calcul {
-  const erreurs = verifier(s, anneeDepart);
-  return erreurs.length > 0 ? { erreurs } : { simulation: simulerSaisie(s, anneeDepart) };
+  const calculee = ecarterProjetsIncomplets(s, anneeDepart);
+  const erreurs = verifier(calculee.saisie, anneeDepart);
+  return erreurs.length > 0 ? { erreurs } : { ...calculee, simulation: simulerSaisie(calculee.saisie, anneeDepart) };
 }
 
 function plafondDepasse(r: ResultatScenario, { bien, location: { regime } }: LocatifSaisi): boolean {

@@ -5,10 +5,11 @@ import { CHAMPS_MARCHE, portee } from '../src/saisie/champsMarche';
 import { lireNombre } from '../src/saisie/controle';
 import { champsDe, champsLocatif, champsLogementAAcquerir, champsDepart, valeurEffective } from '../src/saisie/champs';
 import { marcheDuProfil } from '../src/saisie/marche';
-import { ecrans, ecranSuivant, estAccepte, etatDuParcours, premierIncomplet, questions, repondre, retireDesBiens, saisieDuParcours, type Reponses } from '../src/saisie/parcours';
-import { ajouterLocatif, biensLocatifs, estVide, retirerLocatif, SAISIE_VIDE, type Menage, type Saisie, type Valeur } from '../src/saisie/saisie';
+import { accepter, ecrans, ecranSuivant, estAccepte, etatDuParcours, premierIncomplet, questions, repondre, retireDesBiens, saisieDuParcours, type Reponses } from '../src/saisie/parcours';
+import { ajouterLocatif, biensLocatifs, estVide, PROJETS, retirerLocatif, SAISIE_VIDE, type Menage, type Projet, type Saisie, type Valeur } from '../src/saisie/saisie';
 import { calculer, type Simulation } from '../src/saisie/simulation';
 import { regimesAppliques } from '../src/saisie/regimes';
+import { basculer, raisonsChoisies, type Raison } from '../src/saisie/projets';
 import { limitesRetraite, verifier } from '../src/saisie/verifier';
 import { VILLES } from '../src/saisie/villes';
 import { ecrire, SAISIE_COMPLETE, SAISIE_ESSENTIELLE } from './exemples';
@@ -25,7 +26,7 @@ const simulation = (s: Saisie): Simulation => {
 const proposee = (s: Saisie, id: string) => champsDe(s).find((c) => c.id === id)?.proposition(s);
 
 describe('saisie vide', () => {
-  const SANS_REPONSE: readonly string[] = ['depart.prevu', 'locatifs.prevu'];
+  const SANS_REPONSE: readonly string[] = ['depart.prevu', 'logementPlusGrand.prevu', 'locatifs.prevu'];
 
   it('ne propose aucune valeur que le parcours demande, sauf de ne pas déménager ni louer', () => {
     for (const c of questions(SAISIE_VIDE)) expect(valeurEffective(SAISIE_VIDE, c), c.id).toBe(SANS_REPONSE.includes(c.id) ? 'non' : null);
@@ -39,7 +40,7 @@ describe('saisie vide', () => {
   });
 });
 
-const ouvrir = (conservee: Saisie): Reponses => ({ conservee, departEnAttente: false, bienEnAttente: null });
+const ouvrir = (conservee: Saisie): Reponses => ({ conservee, bienEnAttente: null });
 const lue = (s: Saisie, id: string) => questions(s).find((c) => c.id === id)?.valeur(s);
 const taper = (r: Reponses, id: string, v: Valeur) => {
   const s = saisieDuParcours(r);
@@ -57,7 +58,7 @@ describe('étapes du parcours guidé', () => {
       ['Budget', 'menage.epargne', 'menage.precaution'],
       ['Budget', 'menage.budget'],
       ['Logement', 'logementAAcquerir.ville', 'logementAAcquerir.surface'],
-      ['Logement', 'depart.prevu'],
+      ['Logement', 'depart.prevu', 'logementPlusGrand.prevu'],
       ['Locatif', 'locatifs.prevu'],
       ['Retraite', 'menage.pension'],
     ]);
@@ -66,7 +67,7 @@ describe('étapes du parcours guidé', () => {
   it('ajoute deux écrans pour un départ prévu et un pour un bien locatif', () => {
     expect(plan(SAISIE_COMPLETE).slice(5)).toEqual([
       ['Logement', 'logementAAcquerir.ville', 'logementAAcquerir.surface'],
-      ['Logement', 'depart.prevu'],
+      ['Logement', 'depart.prevu', 'logementPlusGrand.prevu'],
       ['Logement', 'depart.age'],
       ['Logement', 'depart.ville', 'depart.surface'],
       ['Locatif', 'locatifs.prevu'],
@@ -202,62 +203,103 @@ describe('cotisation foncière dans le parcours guidé', () => {
   });
 });
 
-describe('départ du parcours guidé', () => {
-  const SANS_REPONSE: Saisie = { ...SAISIE_ESSENTIELLE, depart: SAISIE_VIDE.depart };
-  const prevoir = (s: Saisie) => taper(ouvrir(s), 'depart.prevu', 'oui');
-  const decrire = (r: Reponses, valeurs: Readonly<Record<string, Valeur>>) => Object.entries(valeurs).reduce((x, [cle, v]) => taper(x, `depart.${cle}`, v), r);
-  const COMPLET = { age: 50, ville: 'Nice', surface: 80 };
+describe('projets du parcours guidé', () => {
+  const SANS_REPONSE: Saisie = { ...SAISIE_ESSENTIELLE, depart: SAISIE_VIDE.depart, logementPlusGrand: SAISIE_VIDE.logementPlusGrand };
+  const cocher = (s: Saisie, ...raisons: readonly Raison[]) => raisons.reduce(basculer, s);
+  const reponses = (s: Saisie) => PROJETS.map((p) => s[p].prevu);
+  const ouverture = (s: Saisie) => premierIncomplet(s).questions.map((c) => c.id);
+  const plan = (s: Saisie) => ecrans(s).slice(6).map((e) => e.questions.map((c) => c.id).join(' '));
+  const PROJETS_PREVUS = 'depart.prevu logementPlusGrand.prevu';
 
-  it('garde les résultats entre « Oui » et la dernière réponse acceptée', () => {
+  it.each<[readonly Raison[], readonly Valeur[], readonly Raison[]]>([
+    [[], [null, null], []],
+    [['non'], ['non', 'non'], ['non']],
+    [['depart'], ['oui', 'non'], ['depart']],
+    [['logementPlusGrand'], ['non', 'oui'], ['logementPlusGrand']],
+    [['depart', 'logementPlusGrand'], ['oui', 'oui'], ['depart', 'logementPlusGrand']],
+    [['depart', 'logementPlusGrand', 'non'], ['non', 'non'], ['non']],
+    [['non', 'logementPlusGrand'], ['non', 'oui'], ['logementPlusGrand']],
+    [['depart', 'logementPlusGrand', 'depart'], ['non', 'oui'], ['logementPlusGrand']],
+    [['depart', 'depart'], [null, null], []],
+  ])('après avoir touché %j, répond %j et coche %j', (touchees, attendues, cochees) => {
+    const s = cocher(SANS_REPONSE, ...touchees);
+    expect(reponses(s)).toEqual(attendues);
+    expect(raisonsChoisies(s)).toEqual(cochees);
+  });
+
+  it('demande la date puis la description de chaque projet, et retire les écrans avec la réponse', () => {
+    const depart = ['depart.age', 'depart.ville depart.surface'];
+    const plusGrand = ['logementPlusGrand.age', 'logementPlusGrand.surface'];
+    const suite = ['locatifs.prevu', 'menage.pension'];
+    expect(plan(cocher(SANS_REPONSE, 'depart'))).toEqual([PROJETS_PREVUS, ...depart, ...suite]);
+    expect(plan(cocher(SANS_REPONSE, 'logementPlusGrand'))).toEqual([PROJETS_PREVUS, ...plusGrand, ...suite]);
+    expect(plan(cocher(SANS_REPONSE, 'depart', 'logementPlusGrand'))).toEqual([PROJETS_PREVUS, ...depart, ...plusGrand, ...suite]);
+    expect(plan(cocher(SANS_REPONSE, 'depart', 'logementPlusGrand', 'non'))).toEqual([PROJETS_PREVUS, ...suite]);
+  });
+
+  it.each<[Raison, number]>([['depart', 1], ['logementPlusGrand', 1]])('demande l’âge de départ à la retraite puis le placement avant la date qu’ils bornent, une seule fois\u202f: %s', (raison, rang) => {
+    const s = cocher(menage({ age: 59, depart: 64 }), raison);
+    expect(plan(s).slice(rang, rang + 3)).toEqual(['menage.depart', 'menage.enveloppe', `${raison}.age`]);
+    expect(plan(s).at(-1)).toBe('menage.pension');
+    expect(plan(cocher(menage({ age: 58 }), raison))).not.toContain('menage.depart');
+  });
+
+  it.each(PROJETS)('accepte la date proposée sans rien taper, et l’enregistre\u202f: %s', (projet) => {
+    const s = cocher(SANS_REPONSE, projet);
+    const { ecran } = etatDuParcours(s, ecrans(s).find((e) => e.questions[0]?.id === `${projet}.age`)!.position);
+    expect(s[projet].age).toBeNull();
+    expect(estAccepte(s, ecran, verifier(s, ANNEE))).toBe(true);
+    expect(accepter(s, ecran)[projet].age).toBe(59);
+  });
+
+  it('n’accepte ni une question sans réponse ni un seul « Non » venu de la Saisie, et complète la réponse d’un projet prévu', () => {
+    const question = (s: Saisie) => etatDuParcours(s, ecrans(s).find((e) => e.questions[0]?.id === 'depart.prevu')!.position).ecran;
+    const acceptee = (s: Saisie) => estAccepte(s, question(s), verifier(s, ANNEE));
+    const seul = (projet: Projet, v: Valeur) => ecrire(SANS_REPONSE, `${projet}.prevu`, v);
+    expect([SANS_REPONSE, seul('depart', 'non'), seul('logementPlusGrand', 'non')].map(acceptee)).toEqual([false, false, false]);
+    expect(raisonsChoisies(seul('depart', 'non'))).toEqual([]);
+    const prevu = seul('depart', 'oui');
+    expect(ouverture(prevu)).toEqual(['depart.prevu', 'logementPlusGrand.prevu']);
+    expect(acceptee(prevu)).toBe(true);
+    expect(reponses(accepter(prevu, question(prevu)))).toEqual(['oui', 'non']);
+  });
+
+  it('garde les résultats de « Je reste » et chaque réponse, où que le parcours soit quitté', () => {
     const resultats = simulation(SANS_REPONSE);
-    const oui = prevoir(SANS_REPONSE);
-    for (const r of [oui, decrire(oui, { age: 50 }), decrire(oui, { age: 50, ville: 'Nice' }), decrire(oui, { ...COMPLET, surface: 5 }), decrire(oui, { ...COMPLET, age: 60 }), decrire(oui, { ...COMPLET, ville: 'Moyenne nationale', surface: 60 })]) {
-      expect(simulation(r.conservee)).toEqual(resultats);
-      expect(lue(r.conservee, 'depart.prevu')).toBeNull();
-      expect(champsDepart(r.conservee)).toHaveLength(1);
-      expect(lue(saisieDuParcours(r), 'depart.prevu')).toBe('oui');
+    const depart = cocher(SANS_REPONSE, 'depart');
+    const plusGrand = cocher(SANS_REPONSE, 'logementPlusGrand');
+    const ecrireTout = (s: Saisie, valeurs: Readonly<Record<string, Valeur>>) => Object.entries(valeurs).reduce((x, [id, v]) => ecrire(x, id, v), s);
+    for (const s of [
+      depart,
+      ecrireTout(depart, { 'depart.age': 50 }),
+      ecrireTout(depart, { 'depart.age': 60, 'depart.ville': 'Nice' }),
+      ecrireTout(depart, { 'depart.age': 50, 'depart.ville': 'Nice', 'depart.surface': 5 }),
+      ecrireTout(depart, { 'depart.age': 50, 'depart.ville': 'Moyenne nationale', 'depart.surface': 60 }),
+      plusGrand,
+      ecrireTout(plusGrand, { 'logementPlusGrand.age': 50 }),
+      ecrireTout(plusGrand, { 'logementPlusGrand.age': 50, 'logementPlusGrand.surface': 60 }),
+      cocher(SANS_REPONSE, 'depart', 'logementPlusGrand'),
+    ]) {
+      expect(verifier(s, ANNEE)).not.toEqual([]);
+      expect(simulation(s)).toEqual(resultats);
+      const { conservee } = repondre(ouvrir(SANS_REPONSE), s, ANNEE);
+      expect(conservee).toEqual(s);
     }
+    expect(ouverture(depart)).toEqual(['depart.age']);
+    expect(ouverture(ecrireTout(depart, { 'depart.age': 50 }))).toEqual(['depart.ville', 'depart.surface']);
   });
 
-  it('l’enregistre avec sa dernière réponse acceptée', () => {
-    const { conservee, departEnAttente } = decrire(prevoir(SANS_REPONSE), COMPLET);
-    expect(conservee.depart).toEqual({ ...SAISIE_VIDE.depart, prevu: 'oui', ...COMPLET });
-    expect(departEnAttente).toBe(false);
-    expect(simulation(conservee).nonProposes.map((n) => n.raison)).not.toContain('sans-demenagement');
-  });
-
-  it('retrouve au retour les réponses déjà données', () => {
-    const quittee = decrire(prevoir(SANS_REPONSE), { age: 50, ville: 'Nice' }).conservee;
-    expect(taper(prevoir(quittee), 'depart.surface', 80).conservee.depart).toMatchObject({ prevu: 'oui', ...COMPLET });
-  });
-
-  it('modifie sur place un déménagement déjà enregistré, et le retire avec « Non »', () => {
-    const videe = taper(ouvrir(SAISIE_COMPLETE), 'depart.age', null);
-    expect(videe).toEqual(ouvrir(ecrire(SAISIE_COMPLETE, 'depart.age', null)));
-    expect(taper(videe, 'depart.prevu', 'non').conservee.depart.prevu).toBe('non');
-  });
-
-  it('demande l’âge de départ puis le placement avant l’âge au déménagement qu’ils bornent, et ne les demande qu’une fois', () => {
-    const plan = (m: Partial<Menage>) => ecrans(menage(m, { ...SAISIE_COMPLETE, locatifs: [] })).slice(6).map((e) => `${e.etape} ${e.questions[0]?.id}`);
-    expect(plan({ age: 59, depart: 64 })).toEqual([
-      'Logement depart.prevu',
-      'Logement menage.depart',
-      'Logement menage.enveloppe',
-      'Logement depart.age',
-      'Logement depart.ville',
-      'Locatif locatifs.prevu',
-      'Retraite menage.pension',
-    ]);
-    expect(plan({ age: 58 })).not.toContain('Logement menage.depart');
+  it('retrouve les réponses masquées quand un projet est coché de nouveau', () => {
+    expect(cocher(SAISIE_COMPLETE, 'depart', 'depart').depart).toEqual(SAISIE_COMPLETE.depart);
   });
 });
 
 describe('parcours guidé, de bout en bout', () => {
-  type Depart = { readonly age: number; readonly personnes: string; readonly demenagement: string; readonly locatif: string; readonly enveloppe: Valeur; readonly villes: readonly string[] };
+  type Depart = { readonly age: number; readonly personnes: string; readonly projets: readonly Projet[]; readonly locatif: string; readonly enveloppe: Valeur; readonly villes: readonly string[]; readonly accepteDates: boolean };
   type Ordonner = (essais: readonly (readonly Valeur[])[]) => readonly (readonly Valeur[])[];
 
   const entiers = (min: number, max: number) => Array.from({ length: max - min + 1 }, (_, i) => min + i);
-  const souhaits = ({ age, personnes, demenagement, locatif, villes }: Depart): Readonly<Record<string, readonly Valeur[]>> => ({
+  const souhaits = ({ age, personnes, locatif, villes }: Depart): Readonly<Record<string, readonly Valeur[]>> => ({
     'menage.personnes': [personnes],
     'menage.age': [age],
     'menage.revenu1': [4000],
@@ -271,10 +313,11 @@ describe('parcours guidé, de bout en bout', () => {
     'menage.enveloppe': ['pea', 'assurance-vie', 'compte-titres'],
     'logementAAcquerir.ville': villes,
     'logementAAcquerir.surface': [60, 400],
-    'depart.prevu': demenagement === 'oui' ? ['oui', 'non'] : ['non'],
     'depart.age': entiers(19, 69),
     'depart.ville': villes,
     'depart.surface': [60, 400],
+    'logementPlusGrand.age': entiers(19, 69),
+    'logementPlusGrand.surface': [60, 400],
     'locatifs.prevu': [locatif],
     'locatifs.0.ville': villes,
     'locatifs.0.surface': [60, 400],
@@ -286,11 +329,19 @@ describe('parcours guidé, de bout en bout', () => {
     let r = ouvrir({ ...SAISIE_VIDE, menage: { ...SAISIE_VIDE.menage, enveloppe: depart.enveloppe } });
     for (let position: number | undefined = 0; position !== undefined; position = ecranSuivant(saisieDuParcours(r), position)?.position) {
       const ici = position;
-      const ids = etatDuParcours(saisieDuParcours(r), ici).ecran.questions.map((c) => c.id);
+      const { ecran: ouvert } = etatDuParcours(saisieDuParcours(r), ici);
+      const ids = ouvert.questions.map((c) => c.id);
+      const conserver = (s: Saisie) => repondre(r, s, ANNEE);
+      const poserLesProjets = (raisons: readonly Raison[]) => conserver(raisons.reduce(basculer, saisieDuParcours(r)));
+      const accepteProposition = () => {
+        const s = saisieDuParcours(r);
+        return depart.accepteDates && ids[0]?.endsWith('.age') && ids[0] !== 'menage.age' ? conserver(accepter(s, ouvert)) : null;
+      };
       const essais = ids.reduce<readonly (readonly Valeur[])[]>((suite, id) => suite.flatMap((debut) => (valeurs[id] ?? []).map((v) => [...debut, v])), [[]]);
       let acceptee: Reponses | null = null;
-      for (const essai of ids[0] === 'depart.prevu' ? essais : ordonner(essais)) {
-        const x = essai.reduce((avant, v, i) => taper(avant, ids[i]!, v), r);
+      const proposee = accepteProposition();
+      const tentatives = ouvert.projets ? [poserLesProjets(depart.projets.length > 0 ? depart.projets : ['non']), poserLesProjets(['non'])] : proposee ? [proposee] : ordonner(essais).map((essai) => essai.reduce((avant, v, i) => taper(avant, ids[i]!, v), r));
+      for (const x of tentatives) {
         const s = saisieDuParcours(x);
         const { ecran } = etatDuParcours(s, ici);
         if (ecran.position !== ici || !estAccepte(s, ecran, verifier(s, ANNEE))) continue;
@@ -305,24 +356,28 @@ describe('parcours guidé, de bout en bout', () => {
   }
 
   const AGES = entiers(18, 69);
+  const AU_PLUS_TOT: Ordonner = (essais) => essais;
+  const AU_PLUS_TARD: Ordonner = (essais) => essais.toReversed();
+  const CHOIX: readonly (readonly Projet[])[] = [[], ['depart'], ['logementPlusGrand'], ['depart', 'logementPlusGrand']];
   const PLACEMENTS: readonly Valeur[] = [null, 'pea', 'assurance-vie', 'compte-titres'];
 
   it('laisse à chaque écran une réponse acceptable et finit sans erreur, à tous les âges', { timeout: 120000 }, () => {
     for (const age of AGES)
       for (const personnes of ['1', '2'])
-        for (const demenagement of ['oui', 'non'])
+        for (const projets of CHOIX)
           for (const locatif of ['oui', 'non'])
             for (const enveloppe of PLACEMENTS)
-              for (const ordonner of [(essais) => essais, (essais) => essais.toReversed()] satisfies readonly Ordonner[]) {
-                const depart = { age, personnes, demenagement, locatif, enveloppe, villes: ['Lyon', 'Paris'] };
+              for (const ordonner of [AU_PLUS_TOT, AU_PLUS_TARD]) {
+                const depart = { age, personnes, projets, locatif, enveloppe, villes: ['Lyon', 'Paris'], accepteDates: ordonner === AU_PLUS_TOT };
                 const s = parcourir(depart, ordonner);
                 expect(verifier(s, ANNEE), JSON.stringify(depart)).toEqual([]);
-                expect(s.depart.prevu, `à ${age} ans`).toBe(age === 69 ? 'non' : demenagement);
+                expect(PROJETS.filter((p) => s[p].prevu === 'oui'), `à ${age} ans`).toEqual(age === 69 ? [] : projets);
+                expect(PROJETS.every((p) => s[p].prevu !== null)).toBe(true);
               }
   });
 
   it('finit sans erreur quelles que soient les réponses acceptées', { timeout: 120000 }, async () => {
-    const departs = fc.record({ age: fc.constantFrom(...AGES), personnes: fc.constantFrom('1', '2'), demenagement: fc.constantFrom('oui', 'non'), locatif: fc.constantFrom('oui', 'non'), enveloppe: fc.constantFrom(...PLACEMENTS), villes: fc.uniqueArray(fc.constantFrom(...Object.keys(VILLES)), { minLength: 2, maxLength: 2 }) });
+    const departs = fc.record({ age: fc.constantFrom(...AGES), personnes: fc.constantFrom('1', '2'), projets: fc.constantFrom(...CHOIX), accepteDates: fc.boolean(), locatif: fc.constantFrom('oui', 'non'), enveloppe: fc.constantFrom(...PLACEMENTS), villes: fc.uniqueArray(fc.constantFrom(...Object.keys(VILLES)), { minLength: 2, maxLength: 2 }) });
     await fc.assert(
       fc.property(departs, fc.array(fc.nat(), { minLength: 20, maxLength: 20 }), (depart, tirages) => {
         let rang = 0;

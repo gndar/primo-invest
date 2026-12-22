@@ -27,7 +27,7 @@ export const estAuRang = (page: Page, rang: number) => expect(page.getByText(new
 export async function repondre(page: Page, rang: number, reponses: Ecran) {
   await estAuRang(page, rang);
   await saisir(page, reponses);
-  if (reponses.length > 1 || /^\d+$/.test(reponses[0]!)) await avancer(page).click();
+  if (reponses.length > 1 || /^(\d+$|Pour )/.test(reponses[0]!)) await avancer(page).click();
 }
 
 export async function repondreAuxEcrans(page: Page, reponses: readonly Ecran[]) {

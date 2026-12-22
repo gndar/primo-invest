@@ -364,17 +364,11 @@ function champAge(s: Saisie, a: Atelier<'age'>, libelle: string, question: strin
   });
 }
 
-export const DEPART_PREVU = depart.ouiNon('prevu', 'Départ prévu', {
-  precision: 'Vivre dans une autre ville, à tout âge',
-  question: q('Prévoyez-vous de partir vivre ailleurs'),
-  aide: ['À tout âge, pas seulement pour la retraite. Les scénarios comparent l’achat et la location de ce nouveau logement.'],
-});
-
 const villeChangee = ({ depart: { ville }, logementAAcquerir: avant }: Saisie) => ville !== null && avant.ville !== null && ville !== avant.ville;
 
 export function champsDepart(s: Saisie): readonly Champ[] {
   return avecEffet(s, [
-    DEPART_PREVU,
+    depart.ouiNon('prevu', 'Départ prévu', { precision: 'Vivre dans une autre ville, à tout âge' }),
     champAge(s, depart, 'Âge au départ', aDeux(s) ? 'À quel âge moyen partirez-vous vivre ailleurs' : 'À quel âge partirez-vous vivre ailleurs'),
     depart.choix('ville', 'Ville', OPTIONS_VILLES, { question: q('Dans quelle ville habiterez-vous ensuite') }),
     surfaceInchangee(depart.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max, { question: q('Quelle surface vous faudra-t-il') }), villeChangee),
@@ -392,8 +386,8 @@ export function prixChange(s: Saisie): boolean {
 export function champsLogementPlusGrand(s: Saisie): readonly Champ[] {
   return avecEffet(s, [
     logementPlusGrand.ouiNon('prevu', 'Logement plus grand prévu', { precision: 'Plus grand ou plus cher, dans la même ville' }),
-    champAge(s, logementPlusGrand, 'Âge au déménagement', aDeux(s) ? 'À quel âge moyen déménagerez-vous' : 'À quel âge déménagerez-vous'),
-    surfaceInchangee(logementPlusGrand.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max, { question: q('Quelle surface vous faudra-t-il') }), prixChange),
+    champAge(s, logementPlusGrand, 'Âge au déménagement', aDeux(s) ? 'À quel âge moyen prendrez-vous un logement plus grand' : 'À quel âge prendrez-vous un logement plus grand'),
+    surfaceInchangee(logementPlusGrand.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max, { question: q('Quelle surface vous faudra-t-il'), aide: ['Dans la même ville que le logement à acquérir.'] }), prixChange),
     champPrix(logementPlusGrand, logementPlusGrandDe),
     champLoyer(logementPlusGrand, logementPlusGrandDe, 'Loyer du même logement'),
     ...champsLogement(logementPlusGrand, logementPlusGrandDe),

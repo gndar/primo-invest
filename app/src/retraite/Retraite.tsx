@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Courbes } from '../charts/differes';
 import { eurosCompacts, eurosParMois } from '../format';
 import { MODES } from '../saisie/champs';
@@ -26,6 +26,7 @@ const LEGENDE = [...PARTS_RETRAITE, COUT_DU_LOGEMENT];
 
 export function Retraite({
   simulation,
+  avis,
   limites,
   unite,
   onUnite,
@@ -33,6 +34,7 @@ export function Retraite({
   onCible,
 }: {
   simulation: Simulation;
+  avis: ReactNode;
   limites: LimitesRetraite;
   unite: Unite;
   onUnite: (u: Unite) => void;
@@ -65,6 +67,7 @@ export function Retraite({
       <Entete titre="Retraite" logo />
       {meilleur && <CarteCle titre="Meilleur reste à vivre à la retraite" nom={meilleur.nom} valeur={meilleur.total} texte={eurosParMois(meilleur.total)} />}
       <LigneListe libelle="Mode" valeur={MODES[choix.mode]} onOuvrir={() => setMode(true)} />
+      {avis}
 
       <Section titre="Reste à vivre à la retraite" precision={MOYENNE_MENSUELLE} className={grille.grille}>
         <Parts className={styles.legende} parts={LEGENDE} valeurs={enSurvol ? legende(enSurvol.source.retraite.resteAVivre).map(eurosParMois) : null} />

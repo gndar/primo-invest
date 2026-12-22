@@ -51,6 +51,23 @@ describe('projets', () => {
     expect(simulation(DEUX_PROJETS)).toEqual(simulation(ecrire(DEUX_PROJETS, 'logementPlusGrand.prevu', 'non')));
   });
 
+  it('écarte du calcul le seul projet incomplet ou refusé, et le signale', () => {
+    const calcul = (s: Saisie) => {
+      const c = calculer(s, ANNEE);
+      if ('erreurs' in c) throw new Error(JSON.stringify(c.erreurs));
+      return { projetsIncomplets: c.projetsIncomplets, simulation: c.simulation };
+    };
+    const jeReste = simulation(SAISIE_ESSENTIELLE);
+    const departSeul = simulation(prevoir('depart', PARTIR));
+    const plusGrandSeul = simulation(prevoir('logementPlusGrand', AGRANDIR));
+    expect(calcul(DEUX_PROJETS).projetsIncomplets).toEqual([]);
+    expect(calcul(ecrire(DEUX_PROJETS, 'logementPlusGrand.surface', null))).toEqual({ projetsIncomplets: ['logementPlusGrand'], simulation: departSeul });
+    expect(calcul(ecrire(DEUX_PROJETS, 'depart.ville', null))).toEqual({ projetsIncomplets: ['depart'], simulation: plusGrandSeul });
+    expect(calcul(ecrire(DEUX_PROJETS, 'depart.age', 63))).toEqual({ projetsIncomplets: ['depart'], simulation: plusGrandSeul });
+    expect(calcul(remplir(DEUX_PROJETS, { 'depart.ville': null, 'logementPlusGrand.surface': null }))).toEqual({ projetsIncomplets: ['depart', 'logementPlusGrand'], simulation: jeReste });
+    expect(calculer(remplir(DEUX_PROJETS, { 'depart.ville': null, 'menage.budget': null }), ANNEE)).toHaveProperty('erreurs');
+  });
+
   it.each(['depart', 'logementPlusGrand'] as const)('propose la date dès que le projet est prévu, puis la contrôle\u202f: %s', (projet) => {
     const s = prevoir(projet, { ...(projet === 'depart' ? { ville: 'Nice' } : {}), surface: 90 });
     const age = `${projet}.age`;

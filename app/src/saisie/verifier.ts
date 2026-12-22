@@ -68,6 +68,17 @@ function contexte(s: Saisie, id: IdErreur): string {
   return rang === undefined ? '' : ` de « ${nomLocatif(s, Number(rang))} »`;
 }
 
+export type SaisieCalculee = { readonly saisie: Saisie; readonly projetsIncomplets: readonly Projet[] };
+
+export function ecarterProjetsIncomplets(s: Saisie, anneeDepart: number): SaisieCalculee {
+  const prevus = PROJETS.filter((p) => estPrevu(s, p));
+  for (const projetsIncomplets of [[], ...prevus.toReversed().map((p) => [p]), prevus]) {
+    const saisie = projetsIncomplets.reduce<Saisie>((x, p) => ({ ...x, [p]: { ...x[p], prevu: null } }), s);
+    if (verifier(saisie, anneeDepart).length === 0) return { saisie, projetsIncomplets };
+  }
+  return { saisie: s, projetsIncomplets: [] };
+}
+
 export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
   const champs = new Map(champsDe(s).map((c) => [c.id, c]));
   const erreurs = new Map<IdErreur, Erreur>();

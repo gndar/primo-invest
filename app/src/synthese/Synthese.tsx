@@ -7,6 +7,7 @@ import type { Simulation } from '../saisie/simulation';
 import type { MarcheAffiche } from '../saisie/champsMarche';
 import { marcheEnUnMot } from '../saisie/libellesMarche';
 import type { MarcheSaisi } from '../saisie/marche';
+import type { Projet } from '../saisie/saisie';
 import type { Cible } from '../saisie/cibles';
 import type { Erreur, Fenetre } from '../saisie/verifier';
 import { CarteCle, LigneListe } from '../ui/Carte';
@@ -32,6 +33,7 @@ export function Synthese({
   vide,
   simulation,
   erreurs,
+  projetsIncomplets,
   periode,
   unite,
   onUnite,
@@ -43,6 +45,7 @@ export function Synthese({
   vide: boolean;
   simulation: Simulation | null;
   erreurs: readonly Erreur[];
+  projetsIncomplets: readonly Projet[];
   periode: Fenetre | null;
   unite: Unite;
   onUnite: (u: Unite) => void;
@@ -94,7 +97,7 @@ export function Synthese({
       {meilleur && <CarteCle titre={`Meilleur scénario pour ${horizon}`} nom={meilleur.nom} valeur={meilleur.total} texte={eurosCompacts(meilleur.total)} />}
       <LigneListe libelle="Hypothèses de marché" valeur={marcheEnUnMot(marcheAffiche)} onOuvrir={() => setHypotheses(true)} />
 
-      {!simulation && <Invitation vide={false} erreurs={erreurs} onRemplir={onRemplir} />}
+      {(!simulation || projetsIncomplets.length > 0) && <Invitation vide={false} erreurs={erreurs} projetsIncomplets={projetsIncomplets} onRemplir={onRemplir} />}
       {simulation && f && (
         <>
           <div className={styles.horizon}>

@@ -5,6 +5,7 @@ import { ajouterLocatif, biensLocatifs, type Saisie, type Valeur } from '../src/
 import type { RaisonInfaisabilite } from '../src/moteur/simuler';
 import type { Cible } from '../src/saisie/cibles';
 import { calculer, type Simulation } from '../src/saisie/simulation';
+import { verifier } from '../src/saisie/verifier';
 import { hypothesesNonValides, nonProposes, signalements } from '../src/synthese/donnees';
 import { ecrire, SAISIE_COMPLETE, SAISIE_ESSENTIELLE } from './exemples';
 
@@ -122,11 +123,10 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
   it.each([-0.6, 0])('refuse dans la Saisie un déménagement que le moteur refuserait avec un PEA\u202f: baisse des prix de %d', (haussePrixImmobilier) => {
     const avant = (annees: number) => {
       const s = modifier(SAISIE_COMPLETE, { 'menage.enveloppe': 'pea', 'menage.depart': 64, 'depart.age': 64 - annees });
-      const c = calculer({ ...s, marche: { ...s.marche, evenementsMarche: [{ type: 'krach', annee: 2034, rendementPlacements: 0, haussePrixImmobilier }] } }, 2027);
-      return 'erreurs' in c ? c.erreurs.map((e) => e.id) : 'calculé';
+      return verifier({ ...s, marche: { ...s.marche, evenementsMarche: [{ type: 'krach', annee: 2034, rendementPlacements: 0, haussePrixImmobilier }] } }, 2027).map((e) => e.id);
     };
     expect([1, 2, 3, 4].map(avant)).toEqual(Array.from({ length: 4 }, () => ['depart.age']));
-    expect(avant(5)).toBe('calculé');
+    expect(avant(5)).toEqual([]);
   });
 
   it('ne garde que le plus grand manque d’une vente la même année', () => {

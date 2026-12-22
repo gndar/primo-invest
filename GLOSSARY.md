@@ -77,7 +77,7 @@ Le logement que le ménage veut acheter pour l'habiter, décrit dans la Saisie. 
 _À éviter_ : logement actuel, résidence
 
 **Projet** :
-Un déménagement que le ménage prévoit et date dans la Saisie : un départ ou un logement plus grand. Chacun est facultatif et indépendant de l'autre ; sans projet prévu, rien n'est calculé pour lui.
+Un déménagement que le ménage prévoit et date dans la Saisie : un départ ou un logement plus grand. Chacun est facultatif et indépendant de l'autre ; sans projet prévu, rien n'est calculé pour lui. Un projet est « incomplet » tant qu'une de ses réponses manque ou est refusée : les résultats sont alors calculés sans lui, et le disent. Le parcours guidé demande les deux projets par une seule question, dont chaque réponse est une « raison » de quitter le logement.
 _À éviter_ : étape de vie, objectif
 
 **Départ** :

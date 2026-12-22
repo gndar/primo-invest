@@ -23,9 +23,10 @@ test('capture de la page de bienvenue @largeurs', async ({ page }) => {
 for (const [nom, precedents, reponses] of [
   ['revenus', [['Deux personnes', '32']], ['3000', '2800']],
   ['logement', PARCOURS_SEUL.slice(0, 5), ['Lyon', '60']],
-  ['départ', PARCOURS_SEUL.slice(0, 6), []],
-  ['âge au départ', [...PARCOURS_SEUL.slice(0, 6), ['Oui']], ['50']],
-  ['logement après le départ', [...PARCOURS_SEUL.slice(0, 6), ['Oui'], ['50']], ['Nice', '80']],
+  ['projets', PARCOURS_SEUL.slice(0, 6), ['Pour vivre ailleurs', 'Pour un logement plus grand']],
+  ['âge au départ', [...PARCOURS_SEUL.slice(0, 6), ['Pour vivre ailleurs']], []],
+  ['logement après le départ', [...PARCOURS_SEUL.slice(0, 6), ['Pour vivre ailleurs'], ['50']], ['Nice', '80']],
+  ['logement plus grand', [...PARCOURS_SEUL.slice(0, 6), ['Pour un logement plus grand'], ['50']], ['80']],
   ['locatif', PARCOURS_SEUL.slice(0, 7), []],
   ['bien locatif', [...PARCOURS_SEUL.slice(0, 7), ['Oui']], ['Lyon', '30']],
 ] as const) {

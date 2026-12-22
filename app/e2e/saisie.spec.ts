@@ -195,7 +195,7 @@ test('revient en arrière et reste sur sa question quand la liste d’écrans ch
 
 test('garde les écrans lisibles et Continuer atteignable à 320px, clavier ouvert @largeurs', async ({ page }) => {
   await commencer(page);
-  for (const [i, r] of [['Deux personnes', '32'], ['3000', '2800'], ['30%'], ['60000', '15000'], ['2400'], ['Moyenne nationale', '60'], ['Oui'], ['50'], ['Nice', '80'], ['Oui'], ['Lyon', '30'], ['2800']].entries()) {
+  for (const [i, r] of [['Deux personnes', '32'], ['3000', '2800'], ['30%'], ['60000', '15000'], ['2400'], ['Moyenne nationale', '60'], ['Pour vivre ailleurs', 'Pour un logement plus grand'], ['50'], ['Nice', '80'], ['55'], ['90'], ['Oui'], ['Lyon', '30'], ['2800']].entries()) {
     await estAuRang(page, i + 1);
     for (const [width, height] of [[320, 568], [page.viewportSize()!.width, 844]] as const) {
       await page.setViewportSize({ width, height });
@@ -203,7 +203,7 @@ test('garde les écrans lisibles et Continuer atteignable à 320px, clavier ouve
       expect(await contrastesInsuffisants(page, 'main')).toEqual([]);
       expect(await textesSous12px(page)).toBe(0);
     }
-    if (r.length > 1) {
+    if (r.length > 1 && (await champ(page).count()) > 0) {
       const normale = page.viewportSize()!;
       await page.setViewportSize({ width: 320, height: 300 });
       await saisir(page, r);
@@ -229,7 +229,7 @@ test('ne masque rien derrière Continuer sur un écran de 320 sur 568px', async 
       const bouton = form.querySelector('[type="submit"]')!.getBoundingClientRect();
       return [...form.querySelectorAll('h2, li, input, select, button:not([type="submit"]), [role="alert"], dt, dd')].filter((e) => e.getBoundingClientRect().bottom > bouton.top + 0.5).map((e) => e.textContent);
     });
-  for (const [i, r] of [['Deux personnes', '32'], ['3000', '2800'], ['30%'], ['60000', '15000'], ['2400'], ['Moyenne nationale', '60'], ['Oui'], ['50'], ['Moyenne nationale', '80'], ['Oui'], ['Paris', '300'], ['900'], ['2800']].entries()) {
+  for (const [i, r] of [['Deux personnes', '32'], ['3000', '2800'], ['30%'], ['60000', '15000'], ['2400'], ['Moyenne nationale', '60'], ['Pour vivre ailleurs', 'Pour un logement plus grand'], ['50'], ['Moyenne nationale', '80'], ['55'], ['90'], ['Oui'], ['Paris', '300'], ['900'], ['2800']].entries()) {
     await estAuRang(page, i + 1);
     if (r.length > 1 || /^\d+$/.test(r[0]!)) {
       await saisir(page, r);
@@ -340,6 +340,8 @@ const jusquAuDepart = async (page: Page) => {
   await commencer(page);
   await repondreAuxEcrans(page, PARCOURS_SEUL.slice(0, 6));
 };
+const raisonsDeQuitter = (page: Page) => page.getByRole('group', { name: 'Pensez-vous quitter ce logement un jour\u202f?' }).getByRole('button');
+const cochees = (page: Page) => raisonsDeQuitter(page).and(page.locator('[aria-pressed="true"]')).allTextContents();
 const depart = (page: Page) => region(page, 'Départ');
 const departPrevu = (page: Page) => depart(page).getByRole('combobox', { name: 'Départ prévu' });
 const plusGrand = (page: Page) => region(page, 'Logement plus grand');
@@ -348,12 +350,13 @@ test('décrit un départ prévu, qui remplit sa section et compare tous ses scé
   await jusquAuDepart(page);
   await expect(page.getByText('7/9')).toBeVisible();
   await expect(titre(page)).toHaveText(/^Logement/);
-  await expect(question(page, 'Prévoyez-vous de partir vivre ailleurs\u202f?')).toBeVisible();
-  for (const reponse of ['Oui', 'Non']) await expect(page.getByRole('button', { name: reponse, exact: true })).toHaveAttribute('aria-pressed', 'false');
-  await saisir(page, ['Oui']);
-  await expect(page.getByText('8/11')).toBeVisible();
-  await expect(champ(page)).toHaveValue('');
-  await expect(champ(page)).toHaveAccessibleDescription('Au plus tard à 59\u00a0ans, pour un départ à la retraite à 64\u00a0ans.');
+  await expect(question(page, 'Pensez-vous quitter ce logement un jour\u202f?')).toBeVisible();
+  expect(await cochees(page)).toEqual([]);
+  await saisir(page, ['Pour vivre ailleurs']);
+  await expect(page.getByText('7/11')).toBeVisible();
+  await continuer(page).click();
+  await expect(champ(page)).toHaveValue('59');
+  await expect(champ(page)).toHaveAccessibleDescription('Au plus tard à 59\u00a0ans, pour un départ à la retraite à 64\u00a0ans. Valeur proposée');
   await saisir(page, ['50']);
   await continuer(page).click();
   await expect(page.getByText('9/11')).toBeVisible();
@@ -378,33 +381,95 @@ test('décrit un départ prévu, qui remplit sa section et compare tous ses scé
   await expect(depart(page).getByRole('textbox', { name: 'Prix d’achat' })).toHaveAccessibleDescription('Valeur proposée');
 });
 
-test('garde les résultats quand on quitte le parcours entre « Oui » au départ et sa dernière réponse', async ({ page }) => {
+test('coche les deux raisons ensemble, et « Non » sans elles, au clavier', async ({ page }) => {
+  await jusquAuDepart(page);
+  await expect(raisonsDeQuitter(page)).toHaveText(['Non', 'Pour vivre ailleurs', 'Pour un logement plus grand']);
+  const [non, ailleurs, plusGrandLogement] = [0, 1, 2].map((i) => raisonsDeQuitter(page).nth(i)) as [Locator, Locator, Locator];
+  await expect(ailleurs).toHaveAccessibleName('Pour vivre ailleurs');
+  await expect(page.getByRole('group', { name: /^Pensez-vous quitter/ })).toHaveAccessibleDescription('Vous pouvez choisir les deux raisons.');
+  await expect(continuer(page)).toHaveCount(0);
+  await ailleurs.focus();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Tab');
+  await expect(plusGrandLogement).toBeFocused();
+  await page.keyboard.press('Space');
+  expect(await cochees(page)).toEqual(['Pour vivre ailleurs', 'Pour un logement plus grand']);
+  await expect(page.getByText('7/13')).toBeVisible();
+  await non.focus();
+  await page.keyboard.press('Enter');
+  await expect(titre(page)).toHaveText('Locatif, écran 8 sur 9');
+  await page.getByRole('button', { name: 'Écran précédent' }).click();
+  expect(await cochees(page)).toEqual(['Non']);
+  await plusGrandLogement.click();
+  expect(await cochees(page)).toEqual(['Pour un logement plus grand']);
+  await plusGrandLogement.click();
+  expect(await cochees(page)).toEqual([]);
+  await expect(continuer(page)).toHaveCount(0);
+});
+
+test('décrit un logement plus grand en acceptant la date proposée, qui remplit sa section', async ({ page }) => {
+  await jusquAuDepart(page);
+  await saisir(page, ['Pour un logement plus grand']);
+  await continuer(page).click();
+  await expect(question(page, 'À quel âge prendrez-vous un logement plus grand\u202f?')).toBeVisible();
+  await expect(champ(page)).toHaveValue('59');
+  await champ(page).fill('');
+  await expect(champ(page)).toHaveAttribute('placeholder', '59');
+  await page.keyboard.press('Enter');
+  await expect(titre(page)).toHaveText('Logement, écran 9 sur 11');
+  await saisir(page, ['60']);
+  await expect(page.getByRole('alert')).toHaveText('Changez la surface ou le prix\u202f: ils sont identiques à ceux du logement à acquérir');
+  await expect(continuer(page)).toBeDisabled();
+  await saisir(page, ['80']);
+  await expect(page.getByRole('definition')).toHaveCount(3);
+  await continuer(page).click();
+  await saisir(page, ['Non']);
+  await saisir(page, ['2800']);
+  await avancer(page).click();
+  await expect(page.getByRole('region', { name: /^Meilleur scénario pour/ })).toBeVisible();
+  await ouvrirSaisie(page, 'Logement');
+  await expect(departPrevu(page)).toHaveValue('non');
+  await expect(plusGrand(page).getByRole('combobox', { name: 'Logement plus grand prévu' })).toHaveValue('oui');
+  await expect(plusGrand(page).getByRole('textbox', { name: 'Âge au déménagement' })).toHaveValue('59');
+  await expect(plusGrand(page).getByRole('textbox', { name: 'Surface' })).toHaveValue('80');
+});
+
+test('garde les résultats sans déménagement et les réponses quand on quitte avant la fin d’un projet @largeurs', async ({ page }) => {
   await remplirParcours(page, PARCOURS_SEUL);
   const resultats = await page.locator('[data-valeur]').allTextContents();
   await reprendreDepuis(page);
   for (let rang = 1; rang < 7; rang += 1) await continuer(page).click();
-  await saisir(page, ['Oui']);
+  await saisir(page, ['Pour vivre ailleurs', 'Pour un logement plus grand']);
+  await continuer(page).click();
   await repondre(page, 8, ['50']);
-  await saisir(page, ['Nice']);
   await quitter(page).click();
-  await section(page, 'Logement').check();
-  await expect(depart(page).locator('[data-etat]')).toHaveCount(1);
-  await onglet(page, 'Synthèse').click();
+  for (const nom of ['Retraite', 'Synthèse']) {
+    await onglet(page, nom).click();
+    await expect(page.getByText('Les résultats ne comptent pas encore votre départ ni votre logement plus grand.')).toBeVisible();
+    await expect(page.getByText('Il manque\u202f: Ville du logement après le départ.')).toBeVisible();
+    for (const largeur of [320, page.viewportSize()!.width]) {
+      await page.setViewportSize({ width: largeur, height: 844 });
+      await expect.poll(() => debordement(page)).toEqual({ scroll: 0, dehors: [] });
+    }
+  }
   await expect(page.locator('[data-valeur]')).toHaveText(resultats);
-  await reprendreDepuis(page);
-  await expect(titre(page)).toHaveText('Logement, écran 7 sur 9');
-  for (const nom of ['Oui', 'Non']) await expect(page.getByRole('button', { name: nom, exact: true })).toHaveAttribute('aria-pressed', 'false');
-  await saisir(page, ['Oui']);
+  await page.getByRole('button', { name: 'Compléter ma saisie' }).click();
+  await expect(titre(page)).toHaveText('Logement, écran 9 sur 13');
+  await page.getByRole('button', { name: 'Écran précédent' }).click();
   await expect(champ(page)).toHaveValue('50');
+  await page.getByRole('button', { name: 'Écran précédent' }).click();
+  expect(await cochees(page)).toEqual(['Pour vivre ailleurs', 'Pour un logement plus grand']);
 });
 
-const pretAPartir = async (page: Page, age: string) => {
+const pretAPartir = async (page: Page, age: string, ...raisons: readonly string[]) => {
   await commencer(page);
-  await repondreAuxEcrans(page, [['Une personne', age], ['4000'], ['30%'], ['60000', '10000'], ['1500'], ['Nantes', '50'], ['Oui']]);
+  await repondreAuxEcrans(page, [['Une personne', age], ['4000'], ['30%'], ['60000', '10000'], ['1500'], ['Nantes', '50']]);
+  await saisir(page, raisons);
 };
 
 test('demande à 59 ans l’âge de départ et le placement avant l’âge au départ', async ({ page }) => {
-  await pretAPartir(page, '59');
+  await pretAPartir(page, '59', 'Pour vivre ailleurs');
+  await continuer(page).click();
   await expect(question(page, /^À quel âge partirez-vous à la retraite/)).toBeVisible();
   await expect(titre(page)).toHaveText(/^Logement/);
   await saisir(page, ['64']);
@@ -426,9 +491,9 @@ test('demande à 59 ans l’âge de départ et le placement avant l’âge au d�
   await expect(page.getByRole('region', { name: 'Meilleur scénario pour 2032' })).toBeVisible();
 });
 
-test('refuse à 69 ans un départ et dit quoi répondre', async ({ page }) => {
-  await pretAPartir(page, '69');
-  await expect(question(page, /^Prévoyez-vous de partir/)).toBeVisible();
+test('refuse à 69 ans tout projet et dit quoi répondre', async ({ page }) => {
+  await pretAPartir(page, '69', 'Pour vivre ailleurs', 'Pour un logement plus grand');
+  await expect(question(page, /^Pensez-vous quitter/)).toBeVisible();
   await expect(page.getByRole('alert')).toHaveText(/^À 69\u00a0ans, répondez « Non »/);
   await expect(continuer(page)).toHaveCount(0);
   await saisir(page, ['Non']);
@@ -451,7 +516,7 @@ test('garde d’accord la réponse du parcours et la section Départ, quel que s
   await reprendreDepuis(page);
   await expect(page.getByText('8/11')).toBeVisible();
   await page.getByRole('button', { name: 'Écran précédent' }).click();
-  await expect(page.getByRole('button', { name: 'Oui', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  expect(await cochees(page)).toEqual(['Pour vivre ailleurs']);
   await saisir(page, ['Non']);
   await expect(page.getByText('8/9')).toBeVisible();
   await continuer(page).click();
@@ -489,7 +554,7 @@ test('prévoit un logement plus grand sans départ, dans la même ville @largeur
   await expect(raisons(page)).toHaveText(['Aucun bien locatif saisi']);
   await expect(page.getByText(/à la retraite/i)).toHaveCount(0);
   await reprendreDepuis(page);
-  await expect(page.getByText('1/9')).toBeVisible();
+  await expect(page.getByText('1/11')).toBeVisible();
 });
 
 const jusquAuLocatif = async (page: Page) => {
