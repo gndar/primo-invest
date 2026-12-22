@@ -226,7 +226,6 @@ T4 = {"nom": "Appartement T4", "prix": 320000, "taxeFonciere": 1500, "copropriet
 
 
 T3_A_REVENDRE = {**T3, "nom": "Appartement à revendre", "fraisRevente": 0.06, "grosTravaux": 800}
-APPORT_JUSTE = 43250
 
 
 def revendre(annee: int, bien: dict) -> dict:
@@ -1273,16 +1272,40 @@ def tous() -> dict[str, dict]:
             },
         ),
         "chaines/vente-inferieure-au-pret.json": cas_simulation(
-            "Prix en baisse de 2027 à 2029, revente en 2030 puis location : vente inférieure au prêt malgré des placements suffisants, et vente qui couvre tout juste le prêt",
+            "Prix en baisse de 2027 à 2029, revente en 2030 puis location : placements liquidés insuffisants pour solder le prêt, à cause de l'impôt pour le deuxième scénario, et tout juste suffisants",
             {
                 "anneeDepart": 2027,
-                "menage": {**menage(budget=2300, epargne=90000), "revenusMensuels": [4600]},
+                "menage": {**menage(budget=1700, epargne=43450), "revenusMensuels": [4600]},
                 "logement": LOGEMENT,
                 "biens": [T3_A_REVENDRE],
                 "hypotheses": hypotheses_achat(8, baisse={0: -0.05, 1: -0.04, 2: -0.02}),
                 "scenarios": [
-                    {"nom": nom, "enveloppe": "pea", "evenements": [acheter(T3_A_REVENDRE, apport), revendre(2030, T3_A_REVENDRE), demenager(2030, 1050, 90)]}
-                    for nom, apport in (("Vente inférieure au prêt", 30000), ("Vente à peine inférieure au prêt", APPORT_JUSTE - 100), ("Vente à peine supérieure au prêt", APPORT_JUSTE))
+                    {"nom": nom, "enveloppe": "pea", "evenements": [acheter(T3_A_REVENDRE, 25000, garantie=garantie), revendre(2030, T3_A_REVENDRE), demenager(2030, 1050, 90)]}
+                    for nom, garantie in (("Placements insuffisants", 6000), ("Placements insuffisants à cause de l'impôt", 2700), ("Placements tout juste suffisants", 2300))
+                ],
+            },
+        ),
+        "chaines/vente-completee-par-les-placements.json": cas_simulation(
+            "Prix en baisse de 2027 à 2031, revente en 2033 puis location : prêt soldé par la liquidation des placements, reste replacé dans une enveloppe neuve, retraite de 2039 à 2046",
+            {
+                "anneeDepart": 2027,
+                "menage": {**menage(budget=2300, epargne=200000), "revenusMensuels": [4600]},
+                "logement": LOGEMENT,
+                "biens": [T3_A_REVENDRE],
+                "hypotheses": hypotheses_achat(20, baisse={0: -0.08, 1: -0.05, 2: -0.04, 3: -0.02, 4: -0.01, 5: 0}),
+                "retraite": retraite(50, 62, 8, "rente", 1900),
+                "scenarios": [
+                    {"nom": "Rester locataire", "enveloppe": "pea", "evenements": [demenager(2033, 1050, 90)]},
+                    *[
+                        {"nom": nom, "enveloppe": enveloppe, "evenements": [acheter(T3_A_REVENDRE, apport), revendre(2033, T3_A_REVENDRE), demenager(2033, 1050, 90)]}
+                        for nom, enveloppe, apport in (
+                            ("Prêt soldé en PEA", "pea", 30000),
+                            ("Prêt soldé en assurance vie", "assurance-vie", 30000),
+                            ("Prêt soldé en compte-titres", "compte-titres", 30000),
+                            ("Vente à peine inférieure au prêt", "pea", 41450),
+                            ("Vente à peine supérieure au prêt", "pea", 41600),
+                        )
+                    ],
                 ],
             },
         ),

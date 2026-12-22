@@ -522,7 +522,7 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
         annee = depart + i
         inflation_passee = produit([x["inflation"] for x in hypotheses[:i]])
         loyers_passes = produit([x["hausseLoyers"] for x in hypotheses[:i]])
-        impot_achat = ZERO
+        impot_placements_vendus = ZERO
         if i > 0:
             produit_revente = ZERO
             for d in detenus:
@@ -532,8 +532,8 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
             if achetes:
                 nouveau = achetes[0]
                 prix = nouveau.bien["prix"] * produit([x["haussePrixImmobilier"] for x in hypotheses[:i]])
-                impot_achat = impot_liquidation(placements, i - ouverture, tranche)
-                liquidation = placements.valeur - impot_achat
+                impot_placements_vendus = impot_liquidation(placements, i - ouverture, tranche)
+                liquidation = placements.valeur - impot_placements_vendus
                 epargne = liquidation + produit_revente
                 charges_credit = sum((d.m + d.assurance for d in detenus if d is not nouveau and d.detenu(annee) and d.echeance_restante()), ZERO)
                 loyers_hcsf = sum((d.location["loyerMensuel"] for d in detenus if d.loue(annee)), ZERO) * loyers_passes
@@ -547,8 +547,19 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
                 placements.verser(epargne - nouveau.faits["apport"], annee)
                 ouverture = i
             elif produit_revente < 0:
-                vendu = next(d for d in detenus if d.revente == annee)
-                return infaisable(nom, "vente-inferieure-au-pret", annee, vendu.nom, montant=-produit_revente / inflation_passee)
+                impot_placements_vendus = impot_liquidation(placements, i - ouverture, tranche)
+                reste = placements.valeur - impot_placements_vendus + produit_revente
+                if reste < 0:
+                    vendu = next(d for d in detenus if d.revente == annee)
+                    return infaisable(nom, "vente-inferieure-au-pret", annee, vendu.nom, montant=-reste / inflation_passee)
+                retraite_prevue = annee_retraite(entree)
+                if scenario["enveloppe"] == "pea" and retraite_prevue is not None and retraite_prevue - annee < ANS_PEA_AVANT_RETRAITE:
+                    raise SaisieInvalide("liquidation qui rouvre le PEA moins de 5 ans avant la retraite")
+                plafond = placements.annee_plafond
+                placements = Placements(scenario["enveloppe"], personnes)
+                placements.annee_plafond = plafond
+                placements.verser(reste, annee)
+                ouverture = i
             else:
                 placements.verser(produit_revente, annee)
 
@@ -590,7 +601,7 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
             "versementsMensuels": verse,
             "grosTravaux": gros_travaux,
             "impots": impots_placements + foncier + bic + impot_revente,
-            "impotsAnnee": impot_achat + foncier + bic + cfe,
+            "impotsAnnee": impot_placements_vendus + foncier + bic + cfe,
             "courants": {"liquide": liquide, "immobilier": immobilier, "netLiquidable": net},
             "constants": {"liquide": liquide / deflateur, "immobilier": immobilier / deflateur, "netLiquidable": net / deflateur},
         }
