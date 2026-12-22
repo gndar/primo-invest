@@ -1,4 +1,5 @@
-const DEMI_CENTIME = 0.005;
+import { DEMI_CENTIME } from './arrondi';
+
 const QUINZAINES = 24;
 
 type Prelevement = { readonly bien: string; readonly montant: number; readonly debut: number; reste: number; mois: number | null };

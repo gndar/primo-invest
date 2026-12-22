@@ -2,6 +2,8 @@ import { Fragment, useState } from 'react';
 import { Empile } from '../charts/differes';
 import { euros, eurosCompacts, eurosParAn, eurosParMois, pourcentage, taux } from '../format';
 import { REGIMES_MEUBLES, type Enveloppe, type FaitsEpargnePrecaution, type OrigineApport } from '../moteur/simuler';
+import { puiseDansLEpargne } from '../retraite/donnees';
+import { PRIS_SUR_L_EPARGNE } from '../retraite/parts';
 import { ENVELOPPES, REGIMES } from '../saisie/champs';
 import { regimesAppliques } from '../saisie/regimes';
 import type { Simulation } from '../saisie/simulation';
@@ -61,7 +63,7 @@ export function Detail({ simulation, scenario, horizon, unite }: { simulation: S
   });
   const sc = entree.scenarios.find((s) => s.nom === scenario.nom);
   const { versementMensuelMoyen, rendementAnnuelMoyen } = scenario.faits.placements;
-  const resteAVivre = scenario.retraite?.resteAVivre.total;
+  const resteAVivre = scenario.retraite?.resteAVivre;
   return (
     <>
       <Section titre={`Patrimoine net liquidable en ${annee}`} niveau={3} annonce className={`${grille.grille} ${grille.sansChevron}`}>
@@ -96,7 +98,8 @@ export function Detail({ simulation, scenario, horizon, unite }: { simulation: S
           ['Immobilier après revente', euros(p.immobilier)],
           ['Patrimoine net liquidable', euros(p.netLiquidable)],
           ['Impôts payés cumulés', euros(impotsPayes)],
-          ...(resteAVivre === undefined ? [] : [['Reste à vivre à la retraite', eurosParMois(resteAVivre)] as Fait]),
+          ...(resteAVivre === undefined ? [] : [['Reste à vivre à la retraite', eurosParMois(resteAVivre.total)] as Fait]),
+          ...(resteAVivre && puiseDansLEpargne(resteAVivre) ? [[PRIS_SUR_L_EPARGNE.libelle, eurosParMois(resteAVivre.prelevementDeficit)] as Fait] : []),
         ]}
       />
       <Faits titre="Chronologie" faits={chronologie.map(([libelle, a]) => [libelle, String(a)] as Fait)} />

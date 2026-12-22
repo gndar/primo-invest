@@ -584,6 +584,32 @@ describe('valeurs proposées', () => {
   });
 });
 
+describe('frais de garantie d’un second achat', () => {
+  const SEUL = SAISIE_ESSENTIELLE;
+  const AVEC_DEPART = ecrire(SAISIE_COMPLETE, 'menage.revenu1', 9000);
+  const achats = (s: Saisie) =>
+    simulations(s, ANNEE).flatMap(({ resultat }) =>
+      resultat.scenarios.flatMap((r) => (r.faisable ? r.faits.biens.map(({ bien, achat }) => ({ ...achat, annee: r.faits.chronologie.find((e) => e.type === 'acheter' && e.bien === bien)!.annee })) : [])),
+    );
+
+  it('calcule 650€ indexés et 1% de l’emprunt pour un achat différé, quel que soit le montant saisi pour un achat dès maintenant', () => {
+    const tous = achats(ecrire(AVEC_DEPART, 'logementAAcquerir.garantie', 12_345));
+    expect(new Set(tous.filter((a) => a.annee === ANNEE && a.prix === 280_000).map((a) => a.fraisGarantie))).toEqual(new Set([12_345]));
+    const differes = tous.filter((a) => a.annee > ANNEE && a.emprunt > 0);
+    expect(new Set(differes.map((a) => a.annee)).size).toBeGreaterThan(1);
+    for (const a of differes) expect(a.fraisGarantie).toBeCloseTo(650 * 1.02 ** (a.annee - ANNEE) + 0.01 * a.emprunt, 6);
+  });
+
+  it('le dit dans la Saisie seulement si un second achat est prévu', () => {
+    const precision = (s: Saisie, id: string) => champsDe(s).find((c) => c.id === id)?.precision;
+    const texte = 'Pour un achat dès maintenant, recalculés pour le suivant';
+    expect(precision(SEUL, 'logementAAcquerir.garantie')).toBeNull();
+    expect(precision(ecrire(SEUL, 'depart.prevu', 'oui'), 'logementAAcquerir.garantie')).toBe(texte);
+    expect(precision(ecrire(SEUL, 'logementPlusGrand.prevu', 'oui'), 'logementAAcquerir.garantie')).toBe(texte);
+    expect(['logementAAcquerir.garantie', 'locatifs.0.garantie'].map((id) => precision(ajouterLocatif(SEUL), id))).toEqual([texte, texte]);
+  });
+});
+
 describe('résidence principale', () => {
   const sansMontants = (ville: string, surface: number): Saisie => ({ ...SAISIE_ESSENTIELLE, logementAAcquerir: { ...SAISIE_VIDE.logementAAcquerir, ville, surface } });
 

@@ -1,6 +1,6 @@
 import { anneesAvantRetraite as delaiAvantRetraite, BAREMES, coutAchat, dernierBareme, REGIMES_FISCAUX, type Enveloppe, type ModeRetraite, type RegimeFiscal } from '../moteur/simuler';
 import { refus } from './controle';
-import { aDeux, aUnEffet, demenage, NON, OUI, peutEtreMeuble, precautionUtilisable, REGIME_AUTOMATIQUE } from './effet';
+import { aDeux, aUnEffet, demenage, NON, OUI, peutEtreMeuble, precautionUtilisable, REGIME_AUTOMATIQUE, secondAchatPrevu } from './effet';
 import { DUREE_BAIL, REFERENCES } from './references';
 import { ajouterLocatif, biensLocatifs, type Locatif, type Depart, type LogementAAcquerir, type LogementPlusGrand, type Menage, type Projet, type Saisie, type Valeur } from './saisie';
 import { RECETTES_CFE, VILLES } from './villes';
@@ -256,7 +256,7 @@ const AVANCE: Reglages = { essentiel: false };
 
 type Atelier<C extends Cles> = Pick<ReturnType<typeof fabrique<C>>, 'nombre'>;
 
-function champsPret(a: Atelier<'apport' | 'taux' | 'dureePret' | 'assurance' | 'garantie' | 'formalites'>, prix: Champ, mobilier: (s: Saisie) => Valeur) {
+function champsPret(a: Atelier<'apport' | 'taux' | 'dureePret' | 'assurance' | 'garantie' | 'formalites'>, prix: Champ, mobilier: (s: Saisie) => Valeur, secondAchat: boolean) {
   const formalites = a.nombre('formalites', 'Formalités du notaire', '€', 0, 20000, { ...AVANCE, proposition: toujours(REFERENCES.formalites) });
   const apport: Champ = a.nombre('apport', 'Apport', '€', 0, 10000000, {
     proposition: (s) => {
@@ -270,6 +270,7 @@ function champsPret(a: Atelier<'apport' | 'taux' | 'dureePret' | 'assurance' | '
   });
   const garantie = a.nombre('garantie', 'Frais de garantie', '€', 0, 200000, {
     ...AVANCE,
+    precision: secondAchat ? 'Pour un achat dès maintenant, recalculés pour le suivant' : null,
     proposition: (s) => {
       const [cout, a0] = [coutSansGarantie(s, prix, formalites), nombreEffectif(s, apport)];
       if (cout === null || a0 === null) return null;
@@ -333,7 +334,7 @@ const PRIX_A_ACQUERIR = champPrix(logementAAcquerir, logementAAcquerirDe);
 
 export function champsLogementAAcquerir(s: Saisie): readonly Champ[] {
   const prix = PRIX_A_ACQUERIR;
-  const { apport, taux, pret } = champsPret(logementAAcquerir, prix, () => 0);
+  const { apport, taux, pret } = champsPret(logementAAcquerir, prix, () => 0, secondAchatPrevu(s));
   return avecEffet(s, [
     logementAAcquerir.choix('ville', 'Ville type', OPTIONS_VILLES, {
       question: q('Dans quelle ville voulez-vous acheter'),
@@ -440,7 +441,7 @@ export function champsLocatif(s: Saisie, rang: number): readonly Champ[] {
   const a = lentilleLocatif(rang);
   const bien = locatifDe(rang);
   const prix = champPrix(a, bien);
-  const { apport, pret } = champsPret(a, prix, (x) => (peutEtreMeuble(x, rang) ? x.marche.mobilier : 0));
+  const { apport, pret } = champsPret(a, prix, (x) => (peutEtreMeuble(x, rang) ? x.marche.mobilier : 0), secondAchatPrevu(s));
   const loyer = champLoyer(a, bien, 'Loyer perçu');
   const { recuperables, champs: miseEnLocation } = champsMiseEnLocation(a, bien);
   return avecEffet(s, [

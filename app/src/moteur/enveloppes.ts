@@ -2,6 +2,8 @@ import type { Bareme } from './baremes';
 
 export type Enveloppe = 'pea' | 'assurance-vie' | 'compte-titres';
 
+const BISSECTIONS = 60;
+
 type Poche = { valeur: number; versements: number };
 
 const gain = (p: Poche) => p.valeur - p.versements;
@@ -55,15 +57,32 @@ export class Placements {
     return net;
   }
 
-  retirer(montant: number, anciennete: number, trancheMarginale: number): number {
-    if (this.valeur <= 0 || montant <= 0) return 0;
-    const part = Math.min(1, montant / this.valeur);
-    const impot = this.impot(anciennete, trancheMarginale, part);
+  impotDuRetrait(montant: number, anciennete: number, trancheMarginale: number): number {
+    return this.impot(anciennete, trancheMarginale, this.partDe(montant));
+  }
+
+  retraitPourUnNetDe(net: number, anciennete: number, trancheMarginale: number): number {
+    const netDe = (retrait: number) => retrait - this.impotDuRetrait(retrait, anciennete, trancheMarginale);
+    if (netDe(this.valeur) <= net) return this.valeur;
+    let [trop, pasAssez] = [this.valeur, 0];
+    for (let k = 0; k < BISSECTIONS; k++) {
+      const milieu = (trop + pasAssez) / 2;
+      if (netDe(milieu) >= net) trop = milieu;
+      else pasAssez = milieu;
+    }
+    return trop;
+  }
+
+  retirer(montant: number): void {
+    const part = this.partDe(montant);
     for (const poche of [this.principale, this.compteTitres]) {
       poche.valeur *= 1 - part;
       poche.versements *= 1 - part;
     }
-    return impot;
+  }
+
+  private partDe(montant: number): number {
+    return this.valeur <= 0 || montant <= 0 ? 0 : Math.min(1, montant / this.valeur);
   }
 
   private impot(ancienneteDepuisDepart: number, trancheMarginale: number, part: number): number {

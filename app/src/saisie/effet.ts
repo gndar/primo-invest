@@ -12,6 +12,8 @@ export const estPrevu = (s: Saisie, projet: Projet) => s[projet].prevu === OUI;
 
 export const demenage = (s: Saisie) => PROJETS.some((projet) => estPrevu(s, projet));
 
+export const secondAchatPrevu = (s: Saisie) => demenage(s) || biensLocatifs(s).length > 0;
+
 export const precautionUtilisable = (s: Saisie) => s.menage.precautionUtilisable === OUI;
 
 export const aDeux = (s: Saisie) => s.menage.personnes === '2';

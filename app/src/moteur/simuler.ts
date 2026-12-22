@@ -1,4 +1,4 @@
-import { financer, fraisDeNotaire, majorationApplicable, type Acheter, type Bien, type Credit, type Encours, type EchecAchat, type FaitsAchat } from './achat';
+import { financer, fraisDeNotaire, fraisMaxDeGarantie, garantieDeLEmprunt, garantieFixe, majorationApplicable, SANS_GARANTIE, type Acheter, type AcheterAuDepart, type AcheterPlusTard, type Bien, type Credit, type Encours, type EchecAchat, type FaitsAchat } from './achat';
 import { centimes } from './arrondi';
 import type { Bareme } from './baremes';
 import { Placements, type Enveloppe } from './enveloppes';
@@ -20,7 +20,7 @@ import { ActiviteMeublee, CotisationFonciere, pensionRetenue, salairesRetenus } 
 import { erreursParcours, estLocatif, occupations, type Evenement, type Logement, type Occupation, type Revendre } from './parcours';
 import { anneesActivite, erreursRetraite, vivreLaRetraite, type AnneeImmobiliere, type Retraite, type ResultatRetraite } from './retraite';
 
-export type { Acheter, AssuranceEmprunteur, Bien, FaitsAchat } from './achat';
+export type { Acheter, AcheterAuDepart, AcheterPlusTard, AssuranceEmprunteur, Bien, FaitsAchat, RegleGarantie } from './achat';
 export type { FaitsLocation, FiscaliteLocative, FiscaliteMeublee, FiscaliteNue, Meublee, MettreEnLocation, RegimeFiscal, Rotation } from './location';
 export { REGIMES_FISCAUX, REGIMES_MEUBLES, REGIMES_NUS } from './location';
 export type { Bareme } from './baremes';
@@ -110,6 +110,7 @@ export type Faits = {
 
 export type RaisonInfaisabilite = { readonly annee: number } & (
   | { readonly code: 'cout-logement-superieur-au-budget'; readonly bien: string | null; readonly montant: number }
+  | { readonly code: 'deficit-retraite-non-finance'; readonly bien: null; readonly montant: number }
   | { readonly code: 'apport-superieur-a-l-epargne' | 'apport-inferieur-aux-frais'; readonly bien: string; readonly montant: number }
   | { readonly code: 'vente-inferieure-au-pret'; readonly bien: string; readonly montant: number }
   | { readonly code: 'taux-endettement-hcsf'; readonly bien: string; readonly tauxEndettement: number | 'aucun-revenu'; readonly tauxMax: number }
@@ -166,7 +167,7 @@ export function dernierBareme(baremes: readonly Bareme[]): Bareme {
   return dernier;
 }
 
-export type AchatAChiffrer = Pick<Acheter, 'annee' | 'fraisFormalites' | 'fraisGarantie'> & { readonly prix: number; readonly locatif: boolean };
+export type AchatAChiffrer = Pick<AcheterAuDepart, 'annee' | 'fraisFormalites' | 'fraisGarantie'> & { readonly prix: number; readonly locatif: boolean };
 
 export function coutAchat({ prix, locatif, annee, fraisFormalites, fraisGarantie }: AchatAChiffrer, bareme: Bareme): number {
   return prix + fraisDeNotaire(prix, fraisFormalites, bareme, majorationApplicable({ annee }, bareme, locatif)) + fraisGarantie;
@@ -252,6 +253,7 @@ function erreursAchat({ anneeDepart, menage, biens }: Entree, bareme: Bareme, no
   const erreurs: string[] = [];
   if (achat.annee === anneeDepart && achat.apport === undefined) erreurs.push(`${nom} : apport manquant pour un achat en ${anneeDepart}`);
   if (achat.annee > anneeDepart && achat.apport !== undefined) erreurs.push(`${nom} : apport saisi pour un achat différé, l’épargne disponible en tient lieu`);
+  erreurs.push(...erreursGarantie(nom, achat, anneeDepart));
   if (location) erreurs.push(...erreursLocation(nom, location, achat, biens));
   if (achat.assurances.length !== menage.personnes) erreurs.push(`${nom} : une assurance emprunteur par personne du ménage`);
   for (const a of achat.assurances) {
@@ -260,7 +262,7 @@ function erreursAchat({ anneeDepart, menage, biens }: Entree, bareme: Bareme, no
   }
   if (!Number.isInteger(achat.dureeMois) || achat.dureeMois <= 0) erreurs.push(`${nom} : durée de ${achat.dureeMois} mois : doit être un entier positif`);
   if (!(achat.tauxAnnuel >= 0)) erreurs.push(`${nom} : taux ${achat.tauxAnnuel} : doit être positif ou nul`);
-  for (const [champ, valeur] of Object.entries({ apport: achat.apport ?? 0, fraisGarantie: achat.fraisGarantie, fraisFormalites: achat.fraisFormalites })) {
+  for (const [champ, valeur] of Object.entries({ apport: achat.apport ?? 0, fraisFormalites: achat.fraisFormalites })) {
     if (!(valeur >= 0)) erreurs.push(`${nom} : ${champ} ${valeur} : doit être positif ou nul`);
   }
   const bien = biens?.find((b) => b.nom === achat.bien);
@@ -271,9 +273,25 @@ function erreursAchat({ anneeDepart, menage, biens }: Entree, bareme: Bareme, no
   }
   if (!(bien.fraisRevente >= 0 && bien.fraisRevente < 1)) erreurs.push(`${bien.nom} : frais de revente ${bien.fraisRevente} hors de [0, 1[`);
   if (location && !(location.chargesRecuperables <= bien.copropriete)) erreurs.push(`${nom} : charges récupérables supérieures à la copropriété`);
-  const cout = coutAchat({ ...achat, prix: bien.prix, locatif: location?.annee === achat.annee }, bareme);
-  if (achat.apport !== undefined && achat.apport > cout) erreurs.push(`${nom} : apport supérieur au coût de l’achat (${cout.toFixed(2)}€)`);
+  if (achat.apport !== undefined) {
+    const cout = coutAchat({ ...achat, prix: bien.prix, locatif: location?.annee === achat.annee }, bareme);
+    if (achat.apport > cout) erreurs.push(`${nom} : apport supérieur au coût de l’achat (${cout.toFixed(2)}€)`);
+  }
   return erreurs;
+}
+
+function erreursGarantie(nom: string, { annee, fraisGarantie, regleGarantie }: Acheter, anneeDepart: number): string[] {
+  if (annee === anneeDepart) {
+    if (regleGarantie !== undefined) return [`${nom} : règle de garantie pour un achat en ${annee}, un montant est attendu`];
+    return fraisGarantie !== undefined && fraisGarantie >= 0 ? [] : [`${nom} : frais de garantie ${String(fraisGarantie)} : doit être positif ou nul`];
+  }
+  if (fraisGarantie !== undefined) return [`${nom} : montant de garantie pour un achat différé, une règle est attendue`];
+  if (regleGarantie === undefined) return [`${nom} : règle de garantie manquante pour un achat différé`];
+  const { partFixe, taux } = regleGarantie;
+  return [
+    ...(partFixe >= 0 ? [] : [`${nom} : part fixe de la garantie ${partFixe} : doit être positive ou nulle`]),
+    ...(taux >= 0 && taux < 1 ? [] : [`${nom} : taux de garantie ${taux} hors de [0, 1[`]),
+  ];
 }
 
 function erreursLocation(nom: string, location: MettreEnLocation, achat: Acheter, biens: readonly Bien[] | undefined): string[] {
@@ -329,7 +347,7 @@ function loyersEnCours(evenements: readonly Evenement[], proprietes: readonly Pr
 type AchatsAuDepart = { readonly proprietes: readonly Propriete[]; readonly capitalDepart: number };
 
 function acquerir({ anneeDepart, menage, biens }: Entree, bareme: Bareme, scenario: Scenario, regimes: Regimes | undefined, livrets: Livrets): AchatsAuDepart | EchecDuBien {
-  const achats = scenario.evenements.filter((e): e is Acheter & { readonly apport: number } => e.type === 'acheter' && e.annee === anneeDepart && e.apport !== undefined);
+  const achats = scenario.evenements.filter((e): e is AcheterAuDepart => e.type === 'acheter' && e.annee === anneeDepart);
   const locations = scenario.evenements.filter((e): e is MettreEnLocation => e.type === 'mettre-en-location' && e.annee === anneeDepart);
   const revenus = (menage.revenusMensuels ?? []).reduce((s, r) => s + r, 0);
   const proprietes: Propriete[] = [];
@@ -343,7 +361,7 @@ function acquerir({ anneeDepart, menage, biens }: Entree, bareme: Bareme, scenar
     const bien = biens?.find((b) => b.nom === achat.bien);
     if (!bien) throw new Error(`Bien « ${achat.bien} » inconnu.`);
     const location = locations.find((l) => l.bien === achat.bien);
-    const financement = financer(achat, bien, disponible + livrets.mobilisable, revenus, bareme, location, encours);
+    const financement = financer(achat, garantieFixe(achat.fraisGarantie), bien, disponible + livrets.mobilisable, revenus, bareme, location, encours);
     if ('raison' in financement) return { ...financement, bien: bien.nom };
     payer(bien.nom, achat.apport);
     encours = {
@@ -702,7 +720,7 @@ function liquiderAvec(produitRevente: number, { placements, periode, trancheMarg
   return { disponible: liquide + produitRevente, impotLiquidation: avant - liquide };
 }
 
-function acheterPlusTard(achat: Acheter, d: AchatDiffere): (Propriete & { readonly impotLiquidation: number }) | EchecDuBien {
+function acheterPlusTard(achat: AcheterPlusTard, d: AchatDiffere): (Propriete & { readonly impotLiquidation: number }) | EchecDuBien {
   const { entree, bareme, placements, livrets, periode, haussePrix, produitRevente, encours, location, dejaProprietaire } = d;
   const { menage, biens } = entree;
   const bien = biens?.find((b) => b.nom === achat.bien);
@@ -713,11 +731,13 @@ function acheterPlusTard(achat: Acheter, d: AchatDiffere): (Propriete & { readon
   const investissement = location ? { loyerMensuel: location.loyerMensuel * periode.loyers } : undefined;
   const notaire = fraisDeNotaire(prix, fraisFormalites, bareme, majorationApplicable(achat, bareme, investissement !== undefined, dejaProprietaire));
   const comptant = disponible >= prix + notaire;
-  const fraisGarantie = comptant ? 0 : achat.fraisGarantie * periode.inflation;
-  const frais = notaire + fraisGarantie;
-  const apport = comptant ? prix + notaire : Math.max(disponible, Math.min(frais, disponible + livrets.mobilisable));
+  const { partFixe, taux } = achat.regleGarantie;
+  const regle = { partFixe: partFixe * periode.inflation, taux };
+  const apportMinimal = notaire + fraisMaxDeGarantie(regle, prix);
+  const apport = comptant ? prix + notaire : Math.max(disponible, Math.min(apportMinimal, disponible + livrets.mobilisable));
+  const garantie = comptant ? SANS_GARANTIE : garantieDeLEmprunt(regle, prix, prix + notaire - apport);
   const revenus = (menage.revenusMensuels ?? []).reduce((s, r) => s + r, 0) * periode.inflation;
-  const financement = financer({ ...achat, apport, fraisGarantie, fraisFormalites }, { ...bien, prix }, apport, revenus, bareme, investissement, encours, dejaProprietaire);
+  const financement = financer({ ...achat, apport, fraisFormalites }, garantie, { ...bien, prix }, apport, revenus, bareme, investissement, encours, dejaProprietaire);
   if ('raison' in financement) return { ...financement, bien: bien.nom };
   livrets.prelever(bien.nom, apport - disponible, periode.i);
   const replace = Math.max(0, disponible - apport);
@@ -813,7 +833,7 @@ function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regi
     const periode: Annee = { i, annee, inflation: inflationPassee, loyers: loyersPasses };
     let impotLiquidation = 0;
     const revente = revendre(annee);
-    const achat = i > 0 ? scenario.evenements.find((e): e is Acheter => e.type === 'acheter' && e.annee === annee) : undefined;
+    const achat = i > 0 ? scenario.evenements.find((e): e is AcheterPlusTard => e.type === 'acheter' && e.annee === annee) : undefined;
     if (achat) {
       const location = scenario.evenements.find((e): e is MettreEnLocation => e.type === 'mettre-en-location' && e.annee === annee && e.bien === achat.bien);
       const encours = { credits: proprietes.reduce((s, p) => s + p.credit.chargeMensuelle(), 0), loyers: loyersEnCours(scenario.evenements, proprietes, annee, loyersPasses) };
@@ -894,6 +914,7 @@ function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regi
     ? vivreLaRetraite({ retraite: entree.retraite, anneeDepart, trancheMarginale: menage.trancheMarginale, hypotheses, placements, livrets: livrets.solde, vivreAnnee })
     : null;
   if (lmp !== null) return infaisable(lmp);
+  if (retraitee && 'montant' in retraitee) return infaisable({ code: 'deficit-retraite-non-finance', bien: null, ...retraitee });
   for (const [k, { annee, impots, impotsAnnee, liquide, immobilier, indice }] of (retraitee?.patrimoine ?? []).entries()) {
     const courants = patrimoine(liquide, immobilier);
     const { location, grosTravaux } = fiscalitesRetraite[k]!;

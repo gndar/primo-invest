@@ -5,7 +5,7 @@ import { serieHypotheses, TAUX_KRACH, type NomProfil, type EvenementMarche } fro
 import { mensualite } from '../../src/moteur/pret';
 import { simuler, type Entree, type Resultat } from '../../src/moteur/simuler';
 
-export const FORMAT = 1;
+export const FORMAT = 2;
 
 export type Cas = {
   fichier: string;
@@ -73,9 +73,10 @@ function aPlat(resultat: Resultat): Obtenu {
     if (retraite) {
       obtenu[`${nom}.retraite.annee`] = String(retraite.annee);
       for (const [champ, valeur] of Object.entries(retraite.resteAVivre)) obtenu[`${nom}.retraite.resteAVivre.${champ}`] = valeur;
-      for (const { annee, capital, ...montants } of retraite.trajectoire) {
+      for (const { annee, capital, deficit, ...montants } of retraite.trajectoire) {
         const prefixe = `${nom}.retraite.${annee}`;
         for (const [champ, valeur] of Object.entries(montants)) obtenu[`${prefixe}.${champ}`] = valeur;
+        for (const [champ, valeur] of Object.entries(deficit)) obtenu[`${prefixe}.deficit.${champ}`] = valeur;
         obtenu[`${prefixe}.capital.courants`] = capital.courants;
         obtenu[`${prefixe}.capital.constants`] = capital.constants;
       }

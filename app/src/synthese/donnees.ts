@@ -62,6 +62,8 @@ function expliquer({ anneeDepart, menage }: Entree, evenements: readonly Eveneme
   switch (motif.code) {
     case 'cout-logement-superieur-au-budget':
       return sansRessource(raisonDuDepassement(motif.bien, annee, motif.montant));
+    case 'deficit-retraite-non-finance':
+      return sansRessource(`En ${annee}, votre pension et votre épargne ne couvriront plus vos dépenses de logement\u202f: il manquera ${eurosAuDessus(motif.montant)} par mois`);
     case 'apport-superieur-a-l-epargne': {
       const depasse = `${epargne} de ${eurosCompactsAuDessus(motif.montant)}`;
       const apportSeul = evenements.some((e) => e.type === 'acheter' && e.annee === annee && (e.apport ?? 0) > montantDisponible);

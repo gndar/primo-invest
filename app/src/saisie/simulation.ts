@@ -4,7 +4,7 @@ import { valeursMarche, type IdMarche } from './champsMarche';
 import { aDeux, estPrevu, peutEtreMeuble, precautionUtilisable, REGIME_AUTOMATIQUE } from './effet';
 import { GROUPES, type NomGroupe } from './groupes';
 import { proposer, type Demenagement, type Financement, type Groupe, type LocatifSaisi, type Location, type NonPropose, type SaisieModeles } from './modeles';
-import { DUREE_MOBILIER } from './references';
+import { DUREE_MOBILIER, REFERENCES } from './references';
 import { regimesAppliques } from './regimes';
 import { biensLocatifs, estHabite, PROJETS, type Habite, type Projet, type Saisie, type Valeur } from './saisie';
 import { NOMS_PROJETS } from './projets';
@@ -56,7 +56,6 @@ function simulerGroupes(s: Saisie, anneeDepart: number): readonly Simulation[] {
     ...(estHabite(p) ? { logementEquivalent: logement(p) } : {}),
   });
   const financement = (p: 'logementAAcquerir' | Loue): Financement => ({
-    fraisGarantie: n(`${p}.garantie`),
     fraisFormalites: n(`${p}.formalites`),
     dureeMois: 12 * n(`${p}.dureePret`),
     tauxAnnuel: n(`${p}.taux`) / 100,
@@ -111,6 +110,7 @@ function simulerGroupes(s: Saisie, anneeDepart: number): readonly Simulation[] {
     return {
       bien: texte(`${p}.nom`),
       apport: n(`${p}.apport`),
+      fraisGarantie: n(`${p}.garantie`),
       financement: financement(p),
       location: { ...location(p), ...(regime === REGIME_AUTOMATIQUE ? {} : { regime: regime as RegimeFiscal }) },
       ...(peutEtreMeuble(s, i) ? { meublee: { mobilier: n('marche.mobilier'), dureeMobilier: DUREE_MOBILIER, partTerrain: n(`${p}.terrain`) / 100, tourisme: false, cfe: n(`${p}.cfe`) } } : {}),
@@ -120,9 +120,11 @@ function simulerGroupes(s: Saisie, anneeDepart: number): readonly Simulation[] {
   const saisie: SaisieModeles = {
     anneeDepart,
     enveloppe: texte('menage.enveloppe') as Enveloppe,
+    regleGarantie: { partFixe: REFERENCES.garantieFixe, taux: REFERENCES.garantieTaux },
     residence: {
       bien: NOM_RESIDENCE,
       apport: n('logementAAcquerir.apport'),
+      fraisGarantie: n('logementAAcquerir.garantie'),
       financement: financement('logementAAcquerir'),
       tauxFutur: n('logementAAcquerir.tauxFutur') / 100,
       anneesAvantAchat: n('logementAAcquerir.attente'),

@@ -32,6 +32,7 @@ function groupeDuBien({ biens = [] }: Entree, nom: string): IdGroupe {
 const ciblerGroupe = (groupe: IdGroupe, champ: IdChamp): Cible => ({ onglet: estHabite(groupe) ? 'logement' : 'locatifs', champ });
 
 export function cibleACorriger(entree: Entree, raison: RaisonInfaisabilite): Cible {
+  if (raison.code === 'deficit-retraite-non-finance') return { onglet: 'menage', champ: 'menage.pension' };
   if (raison.bien === null) return { onglet: 'menage', champ: 'menage.budget' };
   const groupe = groupeDuBien(entree, raison.bien);
   return ciblerGroupe(groupe, champDuBien(groupe, raison, entree.anneeDepart));
