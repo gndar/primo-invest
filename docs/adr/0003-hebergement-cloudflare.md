@@ -10,6 +10,8 @@ Quand l'authentification échoue, `wrangler` affiche l'adresse e-mail du compte 
 
 Sur `main`, une vérification en cours n'est jamais annulée par la suivante, pour ne pas couper une mise en production.
 
+Après chaque mise en production, le job `site-servi` compare la page servie sur `primo-invest.app` à l'`index.html` publié, octet par octet (`app/tooling/site-servi.ts`). Il échoue si elles diffèrent, en affichant la différence, ou si la réponse dépose un cookie. Un écart est retenté pendant cinq minutes, le temps que le déploiement se propage ; un cookie fait échouer aussitôt. Le job signale, il ne revient pas en arrière : la version reste en ligne. Seule la page d'accueil est contrôlée, à ce moment-là : un réglage changé dans Cloudflare n'est vu qu'à la mise en production suivante.
+
 ## Options écartées
 
 - **Connexion GitHub de Cloudflare** : aucun secret ni workflow, mais un second build, dans une image où Chromium n'est pas garanti. Un projet Pages alimenté par envoi direct ne peut pas y passer ensuite : il faudrait en créer un autre.
