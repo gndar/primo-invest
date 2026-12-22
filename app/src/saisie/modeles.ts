@@ -69,11 +69,11 @@ const louer = (annee: number, bien: string, location: Location, meublee?: Meuble
 
 const demenager = (annee: number, logement: Logement): Evenement => ({ type: 'demenager', annee, logement });
 
-const acheterAuDepart = ({ anneeDepart, residence: r }: SaisieModeles) => acheter(anneeDepart, r.bien, r.financement, r.apport);
+const acheterDesLeDebut = ({ anneeDepart, residence: r }: SaisieModeles) => acheter(anneeDepart, r.bien, r.financement, r.apport);
 
 const acheterPlusTard = ({ residence: r }: SaisieModeles, annee: number, bien = r.bien) => acheter(annee, bien, { ...r.financement, tauxAnnuel: r.tauxFutur });
 
-const investirAuDepart = ({ anneeDepart }: SaisieModeles, l: LocatifSaisi) => [acheter(anneeDepart, l.bien, l.financement, l.apport), louer(anneeDepart, l.bien, l.location, l.meublee)];
+const investirDesLeDebut = ({ anneeDepart }: SaisieModeles, l: LocatifSaisi) => [acheter(anneeDepart, l.bien, l.financement, l.apport), louer(anneeDepart, l.bien, l.location, l.meublee)];
 
 const seul = (nom: string, suite: Suite) => [{ nom, suite }];
 
@@ -90,20 +90,20 @@ export const RESTER_LOCATAIRE = {
 
 export const ACHETER_ET_Y_VIVRE = {
   nom: 'Acheter et y vivre',
-  suites: ({ saisie }, nom) => seul(nom, [acheterAuDepart(saisie)]),
+  suites: ({ saisie }, nom) => seul(nom, [acheterDesLeDebut(saisie)]),
 } as const satisfies Modele<Contexte>;
 
 export const ACHETER_LOUER_PUIS_REVENIR = {
   nom: 'Acheter, louer mon logement, puis y revenir',
   suites: ({ saisie, demenagement: { annee, logement, location }, anneeRetraite }, nom) =>
-    seul(nom, [acheterAuDepart(saisie), demenager(annee, logement), louer(annee, saisie.residence.bien, location), { type: 'demenager', annee: anneeRetraite, bien: saisie.residence.bien }]),
+    seul(nom, [acheterDesLeDebut(saisie), demenager(annee, logement), louer(annee, saisie.residence.bien, location), { type: 'demenager', annee: anneeRetraite, bien: saisie.residence.bien }]),
 } as const satisfies Modele<ContexteDuProjet>;
 
 const quitterEtRacheter = <N extends string>(nom: N, quitter: (residence: string, demenagement: Demenagement) => Evenement) =>
   ({
     nom,
     suites: ({ saisie, demenagement }, nom) =>
-      seul(nom, [acheterAuDepart(saisie), quitter(saisie.residence.bien, demenagement), acheterPlusTard(saisie, demenagement.annee, demenagement.bien)]),
+      seul(nom, [acheterDesLeDebut(saisie), quitter(saisie.residence.bien, demenagement), acheterPlusTard(saisie, demenagement.annee, demenagement.bien)]),
   }) as const satisfies Modele<ContexteDuProjet>;
 
 const revendreEtRacheter = <N extends string>(nom: N) => quitterEtRacheter(nom, (bien, { annee }) => ({ type: 'revendre', annee, bien }));
@@ -124,7 +124,7 @@ export const LOCATAIRE_ET_BIEN_LOCATIF = {
     if (saisie.locatifs.length === 0) return seul(nom, 'sans-bien-locatif');
     return saisie.locatifs.map((l) => ({
       nom: saisie.locatifs.length === 1 ? nom : `Locataire + ${l.bien}`,
-      suite: [...investirAuDepart(saisie, l), ...demenagementsDuLocataire],
+      suite: [...investirDesLeDebut(saisie, l), ...demenagementsDuLocataire],
     }));
   },
 } as const satisfies Modele<Contexte>;
@@ -142,7 +142,7 @@ export const INVESTIR_AVANT_D_HABITER = {
   suites: ({ saisie, derniereAnneeDAchat, faisable }, nom) => {
     const [l] = saisie.locatifs;
     if (!l) return seul(nom, 'sans-bien-locatif');
-    const suite = (annee: number) => [...investirAuDepart(saisie, l), acheterPlusTard(saisie, annee)];
+    const suite = (annee: number) => [...investirDesLeDebut(saisie, l), acheterPlusTard(saisie, annee)];
     return seul(nom, premiereFaisable(saisie.anneeDepart + saisie.residence.anneesAvantAchat, derniereAnneeDAchat, suite, faisable));
   },
 } as const satisfies Modele<Contexte>;
@@ -153,7 +153,7 @@ export const RESIDENCE_PUIS_LOCATIF = {
     const [l] = saisie.locatifs;
     if (!l) return seul(nom, 'sans-bien-locatif');
     if (l.location.regime && REGIMES_MEUBLES.includes(l.location.regime)) return seul(nom, 'locatif-meuble-differe');
-    const suite = (annee: number) => [acheterAuDepart(saisie), acheter(annee, l.bien, { ...l.financement, tauxAnnuel: saisie.residence.tauxFutur }), louer(annee, l.bien, l.location)];
+    const suite = (annee: number) => [acheterDesLeDebut(saisie), acheter(annee, l.bien, { ...l.financement, tauxAnnuel: saisie.residence.tauxFutur }), louer(annee, l.bien, l.location)];
     return seul(nom, premiereFaisable(saisie.anneeDepart + 1, derniereAnneeDAchat, suite, faisable));
   },
 } as const satisfies Modele<Contexte>;
