@@ -63,8 +63,12 @@ Ce que le ménage paie chaque mois pour se loger : loyer et charges s'il est loc
 _À éviter_ : charges de logement
 
 **Reste à vivre à la retraite** :
-La pension plus le revenu du patrimoine, moins le coût du logement, par mois en euros constants.
+La pension plus le revenu du patrimoine et les loyers nets, moins le coût du logement, par mois en euros constants. Il vaut zéro une année de déficit, une fois le manque pris sur l'épargne.
 _À éviter_ : revenu de retraite, revenu disponible
+
+**Déficit à la retraite** :
+Ce qui manque une année de retraite quand la pension, le revenu du patrimoine et les loyers nets ne paient pas le logement. Il est pris sur les placements, puis sur les livrets ; s'ils ne suffisent pas, le scénario est écarté.
+_À éviter_ : reste à vivre négatif, découvert, déficit seul (réservé au déficit foncier)
 
 ### Saisie
 

@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Garder son logement en location et en acheter un autre la même année : écarté par les deux prêts alors que la revente passe, faisable ou écarté selon le loyer retenu à 70%, apport insuffisant, budget dépassé",
   "fonction": "simuler",
   "entree": {
@@ -161,7 +161,6 @@
             "type": "acheter",
             "annee": 2032,
             "bien": "T4 de 85 m²",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 240,
@@ -170,7 +169,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       },
@@ -203,7 +206,6 @@
             "type": "acheter",
             "annee": 2032,
             "bien": "T4 de 85 m²",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 240,
@@ -212,7 +214,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       },
@@ -254,7 +260,6 @@
             "type": "acheter",
             "annee": 2032,
             "bien": "T3 dans une autre ville",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 240,
@@ -263,7 +268,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       },
@@ -305,7 +314,6 @@
             "type": "acheter",
             "annee": 2032,
             "bien": "T3 dans une autre ville",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 240,
@@ -314,7 +322,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       },
@@ -356,7 +368,6 @@
             "type": "acheter",
             "annee": 2028,
             "bien": "T4 de 85 m²",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 240,
@@ -365,7 +376,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       },
@@ -407,7 +422,6 @@
             "type": "acheter",
             "annee": 2032,
             "bien": "T3 dans une autre ville",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 240,
@@ -416,7 +430,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       }

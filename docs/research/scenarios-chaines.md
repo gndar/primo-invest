@@ -72,6 +72,7 @@ Notations : `I(a)` indice des prix et `L(a)` indice des loyers de l'année `a`, 
    - épargne disponible = valeur liquidative des placements (`demenagement.md` B.8) + produit net de la revente ;
    - si l'épargne disponible est négative, l'apport est nul et l'achat infaisable (`apport-inferieur-aux-frais`, année `R`) ; avec l'option de `acheter-residence-principale.md` B.14, le montant manquant est frais − épargne disponible, solde du prêt compris, et l'achat n'est infaisable que s'il dépasse le solde des livrets ;
    - taux d'effort selon B.5.
+   La garantie du second emprunt vient de sa propre règle (`regleGarantie`), jamais du montant payé pour le premier.
 
    **Louer.** Le ménage est locataire dès le 1er janvier de `R` : loyer et charges du logement du déménagement (`rester-locataire.md` B.5), pendant la retraite aussi (`retraite.md` B.13). Selon le signe du produit net de B.2 :
 
@@ -85,7 +86,7 @@ Notations : `I(a)` indice des prix et `L(a)` indice des loyers de l'année `a`, 
 
    Dans les deux cas, la somme placée n'entre ni dans les versements de l'année `R`, ni dans le versement mensuel moyen (`impots-payes.md`).
 
-4. **Achat locatif différé.** Un bien acheté et mis en location nue la même année `A` > année de départ suit `demenagement.md` B.8 (prix indexé, liquidation de tous les placements, achat comptant ou emprunt avec toute l'épargne disponible pour apport, frais de formalités et de garantie × `I(A)`, taux futur, placements neufs pour le reste), avec :
+4. **Achat locatif différé.** Un bien acheté et mis en location nue la même année `A` > année de départ suit `demenagement.md` B.8 (prix indexé, liquidation de tous les placements, achat comptant ou emprunt avec toute l'épargne disponible pour apport, frais de formalités × `I(A)`, garantie calculée par `regleGarantie` sur l'emprunt de cet achat, taux futur, placements neufs pour le reste), avec :
    - frais de notaire au taux départemental de 5% si `A` ≤ 2028, 4,50% ensuite (`locatif-nu.md` B.3) ;
    - taux d'effort selon B.5 ;
    - épargne de précaution utilisable pour les frais non couverts, comme pour une résidence (`acheter-residence-principale.md` B.14) ;

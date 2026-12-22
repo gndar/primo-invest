@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Résidence principale en 2027 puis studio loué en 2028, avant la fin de la reconstitution : les deux prélèvements se reconstituent dans l'ordre des achats ; deux studios achetés la même année",
   "fonction": "simuler",
   "entree": {
@@ -141,7 +141,6 @@
             "type": "acheter",
             "annee": 2028,
             "bien": "Studio",
-            "fraisGarantie": 1800,
             "fraisFormalites": 1000,
             "tauxAnnuel": 0.036,
             "dureeMois": 300,
@@ -150,7 +149,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 1800,
+              "taux": 0
+            }
           },
           {
             "type": "mettre-en-location",

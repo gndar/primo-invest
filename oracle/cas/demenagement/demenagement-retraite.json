@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Couple de 45 ans, assurance vie : déménagement en 2034, retour au logement de départ à la retraite en 2044, 20 ans de retraite",
   "fonction": "simuler",
   "entree": {
@@ -383,7 +383,6 @@
             "type": "acheter",
             "annee": 2030,
             "bien": "Appartement T4",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 300,
@@ -396,7 +395,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           },
           {
             "type": "demenager",

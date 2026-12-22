@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Manque supérieur à l'épargne de précaution : le montant à corriger est ce qui manque une fois l'épargne de précaution comptée, au départ, pour le mobilier et pour un achat différé",
   "fonction": "simuler",
   "entree": {
@@ -170,7 +170,6 @@
             "type": "acheter",
             "annee": 2028,
             "bien": "Appartement T4",
-            "fraisGarantie": 2300,
             "fraisFormalites": 1200,
             "tauxAnnuel": 0.036,
             "dureeMois": 300,
@@ -179,7 +178,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 2300,
+              "taux": 0
+            }
           }
         ]
       }

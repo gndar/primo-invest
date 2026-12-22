@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Achat locatif en 2028 : frais non couverts par l'épargne prélevés sur l'épargne de précaution",
   "fonction": "simuler",
   "entree": {
@@ -98,7 +98,6 @@
             "type": "acheter",
             "annee": 2028,
             "bien": "Studio",
-            "fraisGarantie": 1800,
             "fraisFormalites": 1000,
             "tauxAnnuel": 0.036,
             "dureeMois": 240,
@@ -107,7 +106,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 1800,
+              "taux": 0
+            }
           },
           {
             "type": "mettre-en-location",

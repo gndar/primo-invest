@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Option désactivée : l'épargne de précaution reste sur les livrets, un apport au-delà de l'épargne disponible est refusé",
   "fonction": "simuler",
   "entree": {
@@ -114,7 +114,6 @@
             "type": "acheter",
             "annee": 2029,
             "bien": "Appartement T3",
-            "fraisGarantie": 2300,
             "fraisFormalites": 1200,
             "tauxAnnuel": 0.036,
             "dureeMois": 300,
@@ -123,7 +122,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 2300,
+              "taux": 0
+            }
           }
         ]
       }

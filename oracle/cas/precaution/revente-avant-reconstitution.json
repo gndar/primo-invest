@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Revente en 2029 avant la fin de la reconstitution : le produit net reconstitue l'épargne de précaution avant d'être placé ; s'il finance un rachat, il sert d'abord d'apport",
   "fonction": "simuler",
   "entree": {
@@ -164,7 +164,6 @@
             "type": "acheter",
             "annee": 2029,
             "bien": "T3 dans une autre ville",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 240,
@@ -173,7 +172,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       }

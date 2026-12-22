@@ -11,19 +11,21 @@ FORMALITES_POUR_8000_EUROS_DE_FRAIS = D("657.85")
 
 
 def acheter(bien: dict = MAISON, annee: int = 2027, apport: int | None = None, duree: int = 210) -> dict:
-    evenement = {"type": "acheter", "annee": annee, "bien": bien["nom"], "fraisGarantie": D(0), "fraisFormalites": FORMALITES_POUR_8000_EUROS_DE_FRAIS, "tauxAnnuel": D(0), "dureeMois": duree, "assurances": [{"taux": D(0), "quotite": D(1)}]}
-    return evenement if apport is None else {**evenement, "apport": D(apport)}
+    evenement = {"type": "acheter", "annee": annee, "bien": bien["nom"], "fraisFormalites": FORMALITES_POUR_8000_EUROS_DE_FRAIS, "tauxAnnuel": D(0), "dureeMois": duree, "assurances": [{"taux": D(0), "quotite": D(1)}]}
+    if apport is None:
+        return {**evenement, "regleGarantie": {"partFixe": D(0), "taux": D(0)}}
+    return {**evenement, "apport": D(apport), "fraisGarantie": D(0)}
 
 
 def louer(bien: dict, loyer: int, **autres) -> dict:
     return {"type": "mettre-en-location", "annee": 2027, "bien": bien["nom"], "loyerMensuel": D(loyer), "chargesRecuperables": D(0), "vacance": D(0), "gestion": D(0), "assuranceProprietaire": D(0), "rotation": {"annees": 3, "frais": D(0)}, **autres}
 
 
-def scenario(evenements: list[dict], epargne: int, budget: int, precaution: int = 10000, annees: int = 2, utilisable: bool | None = True, retraite: dict | None = None) -> dict:
+def scenario(evenements: list[dict], epargne: int, budget: int, precaution: int = 10000, annees: int = 2, utilisable: bool | None = True, retraite: dict | None = None, inflation: Decimal = D(0)) -> dict:
     menage = {"personnes": 1, "trancheMarginale": D("0.3"), "budgetMensuel": D(budget), "epargne": D(epargne), "epargnePrecaution": D(precaution), "revenusMensuels": [D(5000)]}
     if utilisable is not None:
         menage["epargnePrecautionUtilisable"] = utilisable
-    taux = {"rendementPlacements": D(0), "inflation": D(0), "hausseLoyers": D(0), "haussePrixImmobilier": D(0), "tauxLivret": D("0.024")}
+    taux = {"rendementPlacements": D(0), "inflation": inflation, "hausseLoyers": D(0), "haussePrixImmobilier": D(0), "tauxLivret": D("0.024")}
     entree = {"anneeDepart": 2027, "menage": menage, "logement": {"loyerMensuel": D(500), "chargesMensuelles": D(0)}, "biens": [MAISON, APPARTEMENT], "hypotheses": [taux] * annees, "scenarios": [{"nom": "Essai", "enveloppe": "compte-titres", "evenements": evenements}]}
     if retraite:
         entree["retraite"] = retraite

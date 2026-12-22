@@ -12,7 +12,7 @@ Les impôts payés cumulés en `Y` sont la somme, pour chaque année simulée `k
 | Cotisation foncière des entreprises d'une location meublée | L'année où elle est payée | `lmnp.md` B.13 |
 | Économie d'impôt d'un déficit foncier imputé sur le revenu global | L'année de l'imputation, en négatif | `locatif-nu.md` |
 | Impôt prélevé sur les placements liquidés pour un achat différé, ou pour solder le prêt d'un bien revendu | L'année de l'achat ou de la revente | `demenagement.md` B.8, `scenarios-chaines.md` B.3, `rester-locataire.md` B.10 |
-| Impôt sur les retraits des placements pendant la retraite | L'année du retrait | `retraite.md` |
+| Impôt sur les retraits des placements pendant la retraite, retrait qui couvre un déficit compris | L'année du retrait | `retraite.md` |
 | Impôt de plus-value d'une revente effective | L'année de la revente | `scenarios-chaines.md` (résidence principale : exonérée, donc 0) |
 
 La cotisation foncière des entreprises est comptée parce qu'elle est due en raison de l'activité de loueur. La taxe foncière reste une charge du propriétaire, comme pour une résidence principale ou un bien loué nu, et n'est pas comptée ici.

@@ -75,6 +75,34 @@ def endettement_refuse(taux_endettement: Decimal | str) -> bool:
     return taux_endettement == AUCUN_REVENU or taux_endettement > TAUX_EFFORT_MAX
 
 
+def valider_garantie(achat: dict, differe: bool) -> None:
+    attendu, refuse = ("regleGarantie", "fraisGarantie") if differe else ("fraisGarantie", "regleGarantie")
+    if attendu not in achat or refuse in achat:
+        raise SaisieInvalide("un achat différé porte la règle de garantie, un achat l'année de départ les frais de garantie")
+    if differe and (achat["regleGarantie"]["partFixe"] < 0 or not ZERO <= achat["regleGarantie"]["taux"] < UN):
+        raise SaisieInvalide("règle de garantie hors bornes")
+
+
+@dataclass(frozen=True)
+class ApportDiffere:
+    apport: Decimal
+    garantie: Decimal
+    prelevement: Decimal
+
+
+def apport_differe(regle: dict, prix: Decimal, notaire: Decimal, indice: Decimal, disponible: Decimal, mobilisable: Decimal) -> ApportDiffere | EchecFinancement:
+    if disponible >= prix + notaire:
+        return ApportDiffere(prix + notaire, ZERO, ZERO)
+    part_fixe = regle["partFixe"] * indice
+    apport_minimal = notaire + part_fixe + regle["taux"] * prix
+    prelevement = max(ZERO, apport_minimal - disponible)
+    if prelevement > mobilisable:
+        return EchecFinancement("apport-inferieur-aux-frais", {"montant": (prelevement - mobilisable) / indice})
+    apport = max(disponible, apport_minimal)
+    garantie = (part_fixe + regle["taux"] * (prix + notaire - apport)) / (UN - regle["taux"])
+    return ApportDiffere(apport, garantie, prelevement)
+
+
 def valider_achat(entree: dict, scenario: dict) -> tuple[dict, dict]:
     achats = [e for e in scenario["evenements"] if e["type"] == "acheter"]
     if len(achats) != 1:
@@ -84,6 +112,7 @@ def valider_achat(entree: dict, scenario: dict) -> tuple[dict, dict]:
     achat = achats[0]
     if achat["annee"] != entree["anneeDepart"]:
         raise SaisieInvalide("achat après l'année de départ non pris en charge")
+    valider_garantie(achat, differe=False)
     biens = {b["nom"]: b for b in entree.get("biens", [])}
     if achat["bien"] not in biens:
         raise SaisieInvalide(f"bien inconnu : {achat['bien']}")

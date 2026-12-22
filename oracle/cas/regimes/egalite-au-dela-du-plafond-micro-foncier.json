@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Personne seule, T2 loué nu dont les recettes dépassent 15000€ chaque année : micro-foncier et réel donnent la même valeur au centime, le micro-foncier est retenu (moins de biens au réel)",
   "fonction": "simuler",
   "entree": {

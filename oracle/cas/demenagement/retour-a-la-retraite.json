@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Déficit imputé chaque année de location au réel, retour l'année de la retraite en 2037 : imputations de 2034 à 2036 réintégrées pendant la retraite",
   "fonction": "simuler",
   "entree": {

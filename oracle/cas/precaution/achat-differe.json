@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Achat en 2029 : seuls les frais de notaire et de garantie que l'épargne ne couvre pas sont prélevés, puis reconstitués ; en 2031 l'épargne suffit et rien n'est prélevé",
   "fonction": "simuler",
   "entree": {
@@ -133,7 +133,6 @@
             "type": "acheter",
             "annee": 2029,
             "bien": "Appartement T3",
-            "fraisGarantie": 2300,
             "fraisFormalites": 1200,
             "tauxAnnuel": 0.036,
             "dureeMois": 300,
@@ -142,7 +141,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 2300,
+              "taux": 0
+            }
           }
         ]
       },
@@ -154,7 +157,6 @@
             "type": "acheter",
             "annee": 2031,
             "bien": "Appartement T3",
-            "fraisGarantie": 2300,
             "fraisFormalites": 1200,
             "tauxAnnuel": 0.036,
             "dureeMois": 300,
@@ -163,7 +165,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 2300,
+              "taux": 0
+            }
           }
         ]
       }

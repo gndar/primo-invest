@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Scénarios chaînés infaisables : second prêt au-delà de 35% à cause du premier, produit de revente insuffisant après une baisse des prix",
   "fonction": "simuler",
   "entree": {
@@ -133,7 +133,6 @@
             "type": "acheter",
             "annee": 2030,
             "bien": "Studio",
-            "fraisGarantie": 2300,
             "fraisFormalites": 1200,
             "tauxAnnuel": 0.035,
             "dureeMois": 240,
@@ -142,7 +141,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 2300,
+              "taux": 0
+            }
           },
           {
             "type": "mettre-en-location",
@@ -189,7 +192,6 @@
             "type": "acheter",
             "annee": 2029,
             "bien": "Appartement T4",
-            "fraisGarantie": 2300,
             "fraisFormalites": 1200,
             "tauxAnnuel": 0.036,
             "dureeMois": 300,
@@ -198,7 +200,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 2300,
+              "taux": 0
+            }
           }
         ]
       }

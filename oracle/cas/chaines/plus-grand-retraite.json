@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Couple de 48 ans, assurance vie : logement plus grand en 2034, retraite en capital préservé en 2042 ; rester locataire, revendre et racheter plus grand, ou garder et louer son logement et acheter plus grand",
   "fonction": "simuler",
   "entree": {
@@ -329,7 +329,6 @@
             "type": "acheter",
             "annee": 2034,
             "bien": "T4 de 85 m²",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 240,
@@ -342,7 +341,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       },
@@ -388,7 +391,6 @@
             "type": "acheter",
             "annee": 2034,
             "bien": "T4 de 85 m²",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 240,
@@ -401,7 +403,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       }

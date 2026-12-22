@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Déficit foncier imputé sur le revenu global, plafonné à 10700€, reporté puis repris à la revente",
   "fonction": "simuler",
   "entree": {

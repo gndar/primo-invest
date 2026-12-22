@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Prix en baisse de 2027 à 2029, revente en 2030 puis location : placements liquidés insuffisants pour solder le prêt, à cause de l'impôt pour le deuxième scénario, et tout juste suffisants",
   "fonction": "simuler",
   "entree": {

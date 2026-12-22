@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Personne seule aux revenus de 2200€ par mois : recettes meublées au-delà de 23000€ qui dépassent en 2029 les revenus d'activité diminués de 10% (loyers +3%, inflation +2%), refus du statut de LMP ; la location nue reste possible",
   "fonction": "simuler",
   "entree": {

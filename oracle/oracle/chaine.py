@@ -1,14 +1,14 @@
 from decimal import Decimal
 from itertools import product
 
-from oracle.achat import DOUZE, DUREE_MAX_MOIS, EchecFinancement, endettement_excessif, endettement_refuse, frais_notaire, indemnites, infaisable, taux_endettement_de
+from oracle.achat import DOUZE, DUREE_MAX_MOIS, EchecFinancement, apport_differe, endettement_excessif, endettement_refuse, frais_notaire, indemnites, infaisable, taux_endettement_de, valider_garantie
 from oracle.demenagement import ANS_PEA_AVANT_RETRAITE, annee_retraite
 from oracle.locataire import Placements, SaisieInvalide, UN, ZERO, au_centime, impot_liquidation, produit
 from oracle.locatif import FORFAIT_LOCAL, PONDERATION_LOYERS, REGIMES, Foncier, frais_notaire_locatif, impot_plus_value
 from oracle.meuble import MAX_BIENS, REGIMES_MEUBLES, SEUIL_LMP, Amortissement, Bic, Cfe, StatutLmp, pension_retenue, salaires_retenus, valider_meublee
 from oracle.precaution import EpargnePrecaution
 from oracle.pret import mensualite
-from oracle.retraite import annees_activite, vivre_retraite
+from oracle.retraite import DeficitNonFinance, annees_activite, vivre_retraite
 
 TYPES = ("acheter", "mettre-en-location", "demenager", "revendre")
 RANG_REGIME = {"micro-foncier": 0, "reel-foncier": 1, "micro-bic": 2, "lmnp-reel": 3}
@@ -65,6 +65,7 @@ def valider_chaine(entree: dict, scenario: dict) -> dict:
             raise SaisieInvalide("apport saisi pour un achat différé")
         if not differe and "apport" not in achat:
             raise SaisieInvalide("apport manquant pour un achat l'année de départ")
+        valider_garantie(achat, differe)
         if retraite is not None and achat["annee"] >= retraite:
             raise SaisieInvalide("achat pendant la retraite")
         if len(achat["assurances"]) != menage["personnes"]:
@@ -289,7 +290,7 @@ class Detenu:
     def financer(self, prix: Decimal, indice: Decimal, disponible: Decimal, mobilisable: Decimal, charges: Decimal, revenus: Decimal) -> EchecFinancement | None:
         achat = self.achat
         notaire = self.frais_notaire(prix, achat["fraisFormalites"] * indice)
-        garantie = achat["fraisGarantie"] * indice
+        garantie = achat.get("fraisGarantie", ZERO)
         prelevement = ZERO
         if "apport" in achat:
             apport = achat["apport"]
@@ -298,15 +299,13 @@ class Detenu:
             prelevement = max(ZERO, apport - disponible)
             if prelevement > mobilisable:
                 return EchecFinancement("apport-superieur-a-l-epargne", {"montant": (prelevement - mobilisable) / indice})
-        elif disponible >= prix + notaire:
-            apport, garantie = prix + notaire, ZERO
+            if apport < notaire + garantie:
+                return EchecFinancement("apport-inferieur-aux-frais", {"montant": (notaire + garantie - apport) / indice})
         else:
-            prelevement = max(ZERO, notaire + garantie - disponible)
-            if prelevement > mobilisable:
-                return EchecFinancement("apport-inferieur-aux-frais", {"montant": (prelevement - mobilisable) / indice})
-            apport = max(disponible, notaire + garantie)
-        if apport < notaire + garantie:
-            return EchecFinancement("apport-inferieur-aux-frais", {"montant": (notaire + garantie - apport) / indice})
+            differe = apport_differe(achat["regleGarantie"], prix, notaire, indice, disponible, mobilisable)
+            if isinstance(differe, EchecFinancement):
+                return differe
+            apport, garantie, prelevement = differe.apport, differe.garantie, differe.prelevement
         emprunt = prix + notaire + garantie - apport
         duree = achat["dureeMois"]
         if emprunt > 0:
@@ -406,6 +405,8 @@ def simuler_combinaison(entree: dict, scenario: dict, plan: dict, combinaison: d
         return simuler_regime(entree, scenario, plan, combinaison)
     except StatutLmp as statut:
         return infaisable(scenario["nom"], "statut-lmp", statut.annee, statut.bien)
+    except DeficitNonFinance as deficit:
+        return infaisable(scenario["nom"], "deficit-retraite-non-finance", deficit.annee, None, montant=deficit.montant)
 
 
 def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) -> dict:

@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Budget dépassé : le bien loué est désigné quand le scénario sans lui tient le budget cette année-là, aucun bien quand le logement seul le dépasse ou quand deux biens sont loués",
   "fonction": "simuler",
   "entree": {

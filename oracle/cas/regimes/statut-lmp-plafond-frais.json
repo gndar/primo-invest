@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Personne seule aux revenus de 20000€ par mois : la déduction de 10% plafonnée à 14555€ garde le revenu retenu au-dessus de 221400€ de recettes meublées",
   "fonction": "simuler",
   "entree": {

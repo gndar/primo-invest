@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Grosse épargne en assurance vie : résidence principale en 2027, revente en 2031 et rachat comptant d'un T4",
   "fonction": "simuler",
   "entree": {
@@ -147,7 +147,6 @@
             "type": "acheter",
             "annee": 2031,
             "bien": "Appartement T4",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 300,
@@ -160,7 +159,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       }

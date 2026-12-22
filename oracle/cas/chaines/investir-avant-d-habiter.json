@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Couple, PEA : studio loué nu en 2027, résidence principale achetée en 2030 avec le prêt du studio en cours, louée de 2033 à 2035 avec déficit, retour en 2036 sans réintégration tant que le studio reste loué",
   "fonction": "simuler",
   "entree": {
@@ -192,7 +192,6 @@
             "type": "acheter",
             "annee": 2030,
             "bien": "Appartement aux charges lourdes",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 300,
@@ -205,7 +204,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           },
           {
             "type": "demenager",
@@ -279,7 +282,6 @@
             "type": "acheter",
             "annee": 2030,
             "bien": "Appartement aux charges lourdes",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 300,
@@ -292,7 +294,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           },
           {
             "type": "demenager",
@@ -367,7 +373,6 @@
             "type": "acheter",
             "annee": 2030,
             "bien": "Appartement aux charges lourdes",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 300,
@@ -380,7 +385,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           },
           {
             "type": "demenager",
