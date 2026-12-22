@@ -97,9 +97,17 @@ export function Saisie({ saisie, erreurs, signalements, anneeDepart, ongletIniti
         </>
       )}
       {onglet === 'marche' && (
-        <Section titre="Hypothèses de marché" className={styles.hypotheses} actions={null}>
-          <ChampsMarche affiche={marcheAffiche(saisie)} fenetre={fenetreDe(saisie, anneeDepart)} erreurs={erreurs} onMarche={(marche) => onSaisie({ ...saisie, marche })} />
-        </Section>
+        <ChampsMarche
+          affiche={marcheAffiche(saisie)}
+          fenetre={fenetreDe(saisie, anneeDepart)}
+          erreurs={erreurs}
+          onMarche={(marche) => onSaisie({ ...saisie, marche })}
+          cadre={(retablir, champs) => (
+            <Section titre="Hypothèses de marché" className={styles.hypotheses} actions={retablir}>
+              {champs}
+            </Section>
+          )}
+        />
       )}
       <button type="button" className={styles.reprendre} onClick={() => onParcours(onglet)}>
         Reprendre le parcours guidé

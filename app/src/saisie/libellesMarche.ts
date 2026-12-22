@@ -12,7 +12,7 @@ export const EVENEMENTS_MARCHE: Record<EvenementMarcheSaisi['type'], LibellesEve
   'crise-japonaise': { nom: 'Crise à la japonaise', mot: 'Crise', debut: 'Début de la crise', fin: 'Fin de la crise' },
 };
 
-export const nomDuProfil = (affiche: MarcheAffiche) => {
+const nomDuProfil = (affiche: MarcheAffiche) => {
   const p = profilDe(affiche);
   return p ? PROFILS[p] : 'Personnalisé';
 };

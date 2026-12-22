@@ -96,7 +96,7 @@ test('capture de la feuille Hypothèses de marché avec un autre profil seulemen
   const feuille = page.getByRole('dialog', { name: 'Hypothèses de marché' });
   await animationsFinies(page);
   await feuille.getByRole('radio', { name: 'Pessimiste' }).check();
-  await expect(feuille.getByRole('heading', { level: 3, name: 'Pessimiste', exact: true })).toBeVisible();
+  await expect(feuille.getByRole('radio', { name: 'Pessimiste' })).toBeChecked();
   await expect(page).toHaveScreenshot('Hypothèses-Pessimiste.png');
 });
 

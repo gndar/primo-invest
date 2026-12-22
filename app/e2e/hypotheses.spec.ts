@@ -12,7 +12,9 @@ const ouvrir = async (page: Page) => {
 
 const ligne = (page: Page) => page.getByRole('button', { name: /^Hypothèses de marché/ });
 const mot = (page: Page) => ligne(page).locator('[data-valeur-liste]');
-const etatMarche = (zone: Locator, nom: string | RegExp) => zone.getByRole('heading', { level: 3, name: nom, exact: true });
+const annonce = (zone: Locator) => zone.getByRole('status');
+const ANNONCE = 'Valeurs personnalisées';
+const boutonRetablir = (zone: Locator) => zone.getByRole('button', { name: 'Rétablir les valeurs du profil' });
 const valeurCarte = (page: Page) => page.getByRole('region', { name: /^Meilleur scénario pour/ }).locator('[data-valeur]');
 const classement = (page: Page) => page.getByRole('list', { name: 'Scénarios' }).locator('[data-valeur]');
 
@@ -92,7 +94,6 @@ test('applique un krach, une stagnation puis une crise à la japonaise', async (
   await expect(feuille.getByRole('combobox', { name: 'Année du krach' })).toHaveCount(0);
   await expect(feuille.getByRole('combobox', { name: 'Durée de la stagnation' })).toHaveValue('10');
   await feuille.getByRole('combobox', { name: 'Durée de la stagnation' }).selectOption('30');
-  await expect(etatMarche(feuille, /^Prudent, stagnation de \d{4} à \d{4}$/)).toBeVisible();
   const debuts = await feuille.getByRole('combobox', { name: 'Début de la stagnation' }).locator('option').allInnerTexts();
   expect(debuts.at(-1)).toBe('2054');
   await evenementMarche.selectOption('Crise à la japonaise');
@@ -103,7 +104,6 @@ test('applique un krach, une stagnation puis une crise à la japonaise', async (
   await expect(valeurCarte(page)).not.toHaveText(avant);
   const criseDebut = await classement(page).allInnerTexts();
   await debutCrise.selectOption('2050');
-  await expect(etatMarche(feuille, 'Prudent, crise à la japonaise de 2050 à 2059')).toBeVisible();
   await expect.poll(() => classement(page).allInnerTexts()).not.toEqual(criseDebut);
   await evenementMarche.selectOption('Aucun');
   await expect(valeurCarte(page)).toHaveText(avant);
@@ -114,7 +114,7 @@ test('résume les hypothèses de marché en un mot sur une ligne et garde le dé
   const feuille = await ouvrir(page);
   const rendement = feuille.getByRole('textbox', { name: 'Rendement de la bourse' });
   const evenementMarche = feuille.getByRole('combobox', { name: 'Type' });
-  const verifier = async (attendu: string, detail: string | RegExp) => {
+  const verifier = async (attendu: string, coche: string | null) => {
     await page.keyboard.press('Escape');
     await expect(feuille).toBeHidden();
     await expect(mot(page)).toHaveText(attendu);
@@ -122,33 +122,35 @@ test('résume les hypothèses de marché en un mot sur une ligne et garde le dé
       expect(await texte.evaluate((e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)))).toBe(1);
     }
     await ligne(page).click();
-    await expect(etatMarche(feuille, detail)).toBeVisible();
+    if (coche) await expect(feuille.getByRole('radio', { name: coche })).toBeChecked();
+    else await expect(feuille.getByRole('radio', { checked: true })).toHaveCount(0);
+    await expect(annonce(feuille)).toHaveText(coche ? '' : ANNONCE);
   };
   for (const profil of ['Pessimiste', 'Prudent', 'Favorable']) {
     await feuille.getByRole('radio', { name: profil }).check();
     await verifier(profil, profil);
   }
-  for (const [type, attendu, detail] of [
-    ['krach', 'Krach', /^Favorable, krach en 2027/],
-    ['stagnation', 'Stagnation', /^Favorable, stagnation de 2027 à 2036/],
-    ['crise-japonaise', 'Crise', /^Favorable, crise à la japonaise de 2027 à 2036/],
+  for (const [type, attendu] of [
+    ['krach', 'Krach'],
+    ['stagnation', 'Stagnation'],
+    ['crise-japonaise', 'Crise'],
   ] as const) {
     await evenementMarche.selectOption({ value: type });
-    await verifier(attendu, detail);
+    await verifier(attendu, 'Favorable');
   }
   await rendement.fill('9');
-  await verifier('Crise', /^Personnalisé, crise à la japonaise/);
+  await verifier('Crise', null);
   await evenementMarche.selectOption({ value: 'aucun' });
-  await verifier('Personnalisé', 'Personnalisé');
+  await verifier('Personnalisé', null);
   for (const refuse of ['', '40']) {
     await rendement.fill(refuse);
-    await verifier('Personnalisé', 'Personnalisé');
+    await verifier('Personnalisé', null);
     await expect(rendement).toHaveAttribute('aria-invalid', 'true');
   }
 });
 
 for (const [geste, agir, focus] of [
-  ['« Rétablir »', (f: Locator) => f.getByRole('button', { name: 'Rétablir les valeurs du profil' }).click(), (f: Locator) => f.getByRole('radio', { name: 'Prudent' })],
+  ['« Rétablir »', (f: Locator) => boutonRetablir(f).click(), (f: Locator) => f.getByRole('radio', { name: 'Prudent' })],
   ['la frappe', (f: Locator) => f.getByRole('textbox', { name: 'Inflation' }).fill('2'), (f: Locator) => f.getByRole('textbox', { name: 'Inflation' })],
   ['le choix d’un profil', (f: Locator) => f.getByRole('radio', { name: 'Prudent' }).check(), (f: Locator) => f.getByRole('radio', { name: 'Prudent' })],
 ] as const) {
@@ -163,7 +165,8 @@ for (const [geste, agir, focus] of [
     const feuille = page.getByRole('dialog', { name: 'Hypothèses de marché' });
     await agir(feuille);
     await expect(feuille.getByRole('textbox', { name: 'Inflation' })).toHaveValue('2');
-    await expect(feuille.getByRole('heading', { level: 3, name: 'Prudent', exact: true })).toBeVisible();
+    await expect(feuille.getByRole('radio', { name: 'Prudent' })).toBeChecked();
+    await expect(annonce(feuille)).toHaveText('');
     await expect(focus(feuille)).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(feuille).toBeHidden();
@@ -270,7 +273,7 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
     }
     expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
 
-    await zone.getByRole('button', { name: 'Rétablir les valeurs du profil' }).click();
+    await boutonRetablir(zone).click();
     await expect(evenementMarche).toHaveValue('aucun');
     await expect(taux(zone, 'Bourse')).toHaveCount(0);
     await evenementMarche.selectOption('Krach');
@@ -294,16 +297,15 @@ test('recalcule le classement avec les taux du krach et retire les résultats ta
 });
 
 for (const [ecran, afficher] of Object.entries(ECRANS)) {
-  test(`${ecran}\u202f: nomme les hypothèses personnalisées et rétablit toutes les valeurs du profil choisi`, async ({ page }) => {
+  test(`${ecran}\u202f: annonce les hypothèses personnalisées et rétablit toutes les valeurs du profil choisi`, async ({ page }) => {
     const zone = await afficher(page);
-    const etat = (nom: string) => zone.getByRole('heading', { level: 3, name: nom, exact: true });
-    const retablir = zone.getByRole('button', { name: 'Rétablir les valeurs du profil' });
+    const retablir = boutonRetablir(zone);
     const profil = (nom: string) => zone.getByRole('radio', { name: nom, exact: true });
     const avances = zone.getByRole('button', { name: /^Paramètres avancés/ });
     await profil('Pessimiste').check();
     const pessimiste = await classement(page).allInnerTexts();
     await profil('Prudent').check();
-    await expect(etat('Prudent')).toBeVisible();
+    await expect(annonce(zone)).toHaveText('');
     await expect(retablir).toHaveCount(0);
 
     const rendement = taux(zone, 'Rendement de la bourse');
@@ -311,7 +313,7 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
     await animationsFinies(page);
     const hauteur = await position();
     await rendement.fill('9');
-    await expect(etat('Personnalisé')).toBeVisible();
+    await expect(annonce(zone)).toHaveText(ANNONCE);
     await expect(retablir).toBeVisible();
     expect(await position()).toBe(hauteur);
 
@@ -325,7 +327,7 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
     await expect(rendement).toHaveValue('4');
     await expect(taux(zone, 'Taux du Livret A')).toHaveValue('3');
     await expect(taux(zone, 'Vacance locative')).toHaveValue('8');
-    await expect(etat('Personnalisé, krach en 2027')).toBeVisible();
+    await expect(annonce(zone)).toHaveText(ANNONCE);
     expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
 
     await animationsFinies(page);
@@ -333,7 +335,7 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
 
     await retablir.click();
     await expect(retablir).toHaveCount(0);
-    await expect(etat('Pessimiste')).toBeVisible();
+    await expect(annonce(zone)).toHaveText('');
     await expect(profil('Pessimiste')).toBeChecked();
     await expect(profil('Pessimiste')).toBeFocused();
     await expect(avances).toHaveText('Paramètres avancés');
@@ -375,20 +377,48 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
 }
 
 for (const [ecran, afficher] of Object.entries(ECRANS)) {
-  test(`${ecran}\u202f: nomme les hypothèses en deux lignes au plus et laisse les champs en place @largeurs`, async ({ page }) => {
+  test(`${ecran}\u202f: ne répète ni le profil ni l’événement, et place « Rétablir » sur la ligne du titre sans déplacer les champs, dès 320px @largeurs`, async ({ page }) => {
     const zone = await afficher(page);
-    await animationsFinies(page);
+    const titre = zone.getByRole('heading', { level: 2, name: 'Hypothèses de marché', exact: true });
     const champ = taux(zone, 'Rendement de la bourse');
-    const position = async () => (await champ.boundingBox())!.y;
-    const avant = await position();
-    for (const evenement of ['Krach', 'Stagnation', 'Crise à la japonaise']) {
-      await zone.getByRole('combobox', { name: 'Type' }).selectOption(evenement);
-      for (const [valeur, etat] of [['9', /^Personnalisé, /], ['6', /^Prudent, /]] as const) {
-        await champ.fill(valeur);
-        const titre = zone.getByRole('heading', { level: 3, name: etat });
-        expect(await titre.evaluate((e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)))).toBeLessThanOrEqual(2);
-        await expect.poll(position).toBe(avant);
+    const tauxSaisis = zone.getByRole('heading', { level: 3, name: 'Taux saisis' });
+    const evenement = zone.getByRole('combobox', { name: 'Type' });
+    const retablir = boutonRetablir(zone);
+    const milieu = async (l: Locator) => {
+      const { y, height } = (await l.boundingBox())!;
+      return y + height / 2;
+    };
+    for (const largeur of [320, page.viewportSize()!.width]) {
+      await page.setViewportSize({ width: largeur, height: 844 });
+      await animationsFinies(page);
+      await expect(retablir).toHaveCount(0);
+      const place = async () => ({ titre: await titre.boundingBox(), taux: await tauxSaisis.boundingBox() });
+      const placeDuChamp = await champ.boundingBox();
+      const avant = await place();
+      const verifier = async () => {
+        await expect(retablir).toBeVisible();
+        expect(Math.abs((await milieu(retablir)) - (await milieu(titre)))).toBeLessThanOrEqual(2);
+        expect(await place()).toEqual(avant);
+        expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+      };
+      await champ.pressSequentially(',5');
+      await expect(champ).toBeFocused();
+      await verifier();
+      expect(await champ.boundingBox()).toEqual(placeDuChamp);
+      await champ.fill('6');
+      await expect(retablir).toHaveCount(0);
+      expect(await place()).toEqual(avant);
+      expect(await champ.boundingBox()).toEqual(placeDuChamp);
+      for (const type of ['Krach', 'Stagnation', 'Crise à la japonaise']) {
+        await evenement.selectOption(type);
+        for (const valeur of ['9', '6']) {
+          await champ.fill(valeur);
+          await verifier();
+          await expect(zone.getByRole('heading', { name: /Pessimiste|Prudent|Favorable|Personnalisé|krach en|stagnation de|crise à la japonaise de/ })).toHaveCount(0);
+        }
       }
+      await evenement.selectOption('Aucun');
+      await expect(retablir).toHaveCount(0);
     }
   });
 }
@@ -396,24 +426,25 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
 for (const [ecran, afficher] of Object.entries(ECRANS)) {
   test(`${ecran}\u202f: revient au profil choisi même quand les taux saisis sont ceux d’un autre profil`, async ({ page }) => {
     const zone = await afficher(page);
-    const personnalise = etatMarche(zone, 'Personnalisé');
     const profil = (nom: string) => zone.getByRole('radio', { name: nom, exact: true });
     await profil('Pessimiste').check();
     for (const [nom, valeur] of [['Rendement de la bourse', '6'], ['Hausse des prix immobiliers', '2'], ['Hausse des loyers', '2'], ['Inflation', '2']] as const) {
       await taux(zone, nom).fill(valeur);
-      await expect(personnalise).toBeVisible();
+      await expect(annonce(zone)).toHaveText(ANNONCE);
+      for (const autre of ['Pessimiste', 'Prudent', 'Favorable']) await expect(profil(autre)).not.toBeChecked();
       await expect(zone.locator('[data-personnalisee]').first()).toBeVisible();
     }
     await expect(profil('Prudent')).not.toBeChecked();
     await taux(zone, 'Inflation').fill('2,1');
-    await zone.getByRole('button', { name: 'Rétablir les valeurs du profil' }).click();
+    await boutonRetablir(zone).click();
     await expect(profil('Pessimiste')).toBeChecked();
     await expect(taux(zone, 'Rendement de la bourse')).toHaveValue('4');
     await expect(taux(zone, 'Inflation')).toHaveValue('2,5');
 
     for (const [nom, valeur] of [['Rendement de la bourse', '6'], ['Hausse des prix immobiliers', '2'], ['Hausse des loyers', '2'], ['Inflation', '2']] as const) await taux(zone, nom).fill(valeur);
     await profil('Prudent').check();
-    await expect(etatMarche(zone, 'Prudent')).toBeVisible();
+    await expect(profil('Prudent')).toBeChecked();
+    await expect(annonce(zone)).toHaveText('');
     await expect(zone.getByRole('button', { name: /^Rétablir/ })).toHaveCount(0);
   });
 }
@@ -491,7 +522,7 @@ test('retire le mobilier quand aucun bien ne peut être meublé et le rend avec 
   await expect(valeurCarte(page)).toBeVisible();
   await expect(ligne(page)).toContainText('Prudent');
   await ligne(page).click();
-  await expect(feuille.getByRole('button', { name: 'Rétablir les valeurs du profil' })).toHaveCount(0);
+  await expect(boutonRetablir(feuille)).toHaveCount(0);
   await feuille.getByRole('button', { name: /^Paramètres avancés/ }).click();
   await expect(feuille.getByRole('textbox', { name: 'Vacance locative' })).toBeVisible();
   await expect(mobilier).toHaveCount(0);
