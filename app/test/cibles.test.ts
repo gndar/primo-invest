@@ -119,6 +119,16 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
     expect(lignes(ecrire(krach, 'logementAAcquerir.prix', 100000))).not.toContainEqual([raison, 'logementAAcquerir.prix']);
   });
 
+  it.each([-0.6, 0])('refuse dans la Saisie un déménagement que le moteur refuserait avec un PEA\u202f: baisse des prix de %d', (haussePrixImmobilier) => {
+    const avant = (annees: number) => {
+      const s = modifier(SAISIE_COMPLETE, { 'menage.enveloppe': 'pea', 'menage.depart': 64, 'logementALaRetraite.age': 64 - annees });
+      const c = calculer({ ...s, marche: { ...s.marche, evenementsMarche: [{ type: 'krach', annee: 2034, rendementPlacements: 0, haussePrixImmobilier }] } }, 2027);
+      return 'erreurs' in c ? c.erreurs.map((e) => e.id) : 'calculé';
+    };
+    expect([1, 2, 3, 4].map(avant)).toEqual(Array.from({ length: 4 }, () => ['logementALaRetraite.age']));
+    expect(avant(5)).toBe('calculé');
+  });
+
   it('ne garde que le plus grand manque d’une vente la même année', () => {
     const vente = (montant: number): RaisonInfaisabilite => ({ code: 'vente-inferieure-au-pret', annee: 2035, bien: 'Résidence principale', montant });
     expect(textes(bloquer(vente(1200.1), vente(24_010)))).toEqual(['En 2035, votre épargne disponible et la revente de votre logement ne rembourseront pas le prêt\u202f: il manquera 25k€']);

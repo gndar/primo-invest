@@ -72,12 +72,11 @@ export function erreursParcours({ nom, evenements, anneeDepart, retraiteDebut, a
     if (demenagements.filter((d) => 'bien' in d && d.bien === r.bien).length > 1) erreurs.push(`${nom} : un seul retour dans la résidence principale`);
   }
   erreurs.push(...erreursOccupation(nom, evenements, residences));
-  if (avecRetraite && pea) erreurs.push(...erreursReouverturePea({ nom, annee: Math.max(...differes.map((a) => a.annee)), retraiteDebut, anneesPea }));
+  const reouverture = Math.max(...[...differes, ...reventes].map((e) => e.annee));
+  if (avecRetraite && pea && retraiteDebut - reouverture < anneesPea) {
+    erreurs.push(`${nom} : retraite moins de ${anneesPea} ans après un achat différé ou une revente avec un PEA`);
+  }
   return erreurs;
-}
-
-export function erreursReouverturePea({ nom, annee, retraiteDebut, anneesPea }: Pick<Parcours, 'nom' | 'retraiteDebut' | 'anneesPea'> & { readonly annee: number }): string[] {
-  return retraiteDebut - annee < anneesPea ? [`${nom} : retraite moins de ${anneesPea} ans après la réouverture du PEA`] : [];
 }
 
 function erreursReventeSansRachat(nom: string, v: Revendre, achats: readonly Acheter[], residences: readonly Acheter[], demenagements: readonly Demenager[]): string[] {

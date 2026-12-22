@@ -16,7 +16,7 @@ import {
   type RegimeFiscal,
 } from './location';
 import { ActiviteMeublee, CotisationFonciere, pensionRetenue, salairesRetenus } from './meuble';
-import { erreursParcours, erreursReouverturePea, estLocatif, occupations, type Evenement, type Logement, type Occupation, type Revendre } from './parcours';
+import { erreursParcours, estLocatif, occupations, type Evenement, type Logement, type Occupation, type Revendre } from './parcours';
 import { anneesActivite, erreursRetraite, vivreLaRetraite, type AnneeImmobiliere, type Retraite, type ResultatRetraite } from './retraite';
 
 export type { Acheter, AssuranceEmprunteur, Bien, FaitsAchat } from './achat';
@@ -172,10 +172,6 @@ function valider(entree: Entree, bareme: Bareme): void {
   }
   erreurs.push(...erreursRetraite(entree.retraite, hypotheses.length, scenarios.some((s) => s.enveloppe === 'pea') ? bareme.anneesExonerationPea.valeur : null));
   erreurs.push(...erreursLogementEquivalent(entree));
-  refuser(erreurs);
-}
-
-function refuser(erreurs: readonly string[]): void {
   if (erreurs.length > 0) throw new Error(`Saisie refusée : ${erreurs.join(' ; ')}.`);
 }
 
@@ -734,9 +730,6 @@ function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regi
   };
   const aPlacer = (produit: number, periode: Annee) => {
     if (centimes(produit) >= 0) return { disponible: produit, impotLiquidation: 0 };
-    if (entree.retraite && scenario.enveloppe === 'pea') {
-      refuser(erreursReouverturePea({ nom, annee: periode.annee, retraiteDebut: anneeDeRetraite(entree), anneesPea: bareme.anneesExonerationPea.valeur }));
-    }
     return liquiderAvec(produit, { placements, periode, trancheMarginale: menage.trancheMarginale });
   };
   const emmenager = (annee: number, i: number) => {

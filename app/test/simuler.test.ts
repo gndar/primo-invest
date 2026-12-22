@@ -368,7 +368,7 @@ describe('déménagement d’un propriétaire', () => {
 
   it('refuse un PEA rouvert par un achat différé moins de cinq ans avant la retraite', () => {
     const retraite = { age: 55, ageDepart: 57, duree: 1, pensionMensuelle: 1500, mode: 'rente' as const };
-    expect(() => simuler({ ...scenario([acheterPlusTard(2028)]), retraite })).toThrow(/moins de 5 ans après la réouverture du PEA/);
+    expect(() => simuler({ ...scenario([acheterPlusTard(2028)]), retraite })).toThrow(/moins de 5 ans après un achat différé ou une revente avec un PEA/);
   });
 });
 
@@ -417,15 +417,21 @@ describe('scénarios chaînés', () => {
       expect(apres!.impotsPayes.courants).toBeCloseTo(avant!.impots, 6);
       expect(apres!.versements).toBeLessThan(12 * 2000 * 1.02 ** 3);
     });
+  });
 
-    it('refuse un PEA rouvert moins de cinq ans avant la retraite, seulement si les placements sont vendus', () => {
-      const retraite = { age: 58, ageDepart: 64, duree: 1, pensionMensuelle: 1500, mode: 'rente' as const };
-      const versLaRetraite = (hypotheses: Entree['hypotheses'], enveloppe: 'pea' | 'assurance-vie') => ({ ...vendre(200000, enveloppe), retraite, hypotheses });
-      const stables = effondrement(7).map((h) => ({ ...h, haussePrixImmobilier: 0.02 }));
-      expect(() => simuler(versLaRetraite(effondrement(7), 'pea'))).toThrow(/moins de 5 ans après la réouverture du PEA/);
-      expect(simuler(versLaRetraite(effondrement(7), 'assurance-vie')).scenarios[0]?.faisable).toBe(true);
-      expect(simuler(versLaRetraite(stables, 'pea')).scenarios[0]?.faisable).toBe(true);
+  it('refuse avec un PEA une revente moins de cinq ans avant la retraite, quel que soit son produit', () => {
+    const retraite = { age: 58, ageDepart: 64, duree: 1, pensionMensuelle: 1500, mode: 'rente' as const };
+    const versLaRetraite = (hausse: number, enveloppe: 'pea' | 'assurance-vie'): Entree => ({
+      ...cinqAns,
+      menage: { ...cinqAns.menage, budgetMensuel: 2000, epargne: 200000 },
+      hypotheses: Array.from({ length: 7 }, () => ({ ...acheteur.hypotheses[0]!, haussePrixImmobilier: hausse })),
+      retraite,
+      scenarios: [{ nom: 'Redevenir locataire', enveloppe, evenements: [acheter, revendre, redevenirLocataire] }],
     });
+    for (const hausse of [-0.15, 0.02]) {
+      expect(() => simuler(versLaRetraite(hausse, 'pea'))).toThrow(/moins de 5 ans après un achat différé ou une revente avec un PEA/);
+      expect(simuler(versLaRetraite(hausse, 'assurance-vie')).scenarios[0]?.faisable).toBe(true);
+    }
   });
 
   it('refuse un rachat de résidence une année qui suit une revente sans rachat', () => {
