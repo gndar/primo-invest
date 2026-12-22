@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { animationsFinies, bords, contrastesInsuffisants, debordement, ecart, textesSous12px } from './outils';
-import { commencer, onglet, remplirParcours, remplirSaisie, repondre, section } from './remplir';
+import { avancer, commencer, estAuRang, onglet, PARCOURS_SEUL, remplirParcours, remplirSaisie, repondre, repondreAuxEcrans, saisir, section } from './remplir';
 
 const continuer = (page: Page) => page.getByRole('button', { name: 'Continuer' });
 const quitter = (page: Page) => page.getByRole('main').getByRole('button', { name: 'Quitter le parcours', exact: true });
@@ -9,6 +9,7 @@ const reprendre = (page: Page) => page.getByRole('main').getByRole('button', { n
 const stockage = (page: Page) => page.evaluate(() => JSON.stringify(localStorage));
 const titre = (page: Page) => page.getByRole('heading', { level: 1 });
 const champ = (page: Page) => page.getByRole('main').getByRole('textbox');
+const question = (page: Page, nom: string | RegExp) => page.getByRole('heading', { level: 2, name: nom });
 const region = (page: Page, nom: string) => page.getByRole('region', { name: nom });
 const ouvrirSaisie = async (page: Page, nom: string) => {
   await onglet(page, 'Saisie').click();
@@ -19,15 +20,16 @@ const ORIGINES = /sources?\b|origine|observatoire|DGFiP|ANIL|SDES|médiane|moyen
 
 const couleur = (champ: Locator) => champ.evaluate((e) => getComputedStyle(e).color);
 
-test('guide le premier lancement jusqu’à la synthèse, une question par écran', async ({ page }) => {
+test('guide le premier lancement jusqu’à la synthèse, étape par étape', async ({ page }) => {
   await commencer(page);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Combien êtes-vous à acheter/);
+  await expect(titre(page)).toHaveText('Vous, écran 1 sur 7');
+  await expect(question(page, /^Combien êtes-vous à acheter/)).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toHaveCount(0);
-  await repondre(page, 1, ['choix', 'Une personne']);
-  await expect(page.getByText('2/10')).toBeVisible();
+  await repondre(page, 1, ['Une personne', '41']);
+  await expect(page.getByText('2/7')).toBeVisible();
   await expect(champ(page)).toHaveValue('');
   await expect(continuer(page)).toBeDisabled();
-  await page.getByRole('button', { name: 'Question précédente' }).click();
+  await page.getByRole('button', { name: 'Écran précédent' }).click();
   await expect(page.getByRole('button', { name: 'Une personne' })).toHaveAttribute('aria-pressed', 'true');
   await page.evaluate(() => localStorage.clear());
   await remplirParcours(page);
@@ -56,8 +58,8 @@ test('accueille au premier lancement, puis pose la première question @largeurs'
   await page.keyboard.press('Tab');
   await expect(bouton).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Combien êtes-vous à acheter/);
-  await expect(page.getByText('1/10')).toBeVisible();
+  await expect(question(page, /^Combien êtes-vous à acheter/)).toBeVisible();
+  await expect(page.getByText('1/7')).toBeVisible();
 });
 
 test('quitte la page de bienvenue vers la Saisie et la retrouve tant que la saisie est vide', async ({ page }) => {
@@ -74,7 +76,7 @@ test('n’accueille plus dès qu’une réponse existe, et de nouveau après l�
   await quitter(page).click();
   await age.fill('41');
   await reprendre(page).click();
-  await expect(page.getByText('1/10')).toBeVisible();
+  await expect(page.getByText('1/7')).toBeVisible();
   await quitter(page).click();
   await age.fill('');
   await reprendre(page).click();
@@ -85,8 +87,10 @@ test('n’accueille plus dès qu’une réponse existe, et de nouveau après l�
 
 test('montre prix et loyer déduits de la surface sans leur source', async ({ page }) => {
   await commencer(page);
-  for (const [i, r] of (['Une personne', '40', '4000', '30%', '50000', '10000', '2000', '1500', 'Lyon'] as const).entries()) await repondre(page, i + 1, [/^\d+$/.test(r) ? 'nombre' : 'choix', r]);
-  await champ(page).fill('50');
+  await repondreAuxEcrans(page, [['Une personne', '40'], ['4000'], ['30%'], ['50000', '10000'], ['2000']]);
+  await saisir(page, ['Lyon']);
+  await expect(page.getByRole('definition')).toHaveCount(0);
+  await saisir(page, ['50']);
   await expect(page.getByRole('definition')).toHaveText(['223\u202f000€', '760€/mois', '660€/an']);
   await expect(page.getByRole('term')).toHaveText(['Prix d’achat, valeur proposée', 'Loyer du même logement, valeur proposée', 'Taxe foncière, valeur proposée']);
   await expect(page.getByRole('main')).not.toContainText(ORIGINES);
@@ -94,7 +98,7 @@ test('montre prix et loyer déduits de la surface sans leur source', async ({ pa
 
 test('refuse dans le parcours un budget supérieur aux revenus', async ({ page }) => {
   await commencer(page);
-  for (const [i, r] of ([['choix', 'Une personne'], ['nombre', '32'], ['nombre', '3000'], ['choix', '11%'], ['nombre', '20000'], ['nombre', '5000']] as const).entries()) await repondre(page, i + 1, r);
+  await repondreAuxEcrans(page, [['Une personne', '32'], ['3000'], ['11%'], ['20000', '5000']]);
   await champ(page).fill('3001');
   await expect(page.getByRole('alert')).toHaveText('Au plus vos revenus, 3\u202f000€ par mois');
   await expect(continuer(page)).toBeDisabled();
@@ -103,8 +107,116 @@ test('refuse dans le parcours un budget supérieur aux revenus', async ({ page }
   await expect(continuer(page)).toBeEnabled();
 });
 
+test('regroupe deux questions sur un écran et n’avance que par Continuer', async ({ page }) => {
+  await commencer(page);
+  await saisir(page, ['Une personne']);
+  await estAuRang(page, 1);
+  await expect(continuer(page)).toBeDisabled();
+  await saisir(page, ['17']);
+  await expect(page.getByRole('alert')).toHaveText('Entre 18\u202fans et 69\u202fans');
+  await expect(continuer(page)).toBeDisabled();
+  await saisir(page, ['41', 'Deux personnes']);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(question(page, 'Quel âge avez-vous en moyenne\u202f?')).toBeVisible();
+  await expect(champ(page)).toHaveValue('41');
+  await continuer(page).click();
+  await expect(champ(page)).toHaveCount(2);
+  await saisir(page, ['3000']);
+  await expect(continuer(page)).toBeDisabled();
+  await saisir(page, ['3000', '2800']);
+  await continuer(page).click();
+  await saisir(page, ['30%']);
+  await expect(titre(page)).toHaveText('Budget, écran 4 sur 7');
+});
+
+test('affiche une erreur sous sa question, reliée à son champ avec l’aide', async ({ page }) => {
+  await commencer(page);
+  await repondreAuxEcrans(page, [['Une personne', '41'], ['3000'], ['30%']]);
+  await saisir(page, ['10000', '12000']);
+  const [epargne, precaution] = [champ(page).nth(0), champ(page).nth(1)];
+  const alerte = page.getByRole('alert');
+  await expect(alerte).toHaveText('Au plus votre épargne, 10\u202f000€');
+  await expect(precaution).toHaveAttribute('aria-invalid', 'true');
+  await expect(precaution).toHaveAccessibleDescription(/3 à 6 mois.*Au plus votre épargne/);
+  await expect(epargne).toHaveAttribute('aria-invalid', 'false');
+  await expect(epargne).toHaveAccessibleDescription(/^Tous vos livrets/);
+  const [[message], champs] = [await bords(alerte), await bords(champ(page))];
+  expect(message!.top).toBeGreaterThanOrEqual(champs[1]!.bottom);
+  await expect(continuer(page)).toBeDisabled();
+  await saisir(page, ['12000']);
+  await expect(alerte).toHaveCount(0);
+  await expect(continuer(page)).toBeEnabled();
+});
+
+test('se remplit au clavier et annonce l’étape au lecteur d’écran', async ({ page }) => {
+  await commencer(page);
+  await expect(titre(page)).toBeFocused();
+  await expect(page.getByRole('form', { name: 'Vous, écran 1 sur 7' })).toBeVisible();
+  await expect(page.getByRole('group', { name: /^Combien êtes-vous/ })).toBeVisible();
+  for (const touche of ['Tab', 'Tab', 'Space', 'Tab', 'Tab']) await page.keyboard.press(touche);
+  await expect(champ(page)).toBeFocused();
+  await page.keyboard.type('41');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('form', { name: 'Vous, écran 2 sur 7' })).toBeVisible();
+  await expect(champ(page)).toBeFocused();
+  await expect(champ(page)).toHaveAccessibleName('Combien gagnez-vous par mois, net avant impôt\u202f?');
+});
+
+test('revient en arrière et reste sur sa question quand la liste d’écrans change', async ({ page }) => {
+  await commencer(page);
+  await repondreAuxEcrans(page, [['Une personne', '60'], ['4000'], ['30%'], ['200000', '10000'], ['2000'], ['Lyon', '50'], ['1500']]);
+  await champ(page).pressSequentially('64');
+  await expect(question(page, /^À quel âge partirez-vous/)).toBeVisible();
+  await expect(champ(page)).toHaveValue('64');
+  await expect(page.getByText('8/9')).toBeVisible();
+  await continuer(page).click();
+  await expect(question(page, /^Où placez-vous/)).toBeVisible();
+  await page.getByRole('button', { name: 'Écran précédent' }).click();
+  await expect(champ(page)).toHaveValue('64');
+  await champ(page).fill('66');
+  await expect(page.getByText('8/8')).toBeVisible();
+  const precedent = page.getByRole('button', { name: 'Écran précédent' });
+  while ((await precedent.count()) > 0) await precedent.click();
+  await saisir(page, ['40']);
+  await expect(page.getByText('1/7')).toBeVisible();
+  for (let rang = 1; rang < 7; rang += 1) {
+    await estAuRang(page, rang);
+    await continuer(page).click();
+  }
+  await expect(champ(page)).toHaveValue('1\u202f500');
+  await expect(avancer(page)).toHaveText('Voir la synthèse');
+});
+
+test('garde les écrans lisibles et Continuer atteignable à 320px, clavier ouvert @largeurs', async ({ page }) => {
+  await commencer(page);
+  for (const [i, r] of [['Deux personnes', '32'], ['3000', '2800'], ['30%'], ['60000', '15000'], ['2400'], ['Moyenne nationale', '60'], ['2800']].entries()) {
+    await estAuRang(page, i + 1);
+    for (const [width, height] of [[320, 568], [page.viewportSize()!.width, 844]] as const) {
+      await page.setViewportSize({ width, height });
+      expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+      expect(await contrastesInsuffisants(page, 'main')).toEqual([]);
+      expect(await textesSous12px(page)).toBe(0);
+    }
+    if (r.length > 1) {
+      const normale = page.viewportSize()!;
+      await page.setViewportSize({ width: 320, height: 300 });
+      await saisir(page, r);
+      const dernier = champ(page).last();
+      await quitter(page).focus();
+      while (!(await dernier.evaluate((e) => e === document.activeElement))) await page.keyboard.press('Tab');
+      await expect(avancer(page)).toBeInViewport({ ratio: 1 });
+      const [[saisi], [bouton]] = [await bords(dernier), await bords(avancer(page))];
+      expect(saisi!.top).toBeGreaterThanOrEqual(0);
+      expect(saisi!.bottom).toBeLessThanOrEqual(bouton!.top);
+      await avancer(page).click();
+      await page.setViewportSize(normale);
+    } else await repondre(page, i + 1, r);
+  }
+  await expect(titre(page)).toHaveText('Synthèse');
+});
+
 test('quitte le parcours ouvert sur le deuxième revenu et retrouve les résultats à une personne', async ({ page }) => {
-  await remplirParcours(page, [['choix', 'Une personne'], ['nombre', '32'], ['nombre', '3000'], ['choix', '30%'], ['nombre', '60000'], ['nombre', '15000'], ['nombre', '2400'], ['nombre', '2800'], ['choix', 'Moyenne nationale'], ['nombre', '60']]);
+  await remplirParcours(page, PARCOURS_SEUL);
   await ouvrirSaisie(page, 'Ménage');
   const personnes = region(page, 'Ménage').getByRole('combobox', { name: 'Personnes' });
   await personnes.selectOption('Deux personnes');
@@ -112,7 +224,9 @@ test('quitte le parcours ouvert sur le deuxième revenu et retrouve les résulta
   await expect(page.getByText('Il manque\u202f: Second revenu avant impôt.')).toBeVisible();
   await expect(page.locator('[data-valeur]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Compléter ma saisie' }).click();
-  await expect(page.getByText('4/11')).toBeVisible();
+  await expect(page.getByText('2/7')).toBeVisible();
+  await expect(champ(page)).toHaveCount(2);
+  await expect(champ(page).nth(1)).toHaveValue('');
   await expect(continuer(page)).toBeDisabled();
   await quitter(page).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Saisie');
@@ -121,29 +235,26 @@ test('quitte le parcours ouvert sur le deuxième revenu et retrouve les résulta
   await expect(page.getByRole('region', { name: /^Meilleur scénario pour/ })).toBeVisible();
 });
 
-test('propose une seule sortie à chaque question du parcours @largeurs', async ({ page }) => {
+test('propose une seule sortie à chaque écran du parcours @largeurs', async ({ page }) => {
   await commencer(page);
-  const reponses = [['choix', 'Une personne'], ['nombre', '32'], ['nombre', '3000'], ['choix', '30%'], ['nombre', '60000'], ['nombre', '15000'], ['nombre', '2400'], ['nombre', '2800'], ['choix', 'Lyon'], ['nombre', '60']] as const;
-  for (const [i, r] of reponses.entries()) {
-    await expect(page.getByText(`${i + 1}/10`)).toBeVisible();
+  for (const [i, r] of PARCOURS_SEUL.entries()) {
+    await expect(page.getByText(`${i + 1}/7`)).toBeVisible();
     await expect(quitter(page)).toHaveCount(1);
     await expect(quitter(page)).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole('button', { name: 'Question précédente' })).toHaveCount(i === 0 ? 0 : 1);
+    await expect(page.getByRole('button', { name: 'Écran précédent' })).toHaveCount(i === 0 ? 0 : 1);
     expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
     await repondre(page, i + 1, r);
   }
 });
 
 for (const [etat, valeur, conservee] of [['vide', '', ''], ['refusée', '5', '5']] as const) {
-  test(`quitte au clavier avec une réponse ${etat}, garde les réponses et reprend à la première question sans réponse`, async ({ page }) => {
+  test(`quitte au clavier avec une réponse ${etat}, garde les réponses et reprend au premier écran incomplet`, async ({ page }) => {
     await commencer(page);
-    await repondre(page, 1, ['choix', 'Une personne']);
-    await repondre(page, 2, ['nombre', '41']);
-    await page.getByRole('button', { name: 'Question précédente' }).click();
+    await repondre(page, 1, ['Une personne', '41']);
+    await page.getByRole('button', { name: 'Écran précédent' }).click();
     await champ(page).fill(valeur);
     await expect(continuer(page)).toBeDisabled();
-    await page.keyboard.press('Shift+Tab');
-    await expect(quitter(page)).toBeFocused();
+    await quitter(page).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Saisie');
     const menage = region(page, 'Ménage');
@@ -153,7 +264,7 @@ for (const [etat, valeur, conservee] of [['vide', '', ''], ['refusée', '5', '5'
     await expect(page.locator('[data-valeur]')).toHaveCount(0);
     await expect(page.getByText(/^Il manque\u202f: .*Revenu/)).toBeVisible();
     await page.getByRole('button', { name: 'Compléter ma saisie' }).click();
-    await expect(page.getByText(etat === 'vide' ? '2/10' : '3/10')).toBeVisible();
+    await expect(page.getByText(etat === 'vide' ? '1/7' : '2/7')).toBeVisible();
   });
 }
 
@@ -195,9 +306,8 @@ test('interroge dans le parcours sur le logement à acquérir', async ({ page })
   const acquisition = region(page, 'Logement à acquérir');
   await acquisition.getByRole('textbox', { name: 'Surface' }).fill('');
   await reprendre(page).click();
-  await expect(titre(page)).toHaveText('Quelle surface vous faut-il\u202f?');
-  await page.getByRole('button', { name: 'Question précédente' }).click();
-  await expect(titre(page)).toHaveText('Dans quelle ville voulez-vous acheter\u202f?');
+  await expect(titre(page)).toHaveText(/^Logement/);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Dans quelle ville voulez-vous acheter\u202f?', 'Quelle surface vous faut-il\u202f?']);
   await expect(page.getByRole('main').getByRole('listitem')).toHaveText(['Le logement à acquérir est comparé à la location du même logement.', 'La ville de votre retraite se choisit plus tard, dans la Saisie.']);
 });
 
@@ -228,33 +338,34 @@ test('donne le focus au titre du nouvel écran, ou à son champ', async ({ page 
   await expect(titre(page)).toBeFocused();
   await expect(titre(page)).toHaveCSS('outline-style', 'none');
   await page.getByRole('button', { name: 'Commencer' }).click();
-  await expect(titre(page)).toHaveText(/^Combien êtes-vous/);
+  await expect(titre(page)).toHaveText('Vous, écran 1 sur 7');
   await expect(titre(page)).toBeFocused();
-  await repondre(page, 1, ['choix', 'Une personne']);
+  await repondre(page, 1, ['Une personne', '41']);
   await expect(champ(page)).toBeFocused();
-  await champ(page).fill('41');
+  await champ(page).fill('3000');
   await quitter(page).click();
   await expect(titre(page)).toBeFocused();
   await reprendre(page).click();
-  await expect(page.getByText('3/10')).toBeVisible();
-  await expect(champ(page)).toBeFocused();
+  await expect(page.getByText('3/7')).toBeVisible();
+  await expect(titre(page)).toBeFocused();
   await quitter(page).click();
   await onglet(page, 'Scénarios').click();
   await expect(titre(page)).toHaveText('Scénarios');
   await expect(titre(page)).not.toBeFocused();
 });
 
-test('reprend un parcours complet à la première question et le quitte sans modifier la saisie', async ({ page }) => {
+test('reprend un parcours complet au premier écran et le quitte sans modifier la saisie', async ({ page }) => {
   await remplirSaisie(page);
   await section(page, 'Marché').check();
   await page.getByRole('textbox', { name: 'Inflation' }).fill('3');
   const avant = await stockage(page);
   await reprendre(page).focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByText('1/11')).toBeVisible();
+  await expect(page.getByText('1/7')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Deux personnes' })).toHaveAttribute('aria-pressed', 'true');
-  await continuer(page).click();
   await expect(champ(page)).toHaveValue('32');
+  await continuer(page).click();
+  await expect(champ(page).nth(1)).toHaveValue('2\u202f800');
   await quitter(page).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Saisie');
   expect(await stockage(page)).toBe(avant);
@@ -262,13 +373,15 @@ test('reprend un parcours complet à la première question et le quitte sans mod
   await expect(page.getByRole('textbox', { name: 'Inflation' })).toHaveValue('3');
 });
 
-test('reprend un parcours incomplet à la première question sans réponse et ouvre la Synthèse à la fin', async ({ page }) => {
+test('reprend un parcours incomplet au premier écran sans réponse et ouvre la Synthèse à la fin', async ({ page }) => {
   await remplirParcours(page);
   await ouvrirSaisie(page, 'Logement');
   await region(page, 'Logement à acquérir').getByRole('textbox', { name: 'Surface' }).fill('');
   await reprendre(page).click();
-  await expect(page.getByText('11/11')).toBeVisible();
-  await repondre(page, 11, ['nombre', '70']);
+  await expect(page.getByText('6/7')).toBeVisible();
+  await saisir(page, ['70']);
+  await continuer(page).click();
+  await avancer(page).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Synthèse');
 });
 
@@ -283,7 +396,7 @@ test('invite à remplir la saisie sur la Synthèse et la Retraite tant qu’elle
   }
   await page.getByRole('button', { name: 'Remplir ma saisie' }).click();
   await page.getByRole('button', { name: 'Commencer' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Combien êtes-vous à acheter/);
+  await expect(question(page, /^Combien êtes-vous à acheter/)).toBeVisible();
 });
 
 test('retire les résultats dès que la saisie devient invalide et ramène au bon champ', async ({ page }) => {
@@ -565,11 +678,12 @@ test('refuse un montant ambigu en montrant l’écriture attendue', async ({ pag
 
 test('demande l’âge de départ à 60 ans dans le parcours', async ({ page }) => {
   await commencer(page);
-  const reponses = [['choix', 'Une personne'], ['nombre', '60'], ['nombre', '4000'], ['choix', '30%'], ['nombre', '200000'], ['nombre', '10000'], ['nombre', '2000'], ['nombre', '1500'], ['nombre', '66'], ['choix', 'Lyon'], ['nombre', '50']] as const;
-  for (const [i, r] of reponses.entries()) {
-    if (r[1] === '66') await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^À quel âge partirez-vous/);
-    await repondre(page, i + 1, r);
-  }
+  await repondreAuxEcrans(page, [['Une personne', '60'], ['4000'], ['30%'], ['200000', '10000'], ['2000'], ['Lyon', '50'], ['1500']]);
+  await expect(page.getByText('8/8')).toBeVisible();
+  await expect(titre(page)).toHaveText(/^Retraite/);
+  await expect(question(page, /^À quel âge partirez-vous/)).toBeVisible();
+  await champ(page).pressSequentially('66');
+  await avancer(page).click();
   await expect(page.getByRole('region', { name: 'Meilleur scénario pour 2033' })).toBeVisible();
 });
 

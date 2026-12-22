@@ -1,4 +1,4 @@
-.question {
+.ecran {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -23,6 +23,13 @@
   color: var(--color-text-primary);
   rotate: 180deg;
   cursor: pointer;
+}
+
+.etape {
+  flex: none;
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+  color: var(--color-text-secondary);
 }
 
 .barre {
@@ -67,12 +74,30 @@
   cursor: pointer;
 }
 
+.question {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.accueil,
 .titre {
   padding-block-start: var(--space-5);
   font-size: var(--type-title-size);
   line-height: var(--type-title-line);
   letter-spacing: var(--type-title-tracking);
   text-wrap: balance;
+}
+
+.intitule {
+  font-size: var(--type-heading-size);
+  line-height: var(--type-heading-line);
+  letter-spacing: var(--type-heading-tracking);
+  text-wrap: balance;
+}
+
+.question h2 > * {
+  display: block;
 }
 
 .presentation {
@@ -89,7 +114,7 @@
 .aide {
   display: grid;
   gap: var(--space-2);
-  margin: calc(-1 * var(--space-3)) 0 0;
+  margin: calc(-1 * var(--space-2)) 0 0;
   padding: 0;
   list-style: none;
   font-size: var(--type-label-size);
@@ -99,12 +124,6 @@
 
 .choix {
   display: grid;
-  gap: var(--space-2);
-}
-
-.deuxColonnes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
 }
 
@@ -136,16 +155,49 @@
   border-color: var(--color-accent);
 }
 
-.grand {
+.grand,
+.moyen {
+  appearance: none;
   flex: 1;
   min-inline-size: 0;
-  block-size: calc(var(--tap-target) + var(--space-5));
   padding: 0;
   border: none;
+  border-radius: 0;
   background: none;
   color: var(--color-text-primary);
-  font-size: 44px;
   letter-spacing: var(--type-title-tracking);
+  scroll-margin-block-end: calc(var(--tap-target) + var(--space-6));
+}
+
+.grand {
+  block-size: calc(var(--tap-target) + var(--space-5));
+  font-size: 44px;
+}
+
+.moyen {
+  block-size: calc(var(--tap-target) + var(--space-2));
+  font-size: var(--type-title-size);
+}
+
+select.moyen[data-vide] {
+  color: var(--color-text-tertiary);
+}
+
+select.moyen option {
+  color: var(--color-text-primary);
+  background-color: var(--color-surface-2);
+  font-size: var(--type-body-size);
+}
+
+.chevron {
+  align-self: center;
+  color: var(--color-text-tertiary);
+  pointer-events: none;
+}
+
+.chevron svg {
+  display: block;
+  rotate: 90deg;
 }
 
 .grandSuffixe {

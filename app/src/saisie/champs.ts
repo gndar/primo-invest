@@ -139,7 +139,6 @@ const logementAAcquerir = lentille('logementAAcquerir', 'logement');
 const suivante = lentille('suivante', 'logement');
 
 const AIDE_PEA = `Un PEA demande au moins ${BAREME.anneesExonerationPea.valeur}\u00a0ans avant la retraite.`;
-const NET_IMPOSABLE = 'avant le prélèvement à la source.';
 
 const avecEffet = (s: Saisie, champs: readonly Champ[]) => champs.filter((c) => aUnEffet(s, c.id));
 
@@ -150,9 +149,9 @@ export function champsMenage(s: Saisie): readonly Champ[] {
     menage.nombre('age', deux ? 'Âge moyen' : 'Âge', 'ans', 18, 69, { entier: true, question: deux ? q('Quel âge avez-vous en moyenne') : q('Quel âge avez-vous') }),
     menage.nombre('revenu1', deux ? 'Premier revenu avant impôt' : 'Revenu avant impôt', '€/mois', 0, 50000, {
       question: q('Combien gagnez-vous par mois, net avant impôt'),
-      aide: [`Le « net à payer avant impôt sur le revenu » de votre fiche de paie, ${NET_IMPOSABLE}`, 'C’est le montant que les banques retiennent pour calculer votre taux d’endettement.'],
+      aide: ['Le « net à payer avant impôt sur le revenu » de votre fiche de paie, avant le prélèvement à la source.', 'C’est le montant que les banques retiennent pour calculer votre taux d’endettement.'],
     }),
-    menage.nombre('revenu2', 'Second revenu avant impôt', '€/mois', 0, 50000, { question: q('Et la deuxième personne, net avant impôt'), aide: [`Le « net à payer avant impôt sur le revenu » de sa fiche de paie, ${NET_IMPOSABLE}`] }),
+    menage.nombre('revenu2', 'Second revenu avant impôt', '€/mois', 0, 50000, { question: q('Et la deuxième personne, net avant impôt') }),
     menage.choix('tranche', 'Tranche d’imposition', TRANCHES, { question: q('Quelle est votre tranche marginale d’imposition'), aide: ['Elle figure sur votre avis d’impôt. Elle sert à calculer l’impôt sur les loyers et les placements.'] }),
     menage.nombre('epargne', 'Épargne', '€', 0, 5000000, { question: q('Combien avez-vous d’épargne'), aide: ['Tous vos livrets et placements, épargne de précaution comprise.'] }),
     menage.nombre('precaution', 'Épargne de précaution', '€', 0, 1000000, {
