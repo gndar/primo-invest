@@ -31,7 +31,7 @@ class DeficitALaRetraite(unittest.TestCase):
         return [au_centime(p["capital"]["courants"]) for p in resultat["retraite"]["trajectoire"]]
 
     def deficits(self, resultat: dict) -> list[tuple]:
-        return [tuple(au_centime(p["deficit"][champ]) for champ in ("retrait", "impots", "livrets")) for p in resultat["retraite"]["trajectoire"]]
+        return [tuple(au_centime(p["deficitRetraite"][champ]) for champ in ("retrait", "impots", "livrets")) for p in resultat["retraite"]["trajectoire"]]
 
     def restes(self, resultat: dict) -> list[Decimal]:
         return [au_centime(p["resteAVivre"]) for p in resultat["retraite"]["trajectoire"]]
@@ -43,7 +43,7 @@ class DeficitALaRetraite(unittest.TestCase):
         self.assertEqual(self.restes(r), [0, 0])
         self.assertEqual([p["retrait"] for p in r["retraite"]["trajectoire"]], [0, 0])
         moyenne = r["retraite"]["resteAVivre"]
-        self.assertEqual((au_centime(moyenne["prelevementDeficit"]), au_centime(moyenne["total"])), (500, 0))
+        self.assertEqual((au_centime(moyenne["prelevementDeficitRetraite"]), au_centime(moyenne["total"])), (500, 0))
 
     def test_deficit_entame_les_livrets_apres_les_placements_sans_interets_sur_la_somme_prelevee(self):
         r = vivre(place=4000, precaution=10000, taux={5: {"tauxLivret": D("0.024")}})
@@ -70,7 +70,7 @@ class DeficitALaRetraite(unittest.TestCase):
         r = vivre(place=120000, precaution=0, mode="rente", duree=20, evenements=[demenager(2035, 2000), demenager(2036, 1500)], taux={0: {"rendementPlacements": D(1)}}, enveloppe="assurance-vie")
         point = r["retraite"]["trajectoire"][3]
         self.assertEqual((au_centime(point["retrait"]), au_centime(point["impots"])), (12000, 1137))
-        self.assertEqual((au_centime(point["deficit"]["retrait"]), au_centime(point["deficit"]["impots"])), (D("1297.20"), D("160.20")))
+        self.assertEqual((au_centime(point["deficitRetraite"]["retrait"]), au_centime(point["deficitRetraite"]["impots"])), (D("1297.20"), D("160.20")))
 
     def test_deficit_temporaire_baisse_la_rente_des_annees_suivantes(self):
         r = vivre(place=120000, precaution=10000, mode="rente", duree=3, loyer=500, evenements=[demenager(2032, 5500), demenager(2033, 500)])

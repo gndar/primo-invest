@@ -99,7 +99,7 @@ export function Detail({ simulation, scenario, horizon, unite }: { simulation: S
           ['Patrimoine net liquidable', euros(p.netLiquidable)],
           ['Impôts payés cumulés', euros(impotsPayes)],
           ...(resteAVivre === undefined ? [] : [['Reste à vivre à la retraite', eurosParMois(resteAVivre.total)] as Fait]),
-          ...(resteAVivre && puiseDansLEpargne(resteAVivre) ? [[PRIS_SUR_L_EPARGNE.libelle, eurosParMois(resteAVivre.prelevementDeficit)] as Fait] : []),
+          ...(resteAVivre && puiseDansLEpargne(resteAVivre) ? [[PRIS_SUR_L_EPARGNE.libelle, eurosParMois(resteAVivre.prelevementDeficitRetraite)] as Fait] : []),
         ]}
       />
       <Faits titre="Chronologie" faits={chronologie.map(([libelle, a]) => [libelle, String(a)] as Fait)} />

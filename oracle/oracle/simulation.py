@@ -4,7 +4,7 @@ from oracle.achat import infaisable, simuler_achat
 from oracle.chaine import est_chaine, simuler_chaine
 from oracle.demenagement import est_demenagement, simuler_demenagement
 from oracle.locataire import UN, ZERO, produit, simuler_scenario, valider
-from oracle.retraite import DeficitNonFinance, annees_activite, valider_retraite
+from oracle.retraite import DeficitRetraiteNonFinance, annees_activite, valider_retraite
 
 
 def simuler(entree: dict) -> list[dict]:
@@ -77,7 +77,7 @@ def bien_loue_en_cause(entree: dict, scenario: dict, annee: int) -> str | None:
 def simuler_sans_bien_en_cause(entree: dict, scenario: dict) -> dict:
     try:
         return simuler_selon_les_evenements(entree, scenario)
-    except DeficitNonFinance as deficit:
+    except DeficitRetraiteNonFinance as deficit:
         return infaisable(scenario["nom"], "deficit-retraite-non-finance", deficit.annee, None, montant=deficit.montant)
 
 

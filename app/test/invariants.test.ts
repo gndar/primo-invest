@@ -446,9 +446,9 @@ describe('invariants du déficit à la retraite', () => {
         expect(s.retraite!.resteAVivre.total).toBeGreaterThanOrEqual(0);
         for (const p of s.retraite!.trajectoire) {
           expect(p.resteAVivre).toBeGreaterThanOrEqual(0);
-          expect(p.pension + p.revenuPatrimoine + p.loyersNets + p.prelevementDeficit - p.coutLogement).toBeCloseTo(p.resteAVivre, 2);
+          expect(p.pension + p.revenuPatrimoine + p.loyersNets + p.prelevementDeficitRetraite - p.coutLogement).toBeCloseTo(p.resteAVivre, 2);
           expect(p.capital.courants).toBeGreaterThanOrEqual(-1e-6);
-          if (p.prelevementDeficit === 0) continue;
+          if (p.prelevementDeficitRetraite === 0) continue;
           deficits++;
           expect(p.resteAVivre).toBe(0);
         }
@@ -466,9 +466,9 @@ describe('invariants du déficit à la retraite', () => {
         if (enveloppe === 'assurance-vie' || !s.faisable) return;
         for (const p of s.retraite!.trajectoire) {
           const avant = s.trajectoire.find((x) => x.annee === p.annee - 1)!.courants.liquide;
-          expect(avant - p.capital.courants).toBeCloseTo(12 * indice(p.annee) * (p.revenuPatrimoine + p.prelevementDeficit), 4);
-          if (p.deficit.retrait > 0) preleves.placements++;
-          if (p.deficit.livrets > 0) preleves.livrets++;
+          expect(avant - p.capital.courants).toBeCloseTo(12 * indice(p.annee) * (p.revenuPatrimoine + p.prelevementDeficitRetraite), 4);
+          if (p.deficitRetraite.retrait > 0) preleves.placements++;
+          if (p.deficitRetraite.livrets > 0) preleves.livrets++;
         }
       }),
       { numRuns: 3000 },

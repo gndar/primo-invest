@@ -15,12 +15,12 @@ export type ResteAVivre = {
   readonly pension: number;
   readonly revenuPatrimoine: number;
   readonly loyersNets: number;
-  readonly prelevementDeficit: number;
+  readonly prelevementDeficitRetraite: number;
   readonly coutLogement: number;
   readonly total: number;
 };
 
-export type Deficit = { readonly retrait: number; readonly impots: number; readonly livrets: number };
+export type DeficitRetraite = { readonly retrait: number; readonly impots: number; readonly livrets: number };
 
 export type PointRetraite = {
   readonly annee: number;
@@ -29,8 +29,8 @@ export type PointRetraite = {
   readonly pension: number;
   readonly revenuPatrimoine: number;
   readonly loyersNets: number;
-  readonly deficit: Deficit;
-  readonly prelevementDeficit: number;
+  readonly deficitRetraite: DeficitRetraite;
+  readonly prelevementDeficitRetraite: number;
   readonly coutLogement: number;
   readonly resteAVivre: number;
   readonly capital: { readonly courants: number; readonly constants: number };
@@ -61,7 +61,7 @@ export type AnneeImmobiliere = {
 
 export type PatrimoineRetraite = { readonly annee: number; readonly impots: number; readonly impotsAnnee: number; readonly liquide: number; readonly immobilier: number; readonly indice: number };
 
-export type DeficitNonFinance = { readonly annee: number; readonly montant: number };
+export type DeficitRetraiteNonFinance = { readonly annee: number; readonly montant: number };
 
 export type Retraitee = { readonly retraite: ResultatRetraite; readonly patrimoine: readonly PatrimoineRetraite[] };
 
@@ -86,7 +86,7 @@ export function erreursRetraite(retraite: Retraite | undefined, annees: number, 
 
 const moyenne = (valeurs: readonly number[]) => valeurs.reduce((s, v) => s + v, 0) / valeurs.length;
 
-export function vivreLaRetraite({ retraite, anneeDepart, trancheMarginale, hypotheses, placements, livrets, vivreAnnee }: Retraiter): Retraitee | DeficitNonFinance {
+export function vivreLaRetraite({ retraite, anneeDepart, trancheMarginale, hypotheses, placements, livrets, vivreAnnee }: Retraiter): Retraitee | DeficitRetraiteNonFinance {
   const debut = anneesActivite(retraite);
   const indices = [1];
   for (const h of hypotheses) indices.push(indices[indices.length - 1]! * (1 + h.inflation));
@@ -103,7 +103,7 @@ export function vivreLaRetraite({ retraite, anneeDepart, trancheMarginale, hypot
     return placements.valeur / somme;
   };
   const capitalPreserve = (i: number) => Math.max(0, placements.valeur * (1 - (1 + annuel(i).inflation) / (1 + annuel(i).rendementPlacements)));
-  const couvrir = (besoin: number, retrait: number, impots: number, i: number): Deficit & { readonly manque: number } => {
+  const couvrir = (besoin: number, retrait: number, impots: number, i: number): DeficitRetraite & { readonly manque: number } => {
     if (besoin - (retrait - impots) < DEMI_CENTIME) return { retrait: 0, impots: 0, livrets: 0, manque: 0 };
     const total = placements.retraitPourUnNetDe(besoin, i, trancheMarginale);
     const impotsTotal = placements.impotDuRetrait(total, i, trancheMarginale);
@@ -123,13 +123,13 @@ export function vivreLaRetraite({ retraite, anneeDepart, trancheMarginale, hypot
     const pension = retraite.pensionMensuelle;
     const retrait = retraite.mode === 'rente' ? rente(i) : capitalPreserve(i);
     const impots = placements.impotDuRetrait(retrait, i, trancheMarginale);
-    const { manque, ...deficit } = couvrir(biens.coutLogement - biens.loyersNets - 12 * pension * prix, retrait, impots, i);
+    const { manque, ...deficitRetraite } = couvrir(biens.coutLogement - biens.loyersNets - 12 * pension * prix, retrait, impots, i);
     if (manque >= DEMI_CENTIME) return { annee: anneeDepart + i, montant: manque / 12 / prix };
-    placements.retirer(retrait + deficit.retrait);
+    placements.retirer(retrait + deficitRetraite.retrait);
     placements.croitre(g);
-    epargnePrecaution = (epargnePrecaution - deficit.livrets) * (1 + h.tauxLivret);
+    epargnePrecaution = (epargnePrecaution - deficitRetraite.livrets) * (1 + h.tauxLivret);
     const revenuPatrimoine = (retrait - impots) / 12 / prix;
-    const prelevementDeficit = (deficit.retrait - deficit.impots + deficit.livrets) / 12 / prix;
+    const prelevementDeficitRetraite = (deficitRetraite.retrait - deficitRetraite.impots + deficitRetraite.livrets) / 12 / prix;
     const coutLogement = biens.coutLogement / 12 / prix;
     const loyersNets = biens.loyersNets / 12 / prix;
     const impotsLiquidation = placements.impotALaLiquidation(i + 1, trancheMarginale);
@@ -137,7 +137,7 @@ export function vivreLaRetraite({ retraite, anneeDepart, trancheMarginale, hypot
     patrimoine.push({
       annee: anneeDepart + i,
       impots: impotsLiquidation + biens.impotLocatif + biens.impotRevente,
-      impotsAnnee: impots + deficit.impots + biens.impotLocatif + biens.cfe,
+      impotsAnnee: impots + deficitRetraite.impots + biens.impotLocatif + biens.cfe,
       liquide,
       immobilier: biens.immobilier,
       indice: indice(i + 1),
@@ -149,10 +149,10 @@ export function vivreLaRetraite({ retraite, anneeDepart, trancheMarginale, hypot
       pension,
       revenuPatrimoine,
       loyersNets,
-      deficit,
-      prelevementDeficit,
+      deficitRetraite,
+      prelevementDeficitRetraite,
       coutLogement,
-      resteAVivre: prelevementDeficit > 0 ? 0 : Math.max(0, pension + revenuPatrimoine + loyersNets - coutLogement),
+      resteAVivre: prelevementDeficitRetraite > 0 ? 0 : Math.max(0, pension + revenuPatrimoine + loyersNets - coutLogement),
       capital: { courants: liquide, constants: liquide / indice(i + 1) },
     });
   }
@@ -162,7 +162,7 @@ export function vivreLaRetraite({ retraite, anneeDepart, trancheMarginale, hypot
       pension: moyenne(trajectoire.map((p) => p.pension)),
       revenuPatrimoine: moyenne(trajectoire.map((p) => p.revenuPatrimoine)),
       loyersNets: moyenne(trajectoire.map((p) => p.loyersNets)),
-      prelevementDeficit: moyenne(trajectoire.map((p) => p.prelevementDeficit)),
+      prelevementDeficitRetraite: moyenne(trajectoire.map((p) => p.prelevementDeficitRetraite)),
       coutLogement: moyenne(trajectoire.map((p) => p.coutLogement)),
       total: moyenne(trajectoire.map((p) => p.resteAVivre)),
     },

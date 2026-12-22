@@ -9,15 +9,15 @@ export type ScenarioRetraite = { readonly scenario: Faisable; readonly retraite:
 export const scenariosRetraite = (simulation: Simulation): ScenarioRetraite[] =>
   faisables(simulation).flatMap((scenario) => (scenario.retraite ? [{ scenario, retraite: scenario.retraite }] : []));
 
-export const puiseDansLEpargne = ({ prelevementDeficit }: ResteAVivre) => prelevementDeficit > 0;
+export const puiseDansLEpargne = ({ prelevementDeficitRetraite }: ResteAVivre) => prelevementDeficitRetraite > 0;
 
-export const sources = (r: ResteAVivre, avecPrelevement: boolean): readonly number[] => [r.pension, r.revenuPatrimoine, r.loyersNets, ...(avecPrelevement ? [r.prelevementDeficit] : [])];
+export const sources = (r: ResteAVivre, avecPrelevement: boolean): readonly number[] => [r.pension, r.revenuPatrimoine, r.loyersNets, ...(avecPrelevement ? [r.prelevementDeficitRetraite] : [])];
 
 export const legende = (r: ResteAVivre, avecPrelevement: boolean): readonly number[] => [...sources(r, avecPrelevement), -r.coutLogement];
 
 export const classer = <T extends { readonly resteAVivre: ResteAVivre }>(scenarios: readonly T[]): readonly T[] =>
   [...scenarios].sort(
-    ({ resteAVivre: a }, { resteAVivre: b }) => Math.round(b.total) - Math.round(a.total) || a.prelevementDeficit - b.prelevementDeficit || b.total - a.total,
+    ({ resteAVivre: a }, { resteAVivre: b }) => Math.round(b.total) - Math.round(a.total) || a.prelevementDeficitRetraite - b.prelevementDeficitRetraite || b.total - a.total,
   );
 
 export function periode(r: ResultatRetraite) {

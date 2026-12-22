@@ -51,7 +51,7 @@ def retirer(p: Placements, montant: Decimal) -> None:
         poche.versements *= UN - part
 
 
-class DeficitNonFinance(Exception):
+class DeficitRetraiteNonFinance(Exception):
     def __init__(self, annee: int, montant: Decimal):
         super().__init__(annee)
         self.annee = annee
@@ -128,7 +128,7 @@ def vivre_retraite(
             preleve_livrets = max(ZERO, besoin - (total - impot_total))
             manque = preleve_livrets - livrets
             if manque >= DEMI_CENTIME:
-                raise DeficitNonFinance(depart + i, manque / DOUZE / prix)
+                raise DeficitRetraiteNonFinance(depart + i, manque / DOUZE / prix)
             preleve_livrets = min(preleve_livrets, livrets)
         retirer(placements, total)
         placements.croitre(g)
@@ -137,8 +137,8 @@ def vivre_retraite(
         logement = cout / DOUZE / prix
         pension = r["pensionMensuelle"]
         loyers = loue["loyers"] / DOUZE / prix
-        deficit = {"retrait": total - brut, "impots": impot_total - impot, "livrets": preleve_livrets}
-        prelevement = (deficit["retrait"] - deficit["impots"] + deficit["livrets"]) / DOUZE / prix
+        deficit_retraite = {"retrait": total - brut, "impots": impot_total - impot, "livrets": preleve_livrets}
+        prelevement = (deficit_retraite["retrait"] - deficit_retraite["impots"] + deficit_retraite["livrets"]) / DOUZE / prix
         impots_liquidation = impot_liquidation(placements, i + 1 - ouverture, tranche)
         liquide = placements.valeur - impots_liquidation - loue["impot"] + livrets
         deflateur = indice(hypotheses, i + 1)
@@ -165,14 +165,14 @@ def vivre_retraite(
                 "revenuPatrimoine": revenu,
                 "loyersNets": loyers,
                 "coutLogement": logement,
-                "prelevementDeficit": prelevement,
-                "deficit": deficit,
+                "prelevementDeficitRetraite": prelevement,
+                "deficitRetraite": deficit_retraite,
                 "resteAVivre": pension + revenu + loyers + prelevement - logement,
                 "capital": {"courants": liquide, "constants": liquide / deflateur},
             }
         )
     moyenne = {
         nom: sum((p[champ] for p in points), ZERO) / duree
-        for nom, champ in (("pension", "pension"), ("revenuPatrimoine", "revenuPatrimoine"), ("loyersNets", "loyersNets"), ("prelevementDeficit", "prelevementDeficit"), ("coutLogement", "coutLogement"), ("total", "resteAVivre"))
+        for nom, champ in (("pension", "pension"), ("revenuPatrimoine", "revenuPatrimoine"), ("loyersNets", "loyersNets"), ("prelevementDeficitRetraite", "prelevementDeficitRetraite"), ("coutLogement", "coutLogement"), ("total", "resteAVivre"))
     }
     return {"annee": depart + debut, "resteAVivre": moyenne, "trajectoire": points}, patrimoine

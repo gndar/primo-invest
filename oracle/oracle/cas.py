@@ -65,20 +65,20 @@ def a_plat(resultats: list[dict]) -> dict[str, str]:
                 attendu[f"{prefixe}.location.chargesAnnuelles"] = euros(detenu["location"]["chargesAnnuelles"])
         retraite = r.get("retraite")
         if retraite:
-            deficitaire = any(point["prelevementDeficit"] for point in retraite["trajectoire"])
+            deficit_a_la_retraite = any(point["prelevementDeficitRetraite"] for point in retraite["trajectoire"])
             attendu[f"{nom}.retraite.annee"] = str(retraite["annee"])
             for champ, valeur in retraite["resteAVivre"].items():
-                if champ == "prelevementDeficit" and not deficitaire:
+                if champ == "prelevementDeficitRetraite" and not deficit_a_la_retraite:
                     continue
                 attendu[f"{nom}.retraite.resteAVivre.{champ}"] = euros(valeur)
             for point in retraite["trajectoire"]:
                 prefixe = f"{nom}.retraite.{point['annee']}"
                 for champ in ("retrait", "impots", "pension", "revenuPatrimoine", "loyersNets", "coutLogement", "resteAVivre"):
                     attendu[f"{prefixe}.{champ}"] = euros(Decimal(point[champ]))
-                if deficitaire:
-                    attendu[f"{prefixe}.prelevementDeficit"] = euros(point["prelevementDeficit"])
-                    for champ, valeur in point["deficit"].items():
-                        attendu[f"{prefixe}.deficit.{champ}"] = euros(valeur)
+                if deficit_a_la_retraite:
+                    attendu[f"{prefixe}.prelevementDeficitRetraite"] = euros(point["prelevementDeficitRetraite"])
+                    for champ, valeur in point["deficitRetraite"].items():
+                        attendu[f"{prefixe}.deficitRetraite.{champ}"] = euros(valeur)
                 for monnaie in ("courants", "constants"):
                     attendu[f"{prefixe}.capital.{monnaie}"] = euros(point["capital"][monnaie])
         for point in r["trajectoire"]:

@@ -8,7 +8,7 @@ from oracle.locatif import FORFAIT_LOCAL, PONDERATION_LOYERS, REGIMES, Foncier, 
 from oracle.meuble import MAX_BIENS, REGIMES_MEUBLES, SEUIL_LMP, Amortissement, Bic, Cfe, StatutLmp, pension_retenue, salaires_retenus, valider_meublee
 from oracle.precaution import EpargnePrecaution
 from oracle.pret import mensualite
-from oracle.retraite import DeficitNonFinance, annees_activite, vivre_retraite
+from oracle.retraite import DeficitRetraiteNonFinance, annees_activite, vivre_retraite
 
 TYPES = ("acheter", "mettre-en-location", "demenager", "revendre")
 RANG_REGIME = {"micro-foncier": 0, "reel-foncier": 1, "micro-bic": 2, "lmnp-reel": 3}
@@ -405,7 +405,7 @@ def simuler_combinaison(entree: dict, scenario: dict, plan: dict, combinaison: d
         return simuler_regime(entree, scenario, plan, combinaison)
     except StatutLmp as statut:
         return infaisable(scenario["nom"], "statut-lmp", statut.annee, statut.bien)
-    except DeficitNonFinance as deficit:
+    except DeficitRetraiteNonFinance as deficit:
         return infaisable(scenario["nom"], "deficit-retraite-non-finance", deficit.annee, None, montant=deficit.montant)
 
 

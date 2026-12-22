@@ -73,10 +73,10 @@ function aPlat(resultat: Resultat): Obtenu {
     if (retraite) {
       obtenu[`${nom}.retraite.annee`] = String(retraite.annee);
       for (const [champ, valeur] of Object.entries(retraite.resteAVivre)) obtenu[`${nom}.retraite.resteAVivre.${champ}`] = valeur;
-      for (const { annee, capital, deficit, ...montants } of retraite.trajectoire) {
+      for (const { annee, capital, deficitRetraite, ...montants } of retraite.trajectoire) {
         const prefixe = `${nom}.retraite.${annee}`;
         for (const [champ, valeur] of Object.entries(montants)) obtenu[`${prefixe}.${champ}`] = valeur;
-        for (const [champ, valeur] of Object.entries(deficit)) obtenu[`${prefixe}.deficit.${champ}`] = valeur;
+        for (const [champ, valeur] of Object.entries(deficitRetraite)) obtenu[`${prefixe}.deficitRetraite.${champ}`] = valeur;
         obtenu[`${prefixe}.capital.courants`] = capital.courants;
         obtenu[`${prefixe}.capital.constants`] = capital.constants;
       }

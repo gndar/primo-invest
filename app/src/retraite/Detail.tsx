@@ -15,7 +15,7 @@ export function DetailRetraite({ retraite, unite }: ScenarioRetraite & { unite: 
           ['Pension', eurosParMois(resteAVivre.pension)],
           ['Revenu du patrimoine', eurosParMois(resteAVivre.revenuPatrimoine)],
           ['Loyers nets', eurosParMois(resteAVivre.loyersNets)],
-          ...(puiseDansLEpargne(resteAVivre) ? [[PRIS_SUR_L_EPARGNE.libelle, eurosParMois(resteAVivre.prelevementDeficit)] as const] : []),
+          ...(puiseDansLEpargne(resteAVivre) ? [[PRIS_SUR_L_EPARGNE.libelle, eurosParMois(resteAVivre.prelevementDeficitRetraite)] as const] : []),
           [COUT_DU_LOGEMENT.libelle, eurosParMois(-resteAVivre.coutLogement)],
           ['Reste à vivre à la retraite', eurosParMois(resteAVivre.total)],
         ]}
