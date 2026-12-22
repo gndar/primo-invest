@@ -38,6 +38,7 @@
     "bail": 34.25
   },
   "suivante": {
+    "demenagement": "non",
     "ville": "texte é 35",
     "surface": null,
     "prix": 37.25,

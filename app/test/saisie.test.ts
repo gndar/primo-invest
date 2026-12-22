@@ -4,7 +4,6 @@ import { TAUX_KRACH, type RegimeFiscal } from '../src/moteur/simuler';
 import { CHAMPS_MARCHE, portee } from '../src/saisie/champsMarche';
 import { lireNombre } from '../src/saisie/controle';
 import { champsDe, champsLocatif, champsLogementAAcquerir, champsSuivante, valeurEffective } from '../src/saisie/champs';
-import { demenage } from '../src/saisie/effet';
 import { marcheDuProfil } from '../src/saisie/marche';
 import { ecrans, ecranSuivant, etatDuParcours, premierIncomplet, questions } from '../src/saisie/parcours';
 import { ajouterLocatif, estVide, retirerLocatif, SAISIE_VIDE, type Menage, type Saisie, type Valeur } from '../src/saisie/saisie';
@@ -26,15 +25,17 @@ const simulation = (s: Saisie): Simulation => {
 const proposee = (s: Saisie, id: string) => champsDe(s).find((c) => c.id === id)?.proposition(s);
 
 describe('saisie vide', () => {
-  it('ne propose aucune valeur que le parcours demande', () => {
-    for (const c of questions(SAISIE_VIDE)) expect(valeurEffective(SAISIE_VIDE, c), c.id).toBeNull();
+  const SANS_REPONSE = 'suivante.demenagement';
+
+  it('ne propose aucune valeur que le parcours demande, sauf de ne pas déménager', () => {
+    for (const c of questions(SAISIE_VIDE)) expect(valeurEffective(SAISIE_VIDE, c), c.id).toBe(c.id === SANS_REPONSE ? 'non' : null);
   });
 
   it('signale chaque réponse manquante et ne donne aucun résultat', () => {
     const c = calculer(SAISIE_VIDE, ANNEE);
     if (!('erreurs' in c)) throw new Error('résultat inattendu');
     expect(c.erreurs.every((e) => e.manquant)).toBe(true);
-    expect(c.erreurs.map((e) => e.id).sort()).toEqual(questions(SAISIE_VIDE).map((q) => q.id).sort());
+    expect(c.erreurs.map((e) => e.id).sort()).toEqual(questions(SAISIE_VIDE).map((q) => q.id).filter((id) => id !== SANS_REPONSE).sort());
   });
 });
 
@@ -49,6 +50,17 @@ describe('étapes du parcours guidé', () => {
       ['Budget', 'menage.epargne', 'menage.precaution'],
       ['Budget', 'menage.budget'],
       ['Logement', 'logementAAcquerir.ville', 'logementAAcquerir.surface'],
+      ['Logement', 'suivante.demenagement'],
+      ['Retraite', 'menage.pension'],
+    ]);
+  });
+
+  it('ajoute deux écrans quand un déménagement est prévu', () => {
+    expect(plan(SAISIE_COMPLETE).slice(5)).toEqual([
+      ['Logement', 'logementAAcquerir.ville', 'logementAAcquerir.surface'],
+      ['Logement', 'suivante.demenagement'],
+      ['Logement', 'suivante.age'],
+      ['Logement', 'suivante.ville', 'suivante.surface'],
       ['Retraite', 'menage.pension'],
     ]);
   });
@@ -56,11 +68,11 @@ describe('étapes du parcours guidé', () => {
   it('ne demande qu’un revenu à une personne seule, sans changer le nombre d’écrans', () => {
     const seul = plan(menage({ personnes: '1' }));
     expect(seul[1]).toEqual(['Vous', 'menage.revenu1']);
-    expect(seul).toHaveLength(7);
+    expect(seul).toHaveLength(8);
   });
 
   it('ajoute à l’étape Retraite l’âge de départ, puis le placement, quand ils sont demandés', () => {
-    expect(plan(menage({ age: 60, depart: 64 })).slice(6)).toEqual([
+    expect(plan(menage({ age: 60, depart: 64 })).slice(7)).toEqual([
       ['Retraite', 'menage.pension'],
       ['Retraite', 'menage.depart'],
       ['Retraite', 'menage.enveloppe'],
@@ -70,6 +82,7 @@ describe('étapes du parcours guidé', () => {
   it.each<[string, Saisie, string]>([
     ['une saisie vide', SAISIE_VIDE, 'menage.personnes'],
     ['une saisie complète', SAISIE_ESSENTIELLE, 'menage.personnes'],
+    ['une saisie complète sans réponse sur le déménagement', { ...SAISIE_ESSENTIELLE, suivante: SAISIE_VIDE.suivante }, 'suivante.demenagement'],
     ['un second revenu manquant', menage({ revenu2: null }), 'menage.revenu1'],
     ['une surface manquante', { ...SAISIE_ESSENTIELLE, logementAAcquerir: { ...SAISIE_ESSENTIELLE.logementAAcquerir, surface: null } }, 'logementAAcquerir.ville'],
   ])('s’ouvre au bon écran avec %s', (_, s, id) => {
@@ -79,11 +92,11 @@ describe('étapes du parcours guidé', () => {
   it('garde sa place quand des écrans apparaissent ou disparaissent', () => {
     const agee = menage({ age: 60, depart: 64 });
     const placement = ecrans(agee).at(-1)!.position;
-    expect(etatDuParcours(agee, placement)).toMatchObject({ rang: 9, total: 9 });
+    expect(etatDuParcours(agee, placement)).toMatchObject({ rang: 10, total: 10 });
     const repondu = menage({ age: 60, depart: 64, enveloppe: 'compte-titres' });
-    expect(etatDuParcours(repondu, placement)).toMatchObject({ rang: 8, total: 8, precedent: { etape: 'Retraite' } });
+    expect(etatDuParcours(repondu, placement)).toMatchObject({ rang: 9, total: 9, precedent: { etape: 'Retraite' } });
     expect(etatDuParcours(repondu, placement).precedent?.questions.map((c) => c.id)).toEqual(['menage.pension']);
-    expect(etatDuParcours(SAISIE_ESSENTIELLE, placement)).toMatchObject({ rang: 7, total: 7, ecran: { etape: 'Retraite' } });
+    expect(etatDuParcours(SAISIE_ESSENTIELLE, placement)).toMatchObject({ rang: 8, total: 8, ecran: { etape: 'Retraite' } });
   });
 
   it('pose toujours la question de l’âge de départ pendant qu’il est tapé', () => {
@@ -214,7 +227,8 @@ describe('valeurs proposées', () => {
     await fc.assert(
       fc.property(fc.integer({ min: 18, max: 69 }), fc.option(fc.integer({ min: 55, max: 70 })), fc.constantFrom<Valeur>(null, 'pea', 'compte-titres'), fc.option(fc.integer({ min: 9, max: 400 })), fc.boolean(), (age, depart, enveloppe, surface, avecBien) => {
         const base = menage({ age, depart, enveloppe, duree: null }, avecBien ? ajouterLocatif(ajouterLocatif(SAISIE_ESSENTIELLE, { nom: 'Bien locatif 2', ville: 'Paris', surface: 20 }), { ville: 'Reims', surface: 9 }) : SAISIE_ESSENTIELLE);
-        const s = { ...base, suivante: { ...base.suivante, surface } };
+        const s = { ...base, suivante: { ...base.suivante, demenagement: surface === null ? 'non' : 'oui', surface } };
+        fc.pre(surface !== 60);
         const proposes = new Set(champsDe(s).filter((c) => c.valeur(s) === null).map((c) => c.id as string));
         expect(verifier(s, ANNEE).filter((e) => !e.manquant && proposes.has(e.id))).toEqual([]);
       }),
@@ -262,18 +276,44 @@ describe('résidence principale', () => {
     expect(refus(s)).toEqual([]);
   });
 
-  it('ne déménage que si la ville ou la surface change', () => {
-    expect(champsSuivante(SAISIE_ESSENTIELLE).map((c) => c.id)).toEqual(['suivante.ville', 'suivante.surface']);
-    expect(simulation(SAISIE_ESSENTIELLE).nonProposes).toContainEqual({ nom: 'Acheter puis louer la résidence principale', raison: 'sans-demenagement' });
+  it('ne déménage que si le ménage le prévoit', () => {
+    for (const s of [SAISIE_ESSENTIELLE, { ...SAISIE_ESSENTIELLE, suivante: SAISIE_VIDE.suivante }, ecrire(SAISIE_COMPLETE, 'suivante.demenagement', 'non')]) {
+      expect(champsSuivante(s).map((c) => c.id)).toEqual(['suivante.demenagement']);
+      expect(simulation(s).nonProposes).toContainEqual({ nom: 'Acheter puis louer la résidence principale', raison: 'sans-demenagement' });
+    }
     expect(simulation(SAISIE_COMPLETE).entree.scenarios.every((s) => s.evenements.some((e) => e.annee === ANNEE + 8))).toBe(true);
   });
 
-  it('oublie un logement à la retraite revenu au logement à acquérir', () => {
-    const revenue = ecrire(ecrire(SAISIE_ESSENTIELLE, 'suivante.ville', 'Nice'), 'suivante.ville', 'Moyenne nationale');
-    expect(demenage(ecrire(revenue, 'logementAAcquerir.ville', 'Lyon'))).toBe(false);
-    const surface = ecrire(ecrire(SAISIE_ESSENTIELLE, 'suivante.surface', 80), 'suivante.surface', 60);
-    expect(demenage(ecrire(surface, 'logementAAcquerir.surface', 70))).toBe(false);
-    expect(demenage(ecrire(ecrire(SAISIE_ESSENTIELLE, 'suivante.ville', 'Nice'), 'logementAAcquerir.ville', 'Lyon'))).toBe(true);
+  it('retrouve le logement à la retraite quand la réponse redevient « Oui »', () => {
+    expect(ecrire(ecrire(SAISIE_COMPLETE, 'suivante.demenagement', 'non'), 'suivante.demenagement', 'oui')).toEqual(SAISIE_COMPLETE);
+  });
+
+  const prevu = ecrire(SAISIE_ESSENTIELLE, 'suivante.demenagement', 'oui');
+  const versLeLogement = (ville: Valeur, surface: Valeur) => ecrire(ecrire(prevu, 'suivante.ville', ville), 'suivante.surface', surface);
+  const IDENTIQUES = [['suivante.surface', 'Changez la ville ou la surface\u202f: elles sont identiques à celles du logement à acquérir'.replace('\u202f', ' ')]];
+
+  it('demande la ville et la surface d’un déménagement prévu', () => {
+    expect(refus(prevu)).toEqual([
+      ['suivante.ville', 'À renseigner'],
+      ['suivante.surface', 'À renseigner'],
+    ]);
+    expect(refus(versLeLogement('Moyenne nationale', null))).toEqual([['suivante.surface', 'À renseigner']]);
+    expect(refus(versLeLogement(null, 60))).toEqual([['suivante.ville', 'À renseigner']]);
+  });
+
+  it('propose la ville ou la surface du logement à acquérir quand l’autre change', () => {
+    expect(simulation(versLeLogement(null, 80)).entree.biens?.[1]).toEqual(simulation(versLeLogement('Moyenne nationale', 80)).entree.biens?.[1]);
+    expect(simulation(versLeLogement('Nice', null)).entree.biens?.[1]).toEqual(simulation(versLeLogement('Nice', 60)).entree.biens?.[1]);
+  });
+
+  it('ne propose pas une ville ou une surface refusée', () => {
+    expect(refus(ecrire(versLeLogement('Nice', null), 'logementAAcquerir.surface', 5)).map(([id]) => id)).toEqual(['logementAAcquerir.surface']);
+  });
+
+  it('refuse un déménagement vers la même ville et la même surface, quel que soit l’endroit modifié', () => {
+    expect(refus(versLeLogement('Moyenne nationale', 60))).toEqual(IDENTIQUES);
+    expect(refus(ecrire(versLeLogement('Moyenne nationale', 80), 'logementAAcquerir.surface', 80))).toEqual(IDENTIQUES);
+    expect(refus(ecrire(versLeLogement('Moyenne nationale', 60), 'suivante.demenagement', 'non'))).toEqual([]);
   });
 
   it.each([
@@ -507,7 +547,7 @@ describe('modèle de la saisie', () => {
 
   it('propose une valeur à chaque champ laissé vide', () => {
     const s = ajouterLocatif(
-      { ...SAISIE_VIDE, menage: SAISIE_ESSENTIELLE.menage, logementAAcquerir: { ...SAISIE_VIDE.logementAAcquerir, ville: 'Moyenne nationale', surface: 60 }, suivante: { ...SAISIE_VIDE.suivante, surface: 80 } },
+      { ...SAISIE_VIDE, menage: SAISIE_ESSENTIELLE.menage, logementAAcquerir: { ...SAISIE_VIDE.logementAAcquerir, ville: 'Moyenne nationale', surface: 60 }, suivante: { ...SAISIE_VIDE.suivante, demenagement: 'oui', surface: 80 } },
       { ville: 'Moyenne nationale', surface: 30 },
     );
     for (const c of champsDe(s)) if (c.valeur(s) === null) expect(c.proposition(s), c.id).not.toBeNull();

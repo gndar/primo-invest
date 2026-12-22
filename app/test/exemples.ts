@@ -10,13 +10,14 @@ export const SAISIE_ESSENTIELLE: Saisie = {
   ...SAISIE_VIDE,
   menage,
   logementAAcquerir: { ...SAISIE_VIDE.logementAAcquerir, ville: 'Moyenne nationale', surface: 60, prix: 280000, loyer: 1100, taxe: 1300 },
+  suivante: { ...SAISIE_VIDE.suivante, demenagement: 'non' },
 };
 
 export const SAISIE_COMPLETE: Saisie = ajouterLocatif(
   {
     ...SAISIE_ESSENTIELLE,
     logementAAcquerir: { ...SAISIE_ESSENTIELLE.logementAAcquerir, apport: 40000 },
-    suivante: { ...SAISIE_VIDE.suivante, surface: 75, age: 40, prix: 320000, loyer: 1250, taxe: 1450 },
+    suivante: { ...SAISIE_VIDE.suivante, demenagement: 'oui', surface: 75, age: 40, prix: 320000, loyer: 1250, taxe: 1450 },
   },
   { nom: 'Studio', ville: 'Moyenne nationale', surface: 25, prix: 150000, loyer: 700, apport: 20000, taxe: 800 },
 );

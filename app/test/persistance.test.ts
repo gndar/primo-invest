@@ -10,7 +10,7 @@ import { lireNombre } from '../src/saisie/controle';
 import { changerProfil, marcheDuProfil, profilRespecte, retablirMarche } from '../src/saisie/marche';
 import { ajouterLocatif, SAISIE_VIDE, type Saisie, type Valeur } from '../src/saisie/saisie';
 import { calculer } from '../src/saisie/simulation';
-import { avecTaux, SAISIE_COMPLETE } from './exemples';
+import { avecTaux, SAISIE_COMPLETE, SAISIE_ESSENTIELLE } from './exemples';
 
 const EPARGNE = champsDe(SAISIE_VIDE).find((c) => c.id === 'menage.epargne')!;
 const ORIGINE = 'https://exemple.test';
@@ -151,7 +151,7 @@ describe('refus d’un lien', () => {
   });
 });
 
-const avecResidence = ({ logementAAcquerir, ...saisie }: Saisie): Brut => ({ ...saisie, residence: logementAAcquerir });
+const avecResidence = ({ logementAAcquerir, suivante, ...saisie }: Saisie): Brut => ({ ...saisie, suivante: Object.fromEntries(Object.entries(suivante).filter(([cle]) => cle !== 'demenagement')), residence: logementAAcquerir });
 
 const MARCHE_SANS_PROFIL = Object.fromEntries(Object.entries(SAISIE_COMPLETE.marche).filter(([cle]) => cle !== 'profil'));
 
@@ -244,6 +244,27 @@ describe('format', () => {
     const saisie = avecResidence(SAISIE_COMPLETE);
     modifier(saisie);
     expect(refusDe(await lireLien(fragment({ version: 4, saisie })))).toBe('Valeur inattendue\u202f: saisie.logementAAcquerir');
+  });
+
+  it.each<[string, Partial<Saisie['logementAAcquerir']>, Partial<Saisie['suivante']>, Valeur]>([
+    ['une autre surface', {}, { surface: 75 }, 'oui'],
+    ['une autre ville', {}, { ville: 'Nice' }, 'oui'],
+    ['une surface illisible', {}, { surface: '7 5x' }, 'oui'],
+    ['une surface avant celle du logement à acquérir', { surface: null }, { surface: 75 }, 'oui'],
+    ['la même ville et la même surface', {}, { ville: 'Moyenne nationale', surface: 60, prix: 300000 }, null],
+    ['ni ville ni surface', {}, { age: 40, prix: 300000 }, null],
+  ])('déduit la réponse sur le déménagement d’une version 4 avec %s, sans changer ses valeurs', async (_, logement, suivante, demenagement) => {
+    const saisie: Saisie = { ...SAISIE_ESSENTIELLE, logementAAcquerir: { ...SAISIE_ESSENTIELLE.logementAAcquerir, ...logement }, suivante: { ...SAISIE_VIDE.suivante, ...suivante, demenagement } };
+    expect(await lireLien(fragment({ version: 4, saisie: avecResidence(saisie) }))).toEqual({ saisie });
+  });
+
+  it('garde vide une saisie vide de version 4', async () => {
+    expect(await lireLien(fragment({ version: 4, saisie: avecResidence(SAISIE_VIDE) }))).toEqual({ saisie: SAISIE_VIDE });
+  });
+
+  it('refuse un contenu de version 4 qui porte déjà une réponse sur le déménagement', async () => {
+    const saisie = { ...avecResidence(SAISIE_COMPLETE), suivante: SAISIE_COMPLETE.suivante };
+    expect(refusDe(await lireLien(fragment({ version: 4, saisie })))).toBe('Valeur inattendue\u202f: saisie.suivante.demenagement');
   });
 
   it('refuse un contenu de version 5 qui porte encore une résidence', async () => {

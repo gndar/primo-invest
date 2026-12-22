@@ -76,6 +76,10 @@ _À éviter_ : section, page, phase
 Le logement que le ménage veut acheter pour l'habiter, décrit dans la Saisie. Il devient la résidence principale dans les scénarios qui l'achètent ; dans les autres, le ménage loue le même : c'est le logement équivalent jusqu'au déménagement.
 _À éviter_ : logement actuel, résidence
 
+**Logement à la retraite** :
+Le logement que le ménage habitera après un déménagement prévu, dans une autre ville ou d'une autre surface que le logement à acquérir. Il n'existe que si le ménage a répondu « Oui » à « Déménagement prévu ».
+_À éviter_ : logement futur, logement suivant
+
 **Ville type** :
 Une grande ville, ou la moyenne nationale, dont le prix, le loyer et la taxe foncière au m² servent à proposer des valeurs.
 _À éviter_ : ville de référence, marché

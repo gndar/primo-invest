@@ -69,7 +69,7 @@ const MONTANTS: readonly Montants[] = [
 const LOYER_MICRO_FONCIER = 1200;
 
 function saisieDe({ personnes, demenage, regimes }: Choix, { menage, logement, locatif }: Montants): Saisie {
-  const base = demenage ? SAISIE_COMPLETE : SAISIE_ESSENTIELLE;
+  const base: Saisie = demenage ? SAISIE_COMPLETE : { ...SAISIE_ESSENTIELLE, suivante: { ...SAISIE_COMPLETE.suivante, demenagement: 'non' } };
   const s: Saisie = { ...base, menage: { ...base.menage, ...menage, personnes }, logementAAcquerir: { ...base.logementAAcquerir, ...logement }, suivante: { ...base.suivante, ...(demenage ? logement : {}) }, locatifs: [] };
   return regimes.reduce((x, regime, i) => {
     const bien = { ...SAISIE_COMPLETE.locatifs[0], ...locatif, nom: `Bien ${i}`, regime };
@@ -185,7 +185,7 @@ describe('paramètres sans effet', () => {
         }
       }
     }
-    expect([...vues].sort()).toEqual(['locatifs.0.regime', 'locatifs.ajout', 'logementAAcquerir.attente', 'menage.depart', 'suivante.age', 'suivante.ville']);
+    expect([...vues].sort()).toEqual(['locatifs.0.regime', 'locatifs.ajout', 'logementAAcquerir.attente', 'menage.depart', 'suivante.age', 'suivante.demenagement']);
   });
 
   it('garde affiché un taux remplacé pendant toute la période, sans le contrôler', () => {
@@ -208,6 +208,6 @@ describe('paramètres sans effet', () => {
   it('ne propose pas de rétablir une section dont seule une valeur masquée est modifiée', () => {
     const s = poser(retablir(nu, champsLogementAAcquerir, 2027), 'logementAAcquerir.bail', 7);
     expect(retablir(s, champsLogementAAcquerir, 2027)).toBe(s);
-    expect(retablir(poser(s, 'suivante.surface', 90), champsLogementAAcquerir, 2027).logementAAcquerir.bail).toBeNull();
+    expect(retablir(poser(s, 'suivante.demenagement', 'oui'), champsLogementAAcquerir, 2027).logementAAcquerir.bail).toBeNull();
   });
 });

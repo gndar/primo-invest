@@ -140,10 +140,10 @@ test('mène de la raison au champ à remplir, à la souris comme au clavier', as
   await raison(page, 'Aucun déménagement saisi').focus();
   await page.keyboard.press('Enter');
   await expect(section(page, 'Logement')).toBeChecked();
-  const ville = region(page, 'Logement à la retraite').getByRole('combobox', { name: 'Ville' });
-  await expect(ville).toBeFocused();
-  await expect(ville).toBeInViewport();
-  const sousLaBarre = await ville.evaluate((e) => e.getBoundingClientRect().bottom > document.querySelector('nav')!.getBoundingClientRect().top);
+  const demenagement = region(page, 'Logement à la retraite').getByRole('combobox', { name: 'Déménagement prévu' });
+  await expect(demenagement).toBeFocused();
+  await expect(demenagement).toBeInViewport();
+  const sousLaBarre = await demenagement.evaluate((e) => e.getBoundingClientRect().bottom > document.querySelector('nav')!.getBoundingClientRect().top);
   expect(sousLaBarre).toBe(false);
 });
 

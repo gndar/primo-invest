@@ -18,7 +18,7 @@ const ecartes = (s: Saisie) => nonProposes(simuler(s));
 
 describe('champ à remplir pour qu’un scénario soit proposé', () => {
   it.each([
-    ['Aucun déménagement saisi', SAISIE_ESSENTIELLE, 'suivante.ville'],
+    ['Aucun déménagement saisi', SAISIE_ESSENTIELLE, 'suivante.demenagement'],
     ['Retraite trop proche pour un achat différé', ecrire(SAISIE_ESSENTIELLE, 'menage.age', 58), 'menage.depart'],
     ['Achat de la résidence principale après le déménagement', ecrire(SAISIE_COMPLETE, 'logementAAcquerir.attente', 9), 'logementAAcquerir.attente'],
     ['Loyers au-delà du plafond du micro-foncier', ecrire(ecrire(SAISIE_COMPLETE, 'locatifs.0.loyer', 1310), 'locatifs.0.regime', 'micro-foncier'), 'locatifs.0.regime'],
