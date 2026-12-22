@@ -28,7 +28,7 @@ test('capture de l’onglet Scénarios @largeurs', async ({ page }) => {
   await expect(page).toHaveScreenshot('Scénarios.png', { fullPage: true });
 });
 
-for (const [nom, titre] of [['Résidence', 'Logement actuel'], ['Locatifs', 'Studio']] as const) {
+for (const [nom, titre] of [['Logement', 'Logement à acquérir'], ['Locatifs', 'Studio']] as const) {
   test(`capture de la section ${nom} de la Saisie @largeurs`, async ({ page }) => {
     await ouvrirOnglet(page, 'Saisie');
     await section(page, nom).check();

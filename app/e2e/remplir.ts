@@ -50,11 +50,11 @@ export async function remplirSaisie(page: Page) {
   const menage = page.getByRole('region', { name: 'Ménage' });
   await avances(menage);
   await remplir(menage, { 'Durée de la retraite': '25' });
-  await section(page, 'Résidence').check();
-  const actuel = page.getByRole('region', { name: 'Logement actuel' });
-  await remplir(actuel, { 'Prix d’achat': '280000', 'Loyer du même logement': '1100', Apport: '40000' });
-  await avances(actuel);
-  await remplir(actuel, { 'Taxe foncière': '1300' });
+  await section(page, 'Logement').check();
+  const acquisition = page.getByRole('region', { name: 'Logement à acquérir' });
+  await remplir(acquisition, { 'Prix d’achat': '280000', 'Loyer du même logement': '1100', Apport: '40000' });
+  await avances(acquisition);
+  await remplir(acquisition, { 'Taxe foncière': '1300' });
   const suivant = page.getByRole('region', { name: 'Logement à la retraite' });
   await remplir(suivant, { Surface: '75', 'Âge au déménagement': '40', 'Prix d’achat': '320000', 'Loyer du même logement': '1250' });
   await avances(suivant);

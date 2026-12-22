@@ -162,7 +162,7 @@ test('termine chaque section de la Saisie par la reprise du parcours, visible en
   await remplirSaisie(page);
   for (const largeur of [320, page.viewportSize()!.width]) {
     await page.setViewportSize({ width: largeur, height: 844 });
-    for (const nom of ['Ménage', 'Résidence', 'Locatifs', 'Marché']) {
+    for (const nom of ['Ménage', 'Logement', 'Locatifs', 'Marché']) {
       await section(page, nom).check();
       await animationsFinies(page);
       await expect(reprendre(page)).toHaveCount(1);
@@ -175,9 +175,35 @@ test('termine chaque section de la Saisie par la reprise du parcours, visible en
   }
 });
 
+test('nomme les quatre sections de la Saisie sur une ligne dès 320px @largeurs', async ({ page }) => {
+  await remplirSaisie(page);
+  const segments = page.getByRole('group', { name: 'Section' }).locator('label');
+  for (const largeur of [320, page.viewportSize()!.width]) {
+    await page.setViewportSize({ width: largeur, height: 844 });
+    await expect(segments).toHaveText(['Ménage', 'Logement', 'Locatifs', 'Marché']);
+    const places = await bords(segments);
+    expect(ecart(places.map((b) => b.top))).toBe(0);
+    expect(await segments.evaluateAll((l) => l.filter((x) => x.scrollWidth > x.clientWidth).length)).toBe(0);
+    const textes = await bords(segments.locator('[data-text]'));
+    for (const [i, t] of textes.entries()) expect(t.left >= places[i]!.left && t.right <= places[i]!.right).toBe(true);
+  }
+});
+
+test('interroge dans le parcours sur le logement à acquérir', async ({ page }) => {
+  await remplirParcours(page);
+  await ouvrirSaisie(page, 'Logement');
+  const acquisition = region(page, 'Logement à acquérir');
+  await acquisition.getByRole('textbox', { name: 'Surface' }).fill('');
+  await reprendre(page).click();
+  await expect(titre(page)).toHaveText('Quelle surface voulez-vous acheter\u202f?');
+  await page.getByRole('button', { name: 'Question précédente' }).click();
+  await expect(titre(page)).toHaveText('Dans quelle ville voulez-vous acheter\u202f?');
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveText(['Le logement à acquérir est comparé à la location du même logement.', 'La ville de votre retraite se choisit plus tard, dans la Saisie.']);
+});
+
 test('ramène à la section de départ quand on quitte le parcours repris depuis la Saisie', async ({ page }) => {
   await remplirSaisie(page);
-  for (const nom of ['Résidence', 'Locatifs', 'Marché', 'Ménage']) {
+  for (const nom of ['Logement', 'Locatifs', 'Marché', 'Ménage']) {
     await section(page, nom).check();
     await reprendre(page).click();
     await quitter(page).click();
@@ -238,8 +264,8 @@ test('reprend un parcours complet à la première question et le quitte sans mod
 
 test('reprend un parcours incomplet à la première question sans réponse et ouvre la Synthèse à la fin', async ({ page }) => {
   await remplirParcours(page);
-  await ouvrirSaisie(page, 'Résidence');
-  await region(page, 'Logement actuel').getByRole('textbox', { name: 'Surface' }).fill('');
+  await ouvrirSaisie(page, 'Logement');
+  await region(page, 'Logement à acquérir').getByRole('textbox', { name: 'Surface' }).fill('');
   await reprendre(page).click();
   await expect(page.getByText('11/11')).toBeVisible();
   await repondre(page, 11, ['nombre', '70']);
@@ -262,17 +288,17 @@ test('invite à remplir la saisie sur la Synthèse et la Retraite tant qu’elle
 
 test('retire les résultats dès que la saisie devient invalide et ramène au bon champ', async ({ page }) => {
   await remplirParcours(page);
-  await ouvrirSaisie(page, 'Résidence');
-  const surface = region(page, 'Logement actuel').getByRole('textbox', { name: 'Surface' });
+  await ouvrirSaisie(page, 'Logement');
+  const surface = region(page, 'Logement à acquérir').getByRole('textbox', { name: 'Surface' });
   await surface.fill('5');
-  await expect(region(page, 'Logement actuel').getByText('Entre 9\u202fm² et 400\u202fm²')).toBeVisible();
+  await expect(region(page, 'Logement à acquérir').getByText('Entre 9\u202fm² et 400\u202fm²')).toBeVisible();
   for (const nom of ['Synthèse', 'Retraite']) {
     await onglet(page, nom).click();
     await expect(page.locator('[data-valeur]')).toHaveCount(0);
     await expect(page.getByRole('list', { name: 'À corriger' })).toContainText('Surface');
   }
   await page.getByRole('button', { name: 'Compléter ma saisie' }).click();
-  await expect(section(page, 'Résidence')).toBeChecked();
+  await expect(section(page, 'Logement')).toBeChecked();
   await expect(surface).toHaveValue('5');
   await expect(surface).toHaveAttribute('aria-invalid', 'true');
   await surface.fill('');
@@ -297,25 +323,25 @@ const retablir = (r: Locator) => r.getByRole('button', { name: 'Rétablir les va
 
 test('rétablit toutes les valeurs proposées d’une section en une fois', async ({ page }) => {
   await remplirParcours(page);
-  await ouvrirSaisie(page, 'Résidence');
-  const actuel = region(page, 'Logement actuel');
-  const prix = actuel.getByRole('textbox', { name: 'Prix d’achat' });
+  await ouvrirSaisie(page, 'Logement');
+  const acquisition = region(page, 'Logement à acquérir');
+  const prix = acquisition.getByRole('textbox', { name: 'Prix d’achat' });
   await expect(prix).toHaveValue('199\u202f000');
   await expect(prix).toHaveAccessibleDescription('Valeur proposée');
   const grisee = await couleur(prix);
   await prix.fill('250000');
   await expect(prix).toHaveAccessibleDescription('');
   expect(await couleur(prix)).not.toBe(grisee);
-  const loyer = actuel.getByRole('textbox', { name: 'Loyer du même logement' });
+  const loyer = acquisition.getByRole('textbox', { name: 'Loyer du même logement' });
   await loyer.fill('900');
   await expect(loyer).toHaveAccessibleDescription('Hors charges');
   await expect(page.getByRole('button', { name: /^Rétablir/ })).toHaveCount(1);
-  await retablir(actuel).click();
+  await retablir(acquisition).click();
   await expect(prix).toHaveValue('199\u202f000');
   await expect(loyer).toHaveAccessibleDescription('Hors charges Valeur proposée');
-  await expect(actuel.getByRole('textbox', { name: 'Surface' })).toHaveValue('60');
-  await expect(actuel.getByRole('combobox', { name: 'Ville type' })).toHaveValue('Moyenne nationale');
-  await expect(retablir(actuel)).toHaveCount(0);
+  await expect(acquisition.getByRole('textbox', { name: 'Surface' })).toHaveValue('60');
+  await expect(acquisition.getByRole('combobox', { name: 'Ville type' })).toHaveValue('Moyenne nationale');
+  await expect(retablir(acquisition)).toHaveCount(0);
 });
 
 test('écrit en blanc et en gras ce que le ménage a saisi, sans autre marque', async ({ page }) => {
@@ -427,9 +453,9 @@ test('n’affiche ni source, ni date, ni origine dans la saisie', async ({ page 
   await page.getByRole('button', { name: 'Ajouter un bien locatif' }).click();
   await page.getByRole('combobox', { name: 'Ville type' }).selectOption('Lyon');
   await page.getByRole('textbox', { name: 'Surface' }).fill('30');
-  await ouvrirSaisie(page, 'Résidence');
+  await ouvrirSaisie(page, 'Logement');
   await region(page, 'Logement à la retraite').getByRole('textbox', { name: 'Surface' }).fill('80');
-  for (const nom of ['Ménage', 'Résidence', 'Locatifs']) {
+  for (const nom of ['Ménage', 'Logement', 'Locatifs']) {
     await section(page, nom).check();
     for (const repli of await page.getByRole('button', { name: 'Paramètres avancés' }).all()) await repli.click();
     await expect(page.locator('[data-etat="proposee"]').first()).toBeVisible();
@@ -448,8 +474,8 @@ test('garde les précisions utiles au choix, valeur proposée ou saisie', async 
   await expect(regime).toHaveAccessibleDescription(precision);
   await page.getByRole('button', { name: 'Paramètres avancés' }).click();
   await expect(page.getByRole('textbox', { name: 'Part du terrain' })).toHaveAccessibleDescription('Pas d’amortissement pour le terrain Valeur proposée');
-  await ouvrirSaisie(page, 'Résidence');
-  await expect(region(page, 'Logement actuel').getByRole('textbox', { name: 'Loyer du même logement' })).toHaveAccessibleDescription('Hors charges Valeur proposée');
+  await ouvrirSaisie(page, 'Logement');
+  await expect(region(page, 'Logement à acquérir').getByRole('textbox', { name: 'Loyer du même logement' })).toHaveAccessibleDescription('Hors charges Valeur proposée');
 });
 
 test('partage le marché et la retraite entre les feuilles et la saisie', async ({ page }) => {
@@ -514,7 +540,7 @@ test('propose la cotisation foncière d’un meublé et l’affiche dans le dét
 
 test('aligne valeurs et unités sur le bord droit sans déborder @largeurs', async ({ page }) => {
   await remplirSaisie(page);
-  for (const nom of ['Ménage', 'Résidence', 'Locatifs', 'Marché']) {
+  for (const nom of ['Ménage', 'Logement', 'Locatifs', 'Marché']) {
     await section(page, nom).check();
     for (const b of await page.getByRole('button', { name: 'Paramètres avancés' }).all()) if ((await b.getAttribute('aria-expanded')) === 'false') await b.click();
     expect(await debordement(page), nom).toEqual({ scroll: 0, dehors: [] });

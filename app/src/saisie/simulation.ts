@@ -8,10 +8,10 @@ import { regimesAppliques } from './regimes';
 import type { Saisie, Valeur } from './saisie';
 import { NOM_RESIDENCE, NOM_SUIVANTE, fenetreDe, verifier, type Erreur } from './verifier';
 
-type Habite = 'residence' | 'suivante';
+type Habite = 'logementAAcquerir' | 'suivante';
 type Loue = `locatifs.${number}`;
 
-const estHabite = (p: Habite | Loue): p is Habite => p === 'residence' || p === 'suivante';
+const estHabite = (p: Habite | Loue): p is Habite => p === 'logementAAcquerir' || p === 'suivante';
 
 export type ChoixRetraite = Pick<Retraite, 'mode' | 'ageDepart' | 'duree'>;
 
@@ -55,14 +55,14 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
     grosTravaux: n('marche.grosTravauxM2') * n(`${p}.surface`),
     ...(estHabite(p) ? { logementEquivalent: logement(p) } : {}),
   });
-  const financement = (p: 'residence' | Loue): Financement => ({
+  const financement = (p: 'logementAAcquerir' | Loue): Financement => ({
     fraisGarantie: n(`${p}.garantie`),
     fraisFormalites: n(`${p}.formalites`),
     dureeMois: 12 * n(`${p}.dureePret`),
     tauxAnnuel: n(`${p}.taux`) / 100,
     assurances: Array.from({ length: personnes }, () => ({ taux: n(`${p}.assurance`) / 100, quotite: 1 / personnes })),
   });
-  const location = (p: 'residence' | Loue): Location => ({
+  const location = (p: 'logementAAcquerir' | Loue): Location => ({
     loyerMensuel: n(`${p}.loyer`),
     chargesRecuperables: n(`${p}.recuperables`),
     vacance: n('marche.vacance'),
@@ -94,9 +94,9 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
       epargnePrecaution: n('menage.precaution'),
       revenusMensuels: personnes === 2 ? [n('menage.revenu1'), n('menage.revenu2')] : [n('menage.revenu1')],
     },
-    logement: logement('residence'),
+    logement: logement('logementAAcquerir'),
     biens: [
-      bien('residence', NOM_RESIDENCE),
+      bien('logementAAcquerir', NOM_RESIDENCE),
       ...(part ? [bien('suivante', NOM_SUIVANTE)] : []),
       ...s.locatifs.map((_, i) => bien(`locatifs.${i}`, texte(`locatifs.${i}.nom`))),
     ],
@@ -120,13 +120,13 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
     enveloppe: texte('menage.enveloppe') as Enveloppe,
     residence: {
       bien: NOM_RESIDENCE,
-      apport: n('residence.apport'),
-      financement: financement('residence'),
-      tauxFutur: n('residence.tauxFutur') / 100,
-      anneesAvantAchat: n('residence.attente'),
+      apport: n('logementAAcquerir.apport'),
+      financement: financement('logementAAcquerir'),
+      tauxFutur: n('logementAAcquerir.tauxFutur') / 100,
+      anneesAvantAchat: n('logementAAcquerir.attente'),
     },
     locatifs,
-    ...(part ? { demenagement: { annee: anneeDepart + n('suivante.age') - age, logement: logement('suivante'), location: location('residence'), bien: NOM_SUIVANTE } } : {}),
+    ...(part ? { demenagement: { annee: anneeDepart + n('suivante.age') - age, logement: logement('suivante'), location: location('logementAAcquerir'), bien: NOM_SUIVANTE } } : {}),
   };
   const { scenarios, nonProposes } = proposer(modeles, entree);
   const { scenarios: resultats } = simuler({ ...entree, scenarios });

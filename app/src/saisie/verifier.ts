@@ -123,7 +123,7 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
       else if (demenagement > depart - avance) refuser('suivante.age', `Au moins ${ans(avance)} avant la retraite${condition}`);
     });
   }
-  for (const [groupe, locatif] of [['residence', false] as const, ...s.locatifs.map((_, i) => [`locatifs.${i}` as const, true] as const)]) {
+  for (const [groupe, locatif] of [['logementAAcquerir', false] as const, ...s.locatifs.map((_, i) => [`locatifs.${i}` as const, true] as const)]) {
     croiser([`${groupe}.apport`, `${groupe}.prix`, `${groupe}.garantie`, `${groupe}.formalites`], (apport = 0, prix = 0, fraisGarantie = 0, fraisFormalites = 0) => {
       const cout = coutAchat({ prix, fraisGarantie, fraisFormalites, locatif, annee: anneeDepart }, BAREME);
       if (apport > cout) refuser(`${groupe}.apport`, `Au plus le coût de l’achat, ${euros(Math.floor(cout))}`);

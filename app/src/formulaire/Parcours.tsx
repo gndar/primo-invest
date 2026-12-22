@@ -52,7 +52,7 @@ function Question({ champ, rang, total, saisie, erreur, onSaisie, onSuivant, onR
   const valeur = champ.valeur(saisie);
   const brouillon = useBrouillon(champ, valeur, (v) => onSaisie(champ.ecrire(saisie, v)));
   const pret = valeur !== null && erreur === null;
-  const derives = champ.id === 'residence.surface' && pret ? derivesDuLogement(saisie) : [];
+  const derives = champ.id === 'logementAAcquerir.surface' && pret ? derivesDuLogement(saisie) : [];
   return (
     <form
       className={styles.question}

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { champsLocatif, champsMenage, champsResidence, champsSuivante, nomLocatif, type Champ, type Onglet } from '../saisie/champs';
+import { champsLocatif, champsLogementAAcquerir, champsMenage, champsSuivante, nomLocatif, type Champ, type Onglet } from '../saisie/champs';
 import { marcheAffiche } from '../saisie/champsMarche';
 import type { Cible, Signalements } from '../saisie/cibles';
 import { Partager } from '../partage/Partager';
@@ -17,7 +17,7 @@ import { Retablir } from './Retablir';
 
 const ONGLETS: readonly { value: Onglet; label: string }[] = [
   { value: 'menage', label: 'Ménage' },
-  { value: 'residence', label: 'Résidence' },
+  { value: 'logement', label: 'Logement' },
   { value: 'locatifs', label: 'Locatifs' },
   { value: 'marche', label: 'Marché' },
 ];
@@ -68,9 +68,9 @@ export function Saisie({ saisie, erreurs, signalements, anneeDepart, ongletIniti
       </Entete>
       <Segmented legend="Section" options={ONGLETS} value={onglet} onChange={setOnglet} fill />
       {onglet === 'menage' && <Champs titre="Ménage" champsDeSection={champsMenage} {...edition} />}
-      {onglet === 'residence' && (
+      {onglet === 'logement' && (
         <>
-          <Champs titre="Logement actuel" champsDeSection={champsResidence} {...edition} />
+          <Champs titre="Logement à acquérir" champsDeSection={champsLogementAAcquerir} {...edition} />
           <Champs titre="Logement à la retraite" champsDeSection={champsSuivante} {...edition} />
         </>
       )}

@@ -8,13 +8,13 @@ import { SAISIE_ESSENTIELLE } from './exemples';
 
 const rendre = (signalements: Signalements) =>
   renderToStaticMarkup(
-    createElement(OuvrirSynthese, { value: () => undefined }, createElement(Saisie, { saisie: SAISIE_ESSENTIELLE, erreurs: [], signalements, anneeDepart: 2027, ongletInitial: 'residence', cibleInitiale: null, onSaisie: () => undefined, onParcours: () => undefined })),
+    createElement(OuvrirSynthese, { value: () => undefined }, createElement(Saisie, { saisie: SAISIE_ESSENTIELLE, erreurs: [], signalements, anneeDepart: 2027, ongletInitial: 'logement', cibleInitiale: null, onSaisie: () => undefined, onParcours: () => undefined })),
   );
 
 describe('chiffre signalé dans les paramètres avancés', () => {
   it('déplie la section qui le contient, et elle seule', () => {
     expect(rendre(new Map())).not.toContain('aria-expanded="true"');
-    const html = rendre(new Map([['residence.dureePret', ['Durée du prêt trop longue']]]));
+    const html = rendre(new Map([['logementAAcquerir.dureePret', ['Durée du prêt trop longue']]]));
     expect(html.match(/aria-expanded="true"/g)).toHaveLength(1);
     expect(html.match(/Hypothèse non valide/g)).toHaveLength(1);
     expect(html).toContain('Durée du prêt trop longue');
