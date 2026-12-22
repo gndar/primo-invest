@@ -122,6 +122,22 @@ _À éviter_ : action, étape, transaction
 Une suite d'événements prête à l'emploi, proposée à l'utilisateur pour construire un scénario.
 _À éviter_ : template, preset
 
+**Groupe de scénarios** :
+Des scénarios comparables entre eux, parce que le ménage y occupe un logement équivalent à chaque date. Un seul est affiché à la fois et deux groupes ne se comparent pas : « Je reste », toujours proposé, et « Je pars, je reviens à la retraite », proposé si un départ est prévu.
+_À éviter_ : catégorie, famille, onglet
+
+**Acheter et y vivre** :
+Le scénario où le ménage achète son logement dès maintenant et le garde toute sa vie, sans revente ni rachat.
+_À éviter_ : acheter la résidence principale
+
+**Acheter, louer mon logement, puis y revenir** :
+Le scénario où le ménage achète son logement, le met en location pendant son départ et y revient à la retraite.
+_À éviter_ : acheter puis louer
+
+**Retour** :
+Le déménagement qui ramène le ménage, l'année de la retraite, dans son logement ou dans un logement loué équivalent.
+_À éviter_ : réinstallation, second déménagement
+
 **Ménage** :
 La ou les personnes (une ou deux) qui achètent et empruntent ensemble, occupent la résidence principale et partagent le budget mensuel ; le champ « Acheteurs » de la Saisie les compte.
 _À éviter_ : foyer, utilisateur, emprunteur

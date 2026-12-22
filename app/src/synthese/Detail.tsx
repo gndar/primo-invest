@@ -31,7 +31,7 @@ export function Detail({ simulation, scenario, horizon, unite }: { simulation: S
   const def = scenario.trajectoire.map((x) => x[unite]);
   const retraite = anneeRetraite(simulation);
   const chronologie: (readonly [string, number])[] = [
-    ...scenario.faits.chronologie.map(dater).map((e) => [e.texte, e.annee] as const),
+    ...dater(scenario.faits.chronologie).map((e) => [e.texte, e.annee] as const),
     ...(scenario.faits.anneePlafondPea === null ? [] : [['Plafond du PEA atteint', scenario.faits.anneePlafondPea] as const]),
     ...(retraite === null ? [] : [['Retraite', retraite] as const]),
   ].sort((a, b) => a[1] - b[1]);

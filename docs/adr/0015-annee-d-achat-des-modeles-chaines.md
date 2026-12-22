@@ -6,7 +6,7 @@ Le choix reste vérifié :
 
 - aucun montant n'est calculé hors du moteur : la recherche ne fait qu'appeler `simuler` et lire `faisable` ; le scénario retenu est ensuite simulé par le moteur comme n'importe quelle suite d'événements datés ;
 - le moteur reproduit l'oracle sur des suites datées (`oracle/cas/chaines/`), dont la faisabilité et la raison d'infaisabilité de chaque année ;
-- un test vérifie sur la démonstration que l'année précédant l'année retenue est infaisable (`app/test/demo.test.ts`), donc que la règle « première année faisable » est tenue.
+- un test vérifie sur une saisie complète que l'année précédant l'année retenue est infaisable (`app/test/scenarios.test.ts`), donc que la règle « première année faisable » est tenue.
 
 Le moteur reste ainsi une fonction d'une suite d'événements (ADR 0005), sans recherche ni boucle de décision.
 

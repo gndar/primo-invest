@@ -1,38 +1,23 @@
 import type { Entree, RaisonInfaisabilite } from '../moteur/simuler';
 import type { IdChamp, Onglet } from './champs';
 import type { RaisonModele } from './modeles';
-import { estHabite, estProjet, PROJETS, type Habite, type Projet } from './saisie';
+import { estHabite, estProjet, PROJETS, type Habite } from './saisie';
 import { NOM_RESIDENCE, NOMS_PROJETS } from './verifier';
 
 export type Cible = { readonly onglet: Onglet; readonly champ: IdChamp | 'locatifs.ajout' };
 
 export type Signalements = ReadonlyMap<Cible['champ'], readonly string[]>;
 
-type CibleDuModele = Cible | null | ((projet: Projet) => Cible);
-
-const CIBLES: Record<RaisonModele, CibleDuModele> = {
-  'sans-residence': { onglet: 'logement', champ: 'logementAAcquerir.ville' },
+const CIBLES: Record<RaisonModele, Cible> = {
   'sans-bien-locatif': { onglet: 'locatifs', champ: 'locatifs.ajout' },
-  'sans-demenagement': { onglet: 'logement', champ: 'depart.prevu' },
-  'sans-bien-equivalent': (projet) => ({ onglet: 'logement', champ: `${projet}.prix` }),
-  'achat-apres-demenagement': { onglet: 'logement', champ: 'logementAAcquerir.attente' },
-  'achat-l-annee-du-rachat': (projet) => ({ onglet: 'logement', champ: `${projet}.age` }),
   'retraite-trop-proche': { onglet: 'menage', champ: 'menage.depart' },
   'plafond-micro-depasse': { onglet: 'locatifs', champ: 'locatifs.0.regime' },
   'locatif-meuble-differe': { onglet: 'locatifs', champ: 'locatifs.0.regime' },
-  'retour-apres-revente': null,
-  'meme-suite': null,
 };
 
-const projetDuBien = (nom: string) => PROJETS.find((p) => NOMS_PROJETS[p] === nom);
+export const cibleDuModele = (raison: RaisonModele): Cible => CIBLES[raison];
 
-export function cibleDuModele({ biens = [] }: Entree, raison: RaisonModele): Cible | null {
-  const cible = CIBLES[raison];
-  if (typeof cible !== 'function') return cible;
-  const [projet] = biens.flatMap((b) => projetDuBien(b.nom) ?? []);
-  if (!projet) throw new Error(`aucun projet\u202f: ${raison}`);
-  return cible(projet);
-}
+const projetDuBien = (nom: string) => PROJETS.find((p) => NOMS_PROJETS[p] === nom);
 
 type IdGroupe = Habite | `locatifs.${number}`;
 

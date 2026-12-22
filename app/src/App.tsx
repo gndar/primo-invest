@@ -8,11 +8,12 @@ import { useConservation } from './partage/useConservation';
 import { Retraite } from './retraite/Retraite';
 import type { Onglet } from './saisie/champs';
 import { marcheAffiche } from './saisie/champsMarche';
-import type { Cible, Signalements } from './saisie/cibles';
+import type { Cible } from './saisie/cibles';
+import { GROUPES, type NomGroupe } from './saisie/groupes';
 import { modifier } from './saisie/modification';
 import { questions } from './saisie/parcours';
 import { estVide, type Saisie as SaisieMenage } from './saisie/saisie';
-import { calculer, type ChoixRetraite } from './saisie/simulation';
+import { calculer, type ChoixRetraite, type Simulation } from './saisie/simulation';
 import { fenetreDe, limitesRetraite, verifier, type IdErreur } from './saisie/verifier';
 import { Scenarios } from './scenarios/Scenarios';
 import { signalements, type Unite } from './synthese/donnees';
@@ -31,7 +32,7 @@ const tabs: readonly TabItem<Tab>[] = [
   { value: 'scenarios', label: 'Scénarios', icon: 'scenarios' },
 ];
 
-const SANS_SIGNALEMENT: Signalements = new Map();
+const SANS_SIMULATION: readonly Simulation[] = [];
 
 function avecRetraite(s: SaisieMenage, avant: ChoixRetraite | undefined, { mode, ageDepart, duree }: ChoixRetraite): SaisieMenage {
   const menage = { ...s.menage };
@@ -47,6 +48,7 @@ export function App() {
   const [onglet, setOnglet] = useState<Onglet>('menage');
   const [cible, setCible] = useState<Cible | null>(null);
   const [unite, setUnite] = useState<Unite>('constants');
+  const [groupe, setGroupe] = useState<NomGroupe>(GROUPES[0].nom);
   const [parAction, setParAction] = useState(false);
   const ouvrirSynthese = () => {
     setParcours(null);
@@ -78,10 +80,11 @@ export function App() {
   const saisieDifferee = useDeferredValue(saisie);
   const saisieCalculee = tab === 'saisie' ? saisieDifferee : saisie;
   const calcul = useMemo(() => (affichee ? calculer(saisieCalculee, anneeDepart) : null), [affichee, saisieCalculee, anneeDepart]);
-  const reussi = calcul && 'simulation' in calcul ? calcul : null;
-  const simulation = reussi?.simulation ?? null;
+  const reussi = calcul && 'simulations' in calcul ? calcul : null;
+  const simulations = reussi?.simulations ?? SANS_SIMULATION;
   const { saisie: retenue, projetsIncomplets } = reussi ?? { saisie, projetsIncomplets: [] };
-  const signales = useMemo(() => (simulation ? signalements(simulation) : SANS_SIGNALEMENT), [simulation]);
+  const simulation = simulations.find((s) => s.groupe === groupe) ?? simulations[0] ?? null;
+  const signales = useMemo(() => signalements(simulations), [simulations]);
   const select = (next: Tab) => {
     setParAction(false);
     setCible(null);
@@ -136,6 +139,8 @@ export function App() {
               <Synthese
                 vide={vide}
                 simulation={simulation}
+                simulations={simulations}
+                onGroupe={setGroupe}
                 erreurs={erreurs}
                 projetsIncomplets={projetsIncomplets}
                 periode={fenetreDe(retenue, anneeDepart)}
@@ -147,7 +152,7 @@ export function App() {
                 onCible={allerA}
               />
             )}
-            {tab === 'retraite' && simulation && <Retraite simulation={simulation} avis={projetsIncomplets.length > 0 && <Invitation vide={false} erreurs={erreurs} projetsIncomplets={projetsIncomplets} onRemplir={remplir} />} limites={limitesRetraite(retenue, anneeDepart)} unite={unite} onUnite={setUnite} onChoix={(c) => surSaisie(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
+            {tab === 'retraite' && simulation && <Retraite simulation={simulation} simulations={simulations} onGroupe={setGroupe} avis={projetsIncomplets.length > 0 && <Invitation vide={false} erreurs={erreurs} projetsIncomplets={projetsIncomplets} onRemplir={remplir} />} limites={limitesRetraite(retenue, anneeDepart)} unite={unite} onUnite={setUnite} onChoix={(c) => surSaisie(avecRetraite(saisie, simulation.entree.retraite, c))} onCible={allerA} />}
             {tab === 'saisie' && <Saisie saisie={saisie} erreurs={erreurs} signalements={signales} anneeDepart={anneeDepart} ongletInitial={onglet} cibleInitiale={cible} onSaisie={surSaisie} onParcours={ouvrirParcours} />}
             {tab === 'scenarios' && <Scenarios />}
           </OuvrirSynthese>

@@ -95,3 +95,7 @@ export async function imposerStagnation(page: Page, debut: number, duree: number
   await page.keyboard.press('Escape');
   await expect(feuille).toBeHidden();
 }
+
+export const RETOUR = 'Je pars, je reviens à la retraite';
+
+export const choixDuGroupe = (page: Page) => page.getByRole('combobox', { name: 'Groupe', exact: true });

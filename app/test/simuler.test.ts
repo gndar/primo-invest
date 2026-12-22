@@ -64,12 +64,12 @@ const acheteur: Entree = {
   menage: { ...valide.menage, revenusMensuels: [4000] },
   biens: [bien],
   hypotheses: [{ ...valide.hypotheses[0]!, haussePrixImmobilier: 0.02 }],
-  scenarios: [{ nom: 'Acheter la résidence principale', enveloppe: 'pea', evenements: [acheter] }],
+  scenarios: [{ nom: 'Acheter et y vivre', enveloppe: 'pea', evenements: [acheter] }],
 };
 const avecAchat = (modif: Partial<typeof acheter>, entree: Partial<Entree> = {}): Entree => ({
   ...acheteur,
   ...entree,
-  scenarios: [{ nom: 'Acheter la résidence principale', enveloppe: 'pea', evenements: [{ ...acheter, ...modif }] }],
+  scenarios: [{ nom: 'Acheter et y vivre', enveloppe: 'pea', evenements: [{ ...acheter, ...modif }] }],
 });
 
 describe('achat de la résidence principale', () => {
@@ -499,7 +499,7 @@ describe('scénarios chaînés', () => {
 describe('logement équivalent entre scénarios', () => {
   const deuxAns = { ...acheteur, hypotheses: [0, 1].map(() => acheteur.hypotheses[0]!) };
   const locataire = { nom: 'Rester locataire', enveloppe: 'pea' as const, evenements: [] };
-  const proprietaire = { nom: 'Acheter la résidence principale', enveloppe: 'pea' as const, evenements: [acheter] };
+  const proprietaire = { nom: 'Acheter et y vivre', enveloppe: 'pea' as const, evenements: [acheter] };
 
   it('accepte un propriétaire occupant dont le bien équivaut au logement loué', () => {
     const entree = { ...deuxAns, biens: [{ ...bien, logementEquivalent: valide.logement }], scenarios: [locataire, proprietaire] };
@@ -508,13 +508,13 @@ describe('logement équivalent entre scénarios', () => {
 
   it('refuse un bien occupé sans logement équivalent face à un locataire', () => {
     expect(() => simuler({ ...deuxAns, scenarios: [locataire, proprietaire] })).toThrow(
-      /logement non équivalent en 2027 : « Rester locataire » loue 950€ \+ 80€ de charges, « Acheter la résidence principale » occupe « T3 », sans logement équivalent/,
+      /logement non équivalent en 2027 : « Rester locataire » loue 950€ \+ 80€ de charges, « Acheter et y vivre » occupe « T3 », sans logement équivalent/,
     );
   });
 
   it('refuse un déménagement qui ne s’applique pas à tous les scénarios', () => {
     const partir = { type: 'demenager' as const, annee: 2028, logement: { loyerMensuel: 1200, chargesMensuelles: 90 } };
     const entree = { ...deuxAns, biens: [{ ...bien, logementEquivalent: valide.logement }], scenarios: [{ ...locataire, evenements: [partir] }, proprietaire] };
-    expect(() => simuler(entree)).toThrow(/logement non équivalent en 2028 : « Rester locataire » loue 1200€ \+ 90€ de charges, « Acheter la résidence principale » occupe « T3 », équivalent à 950€ \+ 80€ de charges/);
+    expect(() => simuler(entree)).toThrow(/logement non équivalent en 2028 : « Rester locataire » loue 1200€ \+ 90€ de charges, « Acheter et y vivre » occupe « T3 », équivalent à 950€ \+ 80€ de charges/);
   });
 });

@@ -131,7 +131,7 @@ describe('saisie complète sous un marché', () => {
 
   it.each([
     ['la bourse', { rendementPlacements: -0.6 }, 'Rester locataire'],
-    ['l’immobilier', { haussePrixImmobilier: -0.25 }, 'Acheter la résidence principale'],
+    ['l’immobilier', { haussePrixImmobilier: -0.25 }, 'Acheter et y vivre'],
   ])('perd davantage quand le krach touche plus fort %s', (_, plusFort, nom) => {
     const sous = (taux: object) => simulerExemple(2027, { ...marcheDuProfil('prudent'), evenementsMarche: [{ type: 'krach', annee: 2030, ...TAUX_KRACH, ...taux }] }).resultat.scenarios;
     expect(netEn(sous(plusFort), nom, 2030)).toBeLessThan(netEn(sous({}), nom, 2030));
@@ -140,7 +140,7 @@ describe('saisie complète sous un marché', () => {
   it('applique les frais de revente à la résidence principale', () => {
     const bas = simulerExemple(2027, { ...marcheDuProfil('prudent'), fraisRevente: 0.04 }).resultat.scenarios;
     const haut = simulerExemple(2027, { ...marcheDuProfil('prudent'), fraisRevente: 0.08 }).resultat.scenarios;
-    expect(netEn(haut, 'Acheter la résidence principale', 2040)).toBeLessThan(netEn(bas, 'Acheter la résidence principale', 2040));
+    expect(netEn(haut, 'Acheter et y vivre', 2040)).toBeLessThan(netEn(bas, 'Acheter et y vivre', 2040));
     expect(netEn(haut, 'Rester locataire', 2040)).toBe(netEn(bas, 'Rester locataire', 2040));
   });
 

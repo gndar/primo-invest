@@ -30,28 +30,19 @@ export const point = (s: Faisable, annee: number): PointTrajectoire => enAnnee(s
 export const patrimoine = (s: Faisable, annee: number, unite: Unite): Patrimoine => point(s, annee)[unite];
 
 const RAISONS: Record<RaisonModele, string> = {
-  'sans-residence': 'aucune résidence principale saisie',
-  'sans-bien-locatif': 'aucun bien locatif saisi',
-  'sans-demenagement': 'aucun déménagement saisi',
-  'sans-bien-equivalent': 'aucun bien à acheter après le déménagement',
-  'achat-apres-demenagement': 'achat de la résidence principale après le déménagement',
-  'retour-apres-revente': 'aucun retour au logement de départ possible après la revente',
-  'achat-l-annee-du-rachat': 'achat locatif possible seulement l’année du rachat de la résidence principale',
-  'retraite-trop-proche': 'retraite trop proche pour un achat différé',
-  'plafond-micro-depasse': 'loyers au-delà du plafond du micro-foncier',
-  'locatif-meuble-differe': 'achat différé possible seulement en location nue',
-  'meme-suite': 'mêmes événements qu’un autre scénario',
+  'sans-bien-locatif': 'Aucun bien locatif saisi',
+  'retraite-trop-proche': 'Retraite trop proche pour un achat différé',
+  'plafond-micro-depasse': 'Loyers au-delà du plafond du micro-foncier',
+  'locatif-meuble-differe': 'Achat différé possible seulement en location nue',
 };
 
-export type Raison<C extends Cible | null = Cible | null> = { readonly raison: string; readonly cible: C };
+export type Raison = { readonly raison: string; readonly cible: Cible };
 
-const enTete = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1);
+export const cleRaison = ({ raison, cible }: Raison) => `${raison}/${cible.champ}`;
 
-export const cleRaison = ({ raison, cible }: Raison) => `${raison}/${cible?.champ}`;
+const sansDoublon = (raisons: readonly Raison[]): readonly Raison[] => [...new Map(raisons.map(({ raison, cible }) => [cleRaison({ raison, cible }), { raison, cible }])).values()];
 
-const sansDoublon = <C extends Cible | null>(raisons: readonly Raison<C>[]): readonly Raison<C>[] => [...new Map(raisons.map(({ raison, cible }) => [cleRaison({ raison, cible }), { raison, cible }])).values()];
-
-export const nonProposes = ({ entree, nonProposes: n }: Simulation) => sansDoublon(n.map(({ raison }) => ({ raison: enTete(RAISONS[raison]), cible: cibleDuModele(entree, raison) })));
+export const nonProposes = ({ nonProposes: n }: Simulation) => sansDoublon(n.map(({ raison }) => ({ raison: RAISONS[raison], cible: cibleDuModele(raison) })));
 
 function raisonDuDepassement(bienLoue: string | null, annee: number, montant: number): string {
   const depassement = `votre budget de ${eurosAuDessus(montant)} par mois`;
@@ -96,7 +87,7 @@ function expliquer({ anneeDepart, menage }: Entree, evenements: readonly Eveneme
   }
 }
 
-type NonCalculable = Raison<Cible> & Explication & { readonly motif: RaisonInfaisabilite };
+type NonCalculable = Raison & Explication & { readonly motif: RaisonInfaisabilite };
 
 function nonCalculables({ entree, resultat }: Simulation): readonly NonCalculable[] {
   return resultat.scenarios.flatMap((s) => {
@@ -118,12 +109,12 @@ function auPlusGrandMontant(raisons: readonly NonCalculable[]): readonly NonCalc
   return [...retenus.values()];
 }
 
-const raisonsRegroupees = (simulation: Simulation) => auPlusGrandMontant(nonCalculables(simulation));
+const raisonsRegroupees = (simulations: readonly Simulation[]) => auPlusGrandMontant(simulations.flatMap(nonCalculables));
 
-export const hypothesesNonValides = (simulation: Simulation) => sansDoublon(raisonsRegroupees(simulation));
+export const hypothesesNonValides = (simulation: Simulation) => sansDoublon(raisonsRegroupees([simulation]));
 
-export function signalements(simulation: Simulation): Signalements {
-  const regroupees = raisonsRegroupees(simulation);
+export function signalements(simulations: readonly Simulation[]): Signalements {
+  const regroupees = raisonsRegroupees(simulations);
   const memeSignalement = (a: NonCalculable, b: NonCalculable) => a.cible.champ === b.cible.champ && a.motif.code === b.motif.code;
   const premieres = regroupees.filter((n) => !regroupees.some((autre) => memeSignalement(n, autre) && autre.motif.annee < n.motif.annee));
   const parChamp = new Map<Cible['champ'], readonly string[]>();

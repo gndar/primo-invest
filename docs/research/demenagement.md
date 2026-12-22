@@ -1,6 +1,6 @@
 # Déménager, mettre en location la résidence principale, acheter plus tard
 
-État au 22 décembre 2026. Complète `rester-locataire.md`, `acheter-residence-principale.md`, `locatif-nu.md` et `retraite.md` pour les scénarios « Acheter puis louer la résidence principale » et « Louer puis acheter ». Ni la loi de finances ni la LFSS pour 2027 ne modifient les règles ci-dessous (`fiscalite-2027.md`, § 2 à 4) : elles s'appliquent à toutes les années simulées (ADR 0007). Légifrance refuse l'accès automatisé : les articles du CGI sont cités d'après le BOFiP et service-public.fr.
+État au 22 décembre 2026. Complète `rester-locataire.md`, `acheter-residence-principale.md`, `locatif-nu.md` et `retraite.md` pour les scénarios « Acheter, louer mon logement, puis y revenir » et « Louer puis acheter ». Ni la loi de finances ni la LFSS pour 2027 ne modifient les règles ci-dessous (`fiscalite-2027.md`, § 2 à 4) : elles s'appliquent à toutes les années simulées (ADR 0007). Légifrance refuse l'accès automatisé : les articles du CGI sont cités d'après le BOFiP et service-public.fr.
 
 La partie A rassemble les règles de droit, la partie B les conventions de modèle. L'oracle et le moteur appliquent toutes deux.
 
