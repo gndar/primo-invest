@@ -79,7 +79,7 @@ test('titre chaque section de la feuille de détail', async ({ page }) => {
     [3, 'Résultats en 2059'],
     [3, 'Chronologie'],
     [3, 'Achat en 2027\u202f: Résidence principale'],
-    [3, 'Achat en 2035\u202f: Résidence suivante'],
+    [3, 'Achat en 2035\u202f: Logement à la retraite'],
     [3, 'Placements'],
   ]);
 });

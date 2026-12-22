@@ -12,25 +12,29 @@ const LOCATION = ['recuperables', 'assuranceBailleur', 'relocation', 'bail'] as 
 
 const MENAGE_VIDE = groupe('personnes', 'age', 'revenu1', 'revenu2', 'tranche', 'epargne', 'precaution', 'budget', 'pension', 'depart', 'duree', 'mode', 'enveloppe');
 const LOGEMENT_A_ACQUERIR_VIDE = groupe(...LOGEMENT, 'apport', ...PRET, 'attente', 'tauxFutur', ...LOCATION);
-const SUIVANTE_VIDE = groupe('demenagement', ...LOGEMENT, 'age');
+const LOGEMENT_A_LA_RETRAITE_VIDE = groupe('demenagement', ...LOGEMENT, 'age');
 export const LOCATIF_VIDE = groupe('nom', 'ville', 'surface', 'prix', 'loyer', 'apport', 'regime', 'taxe', 'cfe', 'copropriete', 'entretien', ...PRET, ...LOCATION, 'terrain');
 
 export type Menage = typeof MENAGE_VIDE;
 export type LogementAAcquerir = typeof LOGEMENT_A_ACQUERIR_VIDE;
-export type Suivante = typeof SUIVANTE_VIDE;
+export type LogementALaRetraite = typeof LOGEMENT_A_LA_RETRAITE_VIDE;
 export type Locatif = typeof LOCATIF_VIDE;
+
+export type Habite = 'logementAAcquerir' | 'logementALaRetraite';
+
+export const estHabite = (groupe: string): groupe is Habite => groupe === 'logementAAcquerir' || groupe === 'logementALaRetraite';
 
 export type Saisie = {
   readonly menage: Menage;
   readonly logementAAcquerir: LogementAAcquerir;
-  readonly suivante: Suivante;
+  readonly logementALaRetraite: LogementALaRetraite;
   readonly locatifs: readonly Locatif[] | null;
   readonly marche: MarcheSaisi;
 };
 
 export const LOCATIFS_MAX = 3;
 
-export const SAISIE_VIDE: Saisie = { menage: MENAGE_VIDE, logementAAcquerir: LOGEMENT_A_ACQUERIR_VIDE, suivante: SUIVANTE_VIDE, locatifs: null, marche: marcheDuProfil(PROFIL_PAR_DEFAUT) };
+export const SAISIE_VIDE: Saisie = { menage: MENAGE_VIDE, logementAAcquerir: LOGEMENT_A_ACQUERIR_VIDE, logementALaRetraite: LOGEMENT_A_LA_RETRAITE_VIDE, locatifs: null, marche: marcheDuProfil(PROFIL_PAR_DEFAUT) };
 
 const estGroupe = (v: unknown): v is Readonly<Record<string, unknown>> => typeof v === 'object' && v !== null;
 

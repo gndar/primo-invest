@@ -8,7 +8,7 @@ import type { EvenementMarcheSaisi } from './marche';
 import { biensLocatifs, LOCATIFS_MAX, type Menage, type Saisie } from './saisie';
 
 export const NOM_RESIDENCE = 'Résidence principale';
-export const NOM_SUIVANTE = 'Résidence suivante';
+export const NOM_LOGEMENT_A_LA_RETRAITE = 'Logement à la retraite';
 
 export type IdErreur = IdChamp | IdMarche | 'locatifs';
 
@@ -44,7 +44,7 @@ export function limitesRetraite(s: Saisie, anneeDepart: number): LimitesRetraite
   const { age, depart, duree, avance } = nombresMenage(s);
   if (age === null || depart === null || duree === null) return { depart: AGES_DEPART, duree: DUREES_RETRAITE };
   const anneesJusquaFinEvenementsMarche = Math.max(anneeDepart, ...s.marche.evenementsMarche.map((e) => periodeEvenementMarche(e).fin)) - anneeDepart + 1;
-  const demenagement = demenage(s) ? (typeof s.suivante.age === 'number' ? s.suivante.age : age + 1) : age;
+  const demenagement = demenage(s) ? (typeof s.logementALaRetraite.age === 'number' ? s.logementALaRetraite.age : age + 1) : age;
   return {
     depart: { min: Math.max(AGES_DEPART.min, demenagement + avance, anneesJusquaFinEvenementsMarche - duree + age), max: AGES_DEPART.max },
     duree: { min: Math.max(DUREES_RETRAITE.min, anneesJusquaFinEvenementsMarche - (depart - age)), max: DUREES_RETRAITE.max },
@@ -59,7 +59,7 @@ function erreurEvenementsMarche(evenementsMarche: readonly EvenementMarcheSaisi[
 }
 
 function contexte(s: Saisie, id: IdErreur): string {
-  if (id.startsWith('suivante.')) return ' du logement à la retraite';
+  if (id.startsWith('logementALaRetraite.')) return ' du logement à la retraite';
   if (id.startsWith('marche.evenementsMarche.')) return ' l’année du krach';
   const rang = /^locatifs\.(\d+)\./.exec(id)?.[1];
   return rang === undefined ? '' : ` de « ${nomLocatif(s, Number(rang))} »`;
@@ -117,13 +117,13 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
   croiser(['menage.age', 'menage.depart'], (age = 0, depart = 0) => {
     if (depart < age + avance) refuser('menage.depart', `Au moins ${ans(avance)} après votre âge actuel${condition}`);
   });
-  croiser(['suivante.age', 'menage.age', 'menage.depart'], (demenagement = 0, age = 0, depart = 0) => {
-    if (demenagement <= age) refuser('suivante.age', `Après votre âge actuel, ${ans(age)}`);
-    else if (demenagement > depart - avance) refuser('suivante.age', `Au moins ${ans(avance)} avant la retraite${condition}`);
+  croiser(['logementALaRetraite.age', 'menage.age', 'menage.depart'], (demenagement = 0, age = 0, depart = 0) => {
+    if (demenagement <= age) refuser('logementALaRetraite.age', `Après votre âge actuel, ${ans(age)}`);
+    else if (demenagement > depart - avance) refuser('logementALaRetraite.age', `Au moins ${ans(avance)} avant la retraite${condition}`);
   });
-  croiser(['suivante.surface', 'logementAAcquerir.surface'], (apres = 0, avant = 0) => {
-    const ville = valide('suivante.ville');
-    if (apres === avant && ville !== null && ville === valide('logementAAcquerir.ville')) refuser('suivante.surface', 'Changez la ville ou la surface\u202f: elles sont identiques à celles du logement à acquérir');
+  croiser(['logementALaRetraite.surface', 'logementAAcquerir.surface'], (apres = 0, avant = 0) => {
+    const ville = valide('logementALaRetraite.ville');
+    if (apres === avant && ville !== null && ville === valide('logementAAcquerir.ville')) refuser('logementALaRetraite.surface', 'Changez la ville ou la surface\u202f: elles sont identiques à celles du logement à acquérir');
   });
   for (const [groupe, locatif] of [['logementAAcquerir', false] as const, ...biensLocatifs(s).map((_, i) => [`locatifs.${i}` as const, true] as const)]) {
     croiser([`${groupe}.apport`, `${groupe}.prix`, `${groupe}.garantie`, `${groupe}.formalites`], (apport = 0, prix = 0, fraisGarantie = 0, fraisFormalites = 0) => {
@@ -145,7 +145,7 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
       if (recettes > plafond) refuser(`locatifs.${i}.regime`, `Réservé aux ${meuble ? 'recettes' : 'loyers'} de ${euros(plafond)} par an au plus, ici ${euros(Math.ceil(recettes))}`);
     });
   });
-  const noms = [NOM_RESIDENCE, NOM_SUIVANTE];
+  const noms = [NOM_RESIDENCE, NOM_LOGEMENT_A_LA_RETRAITE];
   biensLocatifs(s).forEach((_, i) => {
     const nom = String(valide(`locatifs.${i}.nom`) ?? '').trim();
     if (noms.includes(nom)) refuser(`locatifs.${i}.nom`, 'Nom déjà utilisé');

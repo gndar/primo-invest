@@ -35,14 +35,14 @@ describe('scénarios d’une saisie complète', () => {
     expect(s.retraite?.resteAVivre.loyersNets).toBeGreaterThan(0);
   });
 
-  it('revend la résidence principale et rachète la résidence suivante au déménagement', () => {
+  it('revend la résidence principale et rachète le logement à la retraite au déménagement', () => {
     for (const s of simulerExemple(2027, 'prudent').resultat.scenarios.filter((x) => !['Rester locataire', 'Locataire + bien locatif', 'Acheter puis louer la résidence principale'].includes(x.nom))) {
       if (!s.faisable) throw new Error(s.nom);
       expect(s.faits.chronologie.filter((e) => e.type === 'revendre' || (e.type === 'acheter' && e.bien !== 'Studio')).map((e) => [e.type, e.annee]).slice(-2), s.nom).toEqual([
         ['revendre', 2035],
         ['acheter', 2035],
       ]);
-      expect(s.faits.biens.find((b) => b.bien === 'Résidence suivante')?.achat.prix, s.nom).toBeGreaterThan(320000);
+      expect(s.faits.biens.find((b) => b.bien === 'Logement à la retraite')?.achat.prix, s.nom).toBeGreaterThan(320000);
     }
   });
 
