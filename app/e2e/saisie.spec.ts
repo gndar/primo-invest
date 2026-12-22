@@ -548,7 +548,7 @@ test('prévoit un logement plus grand sans départ, dans la même ville @largeur
   await plusGrand(page).getByRole('button', { name: 'Paramètres avancés' }).click();
   for (const largeur of [320, page.viewportSize()!.width]) {
     await page.setViewportSize({ width: largeur, height: 700 });
-    expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+    await expect.poll(() => debordement(page)).toEqual({ scroll: 0, dehors: [] });
   }
   await onglet(page, 'Synthèse').click();
   await expect(raisons(page)).toHaveText(['Aucun bien locatif saisi']);
