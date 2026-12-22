@@ -8,6 +8,7 @@ const nonProposes = (page: Page) => region(page, 'Scénarios non proposés');
 const raison = (page: Page, texte: string) => nonProposes(page).getByRole('button', { name: `Modifier la saisie\u202f: ${texte}`, exact: true });
 const pastilles = (page: Page) => page.getByRole('button', { name: /^Hypothèse non valide/ });
 const sansTitre = (l: Locator) => l.locator('section:not([aria-labelledby])');
+const hauteurTouchable = (l: Locator) => l.evaluate((e) => parseFloat(getComputedStyle(e, '::after').height));
 const titres = (l: Page | Locator) => l.getByRole('heading').evaluateAll((els) => els.map((e) => [Number(e.tagName.slice(1)), e.textContent]));
 
 test('titre chaque section de la Synthèse et de la Retraite', async ({ page }) => {
@@ -89,7 +90,7 @@ test('distingue titre, texte courant et texte secondaire', async ({ page }) => {
   const titre = await style(page.getByRole('heading', { level: 2, name: 'Classement en 2059' }));
   for (const autre of await page.locator('main section h2').all()) expect(await style(autre)).toEqual(titre);
   const courant = await style(page.getByRole('list', { name: 'Scénarios', exact: true }).locator('[data-nom]').first());
-  const secondaire = await style(nonProposes(page).getByText(/^Locataire \+ bien locatif/));
+  const secondaire = await style(page.locator('main label').filter({ hasText: 'Horizon' }).locator('span').last());
   expect(parseFloat(titre[0]!)).toBeGreaterThan(parseFloat(courant[0]!));
   expect(courant[1]).not.toBe(secondaire[1]);
 });
@@ -113,14 +114,15 @@ test('écrit tous les textes avec un contraste d’au moins 4,5:1', async ({ pag
   }
 });
 
-test('regroupe par raison les scénarios non proposés', async ({ page }) => {
+test('montre une fois chaque raison des scénarios non proposés, sans citer les scénarios @largeurs', async ({ page }) => {
   await remplirParcours(page);
   for (const nom of ['Synthèse', 'Retraite']) {
     await onglet(page, nom).click();
-    await expect(nonProposes(page).getByRole('listitem')).toHaveText([
-      'Aucun déménagement saisiAcheter puis louer la résidence principale',
-      'Aucun bien locatif saisiLocataire + bien locatif, Investir avant d’habiter, Résidence principale puis locatif',
-    ]);
+    await expect(nonProposes(page).getByRole('listitem')).toHaveText(['Aucun déménagement saisi', 'Aucun bien locatif saisi']);
+    for (const bouton of await nonProposes(page).getByRole('button').all()) {
+      await expect(bouton).toHaveAccessibleDescription('');
+      expect(await hauteurTouchable(bouton)).toBeGreaterThanOrEqual(44);
+    }
     expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
     expect(await textesSous12px(page)).toBe(0);
   }
@@ -170,7 +172,10 @@ test('explique les hypothèses non valides et mène au champ à corriger @largeu
   for (const nom of ['Synthèse', 'Retraite']) {
     await onglet(page, nom).click();
     const lignes = region(page, 'Hypothèses non valides').getByRole('listitem');
-    await expect(lignes.first()).toHaveText(/^En 2027, votre logement dépasse votre budget de [\d\u202f]+€ par mois.*Rester locataire/);
+    await expect(lignes.first()).toHaveText(/^En 2027, votre logement dépasse votre budget de [\d\u202f]+€ par mois$/);
+    await expect(lignes.first().getByRole('button')).toHaveAccessibleDescription('');
+    const raisons = await lignes.allTextContents();
+    expect(new Set(raisons).size).toBe(raisons.length);
     await expect(lignes.getByRole('button')).toHaveCount(await lignes.count());
     await expect(page.getByText(/HCSF|impossible/i)).toHaveCount(0);
     expect(await textesHorsColonne(page)).toEqual([]);
@@ -221,7 +226,7 @@ test('signale le chiffre du bon bien locatif jusqu’à sa correction @largeurs'
 
   await onglet(page, 'Synthèse').click();
   const ligne = region(page, 'Hypothèses non valides').getByRole('listitem');
-  await expect(ligne).toHaveText(/^Taux d’endettement trop élevé\u202f: [\d,]+% pour 35% au plusLocataire \+ Deux-pièces$/);
+  await expect(ligne).toHaveText(/^Taux d’endettement trop élevé\u202f: [\d,]+% pour 35% au plus$/);
   await expect(page.getByRole('list', { name: 'Scénarios', exact: true }).getByRole('button', { name: 'Détail\u202f: Locataire + Studio' })).toBeVisible();
   await ligne.getByRole('button').click();
   await expect(prix).toBeFocused();

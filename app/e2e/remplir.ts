@@ -16,6 +16,20 @@ const PARCOURS: readonly Reponse[] = [
   ['nombre', '60'],
 ];
 
+export const GROS_MONTANTS: readonly Reponse[] = [
+  ['choix', 'Deux personnes'],
+  ['nombre', '32'],
+  ['nombre', '40000'],
+  ['nombre', '30000'],
+  ['choix', '30%'],
+  ['nombre', '3000000'],
+  ['nombre', '15000'],
+  ['nombre', '25000'],
+  ['nombre', '2800'],
+  ['choix', 'Moyenne nationale'],
+  ['nombre', '60'],
+];
+
 export const onglet = (page: Page, nom: string) => page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('button', { name: nom });
 
 export async function repondre(page: Page, rang: number, [type, valeur]: Reponse) {

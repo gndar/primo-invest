@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 import { animationsFinies, positionDeLAnnee } from './outils';
-import { imposerStagnation, onglet, ouvrirOnglet, remplirParcours, section } from './remplir';
+import { GROS_MONTANTS, imposerStagnation, onglet, ouvrirOnglet, remplirParcours, section } from './remplir';
 
 test.skip(process.env.PRIMO_CAPTURES !== '1', 'captures comparées seulement dans le conteneur Linux (ADR 0012)');
 
@@ -113,4 +113,22 @@ test('capture des événements sur le graphique de la Synthèse @largeurs', asyn
   await page.mouse.move(x, y);
   await expect(graphique.getByRole('status')).toHaveText(/Déménagement\s*$/);
   await expect(graphique).toHaveScreenshot('Synthèse-événements-lus.png');
+});
+
+test('capture des trois graphiques avec de gros montants @largeurs', async ({ page }) => {
+  await remplirParcours(page, GROS_MONTANTS);
+  for (const [nom, titre] of [['Synthèse', /^Patrimoine net liquidable en/], ['Retraite', /^Capital restant en/]] as const) {
+    await onglet(page, nom).click();
+    await page.evaluate(() => document.fonts.ready);
+    const graphique = page.getByRole('region', { name: titre });
+    await expect(graphique.locator('svg.recharts-surface')).toBeVisible();
+    await animationsFinies(page);
+    await expect(graphique).toHaveScreenshot(`${nom}-gros-montants.png`);
+  }
+  await onglet(page, 'Synthèse').click();
+  await page.getByRole('button', { name: 'Détail\u202f: Acheter la résidence principale' }).click();
+  const detail = page.getByRole('dialog');
+  await expect(detail.locator('svg.recharts-surface')).toBeVisible();
+  await animationsFinies(page);
+  await expect(page).toHaveScreenshot('Synthèse-détail-gros-montants.png');
 });

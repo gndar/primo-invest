@@ -47,9 +47,9 @@ export const chart = {
   stroke: 2,
   height: { page: 200, sheet: 160 },
   dot: 3,
-  axisWidth: 44,
+  axisWidth: 48,
   marginTop: space[2],
-  marginRight: space[2],
+  marginRight: space[4],
 } as const;
 
 export const opacity = {
