@@ -374,7 +374,7 @@ def tous() -> dict[str, dict]:
                 "biens": [T3],
                 "scenarios": [
                     {"nom": "Rester locataire", "enveloppe": "pea", "evenements": []},
-                    {"nom": "Acheter la résidence principale", "enveloppe": "pea", "evenements": [acheter(T3, 40000)]},
+                    {"nom": "Acheter et y vivre", "enveloppe": "pea", "evenements": [acheter(T3, 40000)]},
                 ],
             },
         ),
@@ -398,7 +398,7 @@ def tous() -> dict[str, dict]:
                 "biens": [T3],
                 "scenarios": [
                     {"nom": "Rester locataire", "enveloppe": "pea", "evenements": []},
-                    {"nom": "Acheter la résidence principale", "enveloppe": "pea", "evenements": [acheter(T3, 40000)]},
+                    {"nom": "Acheter et y vivre", "enveloppe": "pea", "evenements": [acheter(T3, 40000)]},
                 ],
             },
         ),
@@ -413,7 +413,7 @@ def tous() -> dict[str, dict]:
                 "hypotheses": hypotheses_achat(26),
                 "scenarios": [
                     {"nom": "Rester locataire", "enveloppe": "pea", "evenements": []},
-                    {"nom": "Acheter la résidence principale", "enveloppe": "pea", "evenements": [acheter(T3, 40000)]},
+                    {"nom": "Acheter et y vivre", "enveloppe": "pea", "evenements": [acheter(T3, 40000)]},
                 ],
             },
         ),
@@ -428,7 +428,7 @@ def tous() -> dict[str, dict]:
                 "scenarios": [
                     {"nom": "Rester locataire", "enveloppe": "assurance-vie", "evenements": []},
                     {
-                        "nom": "Acheter la résidence principale",
+                        "nom": "Acheter et y vivre",
                         "enveloppe": "assurance-vie",
                         "evenements": [
                             acheter(MAISON, 50000, duree=240, taux=0.0325, garantie=3800, formalites=1400, assurances=[{"taux": 0.0025, "quotite": 1}, {"taux": 0.0036, "quotite": 1}])
@@ -445,7 +445,7 @@ def tous() -> dict[str, dict]:
                 "logement": LOGEMENT,
                 "biens": [T3],
                 "hypotheses": hypotheses_achat(6, baisse={1: -0.15}, inflation=0.03),
-                "scenarios": [{"nom": "Acheter la résidence principale", "enveloppe": "compte-titres", "evenements": [acheter(T3, 40000)]}],
+                "scenarios": [{"nom": "Acheter et y vivre", "enveloppe": "compte-titres", "evenements": [acheter(T3, 40000)]}],
             },
         ),
         "achat/infaisables.json": cas_simulation(
@@ -499,7 +499,7 @@ def tous() -> dict[str, dict]:
                 "retraite": retraite(40, 60, 25, "rente", 1700),
                 "scenarios": [
                     {"nom": "Rester locataire", "enveloppe": "assurance-vie", "evenements": []},
-                    {"nom": "Acheter la résidence principale", "enveloppe": "assurance-vie", "evenements": [acheter(T3, 40000)]},
+                    {"nom": "Acheter et y vivre", "enveloppe": "assurance-vie", "evenements": [acheter(T3, 40000)]},
                 ],
             },
         ),
@@ -550,8 +550,8 @@ def tous() -> dict[str, dict]:
                             "evenements": [acheter(T3, 40000), demenager(2031, 1250, 100), louer(T3, 950, regime=regime, annee=2031)],
                         }
                         for nom, regime in (
-                            ("Acheter puis louer la résidence principale", None),
-                            ("Acheter puis louer la résidence principale au réel", "reel-foncier"),
+                            ("Acheter puis louer au régime le plus avantageux", None),
+                            ("Acheter puis louer au réel", "reel-foncier"),
                         )
                     ],
                 ],
@@ -1099,7 +1099,7 @@ def tous() -> dict[str, dict]:
                 "scenarios": [
                     {"nom": "Rester locataire", "enveloppe": "assurance-vie", "evenements": [demenager(2034, 1500, 130), demenager(2044, 1300, 110)]},
                     {
-                        "nom": "Acheter puis louer la résidence principale",
+                        "nom": "Acheter, louer mon logement, puis y revenir",
                         "enveloppe": "assurance-vie",
                         "evenements": [
                             {**acheter(T4, 50000, garantie=3000, formalites=1300), **ASSURANCES_COUPLE},
@@ -1134,7 +1134,7 @@ def tous() -> dict[str, dict]:
                 "scenarios": [
                     {"nom": "Rester locataire", "enveloppe": "assurance-vie", "evenements": [demenager(2031, 1100, 90), demenager(2037, 950, 80)]},
                     {
-                        "nom": "Acheter puis louer au réel, retour à la retraite",
+                        "nom": "Acheter, louer mon logement au réel, puis y revenir",
                         "enveloppe": "assurance-vie",
                         "evenements": [
                             acheter(ANCIEN, 35000),
@@ -1464,7 +1464,7 @@ def tous() -> dict[str, dict]:
                 "retraite": retraite(45, 60, 15, "rente", 1700),
                 "scenarios": [
                     {"nom": "Rester locataire", "enveloppe": "assurance-vie", "evenements": []},
-                    {"nom": "Acheter la résidence principale", "enveloppe": "assurance-vie", "evenements": [acheter(T3_TRAVAUX, 40000)]},
+                    {"nom": "Acheter et y vivre", "enveloppe": "assurance-vie", "evenements": [acheter(T3_TRAVAUX, 40000)]},
                     {"nom": "Louer puis acheter en 2030", "enveloppe": "assurance-vie", "evenements": [acheter_plus_tard(T3_TRAVAUX, 2030)]},
                 ],
             },

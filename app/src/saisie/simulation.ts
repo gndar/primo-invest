@@ -2,23 +2,24 @@ import { BAREMES, serieHypotheses, simuler, type Bien, type Entree, type Envelop
 import { champsDe, valeurEffective, type IdChamp } from './champs';
 import { valeursMarche, type IdMarche } from './champsMarche';
 import { aDeux, estPrevu, peutEtreMeuble, REGIME_AUTOMATIQUE } from './effet';
-import { proposer, type Financement, type LocatifSaisi, type Location, type NonPropose, type SaisieModeles } from './modeles';
+import { GROUPES, type NomGroupe } from './groupes';
+import { proposer, type Demenagement, type Financement, type Groupe, type LocatifSaisi, type Location, type NonPropose, type SaisieModeles } from './modeles';
 import { DUREE_MOBILIER } from './references';
 import { regimesAppliques } from './regimes';
-import { biensLocatifs, estHabite, PROJETS, type Habite, type Saisie, type Valeur } from './saisie';
+import { biensLocatifs, estHabite, PROJETS, type Habite, type Projet, type Saisie, type Valeur } from './saisie';
 import { NOM_RESIDENCE, NOMS_PROJETS, fenetreDe, verifier, type Erreur } from './verifier';
 
 type Loue = `locatifs.${number}`;
 
 export type ChoixRetraite = Pick<Retraite, 'mode' | 'ageDepart' | 'duree'>;
 
-export type Simulation = { readonly entree: Entree; readonly resultat: Resultat; readonly nonProposes: readonly NonPropose[] };
+export type Simulation = { readonly groupe: NomGroupe; readonly entree: Entree; readonly resultat: Resultat; readonly nonProposes: readonly NonPropose[] };
 
-export type Calcul = { readonly simulation: Simulation } | { readonly erreurs: readonly Erreur[] };
+export type Calcul = { readonly simulations: readonly Simulation[] } | { readonly erreurs: readonly Erreur[] };
 
 export function calculer(s: Saisie, anneeDepart: number): Calcul {
   const erreurs = verifier(s, anneeDepart);
-  return erreurs.length > 0 ? { erreurs } : { simulation: simulerSaisie(s, anneeDepart) };
+  return erreurs.length > 0 ? { erreurs } : { simulations: simulerGroupes(s, anneeDepart) };
 }
 
 function plafondDepasse(r: ResultatScenario, { bien, location: { regime } }: LocatifSaisi): boolean {
@@ -26,7 +27,7 @@ function plafondDepasse(r: ResultatScenario, { bien, location: { regime } }: Loc
   return regime !== undefined && premier !== undefined && premier.regime !== regime;
 }
 
-function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
+function simulerGroupes(s: Saisie, anneeDepart: number): readonly Simulation[] {
   const valeurs = new Map<IdChamp | IdMarche, Valeur>([...champsDe(s).map((c) => [c.id, valeurEffective(s, c)] as const), ...valeursMarche(s, fenetreDe(s, anneeDepart))]);
   const texte = (id: IdChamp) => {
     const v = valeurs.get(id);
@@ -70,7 +71,7 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
 
   const age = n('menage.age');
   const retraite: Retraite = { mode: texte('menage.mode') as Retraite['mode'], ageDepart: n('menage.depart'), duree: n('menage.duree'), age, pensionMensuelle: n('menage.pension') };
-  const projet = PROJETS.find((p) => estPrevu(s, p));
+  const projets = PROJETS.filter((p) => estPrevu(s, p));
   const hypothesesMarche: HypothesesMarcheAnnee = {
     rendementPlacements: n('marche.rendementPlacements'),
     haussePrixImmobilier: n('marche.haussePrixImmobilier'),
@@ -94,7 +95,7 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
     logement: logement('logementAAcquerir'),
     biens: [
       bien('logementAAcquerir', NOM_RESIDENCE),
-      ...(projet ? [bien(projet, NOMS_PROJETS[projet])] : []),
+      ...projets.map((p) => bien(p, NOMS_PROJETS[p])),
       ...biensLocatifs(s).map((_, i) => bien(`locatifs.${i}`, texte(`locatifs.${i}.nom`))),
     ],
     retraite,
@@ -112,7 +113,8 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
       ...(peutEtreMeuble(s, i) ? { meublee: { mobilier: n('marche.mobilier'), dureeMobilier: DUREE_MOBILIER, partTerrain: n(`${p}.terrain`) / 100, tourisme: false, cfe: n(`${p}.cfe`) } } : {}),
     };
   });
-  const modeles: SaisieModeles = {
+  const demenagement = (p: Projet): Demenagement => ({ annee: anneeDepart + n(`${p}.age`) - age, logement: logement(p), location: location('logementAAcquerir') });
+  const saisie: SaisieModeles = {
     anneeDepart,
     enveloppe: texte('menage.enveloppe') as Enveloppe,
     residence: {
@@ -123,11 +125,15 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
       anneesAvantAchat: n('logementAAcquerir.attente'),
     },
     locatifs,
-    ...(projet ? { demenagement: { annee: anneeDepart + n(`${projet}.age`) - age, logement: logement(projet), location: location('logementAAcquerir'), bien: NOMS_PROJETS[projet] } } : {}),
+    demenagements: Object.fromEntries(projets.map((p) => [p, demenagement(p)])),
   };
-  const { scenarios, nonProposes } = proposer(modeles, entree);
+  return GROUPES.filter(({ projet }) => projet === null || estPrevu(s, projet)).map((groupe) => ({ groupe: groupe.nom, ...simulerGroupe(groupe, saisie, entree) }));
+}
+
+function simulerGroupe(groupe: Groupe, saisie: SaisieModeles, entree: Omit<Entree, 'scenarios'>): Omit<Simulation, 'groupe'> {
+  const { scenarios, nonProposes } = proposer(groupe, saisie, entree);
   const { scenarios: resultats } = simuler({ ...entree, scenarios });
-  const horsPlafond = new Set(resultats.filter((r) => locatifs.some((l) => plafondDepasse(r, l))).map((r) => r.nom));
+  const horsPlafond = new Set(resultats.filter((r) => saisie.locatifs.some((l) => plafondDepasse(r, l))).map((r) => r.nom));
   return {
     entree: { ...entree, scenarios: scenarios.filter((x) => !horsPlafond.has(x.nom)) },
     resultat: { scenarios: resultats.filter((r) => !horsPlafond.has(r.nom)) },

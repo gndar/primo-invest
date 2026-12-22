@@ -1,0 +1,21 @@
+.ligne {
+  position: relative;
+  cursor: default;
+}
+
+.ligne:has(select:focus-visible) {
+  outline: var(--border-hairline) solid var(--color-text-secondary);
+}
+
+.chevron svg {
+  rotate: 90deg;
+}
+
+.choix {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  opacity: 0;
+  font-size: var(--type-input-size);
+  cursor: pointer;
+}

@@ -7,21 +7,17 @@ import { champsDe, champsLocatif, champsLogementAAcquerir, champsDepart, valeurE
 import { marcheDuProfil } from '../src/saisie/marche';
 import { ecrans, ecranSuivant, estAccepte, etatDuParcours, premierIncomplet, questions, repondre, retireDesBiens, saisieDuParcours, type Reponses } from '../src/saisie/parcours';
 import { ajouterLocatif, biensLocatifs, estVide, retirerLocatif, SAISIE_VIDE, type Menage, type Saisie, type Valeur } from '../src/saisie/saisie';
-import { calculer, type Simulation } from '../src/saisie/simulation';
+import { calculer } from '../src/saisie/simulation';
 import { regimesAppliques } from '../src/saisie/regimes';
 import { limitesRetraite, verifier } from '../src/saisie/verifier';
 import { VILLES } from '../src/saisie/villes';
-import { ecrire, SAISIE_COMPLETE, SAISIE_ESSENTIELLE } from './exemples';
+import { ecrire, SAISIE_COMPLETE, SAISIE_ESSENTIELLE, simulationDe, simulations } from './exemples';
 
 const ANNEE = 2027;
 
 const menage = (m: Partial<Menage>, s = SAISIE_ESSENTIELLE): Saisie => ({ ...s, menage: { ...s.menage, ...m } });
 const refus = (s: Saisie) => verifier(s, ANNEE).map((e) => [e.id, e.message.replace(/[\u00a0\u202f]/g, ' ')]);
-const simulation = (s: Saisie): Simulation => {
-  const c = calculer(s, ANNEE);
-  if ('erreurs' in c) throw new Error(JSON.stringify(c.erreurs));
-  return c.simulation;
-};
+const simulation = (s: Saisie) => simulationDe(s, ANNEE);
 const proposee = (s: Saisie, id: string) => champsDe(s).find((c) => c.id === id)?.proposition(s);
 
 describe('saisie vide', () => {
@@ -223,7 +219,7 @@ describe('départ du parcours guidé', () => {
     const { conservee, departEnAttente } = decrire(prevoir(SANS_REPONSE), COMPLET);
     expect(conservee.depart).toEqual({ ...SAISIE_VIDE.depart, prevu: 'oui', ...COMPLET });
     expect(departEnAttente).toBe(false);
-    expect(simulation(conservee).nonProposes.map((n) => n.raison)).not.toContain('sans-demenagement');
+    expect(simulations(conservee, ANNEE)).toHaveLength(2);
   });
 
   it('retrouve au retour les réponses déjà données', () => {
@@ -331,7 +327,7 @@ describe('parcours guidé, de bout en bout', () => {
           return [...essais.slice(debut), ...essais.slice(0, debut)];
         });
         expect(verifier(s, ANNEE)).toEqual([]);
-        expect(calculer(s, ANNEE)).toHaveProperty('simulation');
+        expect(calculer(s, ANNEE)).toHaveProperty('simulations');
       }),
       { numRuns: 300 },
     );
@@ -471,7 +467,7 @@ describe('valeurs proposées', () => {
   ])('propose pour %s empruntés les frais de garantie de docs/research/valeurs-proposees.md B.3', (_, apport, garantie) => {
     const s: Saisie = { ...SAISIE_ESSENTIELLE, logementAAcquerir: { ...SAISIE_ESSENTIELLE.logementAAcquerir, prix: 200000, formalites: 0, apport } };
     expect(proposee(s, 'logementAAcquerir.garantie')).toBe(garantie);
-    expect(simulation(menage({ epargne: 150000 }, s)).resultat.scenarios.find((x) => x.nom === 'Acheter la résidence principale')).toMatchObject({ faisable: true });
+    expect(simulation(menage({ epargne: 150000 }, s)).resultat.scenarios.find((x) => x.nom === 'Acheter et y vivre')).toMatchObject({ faisable: true });
   });
 });
 
@@ -508,9 +504,9 @@ describe('résidence principale', () => {
   it('ne déménage que si le ménage le prévoit', () => {
     for (const s of [SAISIE_ESSENTIELLE, { ...SAISIE_ESSENTIELLE, depart: SAISIE_VIDE.depart }, ecrire(SAISIE_COMPLETE, 'depart.prevu', 'non')]) {
       expect(champsDepart(s).map((c) => c.id)).toEqual(['depart.prevu']);
-      expect(simulation(s).nonProposes).toContainEqual({ nom: 'Acheter puis louer la résidence principale', raison: 'sans-demenagement' });
+      expect(simulations(s, ANNEE).map((x) => x.groupe)).toEqual(['Je reste']);
     }
-    expect(simulation(SAISIE_COMPLETE).entree.scenarios.every((s) => s.evenements.some((e) => e.annee === ANNEE + 8))).toBe(true);
+    expect(simulationDe(SAISIE_COMPLETE, ANNEE, 'Je pars, je reviens à la retraite').entree.scenarios.every((s) => s.evenements.some((e) => e.annee === ANNEE + 8))).toBe(true);
   });
 
   it('retrouve le logement après le départ quand la réponse redevient « Oui »', () => {
@@ -813,7 +809,7 @@ describe('modèle de la saisie', () => {
     let calculees = 0;
     await fc.assert(
       fc.property(saisies, (s) => {
-        if ('simulation' in calculer(s, ANNEE)) calculees++;
+        if ('simulations' in calculer(s, ANNEE)) calculees++;
       }),
       { numRuns: 300 },
     );

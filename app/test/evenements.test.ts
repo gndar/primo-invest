@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { TAUX_KRACH, type EvenementMarche } from '../src/moteur/simuler';
 import { faisables } from '../src/synthese/donnees';
-import { evenementsCommuns, evenementsDuScenario, textesEn } from '../src/synthese/evenements';
+import { dater, evenementsCommuns, evenementsDuScenario, textesEn } from '../src/synthese/evenements';
 import { simulerExemple } from './exemples';
 
-const simulation = simulerExemple(2027, 'prudent');
+const simulation = simulerExemple(2027, 'prudent', { groupe: 'Je pars, je reviens à la retraite' });
+const PROPRIETAIRE = 'Acheter, louer mon logement, puis y revenir';
 
 const scenario = (nom: string) => {
   const s = faisables(simulation).find((x) => x.nom === nom);
@@ -15,16 +16,8 @@ const scenario = (nom: string) => {
 const lister = (evenements: readonly { readonly annee: number; readonly texte: string }[]) => evenements.map(({ annee, texte }) => [annee, texte]);
 
 describe('événements d’un scénario sur sa courbe', () => {
-  it('date la revente et les achats', () => {
-    expect(lister(evenementsDuScenario(simulation, scenario('Acheter la résidence principale')))).toEqual([
-      [2027, 'Achat\u202f: Résidence principale'],
-      [2035, 'Revente\u202f: Résidence principale'],
-      [2035, 'Achat\u202f: Logement après le départ'],
-    ]);
-  });
-
-  it('date la mise en location, sans le déménagement', () => {
-    expect(lister(evenementsDuScenario(simulation, scenario('Acheter puis louer la résidence principale')))).toEqual([
+  it('date l’achat et la mise en location, sans les déménagements', () => {
+    expect(lister(evenementsDuScenario(simulation, scenario(PROPRIETAIRE)))).toEqual([
       [2027, 'Achat\u202f: Résidence principale'],
       [2035, 'Mise en location\u202f: Résidence principale'],
     ]);
@@ -35,30 +28,36 @@ describe('événements d’un scénario sur sa courbe', () => {
   });
 
   it('écarte un événement hors de la période affichée', () => {
-    const s = scenario('Acheter puis louer la résidence principale');
+    const s = scenario(PROPRIETAIRE);
     const hors = { ...s, faits: { ...s.faits, chronologie: [2026, 2027, 2083, 2084].map((annee) => ({ type: 'revendre' as const, annee, bien: 'Studio' })) } };
     expect(evenementsDuScenario(simulation, hors).map((e) => e.annee)).toEqual([2027, 2083]);
   });
 
   it('cite tous les événements d’une année', () => {
-    const evenements = evenementsDuScenario(simulation, scenario('Acheter la résidence principale'));
-    expect(textesEn(evenements, 2035)).toEqual(['Revente\u202f: Résidence principale', 'Achat\u202f: Logement après le départ']);
-    expect(textesEn(evenements, 2036)).toEqual([]);
+    const evenements = evenementsDuScenario(simulation, scenario('Locataire + bien locatif'));
+    expect(textesEn(evenements, 2027)).toEqual(['Achat\u202f: Studio', 'Mise en location\u202f: Studio']);
+    expect(textesEn(evenements, 2028)).toEqual([]);
+  });
+});
+
+describe('chronologie d’un scénario', () => {
+  it.each([
+    [PROPRIETAIRE, [[2027, 'Achat\u202f: Résidence principale'], [2035, 'Déménagement'], [2035, 'Mise en location\u202f: Résidence principale'], [2059, 'Retour\u202f: Résidence principale']]],
+    ['Rester locataire', [[2035, 'Déménagement'], [2059, 'Retour']]],
+  ])('montre le départ et le retour\u202f: %s', (nom, attendus) => {
+    const obtenus = lister(dater(scenario(nom).faits.chronologie));
+    expect(obtenus).toHaveLength(attendus.length);
+    expect(obtenus).toEqual(expect.arrayContaining(attendus));
   });
 });
 
 describe('événements communs à tous les scénarios', () => {
-  it('ne cite le déménagement qu’une fois', () => {
-    expect(lister(evenementsCommuns(simulation, []))).toEqual([[2035, 'Déménagement']]);
+  it('cite une fois le déménagement et le retour, que le ménage revienne chez lui ou dans un logement loué', () => {
+    expect(lister(evenementsCommuns(simulation, []))).toEqual([[2035, 'Déménagement'], [2059, 'Retour']]);
   });
 
-  it('cite le retour au logement de départ', () => {
-    const [premier, ...autres] = simulation.entree.scenarios;
-    const retour = { ...premier!, evenements: [...premier!.evenements, { type: 'demenager' as const, annee: 2059, bien: 'Résidence principale' }] };
-    expect(lister(evenementsCommuns({ ...simulation, entree: { ...simulation.entree, scenarios: [retour, ...autres] } }, []))).toEqual([
-      [2035, 'Déménagement'],
-      [2059, 'Retour\u202f: Résidence principale'],
-    ]);
+  it('n’en a aucun quand personne ne déménage', () => {
+    expect(evenementsCommuns(simulerExemple(2027, 'prudent'), [])).toEqual([]);
   });
 
   it.each<[string, EvenementMarche, readonly (readonly [number, string])[]]>([
@@ -67,7 +66,7 @@ describe('événements communs à tous les scénarios', () => {
     ['une crise à la japonaise', { type: 'crise-japonaise', debut: 2050 }, [[2050, 'Début de la crise'], [2059, 'Fin de la crise']]],
     ['une stagnation qui finit après la période affichée', { type: 'stagnation', debut: 2080, duree: 10 }, [[2080, 'Début de la stagnation']]],
   ])('date %s', (_, evenement, attendus) => {
-    expect(lister(evenementsCommuns(simulation, [evenement]))).toEqual([[2035, 'Déménagement'], ...attendus]);
+    expect(lister(evenementsCommuns(simulation, [evenement]))).toEqual([[2035, 'Déménagement'], [2059, 'Retour'], ...attendus]);
   });
 
   it('cite ensemble le déménagement et un krach de la même année', () => {

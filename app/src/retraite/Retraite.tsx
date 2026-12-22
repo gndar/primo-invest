@@ -3,8 +3,10 @@ import { Courbes } from '../charts/differes';
 import { eurosCompacts, eurosParMois } from '../format';
 import { MODES } from '../saisie/champs';
 import type { Cible } from '../saisie/cibles';
+import type { NomGroupe } from '../saisie/groupes';
 import type { ChoixRetraite, Simulation } from '../saisie/simulation';
 import type { LimitesRetraite } from '../saisie/verifier';
+import { ChoixGroupe } from '../synthese/ChoixGroupe';
 import { ChoixUnite } from '../synthese/ChoixUnite';
 import { anneeRetraite, type Unite } from '../synthese/donnees';
 import { Ecartes } from '../synthese/Ecartes';
@@ -26,6 +28,8 @@ const LEGENDE = [...PARTS_RETRAITE, COUT_DU_LOGEMENT];
 
 export function Retraite({
   simulation,
+  simulations,
+  onGroupe,
   limites,
   unite,
   onUnite,
@@ -33,6 +37,8 @@ export function Retraite({
   onCible,
 }: {
   simulation: Simulation;
+  simulations: readonly Simulation[];
+  onGroupe: (g: NomGroupe) => void;
   limites: LimitesRetraite;
   unite: Unite;
   onUnite: (u: Unite) => void;
@@ -49,7 +55,7 @@ export function Retraite({
   const lignes = scenarios
     .map((s) => ({ id: s.scenario.nom, nom: s.scenario.nom, total: s.retraite.resteAVivre.total, parts: sources(s.retraite.resteAVivre), deduction: s.retraite.resteAVivre.coutLogement, source: s }))
     .sort((a, b) => b.total - a.total);
-  const { choisies, basculer, couleurs } = useSelection(lignes.map((l) => l.id));
+  const { choisies, basculer, couleurs } = useSelection(simulation.groupe, lignes.map((l) => l.id));
   if (!choix || depart === null) return <Entete titre="Retraite" logo />;
   const meilleur = lignes[0];
   const f = meilleur ? periode(meilleur.source.retraite) : { debut: depart, fin: depart };
@@ -63,6 +69,7 @@ export function Retraite({
   return (
     <>
       <Entete titre="Retraite" logo />
+      <ChoixGroupe simulations={simulations} groupe={simulation.groupe} onGroupe={onGroupe} />
       {meilleur && <CarteCle titre="Meilleur reste à vivre à la retraite" nom={meilleur.nom} valeur={meilleur.total} texte={eurosParMois(meilleur.total)} />}
       <LigneListe libelle="Mode" valeur={MODES[choix.mode]} onOuvrir={() => setMode(true)} />
 

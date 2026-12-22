@@ -1,6 +1,6 @@
 # Acheter la résidence principale : frais, prêt, règles HCSF
 
-État au 21 décembre 2026. Complète `rester-locataire.md` et `fiscalite-2027.md` (§ 5) pour le scénario « Acheter la résidence principale ». Ni la loi de finances ni la LFSS pour 2027 ne modifient les règles ci-dessous (`fiscalite-2027.md`, § 4 et § 5) : les valeurs en vigueur fin 2026 s'appliquent à toutes les années simulées (ADR 0007). Légifrance, economie.gouv.fr et le site de la Banque de France refusent l'accès automatisé : les textes sont cités tels que les fiches officielles ou des sources secondaires les donnent ; chaque source secondaire est signalée.
+État au 21 décembre 2026. Complète `rester-locataire.md` et `fiscalite-2027.md` (§ 5) pour le scénario « Acheter et y vivre ». Ni la loi de finances ni la LFSS pour 2027 ne modifient les règles ci-dessous (`fiscalite-2027.md`, § 4 et § 5) : les valeurs en vigueur fin 2026 s'appliquent à toutes les années simulées (ADR 0007). Légifrance, economie.gouv.fr et le site de la Banque de France refusent l'accès automatisé : les textes sont cités tels que les fiches officielles ou des sources secondaires les donnent ; chaque source secondaire est signalée.
 
 La partie A rassemble les règles de droit, la partie B les conventions de modèle propres au simulateur. L'oracle (`oracle/oracle/achat.py`) et le moteur appliquent toutes deux.
 

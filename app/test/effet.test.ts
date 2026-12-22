@@ -17,9 +17,12 @@ const ANNEE = 2027;
 const resultats = (s: Saisie): string | null => {
   const calcul = calculer(s, ANNEE);
   if ('erreurs' in calcul) return null;
-  const { resultat, nonProposes } = calcul.simulation;
-  const scenarios = resultat.scenarios.map((r) => (r.faisable ? { ...r, faits: { ...r.faits, chronologie: r.faits.chronologie.map((e) => [e.type, e.annee]) } } : r));
-  return JSON.stringify([scenarios, nonProposes]);
+  const groupes = calcul.simulations.map(({ groupe, resultat, nonProposes }) => [
+    groupe,
+    resultat.scenarios.map((r) => (r.faisable ? { ...r, faits: { ...r.faits, chronologie: r.faits.chronologie.map((e) => [e.type, e.annee]) } } : r)),
+    nonProposes,
+  ]);
+  return JSON.stringify(groupes);
 };
 
 const { valeurs } = SAISIE_VIDE.marche;
@@ -92,6 +95,15 @@ const essais = ({ type, options, bornes: { min, max }, entier }: Champ | ChampMa
 
 const VALEURS_MASQUEES: readonly Valeur[] = [null, 'illisible', -5, 0, 1, 25, 60000];
 
+const ACHAT_APRES_LE_DEPART: readonly string[] = ['prix', 'taxe', 'copropriete', 'entretien', 'assuranceHabitation'].map((cle) => `depart.${cle}`);
+const MISE_EN_LOCATION: readonly string[] = ['recuperables', 'assuranceBailleur', 'relocation', 'bail'].map((cle) => `logementAAcquerir.${cle}`);
+const LOCATION: readonly string[] = ['marche.vacance', 'marche.gestion'];
+
+function attendUnGroupe({ projet, regimes }: Choix, id: string): boolean {
+  if (id.startsWith('logementPlusGrand.') || ACHAT_APRES_LE_DEPART.includes(id)) return true;
+  return projet === 'logementPlusGrand' && (MISE_EN_LOCATION.includes(id) || (regimes.length === 0 && LOCATION.includes(id)));
+}
+
 describe('paramètres sans effet', () => {
   it('affiche le mobilier seulement si un bien locatif peut être meublé', () => {
     const presente = (regimes: readonly string[]) => affiches(saisieDe({ nom: '', personnes: '2', projet: 'depart', regimes }, MONTANTS[0]!)).has('marche.mobilier');
@@ -108,7 +120,7 @@ describe('paramètres sans effet', () => {
     }
   });
 
-  it.each(CHOIX)('n’affiche que des paramètres qui peuvent changer un résultat\u202f: $nom', (choix) => {
+  it.each(CHOIX)('n’affiche que des paramètres qui peuvent changer un résultat ou qui attendent leur groupe de scénarios\u202f: $nom', (choix) => {
     const saisies = MONTANTS.map((m) => saisieDe(choix, m));
     const sansEffet = [...affiches(saisies[0]!)].filter(([id]) =>
       saisies.every((s) => {
@@ -117,7 +129,7 @@ describe('paramètres sans effet', () => {
         return essais(c).every((v) => [avant, null].includes(resultats('onglet' in c ? c.ecrire(s, v) : { ...s, marche: c.ecrire(s.marche, v) })));
       }),
     );
-    expect(sansEffet.map(([id]) => id)).toEqual(choix.projet === 'depart' ? ['logementPlusGrand.prevu'] : []);
+    expect(sansEffet.map(([id]) => id)).toEqual([...affiches(saisies[0]!).keys()].filter((id) => attendUnGroupe(choix, id)));
   });
 
   const nu = saisieDe({ nom: '', personnes: '1', projet: null, regimes: ['reel-foncier'] }, MONTANTS[0]!);
@@ -185,14 +197,13 @@ describe('paramètres sans effet', () => {
         const s = poser(saisieDe(choix, MONTANTS[0]!), id, v);
         const calcul = calculer(s, ANNEE);
         if ('erreurs' in calcul) continue;
-        for (const { cible } of nonProposes(calcul.simulation)) {
-          if (cible === null) continue;
+        for (const { cible } of calcul.simulations.flatMap(nonProposes)) {
           vues.add(cible.champ);
           if (cible.champ !== 'locatifs.ajout') expect(affiches(s).has(cible.champ), `${cible.champ}, ${choix.nom}`).toBe(true);
         }
       }
     }
-    expect([...vues].sort()).toEqual(['depart.age', 'depart.prevu', 'locatifs.0.regime', 'locatifs.ajout', 'logementAAcquerir.attente', 'logementPlusGrand.age', 'menage.depart']);
+    expect([...vues].sort()).toEqual(['locatifs.0.regime', 'locatifs.ajout', 'menage.depart']);
   });
 
   it('garde affiché un taux remplacé pendant toute la période, sans le contrôler', () => {

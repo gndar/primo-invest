@@ -2,19 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { champsDe, champsDepart, champsLogementPlusGrand } from '../src/saisie/champs';
 import { retablir } from '../src/saisie/propositions';
 import { SAISIE_VIDE, type Projet, type Saisie, type Valeur } from '../src/saisie/saisie';
-import { calculer, type Simulation } from '../src/saisie/simulation';
 import { limitesRetraite, verifier } from '../src/saisie/verifier';
-import { hypothesesNonValides, nonProposes } from '../src/synthese/donnees';
-import { ecrire, SAISIE_ESSENTIELLE } from './exemples';
+import { ecrire, SAISIE_ESSENTIELLE, simulationDe, simulations } from './exemples';
 
 const ANNEE = 2027;
 
 const refus = (s: Saisie) => verifier(s, ANNEE).map((e) => [e.id, e.message.replace(/\u00a0/g, ' ')]);
-const simulation = (s: Saisie): Simulation => {
-  const c = calculer(s, ANNEE);
-  if ('erreurs' in c) throw new Error(JSON.stringify(c.erreurs));
-  return c.simulation;
-};
+const simulation = (s: Saisie) => simulationDe(s, ANNEE);
 const remplir = (s: Saisie, valeurs: Readonly<Record<string, Valeur>>) => Object.entries(valeurs).reduce((x, [id, v]) => ecrire(x, id, v), s);
 const proposee = (s: Saisie, id: string) => champsDe(s).find((c) => c.id === id)?.proposition(s);
 const prevoir = (projet: Projet, valeurs: Readonly<Record<string, Valeur>>, s = SAISIE_ESSENTIELLE) =>
@@ -24,7 +18,7 @@ const PARTIR = { ville: 'Nice', surface: 40, age: 45 };
 const AGRANDIR = { surface: 90, age: 50 };
 const DEUX_PROJETS = prevoir('logementPlusGrand', AGRANDIR, prevoir('depart', PARTIR));
 
-const annees = (s: Saisie) => new Set(simulation(s).entree.scenarios.flatMap((x) => x.evenements.filter((e) => e.type === 'demenager').map((e) => e.annee)));
+const annees = (s: Saisie) => new Set(simulations(s, ANNEE).flatMap((x) => x.entree.scenarios.flatMap((y) => y.evenements.filter((e) => e.type === 'demenager').map((e) => e.annee))));
 
 describe('projets', () => {
   it('ne montre que la question d’un projet qui n’est pas prévu, avec les mêmes résultats sans réponse et avec « Non »', () => {
@@ -41,14 +35,10 @@ describe('projets', () => {
     expect(refus(DEUX_PROJETS)).toEqual([]);
     const sansDepart = ecrire(DEUX_PROJETS, 'depart.prevu', 'non');
     const sansPlusGrand = ecrire(DEUX_PROJETS, 'logementPlusGrand.prevu', 'non');
-    expect([annees(sansDepart), annees(sansPlusGrand)]).toEqual([new Set([2045]), new Set([2040])]);
+    expect([annees(sansDepart), annees(sansPlusGrand)]).toEqual([new Set(), new Set([2040, 2059])]);
     expect(ecrire(sansDepart, 'depart.prevu', 'oui')).toEqual(DEUX_PROJETS);
     expect(champsLogementPlusGrand(sansDepart).length).toBeGreaterThan(1);
     expect(champsDepart(sansDepart)).toHaveLength(1);
-  });
-
-  it('calcule le départ quand les deux projets sont prévus', () => {
-    expect(simulation(DEUX_PROJETS)).toEqual(simulation(ecrire(DEUX_PROJETS, 'logementPlusGrand.prevu', 'non')));
   });
 
   it.each(['depart', 'logementPlusGrand'] as const)('propose la date dès que le projet est prévu, puis la contrôle\u202f: %s', (projet) => {
@@ -112,12 +102,6 @@ describe('logement plus grand', () => {
     expect(refus(s)).toEqual([]);
     expect(retablir(s, champsLogementPlusGrand, ANNEE)).toBe(s);
   });
-
-  it('nomme le bien racheté et renvoie à son prix', () => {
-    const s = prevoir('logementPlusGrand', { ...AGRANDIR, prix: 5000000 });
-    expect(simulation(s).entree.biens?.map((b) => b.nom)).toEqual(['Résidence principale', 'Logement plus grand']);
-    expect(hypothesesNonValides(simulation(s)).map((h) => h.cible.champ)).toContain('logementPlusGrand.prix');
-  });
 });
 
 describe('départ', () => {
@@ -131,10 +115,5 @@ describe('départ', () => {
   it('refuse la même ville et la même surface, même à un autre prix', () => {
     const message = 'Changez la ville ou la surface\u202f: elles sont identiques à celles du logement à acquérir';
     expect(refus(prevoir('depart', { ville: 'Moyenne nationale', surface: 60, prix: 350000 }))).toEqual([['depart.surface', message]]);
-  });
-
-  it('nomme le bien racheté et mène à la question du départ quand aucun déménagement n’est saisi', () => {
-    expect(simulation(prevoir('depart', PARTIR)).entree.biens?.map((b) => b.nom)).toEqual(['Résidence principale', 'Logement après le départ']);
-    expect(nonProposes(simulation(SAISIE_ESSENTIELLE)).find((n) => n.raison === 'Aucun déménagement saisi')?.cible?.champ).toBe('depart.prevu');
   });
 });

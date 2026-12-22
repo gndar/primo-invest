@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { animationsFinies, bords, contrastesInsuffisants, debordement, ecart, textesSous12px } from './outils';
-import { avancer, commencer, estAuRang, onglet, PARCOURS_SEUL, remplirParcours, remplirSaisie, repondre, repondreAuxEcrans, saisir, section } from './remplir';
+import { choixDuGroupe, avancer, commencer, estAuRang, onglet, PARCOURS_SEUL, remplirParcours, remplirSaisie, repondre, repondreAuxEcrans, saisir, section } from './remplir';
 
 const continuer = (page: Page) => page.getByRole('button', { name: 'Continuer' });
 const quitter = (page: Page) => page.getByRole('main').getByRole('button', { name: 'Quitter le parcours', exact: true });
@@ -422,7 +422,7 @@ test('demande à 59 ans l’âge de départ et le placement avant l’âge au d�
   await saisir(page, ['1800']);
   await avancer(page).click();
   await expect(titre(page)).toHaveText('Synthèse');
-  await expect(raisons(page).filter({ hasText: 'Aucun déménagement saisi' })).toHaveCount(0);
+  await expect(choixDuGroupe(page)).toBeVisible();
   await expect(page.getByRole('region', { name: 'Meilleur scénario pour 2032' })).toBeVisible();
 });
 
@@ -456,7 +456,7 @@ test('garde d’accord la réponse du parcours et la section Départ, quel que s
   await expect(page.getByText('8/9')).toBeVisible();
   await continuer(page).click();
   await avancer(page).click();
-  await expect(raisons(page)).toHaveText(['Aucun déménagement saisi', 'Aucun bien locatif saisi']);
+  await expect(raisons(page)).toHaveText(['Aucun bien locatif saisi']);
   await ouvrirSaisie(page, 'Logement');
   await expect(departPrevu(page)).toHaveValue('non');
   await expect(depart(page).locator('[data-etat]')).toHaveCount(1);
@@ -515,7 +515,8 @@ test('décrit un bien locatif, le crée dans la Saisie et compare ses scénarios
   await continuer(page).click();
   await saisir(page, ['2800']);
   await avancer(page).click();
-  await expect(raisons(page)).toHaveText(['Aucun déménagement saisi']);
+  await expect(page.getByRole('list', { name: 'Scénarios' })).toContainText('Locataire + bien locatif');
+  await expect(raisons(page)).toHaveCount(0);
   await ouvrirSaisie(page, 'Locatifs');
   await expect(biens(page)).toHaveCount(1);
   await expect(biens(page).getByRole('combobox', { name: 'Ville type' })).toHaveValue('Lyon');
@@ -613,7 +614,7 @@ test('supprime les biens après accord et garde d’accord le parcours et la Sai
   await expect(page.getByText('9/9')).toBeVisible();
   await saisir(page, ['2800']);
   await avancer(page).click();
-  await expect(raisons(page)).toHaveText(['Aucun déménagement saisi', 'Aucun bien locatif saisi']);
+  await expect(raisons(page)).toHaveText(['Aucun bien locatif saisi']);
   await reprendreDepuis(page);
   await expect(page.getByText('1/9')).toBeVisible();
   await quitter(page).click();

@@ -1,6 +1,6 @@
 # Scénarios chaînés : revendre, racheter, garder et racheter, plusieurs prêts, plusieurs biens loués
 
-État au 22 décembre 2026. Complète `acheter-residence-principale.md`, `locatif-nu.md`, `lmnp.md`, `demenagement.md` et `retraite.md` pour les modèles « Investir avant d'habiter », « Résidence principale puis locatif », « Acheter puis redevenir locataire », et pour « Acheter la résidence principale » quand la saisie contient un déménagement, et pour la suite « garder son logement en location et en acheter un autre » (A.5, B.13). Ni la loi de finances ni la LFSS pour 2027 ne modifient les règles ci-dessous (`fiscalite-2027.md`, § 2 à 5) : elles s'appliquent à toutes les années simulées (ADR 0007). Légifrance refuse l'accès automatisé : les articles sont cités d'après le BOFiP, service-public.fr et les notes déjà publiées.
+État au 22 décembre 2026. Complète `acheter-residence-principale.md`, `locatif-nu.md`, `lmnp.md`, `demenagement.md` et `retraite.md` pour les modèles « Investir avant d'habiter », « Résidence principale puis locatif » et « Acheter, louer mon logement, puis y revenir », et pour les suites « revendre et racheter », « revendre et louer » (B.3) et « garder son logement en location et en acheter un autre » (A.5, B.13). Ni la loi de finances ni la LFSS pour 2027 ne modifient les règles ci-dessous (`fiscalite-2027.md`, § 2 à 5) : elles s'appliquent à toutes les années simulées (ADR 0007). Légifrance refuse l'accès automatisé : les articles sont cités d'après le BOFiP, service-public.fr et les notes déjà publiées.
 
 La partie A rassemble les règles de droit, la partie B les conventions de modèle. L'oracle et le moteur appliquent toutes deux.
 
@@ -123,14 +123,24 @@ Notations : `I(a)` indice des prix et `L(a)` indice des loyers de l'année `a`, 
     - un scénario en PEA dont une revente suivie d'une location (B.3) a lieu moins de 5 ans avant la retraite, quel que soit le produit net : la liquidation qui rouvrirait le PEA dépend du prix de vente, inconnu à la saisie.
     Les règles de `demenagement.md` B.3 sur la résidence principale louée (déménagement ou achat d'une autre résidence la même année, un seul retour, une seule mise en location, retour vers un bien loué l'année précédente) s'appliquent à chaque achat de résidence.
 
-12. **Modèles de scénario.** Les modèles produisent des suites d'événements à partir de la saisie (ADR 0005). Le déménagement commun s'applique à tous (ADR 0004) :
-    - « Acheter la résidence principale » : achat de la résidence principale l'année de départ ; au déménagement, revente et rachat du bien équivalent au logement d'arrivée. Sans déménagement, il garde le bien.
-    - « Acheter puis redevenir locataire » : achat de la résidence principale l'année de départ ; au déménagement, revente et location du logement d'arrivée, gardé à la retraite (B.3). Sans déménagement, il n'est pas proposé.
-    - « Investir avant d'habiter » : achat locatif l'année de départ ; achat de la résidence principale la première année où le scénario est faisable (taux d'effort et budget), à partir du nombre d'années avant l'achat saisi et au plus tard l'année qui précède le déménagement ; au déménagement, mise en location de la résidence principale et retour à la retraite.
-    - « Résidence principale puis locatif » : achat de la résidence principale l'année de départ ; achat locatif nu la première année où le scénario est faisable, au plus tard 5 ans avant la retraite en PEA ; au déménagement, mise en location de la résidence principale et retour à la retraite.
-    - Sans retour saisi, « Louer puis acheter », « Investir avant d'habiter » et « Résidence principale puis locatif » font au déménagement comme « Acheter la résidence principale » : revente de la résidence et rachat du bien équivalent au logement d'arrivée, gardé à la retraite. « Acheter puis louer la résidence principale » garde la résidence louée pendant la retraite (`demenagement.md` B.10) ; « Résidence principale puis locatif » n'achète pas le locatif l'année du rachat.
-    Si aucune année ne convient, le scénario est simulé à la première année possible et signalé infaisable avec sa raison.
-    Un modèle que la saisie ne permet pas de construire (bien manquant, déménagement manquant, même suite qu'un modèle déjà proposé) n'est pas simulé et porte sa raison.
+12. **Modèles de scénario.** Les modèles produisent des suites d'événements à partir de la saisie (ADR 0005). Ils sont rangés en groupes (ADR 0029) ; le déménagement et le retour d'un groupe s'appliquent à tous ses scénarios (ADR 0004).
+
+    Groupe « Je reste », sans aucun déménagement :
+    - « Rester locataire » : aucun événement.
+    - « Acheter et y vivre » : achat de la résidence principale l'année de départ, gardée jusqu'à la fin de la retraite.
+    - « Louer puis acheter » : achat de la résidence principale après le nombre d'années saisi, au plus tard 5 ans avant la retraite en PEA.
+    - « Locataire + bien locatif » : achat et mise en location d'un bien l'année de départ ; un scénario par bien saisi.
+    - « Investir avant d'habiter » : achat locatif l'année de départ ; achat de la résidence principale la première année où le scénario est faisable (taux d'effort et budget), à partir du nombre d'années avant l'achat saisi et au plus tard 5 ans avant la retraite en PEA.
+    - « Résidence principale puis locatif » : achat de la résidence principale l'année de départ ; achat locatif nu la première année où le scénario est faisable, au plus tard 5 ans avant la retraite en PEA.
+
+    Groupe « Je pars, je reviens à la retraite », avec un départ prévu (suites en B.14) :
+    - « Rester locataire » : déménagement l'année du départ, retour au logement de départ l'année de la retraite.
+    - « Acheter, louer mon logement, puis y revenir » : achat de la résidence principale l'année de départ ; mise en location l'année du départ ; retour l'année de la retraite.
+    - « Locataire + bien locatif » : achat et mise en location d'un bien l'année de départ, puis les déménagements du locataire.
+
+    Si aucune année ne convient, le scénario est simulé à la première année possible et signalé infaisable avec sa raison. Un modèle que la saisie ne permet pas de construire (bien manquant, retraite trop proche) n'est pas simulé et porte sa raison.
+
+    Suites sans modèle : revendre au déménagement puis louer le logement d'arrivée (B.3), ou garder la résidence louée pendant la retraite (`demenagement.md` B.10). Le moteur les calcule et l'oracle les couvre ; aucun groupe ne les propose.
 
 13. **Garder et racheter.** Le 1er janvier de `A` > année de départ, le ménage met en location nue le logement qu'il occupe et achète une autre résidence. La suite est `mettre-en-location` (premier logement, année `A`) et `acheter` (second logement, année `A`, sans apport saisi), sans événement `demenager` : l'achat déplace le ménage, comme pour un rachat (B.3). L'ordre des deux événements dans la liste est sans effet. Aucune règle de calcul ne s'ajoute :
     - **Financement.** Achat différé de `demenagement.md` B.8 : tous les placements sont liquidés, l'épargne disponible sert d'apport, le reste ouvre des placements neufs. Aucun produit de revente ne s'ajoute.

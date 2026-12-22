@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { animationsFinies, contrastesInsuffisants, debordement, survolerLeGraphique, textesHorsColonne, textesSous12px } from './outils';
-import { onglet, ouvrirOnglet, remplirParcours, remplirSaisie, section } from './remplir';
+import { choixDuGroupe, onglet, ouvrirOnglet, remplirParcours, remplirSaisie, RETOUR, section } from './remplir';
 
 const region = (page: Page, nom: string) => page.getByRole('region', { name: nom, exact: true });
 const nonProposes = (page: Page) => region(page, 'Scénarios non proposés');
@@ -71,15 +71,14 @@ test('titre chaque section de la Saisie et de la feuille Hypothèses, avec un co
 
 test('titre chaque section de la feuille de détail', async ({ page }) => {
   await ouvrirOnglet(page, 'Synthèse');
-  await page.getByRole('button', { name: 'Détail\u202f: Acheter la résidence principale' }).click();
-  const feuille = page.getByRole('dialog', { name: 'Acheter la résidence principale' });
+  await page.getByRole('button', { name: 'Détail\u202f: Acheter et y vivre' }).click();
+  const feuille = page.getByRole('dialog', { name: 'Acheter et y vivre' });
   expect(await titres(feuille)).toEqual([
-    [2, 'Acheter la résidence principale'],
+    [2, 'Acheter et y vivre'],
     [3, 'Patrimoine net liquidable en 2059'],
     [3, 'Résultats en 2059'],
     [3, 'Chronologie'],
     [3, 'Achat en 2027\u202f: Résidence principale'],
-    [3, 'Achat en 2035\u202f: Logement après le départ'],
     [3, 'Placements'],
   ]);
 });
@@ -118,7 +117,7 @@ test('montre une fois chaque raison des scénarios non proposés, sans citer les
   await remplirParcours(page);
   for (const nom of ['Synthèse', 'Retraite']) {
     await onglet(page, nom).click();
-    await expect(nonProposes(page).getByRole('listitem')).toHaveText(['Aucun déménagement saisi', 'Aucun bien locatif saisi']);
+    await expect(nonProposes(page).getByRole('listitem')).toHaveText(['Aucun bien locatif saisi']);
     for (const bouton of await nonProposes(page).getByRole('button').all()) {
       await expect(bouton).toHaveAccessibleDescription('');
       expect(await hauteurTouchable(bouton)).toBeGreaterThanOrEqual(44);
@@ -137,13 +136,12 @@ test('mène de la raison au champ à remplir, à la souris comme au clavier', as
   await expect(ajouter).toHaveCSS('outline-style', 'solid');
 
   await onglet(page, 'Retraite').click();
-  await raison(page, 'Aucun déménagement saisi').focus();
+  await raison(page, 'Aucun bien locatif saisi').focus();
   await page.keyboard.press('Enter');
-  await expect(section(page, 'Logement')).toBeChecked();
-  const depart = region(page, 'Départ').getByRole('combobox', { name: 'Départ prévu' });
-  await expect(depart).toBeFocused();
-  await expect(depart).toBeInViewport();
-  const sousLaBarre = await depart.evaluate((e) => e.getBoundingClientRect().bottom > document.querySelector('nav')!.getBoundingClientRect().top);
+  await expect(section(page, 'Locatifs')).toBeChecked();
+  await expect(ajouter).toBeFocused();
+  await expect(ajouter).toBeInViewport();
+  const sousLaBarre = await ajouter.evaluate((e) => e.getBoundingClientRect().bottom > document.querySelector('nav')!.getBoundingClientRect().top);
   expect(sousLaBarre).toBe(false);
 });
 
@@ -242,16 +240,18 @@ test('signale le chiffre du bon bien locatif jusqu’à sa correction @largeurs'
 
 test('affiche sans débordement le montant de la raison la plus longue @largeurs', async ({ page }) => {
   await remplirSaisie(page);
+  await section(page, 'Ménage').check();
+  await region(page, 'Ménage').getByRole('textbox', { name: 'Budget logement et épargne' }).fill('1900');
   await section(page, 'Logement').check();
-  const depart = region(page, 'Départ');
-  await depart.getByRole('textbox', { name: 'Prix d’achat', exact: true }).fill('9000000');
-  const longue = /^En \d{4}, votre épargne disponible et la revente de votre logement ne couvriront pas les frais d’achat\u202f: il manquera [\d,\u202f]+(k|M)?€$/;
-  const pastille = depart.getByRole('button', { name: 'Hypothèse non valide\u202f: Prix d’achat' });
+  const acquisition = region(page, 'Logement à acquérir');
+  const longue = /^En \d{4}, votre résidence principale mise en location vous fait dépasser votre budget de [\d\u202f]+€ par mois$/;
+  const pastille = acquisition.getByRole('button', { name: 'Hypothèse non valide\u202f: Prix d’achat' });
   await pastille.click();
-  await expect(depart.getByText(longue)).toBeVisible();
+  await expect(acquisition.getByText(longue)).toBeVisible();
   expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
   for (const nom of ['Synthèse', 'Retraite']) {
     await onglet(page, nom).click();
+    await choixDuGroupe(page).selectOption(RETOUR);
     await expect(region(page, 'Hypothèses non valides').getByRole('button', { name: /^Modifier la saisie/ }).filter({ hasText: longue }).first()).toBeVisible();
     expect(await textesHorsColonne(page)).toEqual([]);
     expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
@@ -267,7 +267,7 @@ test('annonce l’année et les valeurs lues au survol des graphiques', async ({
   expect(await annonce(titre)).toBe(true);
   expect(await annonce(page.getByRole('list', { name: 'Courbes affichées' }).locator('[data-valeur]').first())).toBe(true);
   await page.mouse.move(0, 0);
-  await page.getByRole('button', { name: 'Détail\u202f: Acheter la résidence principale' }).click();
+  await page.getByRole('button', { name: 'Détail\u202f: Acheter et y vivre' }).click();
   const feuille = page.getByRole('dialog');
   await animationsFinies(page);
   await survolerLeGraphique(page, feuille.locator('figure'));

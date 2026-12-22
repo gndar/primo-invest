@@ -10,13 +10,11 @@ const DEPART = 2059;
 const FIN = 2083;
 const SCENARIOS = [
   'Rester locataire',
-  'Acheter la résidence principale',
+  'Acheter et y vivre',
   'Locataire + bien locatif',
   'Louer puis acheter',
   'Investir avant d’habiter',
   'Résidence principale puis locatif',
-  'Acheter puis louer la résidence principale',
-  'Acheter puis redevenir locataire',
 ];
 const COURBES_MAX = 3;
 const resultatExemple = () => simulerExemple(FROZEN_NOW.getFullYear(), 'prudent').resultat;
@@ -99,7 +97,7 @@ test('aligne au pixel près les colonnes de la carte, du classement et de la lé
   expect(ecart([...lignesValeurs.map((r) => r.right), valeurMode.right])).toBe(0);
 
   const chevrons = await bords(page.locator('main [data-chevron] svg'));
-  expect(chevrons.length).toBe(SCENARIOS.length + 1);
+  expect(chevrons.length).toBe(SCENARIOS.length + 2);
   expect(ecart(chevrons.map((r) => r.left))).toBe(0);
 
   const noms = await bords(classement(page).locator('[data-nom]'));

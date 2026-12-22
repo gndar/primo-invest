@@ -1,0 +1,19 @@
+import { ACHETER_ET_Y_VIVRE, ACHETER_LOUER_PUIS_REVENIR, INVESTIR_AVANT_D_HABITER, LOCATAIRE_ET_BIEN_LOCATIF, LOUER_PUIS_ACHETER, RESIDENCE_PUIS_LOCATIF, RESTER_LOCATAIRE, type Groupe } from './modeles';
+
+export const GROUPES = [
+  {
+    nom: 'Je reste',
+    projet: null,
+    modeles: [RESTER_LOCATAIRE, ACHETER_ET_Y_VIVRE, LOUER_PUIS_ACHETER, LOCATAIRE_ET_BIEN_LOCATIF, INVESTIR_AVANT_D_HABITER, RESIDENCE_PUIS_LOCATIF],
+  },
+  {
+    nom: 'Je pars, je reviens à la retraite',
+    projet: 'depart',
+    retourALaRetraite: true,
+    modeles: [RESTER_LOCATAIRE, ACHETER_LOUER_PUIS_REVENIR, LOCATAIRE_ET_BIEN_LOCATIF],
+  },
+] as const satisfies readonly Groupe[];
+
+export type NomGroupe = (typeof GROUPES)[number]['nom'];
+
+export type NomModele = (typeof GROUPES)[number]['modeles'][number]['nom'];

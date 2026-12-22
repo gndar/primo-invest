@@ -3,6 +3,7 @@ import { Courbes } from '../charts/differes';
 import { Invitation } from '../formulaire/Invitation';
 import { useVideDepuisLOuverture } from '../formulaire/useVideDepuisLOuverture';
 import { eurosCompacts } from '../format';
+import type { NomGroupe } from '../saisie/groupes';
 import type { Simulation } from '../saisie/simulation';
 import type { MarcheAffiche } from '../saisie/champsMarche';
 import { marcheEnUnMot } from '../saisie/libellesMarche';
@@ -16,6 +17,7 @@ import grille from '../ui/Grille.module.css';
 import { Section } from '../ui/Section';
 import { Sheet } from '../ui/Sheet';
 import { useSelection } from '../ui/useSelection';
+import { ChoixGroupe } from './ChoixGroupe';
 import { ChoixUnite } from './ChoixUnite';
 import { Detail } from './Detail';
 import { Ecartes } from './Ecartes';
@@ -31,6 +33,8 @@ const COULEURS_PARTS = PARTS.map((p) => p.couleur);
 export function Synthese({
   vide,
   simulation,
+  simulations,
+  onGroupe,
   erreurs,
   periode,
   unite,
@@ -42,6 +46,8 @@ export function Synthese({
 }: {
   vide: boolean;
   simulation: Simulation | null;
+  simulations: readonly Simulation[];
+  onGroupe: (g: NomGroupe) => void;
   erreurs: readonly Erreur[];
   periode: Fenetre | null;
   unite: Unite;
@@ -67,7 +73,7 @@ export function Synthese({
       return { id: s.nom, nom: s.nom, total: p.netLiquidable, parts: [p.liquide, p.immobilier] as const, scenario: s };
     })
     .sort((a, b) => b.total - a.total);
-  const { choisies, basculer, couleurs } = useSelection(lignes.map((l) => l.id));
+  const { choisies, basculer, couleurs } = useSelection(simulation?.groupe ?? '', lignes.map((l) => l.id));
   const meilleur = lignes[0];
   const enSurvol = lignes.find((l) => l.id === survol);
   const annee = lue ?? horizon;
@@ -91,6 +97,7 @@ export function Synthese({
       <Entete titre="Synthèse" logo>
         {simulation && <ChoixUnite unite={unite} onUnite={onUnite} />}
       </Entete>
+      {simulation && <ChoixGroupe simulations={simulations} groupe={simulation.groupe} onGroupe={onGroupe} />}
       {meilleur && <CarteCle titre={`Meilleur scénario pour ${horizon}`} nom={meilleur.nom} valeur={meilleur.total} texte={eurosCompacts(meilleur.total)} />}
       <LigneListe libelle="Hypothèses de marché" valeur={marcheEnUnMot(marcheAffiche)} onOuvrir={() => setHypotheses(true)} />
 

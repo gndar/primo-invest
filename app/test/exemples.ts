@@ -2,6 +2,7 @@ import { champsDe } from '../src/saisie/champs';
 import { ajouterLocatif, SAISIE_VIDE, type Saisie, type Valeur } from '../src/saisie/saisie';
 import type { HypothesesMarcheAnnee, NomProfil } from '../src/moteur/simuler';
 import { marcheDuProfil, type Marche, type MarcheSaisi } from '../src/saisie/marche';
+import type { NomGroupe } from '../src/saisie/groupes';
 import { calculer, type ChoixRetraite, type Simulation } from '../src/saisie/simulation';
 
 const menage = { ...SAISIE_VIDE.menage, personnes: '2', age: 32, revenu1: 3000, revenu2: 2800, tranche: '30', epargne: 60000, precaution: 15000, budget: 2400, pension: 2800, duree: 25 };
@@ -32,16 +33,24 @@ export function ecrire(s: Saisie, id: string, v: Valeur): Saisie {
   return champ.ecrire(s, v);
 }
 
-export function simulerExemple(anneeDepart: number, choix: NomProfil | Marche, retraite?: ChoixRetraite): Simulation {
-  const { menage: m } = SAISIE_COMPLETE;
-  const calcul = calculer(
-    {
-      ...SAISIE_COMPLETE,
-      menage: retraite ? { ...m, mode: retraite.mode, depart: retraite.ageDepart, duree: retraite.duree } : m,
-      marche: typeof choix === 'string' ? marcheDuProfil(choix) : choix,
-    },
-    anneeDepart,
-  );
+export function simulations(s: Saisie, anneeDepart: number): readonly Simulation[] {
+  const calcul = calculer(s, anneeDepart);
   if ('erreurs' in calcul) throw new Error(calcul.erreurs.map((e) => `${e.libelle}\u202f: ${e.message}`).join('\u202f; '));
-  return calcul.simulation;
+  return calcul.simulations;
+}
+
+export function simulationDe(s: Saisie, anneeDepart: number, groupe: NomGroupe = 'Je reste'): Simulation {
+  const simulation = simulations(s, anneeDepart).find((x) => x.groupe === groupe);
+  if (!simulation) throw new Error(`groupe non proposé\u202f: ${groupe}`);
+  return simulation;
+}
+
+export function simulerExemple(anneeDepart: number, choix: NomProfil | Marche, { retraite, groupe }: { readonly retraite?: ChoixRetraite; readonly groupe?: NomGroupe } = {}): Simulation {
+  const { menage: m } = SAISIE_COMPLETE;
+  const saisie = {
+    ...SAISIE_COMPLETE,
+    menage: retraite ? { ...m, mode: retraite.mode, depart: retraite.ageDepart, duree: retraite.duree } : m,
+    marche: typeof choix === 'string' ? marcheDuProfil(choix) : choix,
+  };
+  return simulationDe(saisie, anneeDepart, groupe);
 }
