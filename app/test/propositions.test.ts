@@ -1,8 +1,8 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { champsDe, champsLocatif, champsMenage, champsResidence, champsSuivante, valeurEffective, type Champ } from '../src/saisie/champs';
+import { champsDe, champsLocatif, champsLogementAAcquerir, champsMenage, champsLogementALaRetraite, valeurEffective, type Champ } from '../src/saisie/champs';
 import { estModifiee, retablir } from '../src/saisie/propositions';
-import { ajouterLocatif, SAISIE_VIDE, type Locatif, type Menage, type Saisie } from '../src/saisie/saisie';
+import { ajouterLocatif, biensLocatifs, SAISIE_VIDE, type Locatif, type Menage, type Saisie } from '../src/saisie/saisie';
 import { verifier } from '../src/saisie/verifier';
 import { SAISIE_COMPLETE, SAISIE_ESSENTIELLE } from './exemples';
 
@@ -12,20 +12,21 @@ const avecMenage = (m: Partial<Menage>): Saisie => ({ ...SAISIE_ESSENTIELLE, men
 
 describe('rétablir une section', () => {
   it('remet ses valeurs proposées et garde les réponses sans valeur proposée', () => {
-    const { residence, ...reste } = retablir(SAISIE_COMPLETE, champsResidence, 2027);
-    expect(residence).toEqual({ ...SAISIE_VIDE.residence, ville: 'Moyenne nationale', surface: 60 });
-    const { menage, suivante, locatifs, marche } = SAISIE_COMPLETE;
-    expect(reste).toEqual({ menage, suivante, locatifs, marche });
+    const { logementAAcquerir, ...reste } = retablir(SAISIE_COMPLETE, champsLogementAAcquerir, 2027);
+    expect(logementAAcquerir).toEqual({ ...SAISIE_VIDE.logementAAcquerir, ville: 'Moyenne nationale', surface: 60 });
+    const { menage, logementALaRetraite, locatifs, marche } = SAISIE_COMPLETE;
+    expect(reste).toEqual({ menage, logementALaRetraite, locatifs, marche });
   });
 
   it.each(['Studio', 'Studio '])('garde le nom « %s », la ville et la surface d’un bien locatif', (nom) => {
-    const s = { ...SAISIE_COMPLETE, locatifs: SAISIE_COMPLETE.locatifs.map((l) => ({ ...l, nom })) };
+    const s = { ...SAISIE_COMPLETE, locatifs: biensLocatifs(SAISIE_COMPLETE).map((l) => ({ ...l, nom })) };
     const { locatifs } = retablir(s, champsStudio, 2027);
     expect(locatifs).toEqual(ajouterLocatif(SAISIE_VIDE, { nom, ville: 'Moyenne nationale', surface: 25 }).locatifs);
   });
 
-  it('remet le logement à la retraite sur le logement actuel', () => {
-    expect(retablir(SAISIE_COMPLETE, champsSuivante, 2027).suivante).toEqual(SAISIE_VIDE.suivante);
+  it('garde le déménagement prévu, la ville et la surface du logement à la retraite', () => {
+    const s: Saisie = { ...SAISIE_COMPLETE, logementALaRetraite: { ...SAISIE_COMPLETE.logementALaRetraite, ville: 'Nice' } };
+    expect(retablir(s, champsLogementALaRetraite, 2027).logementALaRetraite).toEqual({ ...SAISIE_VIDE.logementALaRetraite, demenagement: 'oui', ville: 'Nice', surface: 75 });
   });
 
   it('remplace aussi une valeur refusée', () => {
@@ -61,7 +62,7 @@ describe('rétablir une section', () => {
     ['une CFE et une part du terrain', { cfe: 400, terrain: 30 }],
     ['une CFE invalide', { cfe: 60000 }],
   ])('rétablit en une fois %s que le régime rétabli fait réapparaître', (_, masques) => {
-    const s = { ...SAISIE_COMPLETE, locatifs: SAISIE_COMPLETE.locatifs.map((l) => ({ ...l, regime: 'reel-foncier', ...masques })) };
+    const s = { ...SAISIE_COMPLETE, locatifs: biensLocatifs(SAISIE_COMPLETE).map((l) => ({ ...l, regime: 'reel-foncier', ...masques })) };
     const apres = retablir(s, champsStudio, 2027);
     expect(apres.locatifs).toEqual(ajouterLocatif(SAISIE_VIDE, { nom: 'Studio', ville: 'Moyenne nationale', surface: 25 }).locatifs);
     expect(verifier(apres, 2027)).toEqual([]);
@@ -84,7 +85,7 @@ describe('rétablir une section', () => {
     let reapparus = 0;
     await fc.assert(
       fc.property(saisies, (s) => {
-        for (const section of [champsMenage, champsResidence, champsSuivante, champsStudio]) {
+        for (const section of [champsMenage, champsLogementAAcquerir, champsLogementALaRetraite, champsStudio]) {
           const apres = retablir(s, section, 2027);
           const [avant, ensuite] = [section(s), section(apres)];
           const affiches = new Set([...avant, ...ensuite].map((c) => c.id));

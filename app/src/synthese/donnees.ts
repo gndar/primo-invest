@@ -43,22 +43,15 @@ const RAISONS: Record<RaisonModele, string> = {
   'meme-suite': 'mêmes événements qu’un autre scénario',
 };
 
-export type ScenariosEcartes<C extends Cible | null = Cible | null> = { readonly raison: string; readonly cible: C; readonly noms: readonly string[] };
+export type Raison<C extends Cible | null = Cible | null> = { readonly raison: string; readonly cible: C };
 
 const enTete = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1);
 
-type Ecarte<C extends Cible | null> = { readonly nom: string; readonly raison: string; readonly cible: C };
+export const cleRaison = ({ raison, cible }: Raison) => `${raison}/${cible?.champ}`;
 
-function regrouper<C extends Cible | null>(ecartes: readonly Ecarte<C>[]): readonly ScenariosEcartes<C>[] {
-  const parRaison = new Map<string, ScenariosEcartes<C>>();
-  for (const { nom, raison, cible } of ecartes) {
-    const cle = `${raison}/${cible?.champ}`;
-    parRaison.set(cle, { raison, cible, noms: [...(parRaison.get(cle)?.noms ?? []), nom] });
-  }
-  return [...parRaison.values()];
-}
+const sansDoublon = <C extends Cible | null>(raisons: readonly Raison<C>[]): readonly Raison<C>[] => [...new Map(raisons.map(({ raison, cible }) => [cleRaison({ raison, cible }), { raison, cible }])).values()];
 
-export const nonProposes = ({ nonProposes: n }: Simulation) => regrouper(n.map(({ nom, raison }) => ({ nom, raison: enTete(RAISONS[raison]), cible: CIBLES[raison] })));
+export const nonProposes = ({ nonProposes: n }: Simulation) => sansDoublon(n.map(({ raison }) => ({ raison: enTete(RAISONS[raison]), cible: CIBLES[raison] })));
 
 function raisonDuDepassement(bienLoue: string | null, annee: number, montant: number): string {
   const depassement = `votre budget de ${eurosAuDessus(montant)} par mois`;
@@ -67,60 +60,73 @@ function raisonDuDepassement(bienLoue: string | null, annee: number, montant: nu
   return `En ${annee}, ${bien} vous fait dépasser ${depassement}`;
 }
 
-type AutreRaison = Exclude<RaisonInfaisabilite, { readonly code: 'cout-logement-superieur-au-budget' }>;
+type Ressource = 'apport' | 'apport-et-mobilier' | 'epargne' | 'epargne-et-revente';
 
-function raisonNonValide({ anneeDepart, menage }: Entree, evenements: readonly Evenement[], raison: AutreRaison): string {
-  const { annee } = raison;
-  switch (raison.code) {
+type Explication = { readonly raison: string; readonly ressource: Ressource | null };
+
+function expliquer({ anneeDepart, menage }: Entree, evenements: readonly Evenement[], motif: RaisonInfaisabilite): Explication {
+  const { annee } = motif;
+  const sansRessource = (raison: string): Explication => ({ raison, ressource: null });
+  switch (motif.code) {
+    case 'cout-logement-superieur-au-budget':
+      return sansRessource(raisonDuDepassement(motif.bien, annee, motif.montant));
     case 'apport-superieur-a-l-epargne': {
+      const depasse = `votre épargne disponible de ${eurosCompactsAuDessus(motif.montant)}`;
       const apportSeul = evenements.some((e) => e.type === 'acheter' && e.annee === annee && (e.apport ?? 0) > menage.epargne - menage.epargnePrecaution);
-      return `${apportSeul ? 'Votre apport dépasse' : 'Votre apport et le mobilier dépassent'} votre épargne disponible de ${eurosCompactsAuDessus(raison.montant)}`;
+      return apportSeul ? { ressource: 'apport', raison: `Votre apport dépasse ${depasse}` } : { ressource: 'apport-et-mobilier', raison: `Votre apport et le mobilier dépassent ${depasse}` };
     }
     case 'apport-inferieur-aux-frais': {
-      const manque = eurosCompactsAuDessus(raison.montant);
-      if (annee === anneeDepart) return `Votre apport ne couvre pas les frais d’achat\u202f: il manque ${manque}`;
-      const revente = evenements.some((e) => e.type === 'revendre' && e.annee === annee);
-      return `En ${annee}, votre épargne disponible ${revente ? 'et la revente de votre logement ne couvriront' : 'ne couvrira'} pas les frais d’achat\u202f: il manquera ${manque}`;
+      const manque = eurosCompactsAuDessus(motif.montant);
+      if (annee === anneeDepart) return { ressource: 'apport', raison: `Votre apport ne couvre pas les frais d’achat\u202f: il manque ${manque}` };
+      const differe = `pas les frais d’achat\u202f: il manquera ${manque}`;
+      return evenements.some((e) => e.type === 'revendre' && e.annee === annee)
+        ? { ressource: 'epargne-et-revente', raison: `En ${annee}, votre épargne disponible et la revente de votre logement ne couvriront ${differe}` }
+        : { ressource: 'epargne', raison: `En ${annee}, votre épargne disponible ne couvrira ${differe}` };
     }
+    case 'vente-inferieure-au-pret':
+      return sansRessource(`En ${annee}, votre épargne disponible et la revente de votre logement ne rembourseront pas le prêt\u202f: il manquera ${eurosCompactsAuDessus(motif.montant)}`);
     case 'duree-hcsf':
-      return 'Durée du prêt trop longue';
+      return sansRessource('Durée du prêt trop longue');
     case 'taux-endettement-hcsf': {
-      const atteint = raison.tauxEndettement === 'aucun-revenu' ? 'aucun revenu' : `${pourcentageAuDessus(raison.tauxEndettement)} pour ${pourcentage(raison.tauxMax)} au plus`;
-      return `Taux d’endettement trop élevé\u202f: ${atteint}`;
+      const atteint = motif.tauxEndettement === 'aucun-revenu' ? 'aucun revenu' : `${pourcentageAuDessus(motif.tauxEndettement)} pour ${pourcentage(motif.tauxMax)} au plus`;
+      return sansRessource(`Taux d’endettement trop élevé\u202f: ${atteint}`);
     }
     case 'statut-lmp':
-      return 'Loyers meublés trop élevés\u202f: le statut de loueur professionnel n’est pas pris en charge';
+      return sansRessource('Loyers meublés trop élevés\u202f: le statut de loueur professionnel n’est pas pris en charge');
   }
 }
 
-function expliquer(entree: Entree, nom: string, raison: RaisonInfaisabilite): { readonly raison: string; readonly cible: Cible } {
-  const cible = cibleACorriger(entree, raison);
-  if (raison.code === 'cout-logement-superieur-au-budget') return { raison: raisonDuDepassement(raison.bien, raison.annee, raison.montant), cible };
-  const evenements = entree.scenarios.find((s) => s.nom === nom)?.evenements ?? [];
-  return { raison: raisonNonValide(entree, evenements, raison), cible };
+type NonCalculable = Raison<Cible> & Explication & { readonly motif: RaisonInfaisabilite };
+
+function nonCalculables({ entree, resultat }: Simulation): readonly NonCalculable[] {
+  return resultat.scenarios.flatMap((s) => {
+    if (s.faisable) return [];
+    const evenements = entree.scenarios.find((x) => x.nom === s.nom)?.evenements ?? [];
+    return [{ motif: s.raison, ...expliquer(entree, evenements, s.raison), cible: cibleACorriger(entree, s.raison) }];
+  });
 }
 
-const nonCalculables = ({ entree, resultat }: Simulation) => resultat.scenarios.flatMap((s) => (s.faisable ? [] : [{ nom: s.nom, ...s.raison, ...expliquer(entree, s.nom, s.raison) }]));
+const cleAuMontantPres = ({ motif: { code, annee, bien }, ressource, cible }: NonCalculable) => [code, annee, bien, cible.champ, ressource].join('/');
 
-export const hypothesesNonValides = (simulation: Simulation) => regrouper(nonCalculables(simulation).map(({ nom, raison, cible }) => ({ nom, raison, cible })));
+function auPlusGrandMontant(raisons: readonly NonCalculable[]): readonly NonCalculable[] {
+  const retenus = new Map<string, NonCalculable>();
+  for (const n of raisons) {
+    const cle = 'montant' in n.motif ? cleAuMontantPres(n) : `${cleRaison(n)}/${n.motif.annee}`;
+    const retenu = retenus.get(cle);
+    if (!retenu || ('montant' in n.motif && 'montant' in retenu.motif && n.motif.montant > retenu.motif.montant)) retenus.set(cle, n);
+  }
+  return [...retenus.values()];
+}
 
-type NonCalculable = ReturnType<typeof nonCalculables>[number];
+const raisonsRegroupees = (simulation: Simulation) => auPlusGrandMontant(nonCalculables(simulation));
 
-const ampleurDansSonCode = (raison: RaisonInfaisabilite) => {
-  if ('montant' in raison) return raison.montant;
-  if ('tauxEndettement' in raison) return raison.tauxEndettement === 'aucun-revenu' ? Infinity : raison.tauxEndettement;
-  return 0;
-};
-
-const plusGraveDuMemeCode = (nouvelle: NonCalculable, retenue: NonCalculable) => nouvelle.annee === retenue.annee && ampleurDansSonCode(nouvelle) > ampleurDansSonCode(retenue);
+export const hypothesesNonValides = (simulation: Simulation) => sansDoublon(raisonsRegroupees(simulation));
 
 export function signalements(simulation: Simulation): Signalements {
-  const parChamp = new Map<Cible['champ'], Map<string, NonCalculable>>();
-  for (const nonCalculable of nonCalculables(simulation).sort((a, b) => a.annee - b.annee)) {
-    const raisons = parChamp.get(nonCalculable.cible.champ) ?? new Map<string, NonCalculable>();
-    const retenue = raisons.get(nonCalculable.code);
-    if (!retenue || plusGraveDuMemeCode(nonCalculable, retenue)) raisons.set(nonCalculable.code, nonCalculable);
-    parChamp.set(nonCalculable.cible.champ, raisons);
-  }
-  return new Map([...parChamp].map(([champ, raisons]) => [champ, [...raisons.values()].map((r) => r.raison)]));
+  const regroupees = raisonsRegroupees(simulation);
+  const memeSignalement = (a: NonCalculable, b: NonCalculable) => a.cible.champ === b.cible.champ && a.motif.code === b.motif.code;
+  const premieres = regroupees.filter((n) => !regroupees.some((autre) => memeSignalement(n, autre) && autre.motif.annee < n.motif.annee));
+  const parChamp = new Map<Cible['champ'], readonly string[]>();
+  for (const { raison, cible } of sansDoublon(premieres)) parChamp.set(cible.champ, [...(parChamp.get(cible.champ) ?? []), raison]);
+  return parChamp;
 }

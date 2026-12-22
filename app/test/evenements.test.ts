@@ -19,7 +19,7 @@ describe('événements d’un scénario sur sa courbe', () => {
     expect(lister(evenementsDuScenario(simulation, scenario('Acheter la résidence principale')))).toEqual([
       [2027, 'Achat\u202f: Résidence principale'],
       [2035, 'Revente\u202f: Résidence principale'],
-      [2035, 'Achat\u202f: Résidence suivante'],
+      [2035, 'Achat\u202f: Logement à la retraite'],
     ]);
   });
 
@@ -42,7 +42,7 @@ describe('événements d’un scénario sur sa courbe', () => {
 
   it('cite tous les événements d’une année', () => {
     const evenements = evenementsDuScenario(simulation, scenario('Acheter la résidence principale'));
-    expect(textesEn(evenements, 2035)).toEqual(['Revente\u202f: Résidence principale', 'Achat\u202f: Résidence suivante']);
+    expect(textesEn(evenements, 2035)).toEqual(['Revente\u202f: Résidence principale', 'Achat\u202f: Logement à la retraite']);
     expect(textesEn(evenements, 2036)).toEqual([]);
   });
 });

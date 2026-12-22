@@ -8,6 +8,7 @@ const nonProposes = (page: Page) => region(page, 'Scénarios non proposés');
 const raison = (page: Page, texte: string) => nonProposes(page).getByRole('button', { name: `Modifier la saisie\u202f: ${texte}`, exact: true });
 const pastilles = (page: Page) => page.getByRole('button', { name: /^Hypothèse non valide/ });
 const sansTitre = (l: Locator) => l.locator('section:not([aria-labelledby])');
+const hauteurTouchable = (l: Locator) => l.evaluate((e) => parseFloat(getComputedStyle(e, '::after').height));
 const titres = (l: Page | Locator) => l.getByRole('heading').evaluateAll((els) => els.map((e) => [Number(e.tagName.slice(1)), e.textContent]));
 
 test('titre chaque section de la Synthèse et de la Retraite', async ({ page }) => {
@@ -32,7 +33,6 @@ test('titre chaque section de la Synthèse et de la Retraite', async ({ page }) 
 });
 
 const MARCHE = [
-  [3, 'Prudent, krach en 2027'],
   [3, 'Taux saisis'],
   [3, 'Événement de marché'],
 ];
@@ -46,7 +46,7 @@ test('titre chaque section de la Saisie et de la feuille Hypothèses, avec un co
   const main = page.getByRole('main');
   for (const [nom, attendus] of [
     ['Ménage', [[2, 'Ménage']]],
-    ['Résidence', [[2, 'Logement actuel'], [2, 'Logement à la retraite']]],
+    ['Logement', [[2, 'Logement à acquérir'], [2, 'Logement à la retraite']]],
     ['Locatifs', [[2, 'Studio']]],
     ['Marché', [[2, 'Hypothèses de marché'], ...MARCHE]],
   ] as const) {
@@ -79,7 +79,7 @@ test('titre chaque section de la feuille de détail', async ({ page }) => {
     [3, 'Résultats en 2059'],
     [3, 'Chronologie'],
     [3, 'Achat en 2027\u202f: Résidence principale'],
-    [3, 'Achat en 2035\u202f: Résidence suivante'],
+    [3, 'Achat en 2035\u202f: Logement à la retraite'],
     [3, 'Placements'],
   ]);
 });
@@ -90,7 +90,7 @@ test('distingue titre, texte courant et texte secondaire', async ({ page }) => {
   const titre = await style(page.getByRole('heading', { level: 2, name: 'Classement en 2059' }));
   for (const autre of await page.locator('main section h2').all()) expect(await style(autre)).toEqual(titre);
   const courant = await style(page.getByRole('list', { name: 'Scénarios', exact: true }).locator('[data-nom]').first());
-  const secondaire = await style(nonProposes(page).getByText(/^Locataire \+ bien locatif/));
+  const secondaire = await style(page.locator('main label').filter({ hasText: 'Horizon' }).locator('span').last());
   expect(parseFloat(titre[0]!)).toBeGreaterThan(parseFloat(courant[0]!));
   expect(courant[1]).not.toBe(secondaire[1]);
 });
@@ -114,14 +114,15 @@ test('écrit tous les textes avec un contraste d’au moins 4,5:1', async ({ pag
   }
 });
 
-test('regroupe par raison les scénarios non proposés', async ({ page }) => {
+test('montre une fois chaque raison des scénarios non proposés, sans citer les scénarios @largeurs', async ({ page }) => {
   await remplirParcours(page);
   for (const nom of ['Synthèse', 'Retraite']) {
     await onglet(page, nom).click();
-    await expect(nonProposes(page).getByRole('listitem')).toHaveText([
-      'Aucun déménagement saisiAcheter puis louer la résidence principale',
-      'Aucun bien locatif saisiLocataire + bien locatif, Investir avant d’habiter, Résidence principale puis locatif',
-    ]);
+    await expect(nonProposes(page).getByRole('listitem')).toHaveText(['Aucun déménagement saisi', 'Aucun bien locatif saisi']);
+    for (const bouton of await nonProposes(page).getByRole('button').all()) {
+      await expect(bouton).toHaveAccessibleDescription('');
+      expect(await hauteurTouchable(bouton)).toBeGreaterThanOrEqual(44);
+    }
     expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
     expect(await textesSous12px(page)).toBe(0);
   }
@@ -138,11 +139,11 @@ test('mène de la raison au champ à remplir, à la souris comme au clavier', as
   await onglet(page, 'Retraite').click();
   await raison(page, 'Aucun déménagement saisi').focus();
   await page.keyboard.press('Enter');
-  await expect(section(page, 'Résidence')).toBeChecked();
-  const ville = region(page, 'Logement à la retraite').getByRole('combobox', { name: 'Ville' });
-  await expect(ville).toBeFocused();
-  await expect(ville).toBeInViewport();
-  const sousLaBarre = await ville.evaluate((e) => e.getBoundingClientRect().bottom > document.querySelector('nav')!.getBoundingClientRect().top);
+  await expect(section(page, 'Logement')).toBeChecked();
+  const demenagement = region(page, 'Logement à la retraite').getByRole('combobox', { name: 'Déménagement prévu' });
+  await expect(demenagement).toBeFocused();
+  await expect(demenagement).toBeInViewport();
+  const sousLaBarre = await demenagement.evaluate((e) => e.getBoundingClientRect().bottom > document.querySelector('nav')!.getBoundingClientRect().top);
   expect(sousLaBarre).toBe(false);
 });
 
@@ -155,7 +156,7 @@ test('ouvre les paramètres avancés qui cachent le champ à remplir, une seule 
   await expect(section(page, 'Ménage')).toBeChecked();
   const depart = page.getByRole('textbox', { name: 'Départ à la retraite' });
   await expect(depart).toBeFocused();
-  await section(page, 'Résidence').check();
+  await section(page, 'Logement').check();
   await section(page, 'Ménage').check();
   await expect(depart).toBeHidden();
   await onglet(page, 'Synthèse').click();
@@ -171,7 +172,10 @@ test('explique les hypothèses non valides et mène au champ à corriger @largeu
   for (const nom of ['Synthèse', 'Retraite']) {
     await onglet(page, nom).click();
     const lignes = region(page, 'Hypothèses non valides').getByRole('listitem');
-    await expect(lignes.first()).toHaveText(/^En 2027, votre logement dépasse votre budget de [\d\u202f]+€ par mois.*Rester locataire/);
+    await expect(lignes.first()).toHaveText(/^En 2027, votre logement dépasse votre budget de [\d\u202f]+€ par mois$/);
+    await expect(lignes.first().getByRole('button')).toHaveAccessibleDescription('');
+    const sansMontant = (await lignes.allTextContents()).map((raison) => raison.replace(/[\d\u202f]+€/, ''));
+    expect(new Set(sansMontant).size).toBe(sansMontant.length);
     await expect(lignes.getByRole('button')).toHaveCount(await lignes.count());
     await expect(page.getByText(/HCSF|impossible/i)).toHaveCount(0);
     expect(await textesHorsColonne(page)).toEqual([]);
@@ -222,7 +226,7 @@ test('signale le chiffre du bon bien locatif jusqu’à sa correction @largeurs'
 
   await onglet(page, 'Synthèse').click();
   const ligne = region(page, 'Hypothèses non valides').getByRole('listitem');
-  await expect(ligne).toHaveText(/^Taux d’endettement trop élevé\u202f: [\d,]+% pour 35% au plusLocataire \+ Deux-pièces$/);
+  await expect(ligne).toHaveText(/^Taux d’endettement trop élevé\u202f: [\d,]+% pour 35% au plus$/);
   await expect(page.getByRole('list', { name: 'Scénarios', exact: true }).getByRole('button', { name: 'Détail\u202f: Locataire + Studio' })).toBeVisible();
   await ligne.getByRole('button').click();
   await expect(prix).toBeFocused();
@@ -238,7 +242,7 @@ test('signale le chiffre du bon bien locatif jusqu’à sa correction @largeurs'
 
 test('affiche sans débordement le montant de la raison la plus longue @largeurs', async ({ page }) => {
   await remplirSaisie(page);
-  await section(page, 'Résidence').check();
+  await section(page, 'Logement').check();
   const suivant = region(page, 'Logement à la retraite');
   await suivant.getByRole('textbox', { name: 'Prix d’achat', exact: true }).fill('9000000');
   const longue = /^En \d{4}, votre épargne disponible et la revente de votre logement ne couvriront pas les frais d’achat\u202f: il manquera [\d,\u202f]+(k|M)?€$/;

@@ -95,3 +95,103 @@ describe('invariants de la simulation', () => {
     );
   });
 });
+
+const reventePuisLocation = (rendement: fc.Arbitrary<number>) =>
+  fc
+    .record({
+      enveloppe: fc.constantFrom('pea' as const, 'assurance-vie' as const, 'compte-titres' as const),
+      prix: fc.integer({ min: 80_000, max: 600_000 }),
+      prixDuRachat: fc.integer({ min: 20_000, max: 400_000 }),
+      partApport: fc.integer({ min: 10, max: 60 }),
+      epargneRestante: fc.integer({ min: 0, max: 100_000 }),
+      budgetMensuel: fc.integer({ min: 2_500, max: 6_000 }),
+      fraisRevente: taux(0, 1_000),
+      hausses: fc.array(taux(-2_500, 800), { minLength: 10, maxLength: 10 }),
+      rendement,
+      inflation: taux(0, 400),
+      rang: fc.integer({ min: 1, max: 9 }),
+      loyerMensuel: fc.integer({ min: 0, max: 2_000 }),
+    })
+    .map(({ enveloppe, prix, prixDuRachat, partApport, epargneRestante, budgetMensuel, fraisRevente, hausses, rendement: rendementPlacements, inflation, rang, loyerMensuel }) => {
+      const anneeDepart = 2027;
+      const annee = anneeDepart + rang;
+      const bien = { nom: 'T3', prix, taxeFonciere: 1_000, copropriete: 1_200, entretien: 800, assuranceHabitation: 250, fraisRevente, grosTravaux: 0 };
+      const pret = { type: 'acheter' as const, fraisGarantie: 2_000, fraisFormalites: 0, tauxAnnuel: 0.034, dureeMois: 300, assurances: [{ taux: 0.003, quotite: 1 }] };
+      const apport = (prix * partApport) / 100;
+      const achat = { ...pret, annee: anneeDepart, bien: 'T3', apport };
+      const logement = { loyerMensuel, chargesMensuelles: 80 };
+      const vente = { type: 'revendre' as const, annee, bien: 'T3' };
+      const entree = (evenements: Entree['scenarios'][number]['evenements']): Entree => ({
+        anneeDepart,
+        menage: { personnes: 1, trancheMarginale: 0.3, budgetMensuel, epargne: apport + epargneRestante, epargnePrecaution: 0, revenusMensuels: [20_000] },
+        logement,
+        biens: [bien, { ...bien, nom: 'T4', prix: prixDuRachat }],
+        hypotheses: hausses.map((haussePrixImmobilier) => ({ rendementPlacements, inflation, hausseLoyers: 0, tauxLivret: 0, haussePrixImmobilier })),
+        baremes: BAREMES,
+        scenarios: [{ nom: 'Acheter', enveloppe, evenements }],
+      });
+      return {
+        annee,
+        indice: (1 + inflation) ** rang,
+        garder: entree([achat]),
+        louer: entree([achat, vente, { type: 'demenager', annee, logement }]),
+        racheter: entree([achat, vente, { ...pret, annee, bien: 'T4' }]),
+      };
+    });
+
+describe('invariants d’une revente suivie d’une location', () => {
+  const premier = (entree: Entree) => simuler(entree).scenarios[0]!;
+  const avantLaVente = (garder: Entree, annee: number) => {
+    const s = premier(garder);
+    return s.faisable ? s.trajectoire.find((p) => p.annee === annee - 1)!.courants : null;
+  };
+  const sansRendement = reventePuisLocation(fc.constant(0));
+
+  it('sans rendement, le patrimoine ne change l’année de la revente que des versements du ménage', async () => {
+    let produitsNegatifs = 0;
+    await fc.assert(
+      fc.property(sansRendement, ({ annee, louer }) => {
+        const s = premier(louer);
+        if (!s.faisable) return;
+        const [avant, apres] = [annee - 1, annee].map((a) => s.trajectoire.find((p) => p.annee === a)!);
+        if (avant!.courants.immobilier < 0) produitsNegatifs++;
+        expect(apres!.courants.immobilier).toBe(0);
+        expect(apres!.courants.netLiquidable).toBeCloseTo(avant!.courants.netLiquidable + apres!.versements, 5);
+      }),
+      { numRuns: 1000 },
+    );
+    expect(produitsNegatifs).toBeGreaterThan(20);
+  });
+
+  it('sans rendement, la vente n’écarte le scénario que si les placements ne comblent pas le manque, du montant qui reste dû', async () => {
+    let manques = 0;
+    await fc.assert(
+      fc.property(sansRendement, ({ annee, indice, garder, louer }) => {
+        const avant = avantLaVente(garder, annee);
+        if (avant === null || Math.abs(avant.netLiquidable) < 0.01) return;
+        const s = premier(louer);
+        const raison = s.faisable ? null : s.raison;
+        expect(raison?.code === 'vente-inferieure-au-pret').toBe(avant.netLiquidable < 0);
+        if (raison?.code !== 'vente-inferieure-au-pret') return;
+        manques++;
+        expect(raison).toEqual({ code: 'vente-inferieure-au-pret', annee, bien: 'T3', montant: expect.closeTo(-avant.netLiquidable / indice, 5) });
+      }),
+      { numRuns: 1000 },
+    );
+    expect(manques).toBeGreaterThan(20);
+  });
+
+  it('n’est jamais écarté par la vente quand la même vente suivie d’un rachat est faisable', async () => {
+    let produitsNegatifs = 0;
+    await fc.assert(
+      fc.property(reventePuisLocation(taux(-1_000, 1_000)), ({ annee, garder, louer, racheter }) => {
+        if (!premier(racheter).faisable) return;
+        if ((avantLaVente(garder, annee)?.immobilier ?? 0) < 0) produitsNegatifs++;
+        const s = premier(louer);
+        expect(s.faisable ? null : s.raison.code).not.toBe('vente-inferieure-au-pret');
+      }),
+      { numRuns: 1000 },
+    );
+    expect(produitsNegatifs).toBeGreaterThan(20);
+  });
+});

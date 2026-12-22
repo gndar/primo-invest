@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { champsDe, champsLocatif, champsMenage, champsResidence, champsSuivante, type Champ } from '../src/saisie/champs';
+import { champsDe, champsLocatif, champsLogementAAcquerir, champsMenage, champsLogementALaRetraite, type Champ } from '../src/saisie/champs';
 import { CHAMPS_MARCHE } from '../src/saisie/champsMarche';
 import { modifier } from '../src/saisie/modification';
 import { retablir } from '../src/saisie/propositions';
@@ -24,7 +24,7 @@ describe('faire réapparaître un champ', () => {
 
   it('rend sa valeur par défaut à un mobilier refusé, quand on rétablit les biens locatifs', () => {
     const apres = retablir(avecMobilier(nu, 60000), (s) => champsLocatif(s, 0), ANNEE);
-    expect(apres.locatifs[0]?.regime).toBeNull();
+    expect(apres.locatifs?.[0]?.regime).toBeNull();
     expect(verifier(apres, ANNEE)).toEqual([]);
   });
 
@@ -40,9 +40,9 @@ describe('faire réapparaître un champ', () => {
 
   it('garde une valeur refusée tant que son champ reste affiché ou masqué', () => {
     const refusee = ecrire(SAISIE_COMPLETE, 'locatifs.0.cfe', 60000);
-    expect(modifier(refusee, ecrire(refusee, 'menage.age', 33), ANNEE).locatifs[0]?.cfe).toBe(60000);
+    expect(modifier(refusee, ecrire(refusee, 'menage.age', 33), ANNEE).locatifs?.[0]?.cfe).toBe(60000);
     const masquee = ecrire(refusee, 'locatifs.0.regime', 'reel-foncier');
-    expect(modifier(refusee, masquee, ANNEE).locatifs[0]?.cfe).toBe(60000);
+    expect(modifier(refusee, masquee, ANNEE).locatifs?.[0]?.cfe).toBe(60000);
   });
 });
 
@@ -72,7 +72,7 @@ describe('rétablir une saisie acceptée', () => {
       fc.property(saisies, (s) => {
         if (verifier(s, ANNEE).length > 0) return;
         acceptees += 1;
-        for (const section of [champsMenage, champsResidence, champsSuivante, (x: Saisie) => champsLocatif(x, 0)]) {
+        for (const section of [champsMenage, champsLogementAAcquerir, champsLogementALaRetraite, (x: Saisie) => champsLocatif(x, 0)]) {
           const apres = retablir(s, section, ANNEE);
           expect(verifier(apres, ANNEE).map((e) => [e.id, e.message])).toEqual([]);
           expect(retablir(apres, section, ANNEE)).toBe(apres);

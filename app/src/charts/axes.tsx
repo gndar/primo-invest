@@ -3,34 +3,22 @@ import { CartesianGrid, XAxis, YAxis } from 'recharts';
 import { axe } from '../format';
 import { border, chart, color, type } from '../tokens/tokens';
 import styles from './charts.module.css';
+import { echelle, graduationsAnnees } from './echelle';
 
 export const marges = { top: chart.marginTop, right: chart.marginRight, bottom: 0, left: 0 };
 
 export type Fenetre = { readonly debut: number; readonly fin: number };
 
-export function echelle(min: number, max: number) {
-  const etendue = Math.max(max, -min);
-  const pas = etendue > 1_500_000 ? 500_000 : etendue > 600_000 ? 250_000 : etendue > 250_000 ? 100_000 : 50_000;
-  const bas = Math.min(0, Math.floor(min / pas) * pas);
-  const haut = Math.max(pas, Math.ceil(max / pas) * pas);
-  const graduations: number[] = [];
-  for (let v = bas; v <= haut; v += pas) graduations.push(v);
-  return { domaine: [bas, haut] as [number, number], graduations };
-}
-
 export function axes({ min, max, fenetre }: { min: number; max: number; fenetre: Fenetre }) {
   const e = echelle(min, max);
-  const span = fenetre.fin - fenetre.debut;
-  const tous = span >= 20 ? 10 : 5;
-  const annees = Array.from({ length: Math.floor(span / tous) + 1 }, (_, i) => fenetre.debut + i * tous);
   return [
-    <CartesianGrid key="grille" vertical={false} stroke={color.border} strokeWidth={border.hairline} />,
+    <CartesianGrid key="grille" vertical={false} horizontalValues={e.graduations} stroke={color.border} strokeWidth={border.hairline} />,
     <XAxis
       key="x"
       dataKey="annee"
       type="number"
       domain={[fenetre.debut, fenetre.fin]}
-      ticks={annees}
+      ticks={graduationsAnnees(fenetre)}
       tickLine={false}
       axisLine={false}
       interval={0}
@@ -39,7 +27,7 @@ export function axes({ min, max, fenetre }: { min: number; max: number; fenetre:
           x={Number(p.x)}
           y={Number(p.y)}
           dy={type.meta.size}
-          textAnchor={p.payload.value === fenetre.debut ? 'start' : p.payload.value === fenetre.fin ? 'end' : 'middle'}
+          textAnchor="middle"
           fill={color.textTertiary}
           fontSize={type.meta.size}
         >
@@ -57,7 +45,6 @@ export function axes({ min, max, fenetre }: { min: number; max: number; fenetre:
       axisLine={false}
       tickFormatter={axe}
       interval={0}
-      allowDataOverflow
     />,
   ];
 }

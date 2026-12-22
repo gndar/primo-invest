@@ -1,14 +1,14 @@
 import { euros } from '../format';
 import { coutAchat, periodeEvenementMarche, REGIMES_MEUBLES, type RegimeFiscal, type Periode } from '../moteur/simuler';
-import { AGES_DEPART, anneesAvantRetraite, BAREME, champMenage, champsDe, DUREES_RETRAITE, nomLocatif, valeurEffective, type Champ, type IdChamp, type Onglet } from './champs';
+import { AGES_DEPART, anneesAvantRetraite, BAREME, champMenage, champsDe, conditionPea, departMinimal, DUREES_RETRAITE, nomLocatif, valeurEffective, type Champ, type IdChamp, type Onglet } from './champs';
 import { champsMarcheUtiles, type IdMarche } from './champsMarche';
 import { refus } from './controle';
 import { aDeux, demenage } from './effet';
 import type { EvenementMarcheSaisi } from './marche';
-import { LOCATIFS_MAX, type Menage, type Saisie } from './saisie';
+import { biensLocatifs, LOCATIFS_MAX, type Menage, type Saisie } from './saisie';
 
 export const NOM_RESIDENCE = 'Résidence principale';
-export const NOM_SUIVANTE = 'Résidence suivante';
+export const NOM_LOGEMENT_A_LA_RETRAITE = 'Logement à la retraite';
 
 export type IdErreur = IdChamp | IdMarche | 'locatifs';
 
@@ -44,7 +44,7 @@ export function limitesRetraite(s: Saisie, anneeDepart: number): LimitesRetraite
   const { age, depart, duree, avance } = nombresMenage(s);
   if (age === null || depart === null || duree === null) return { depart: AGES_DEPART, duree: DUREES_RETRAITE };
   const anneesJusquaFinEvenementsMarche = Math.max(anneeDepart, ...s.marche.evenementsMarche.map((e) => periodeEvenementMarche(e).fin)) - anneeDepart + 1;
-  const demenagement = demenage(s) ? (typeof s.suivante.age === 'number' ? s.suivante.age : age + 1) : age;
+  const demenagement = demenage(s) ? (typeof s.logementALaRetraite.age === 'number' ? s.logementALaRetraite.age : age + 1) : age;
   return {
     depart: { min: Math.max(AGES_DEPART.min, demenagement + avance, anneesJusquaFinEvenementsMarche - duree + age), max: AGES_DEPART.max },
     duree: { min: Math.max(DUREES_RETRAITE.min, anneesJusquaFinEvenementsMarche - (depart - age)), max: DUREES_RETRAITE.max },
@@ -59,7 +59,7 @@ function erreurEvenementsMarche(evenementsMarche: readonly EvenementMarcheSaisi[
 }
 
 function contexte(s: Saisie, id: IdErreur): string {
-  if (id.startsWith('suivante.')) return ' du logement à la retraite';
+  if (id.startsWith('logementALaRetraite.')) return ' du logement à la retraite';
   if (id.startsWith('marche.evenementsMarche.')) return ' l’année du krach';
   const rang = /^locatifs\.(\d+)\./.exec(id)?.[1];
   return rang === undefined ? '' : ` de « ${nomLocatif(s, Number(rang))} »`;
@@ -112,18 +112,30 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
     });
   }
   const enveloppe = valide('menage.enveloppe');
-  const avance = anneesAvantRetraite(enveloppe);
-  const condition = enveloppe === 'pea' ? ' avec un PEA' : '';
-  croiser(['menage.age', 'menage.depart'], (age = 0, depart = 0) => {
-    if (depart < age + avance) refuser('menage.depart', `Au moins ${ans(avance)} après votre âge actuel${condition}`);
+  croiser(['menage.age'], (age = 0) => {
+    if (demenage(s) && departMinimal(age, null, true) > AGES_DEPART.max) refuser('logementALaRetraite.demenagement', `À ${ans(age)}, répondez « Non »\u202f: un déménagement doit précéder la retraite, à ${ans(AGES_DEPART.max)} au plus`);
   });
-  if (demenage(s)) {
-    croiser(['suivante.age', 'menage.age', 'menage.depart'], (demenagement = 0, age = 0, depart = 0) => {
-      if (demenagement <= age) refuser('suivante.age', `Après votre âge actuel, ${ans(age)}`);
-      else if (demenagement > depart - avance) refuser('suivante.age', `Au moins ${ans(avance)} avant la retraite${condition}`);
+  const demenagementPossible = demenage(s) && !erreurs.has('logementALaRetraite.demenagement');
+  croiser(['menage.age', 'menage.depart'], (age = 0, depart = 0) => {
+    const minimum = departMinimal(age, null, demenagementPossible);
+    if (depart < minimum) refuser('menage.depart', `Au moins ${ans(minimum - age)} après votre âge actuel${demenagementPossible ? ' avec un déménagement' : ''}`);
+    else if (depart < departMinimal(age, enveloppe, demenagementPossible)) refuser('menage.enveloppe', conditionPea(demenagementPossible));
+  });
+  if (demenagementPossible) {
+    const placement = valide('menage.enveloppe');
+    const avance = anneesAvantRetraite(placement);
+    croiser(['logementALaRetraite.age', 'menage.age'], (demenagement = 0, age = 0) => {
+      if (demenagement <= age) refuser('logementALaRetraite.age', `Après votre âge actuel, ${ans(age)}`);
+    });
+    croiser(['logementALaRetraite.age', 'menage.depart'], (demenagement = 0, depart = 0) => {
+      if (demenagement > depart - avance) refuser('logementALaRetraite.age', `Au moins ${ans(avance)} avant la retraite${placement === 'pea' ? ' avec un PEA' : ''}`);
     });
   }
-  for (const [groupe, locatif] of [['residence', false] as const, ...s.locatifs.map((_, i) => [`locatifs.${i}` as const, true] as const)]) {
+  croiser(['logementALaRetraite.surface', 'logementAAcquerir.surface'], (apres = 0, avant = 0) => {
+    const ville = valide('logementALaRetraite.ville');
+    if (apres === avant && ville !== null && ville === valide('logementAAcquerir.ville')) refuser('logementALaRetraite.surface', 'Changez la ville ou la surface\u202f: elles sont identiques à celles du logement à acquérir');
+  });
+  for (const [groupe, locatif] of [['logementAAcquerir', false] as const, ...biensLocatifs(s).map((_, i) => [`locatifs.${i}` as const, true] as const)]) {
     croiser([`${groupe}.apport`, `${groupe}.prix`, `${groupe}.garantie`, `${groupe}.formalites`], (apport = 0, prix = 0, fraisGarantie = 0, fraisFormalites = 0) => {
       const cout = coutAchat({ prix, fraisGarantie, fraisFormalites, locatif, annee: anneeDepart }, BAREME);
       if (apport > cout) refuser(`${groupe}.apport`, `Au plus le coût de l’achat, ${euros(Math.floor(cout))}`);
@@ -132,7 +144,7 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
       if (recuperables > copropriete) refuser(`${groupe}.recuperables`, `Au plus la copropriété, ${euros(copropriete)}`);
     });
   }
-  s.locatifs.forEach((_, i) => {
+  biensLocatifs(s).forEach((_, i) => {
     const regime = valide(`locatifs.${i}.regime`);
     const vacance = erreurs.has('marche.vacance') ? null : s.marche.vacance;
     croiser([`locatifs.${i}.loyer`, `locatifs.${i}.recuperables`], (loyer = 0, recuperables = 0) => {
@@ -143,13 +155,13 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
       if (recettes > plafond) refuser(`locatifs.${i}.regime`, `Réservé aux ${meuble ? 'recettes' : 'loyers'} de ${euros(plafond)} par an au plus, ici ${euros(Math.ceil(recettes))}`);
     });
   });
-  const noms = [NOM_RESIDENCE, NOM_SUIVANTE];
-  s.locatifs.forEach((_, i) => {
+  const noms = [NOM_RESIDENCE, NOM_LOGEMENT_A_LA_RETRAITE];
+  biensLocatifs(s).forEach((_, i) => {
     const nom = String(valide(`locatifs.${i}.nom`) ?? '').trim();
     if (noms.includes(nom)) refuser(`locatifs.${i}.nom`, 'Nom déjà utilisé');
     if (nom !== '') noms.push(nom);
   });
-  if (s.locatifs.length > LOCATIFS_MAX) signaler({ id: 'locatifs', onglet: 'locatifs', libelle: 'Biens locatifs' }, `${LOCATIFS_MAX} biens locatifs au plus`);
+  if (biensLocatifs(s).length > LOCATIFS_MAX) signaler({ id: 'locatifs', onglet: 'locatifs', libelle: 'Biens locatifs' }, `${LOCATIFS_MAX} biens locatifs au plus`);
   croiser(['menage.age', 'menage.depart', 'menage.duree'], (age = 0, depart = 0, duree = 0) => {
     const message = erreurEvenementsMarche(s.marche.evenementsMarche, anneeDepart, finSimulation(anneeDepart, age, depart, duree));
     if (message !== null) signaler({ id: ID_EVENEMENTS_MARCHE, onglet: 'marche', libelle: 'Événement de marché' }, message);

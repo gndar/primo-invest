@@ -1,8 +1,9 @@
 import { TAUX_KRACH, valeursDuProfil, type NomProfil } from '../moteur/simuler';
 import { NOMS_PROFILS, PROFIL_PAR_DEFAUT, TAUX_DU_PROFIL, type EvenementMarcheSaisi } from '../saisie/marche';
-import { ajouterLocatif, SAISIE_VIDE, type Saisie } from '../saisie/saisie';
+import { OUI } from '../saisie/effet';
+import { LOCATIF_VIDE, SAISIE_VIDE, type Saisie } from '../saisie/saisie';
 
-const VERSION = 4;
+const VERSION = 5;
 
 export const TAILLE_MAX = 64 * 1024;
 
@@ -20,7 +21,14 @@ const EVENEMENTS_MARCHE: { readonly [T in EvenementMarcheSaisi['type']]: Require
 
 const libres = (o: object) => Object.fromEntries(Object.keys(o).map((c) => [c, null]));
 
-const MODELE = { ...ajouterLocatif(SAISIE_VIDE), marche: { ...libres(SAISIE_VIDE.marche), profil: new Set(NOMS_PROFILS), valeurs: libres(SAISIE_VIDE.marche.valeurs), evenementsMarche: Object.values(EVENEMENTS_MARCHE) } };
+class OuNull {
+  readonly modele: unknown;
+  constructor(modele: unknown) {
+    this.modele = modele;
+  }
+}
+
+const MODELE = { ...SAISIE_VIDE, locatifs: new OuNull([LOCATIF_VIDE]), marche: { ...libres(SAISIE_VIDE.marche), profil: new Set(NOMS_PROFILS), valeurs: libres(SAISIE_VIDE.marche.valeurs), evenementsMarche: Object.values(EVENEMENTS_MARCHE) } };
 
 const estObjet = (v: unknown): v is Readonly<Record<string, unknown>> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -28,6 +36,7 @@ function ecart(modele: unknown, v: unknown, chemin: string): string | null {
   const inattendue = `Valeur inattendue\u202f: ${chemin}`;
   if (modele === null) return v === null || typeof v === 'string' || Number.isFinite(v) ? null : inattendue;
   if (typeof modele === 'number') return Number.isFinite(v) ? null : inattendue;
+  if (modele instanceof OuNull) return v === null ? null : ecart(modele.modele, v, chemin);
   if (modele instanceof Set) return modele.has(v) ? null : inattendue;
   if (Array.isArray(modele)) {
     if (!Array.isArray(v)) return inattendue;
@@ -58,14 +67,16 @@ const tropVolumineux = (texte: string) => new Blob([texte]).size > TAILLE_MAX;
 
 type Contenu = Readonly<Record<string, unknown>>;
 
-function convertir(contenu: Contenu, version: number, marcheConverti: (marche: Contenu) => Contenu): Contenu {
+function convertir(contenu: Contenu, version: number, saisieConvertie: (saisie: Contenu) => Contenu): Contenu {
   const { saisie } = contenu;
-  const converti = { ...contenu, version };
-  return estObjet(saisie) && estObjet(saisie.marche) ? { ...converti, saisie: { ...saisie, marche: marcheConverti(saisie.marche) } } : converti;
+  return { ...contenu, version, ...(estObjet(saisie) ? { saisie: saisieConvertie(saisie) } : {}) };
 }
 
+const convertirMarche = (contenu: Contenu, version: number, marcheConverti: (marche: Contenu) => Contenu) =>
+  convertir(contenu, version, (saisie) => (estObjet(saisie.marche) ? { ...saisie, marche: marcheConverti(saisie.marche) } : saisie));
+
 const depuisVersion1 = (contenu: Contenu) =>
-  convertir(contenu, 2, ({ stressTests, ...marche }) => ({ ...marche, evenementsMarche: Object.hasOwn(marche, 'evenementsMarche') ? undefined : stressTests }));
+  convertirMarche(contenu, 2, ({ stressTests, ...marche }) => ({ ...marche, evenementsMarche: Object.hasOwn(marche, 'evenementsMarche') ? undefined : stressTests }));
 
 function krachDepuisVersion2(e: unknown): unknown {
   if (!estObjet(e) || e.type !== 'krach') return e;
@@ -73,7 +84,7 @@ function krachDepuisVersion2(e: unknown): unknown {
 }
 
 const depuisVersion2 = (contenu: Contenu) =>
-  convertir(contenu, 3, (marche) => ({ ...marche, evenementsMarche: Array.isArray(marche.evenementsMarche) ? marche.evenementsMarche.map(krachDepuisVersion2) : marche.evenementsMarche }));
+  convertirMarche(contenu, 3, (marche) => ({ ...marche, evenementsMarche: Array.isArray(marche.evenementsMarche) ? marche.evenementsMarche.map(krachDepuisVersion2) : marche.evenementsMarche }));
 
 function profilDeduit(valeurs: Contenu): NomProfil {
   const communs = (nom: NomProfil) => TAUX_DU_PROFIL.filter((cle) => valeursDuProfil(nom)[cle] === valeurs[cle]).length;
@@ -83,13 +94,35 @@ function profilDeduit(valeurs: Contenu): NomProfil {
 }
 
 const depuisVersion3 = (contenu: Contenu) =>
-  convertir(contenu, 4, (marche) => ({ ...marche, profil: Object.hasOwn(marche, 'profil') ? undefined : profilDeduit(estObjet(marche.valeurs) ? marche.valeurs : {}) }));
+  convertirMarche(contenu, 4, (marche) => ({ ...marche, profil: Object.hasOwn(marche, 'profil') ? undefined : profilDeduit(estObjet(marche.valeurs) ? marche.valeurs : {}) }));
+
+function demenagementDeduit(residence: unknown, suivante: Contenu): typeof OUI | null {
+  const avant = estObjet(residence) ? residence : {};
+  return ['ville', 'surface'].some((cle) => (suivante[cle] ?? null) !== null && suivante[cle] !== avant[cle]) ? OUI : null;
+}
+
+const locatifsSansReponse = (locatifs: unknown) => (Array.isArray(locatifs) && locatifs.length === 0 ? null : (locatifs ?? undefined));
+
+const depuisVersion4 = (contenu: Contenu) =>
+  convertir(contenu, 5, ({ residence, suivante, locatifs, ...saisie }) => ({
+    ...saisie,
+    locatifs: locatifsSansReponse(locatifs),
+    logementAAcquerir: Object.hasOwn(saisie, 'logementAAcquerir') ? undefined : residence,
+    logementALaRetraite:
+      estObjet(suivante) && !Object.hasOwn(saisie, 'logementALaRetraite') ? { ...suivante, demenagement: Object.hasOwn(suivante, 'demenagement') ? undefined : demenagementDeduit(residence, suivante) } : undefined,
+  }));
 
 const CONVERSIONS: ReadonlyMap<unknown, (contenu: Contenu) => Contenu> = new Map([
-  [1, (contenu) => depuisVersion3(depuisVersion2(depuisVersion1(contenu)))],
-  [2, (contenu) => depuisVersion3(depuisVersion2(contenu))],
+  [1, depuisVersion1],
+  [2, depuisVersion2],
   [3, depuisVersion3],
+  [4, depuisVersion4],
 ]);
+
+function versionCourante(contenu: Contenu): Contenu {
+  const conversion = CONVERSIONS.get(contenu.version);
+  return conversion ? versionCourante(conversion(contenu)) : contenu;
+}
 
 export function lire(texte: string): Lecture {
   if (tropVolumineux(texte)) return { refus: TROP_VOLUMINEUX };
@@ -100,7 +133,7 @@ export function lire(texte: string): Lecture {
     return { refus: 'Contenu abîmé' };
   }
   if (!estObjet(brut) || !Number.isSafeInteger(brut.version)) return { refus: 'Format inconnu' };
-  const contenu = CONVERSIONS.get(brut.version)?.(brut) ?? brut;
+  const contenu = versionCourante(brut);
   if (contenu.version !== VERSION) return { refus: `Version ${contenu.version} inconnue, cette application lit la version ${VERSION}` };
   const refus = ecart({ version: VERSION, saisie: MODELE }, contenu, '');
   return refus === null ? { saisie: contenu.saisie as Saisie } : { refus };

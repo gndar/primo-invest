@@ -62,7 +62,7 @@ export function erreursParcours({ nom, evenements, anneeDepart, retraiteDebut, a
   for (const v of reventes) {
     const achat = achats.find((a) => a.bien === v.bien);
     if (!achat || achat.annee >= v.annee) erreurs.push(`${nom} : revente de « ${v.bien} » en ${v.annee}, bien non acheté avant`);
-    if (!residences.some((r) => r.annee === v.annee && r.bien !== v.bien)) erreurs.push(`${nom} : revente de « ${v.bien} » en ${v.annee} sans rachat d’une résidence principale la même année`);
+    if (!residences.some((r) => r.annee === v.annee && r.bien !== v.bien)) erreurs.push(...erreursReventeSansRachat(nom, v, achats, residences, demenagements));
     if (evenements.some((e) => e !== v && 'bien' in e && e.bien === v.bien && e.annee >= v.annee)) erreurs.push(`${nom} : événement concernant « ${v.bien} » après sa revente`);
   }
   for (const d of demenagements) {
@@ -72,11 +72,19 @@ export function erreursParcours({ nom, evenements, anneeDepart, retraiteDebut, a
     if (demenagements.filter((d) => 'bien' in d && d.bien === r.bien).length > 1) erreurs.push(`${nom} : un seul retour dans la résidence principale`);
   }
   erreurs.push(...erreursOccupation(nom, evenements, residences));
-  const reouverture = Math.max(...differes.map((a) => a.annee));
+  const reouverture = Math.max(...[...differes, ...reventes].map((e) => e.annee));
   if (avecRetraite && pea && retraiteDebut - reouverture < anneesPea) {
-    erreurs.push(`${nom} : retraite moins de ${anneesPea} ans après la réouverture du PEA`);
+    erreurs.push(`${nom} : retraite moins de ${anneesPea} ans après un achat différé ou une revente avec un PEA`);
   }
   return erreurs;
+}
+
+function erreursReventeSansRachat(nom: string, v: Revendre, achats: readonly Acheter[], residences: readonly Acheter[], demenagements: readonly Demenager[]): string[] {
+  if (!demenagements.some((d) => 'logement' in d && d.annee === v.annee)) return [`${nom} : revente de « ${v.bien} » en ${v.annee} sans rachat d’une résidence principale ni déménagement vers un logement loué la même année`];
+  return [
+    ...achats.filter((a) => a.annee === v.annee).map((a) => `${nom} : achat de « ${a.bien} » en ${a.annee}, l’année d’une revente sans rachat`),
+    ...residences.filter((r) => r.annee > v.annee).map((r) => `${nom} : achat de « ${r.bien} » en ${r.annee}, après une revente sans rachat`),
+  ];
 }
 
 function erreursOccupation(nom: string, evenements: readonly Evenement[], residences: readonly Acheter[]): string[] {

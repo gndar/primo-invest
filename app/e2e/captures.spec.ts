@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 import { animationsFinies, positionDeLAnnee } from './outils';
-import { imposerStagnation, onglet, ouvrirOnglet, remplirParcours, section } from './remplir';
+import { avancer, commencer, GROS_MONTANTS, imposerStagnation, onglet, ouvrirOnglet, PARCOURS_SEUL, remplirParcours, repondreAuxEcrans, saisir, section } from './remplir';
 
 test.skip(process.env.PRIMO_CAPTURES !== '1', 'captures comparées seulement dans le conteneur Linux (ADR 0012)');
 
@@ -20,6 +20,35 @@ test('capture de la page de bienvenue @largeurs', async ({ page }) => {
   await expect(page).toHaveScreenshot('Bienvenue.png');
 });
 
+for (const [nom, precedents, reponses] of [
+  ['revenus', [['Deux personnes', '32']], ['3000', '2800']],
+  ['logement', PARCOURS_SEUL.slice(0, 5), ['Lyon', '60']],
+  ['déménagement', PARCOURS_SEUL.slice(0, 6), []],
+  ['âge au déménagement', [...PARCOURS_SEUL.slice(0, 6), ['Oui']], ['50']],
+  ['logement à la retraite', [...PARCOURS_SEUL.slice(0, 6), ['Oui'], ['50']], ['Nice', '80']],
+  ['locatif', PARCOURS_SEUL.slice(0, 7), []],
+  ['bien locatif', [...PARCOURS_SEUL.slice(0, 7), ['Oui']], ['Lyon', '30']],
+] as const) {
+  test(`capture de l’écran ${nom} du parcours guidé @largeurs`, async ({ page }) => {
+    await commencer(page);
+    await repondreAuxEcrans(page, precedents);
+    await saisir(page, reponses);
+    await page.evaluate(() => document.fonts.ready);
+    if (reponses.length > 0) await expect(avancer(page)).toBeEnabled();
+    await expect(page).toHaveScreenshot(`Parcours ${nom}.png`, { fullPage: true });
+  });
+}
+
+test('capture de l’accord avant de supprimer un bien locatif @largeurs', async ({ page }) => {
+  await commencer(page);
+  await repondreAuxEcrans(page, [...PARCOURS_SEUL.slice(0, 7), ['Oui'], ['Lyon', '30']]);
+  for (let i = 0; i < 2; i += 1) await page.getByRole('button', { name: 'Écran précédent' }).click();
+  await saisir(page, ['Non']);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Supprimer votre bien locatif\u202f?');
+  await expect(page).toHaveScreenshot('Parcours suppression.png', { fullPage: true });
+});
+
 test('capture de l’onglet Scénarios @largeurs', async ({ page }) => {
   await remplirParcours(page);
   await onglet(page, 'Scénarios').click();
@@ -28,7 +57,7 @@ test('capture de l’onglet Scénarios @largeurs', async ({ page }) => {
   await expect(page).toHaveScreenshot('Scénarios.png', { fullPage: true });
 });
 
-for (const [nom, titre] of [['Résidence', 'Logement actuel'], ['Locatifs', 'Studio']] as const) {
+for (const [nom, titre] of [['Logement', 'Logement à acquérir'], ['Locatifs', 'Studio']] as const) {
   test(`capture de la section ${nom} de la Saisie @largeurs`, async ({ page }) => {
     await ouvrirOnglet(page, 'Saisie');
     await section(page, nom).check();
@@ -96,7 +125,7 @@ test('capture de la feuille Hypothèses de marché avec un autre profil seulemen
   const feuille = page.getByRole('dialog', { name: 'Hypothèses de marché' });
   await animationsFinies(page);
   await feuille.getByRole('radio', { name: 'Pessimiste' }).check();
-  await expect(feuille.getByRole('heading', { level: 3, name: 'Pessimiste', exact: true })).toBeVisible();
+  await expect(feuille.getByRole('radio', { name: 'Pessimiste' })).toBeChecked();
   await expect(page).toHaveScreenshot('Hypothèses-Pessimiste.png');
 });
 
@@ -113,4 +142,22 @@ test('capture des événements sur le graphique de la Synthèse @largeurs', asyn
   await page.mouse.move(x, y);
   await expect(graphique.getByRole('status')).toHaveText(/Déménagement\s*$/);
   await expect(graphique).toHaveScreenshot('Synthèse-événements-lus.png');
+});
+
+test('capture des trois graphiques avec de gros montants @largeurs', async ({ page }) => {
+  await remplirParcours(page, GROS_MONTANTS);
+  for (const [nom, titre] of [['Synthèse', /^Patrimoine net liquidable en/], ['Retraite', /^Capital restant en/]] as const) {
+    await onglet(page, nom).click();
+    await page.evaluate(() => document.fonts.ready);
+    const graphique = page.getByRole('region', { name: titre });
+    await expect(graphique.locator('svg.recharts-surface')).toBeVisible();
+    await animationsFinies(page);
+    await expect(graphique).toHaveScreenshot(`${nom}-gros-montants.png`);
+  }
+  await onglet(page, 'Synthèse').click();
+  await page.getByRole('button', { name: 'Détail\u202f: Acheter la résidence principale' }).click();
+  const detail = page.getByRole('dialog');
+  await expect(detail.locator('svg.recharts-surface')).toBeVisible();
+  await animationsFinies(page);
+  await expect(page).toHaveScreenshot('Synthèse-détail-gros-montants.png');
 });

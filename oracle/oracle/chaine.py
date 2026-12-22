@@ -148,8 +148,13 @@ def valider_chaine(entree: dict, scenario: dict) -> dict:
                 continue
             if loue(nom, y - 1):
                 raise SaisieInvalide("revente d'un bien loué l'année précédente")
-            if not any(a["annee"] == y and a["bien"] in residences and a["bien"] != nom for a in achats):
-                raise SaisieInvalide("revente non suivie d'un achat de résidence la même année")
+            rachat = any(a["annee"] == y and a["bien"] in residences and a["bien"] != nom for a in achats)
+            if not rachat and not any(e["annee"] == y for e in demenagements):
+                raise SaisieInvalide("revente non suivie d'un achat de résidence ou d'un déménagement la même année")
+            if not rachat and any(a["annee"] > y and a["bien"] in residences for a in achats):
+                raise SaisieInvalide("achat de résidence des années après une revente")
+            if not rachat and retraite is not None and scenario["enveloppe"] == "pea" and retraite - y < ANS_PEA_AVANT_RETRAITE:
+                raise SaisieInvalide("revente suivie d'une location moins de 5 ans avant la retraite en PEA")
             if occupe == nom:
                 occupe = None
         for achat in achats:
@@ -519,7 +524,7 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
         annee = depart + i
         inflation_passee = produit([x["inflation"] for x in hypotheses[:i]])
         loyers_passes = produit([x["hausseLoyers"] for x in hypotheses[:i]])
-        impot_achat = ZERO
+        impot_placements_vendus = ZERO
         if i > 0:
             produit_revente = ZERO
             for d in detenus:
@@ -529,8 +534,8 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
             if achetes:
                 nouveau = achetes[0]
                 prix = nouveau.bien["prix"] * produit([x["haussePrixImmobilier"] for x in hypotheses[:i]])
-                impot_achat = impot_liquidation(placements, i - ouverture, tranche)
-                liquidation = placements.valeur - impot_achat
+                impot_placements_vendus = impot_liquidation(placements, i - ouverture, tranche)
+                liquidation = placements.valeur - impot_placements_vendus
                 epargne = liquidation + produit_revente
                 charges_credit = sum((d.m + d.assurance for d in detenus if d is not nouveau and d.detenu(annee) and d.echeance_restante()), ZERO)
                 loyers_hcsf = sum((d.location["loyerMensuel"] for d in detenus if d.loue(annee)), ZERO) * loyers_passes
@@ -543,6 +548,19 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
                 placements.annee_plafond = plafond
                 placements.verser(epargne - nouveau.faits["apport"], annee)
                 ouverture = i
+            elif produit_revente < 0:
+                impot_placements_vendus = impot_liquidation(placements, i - ouverture, tranche)
+                reste = placements.valeur - impot_placements_vendus + produit_revente
+                if reste < 0:
+                    vendu = next(d for d in detenus if d.revente == annee)
+                    return infaisable(nom, "vente-inferieure-au-pret", annee, vendu.nom, montant=-reste / inflation_passee)
+                plafond = placements.annee_plafond
+                placements = Placements(scenario["enveloppe"], personnes)
+                placements.annee_plafond = plafond
+                placements.verser(reste, annee)
+                ouverture = i
+            else:
+                placements.verser(produit_revente, annee)
 
         occupe = plan["occupants"][annee]
         budget = menage["budgetMensuel"] * inflation_passee
@@ -582,7 +600,7 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
             "versementsMensuels": verse,
             "grosTravaux": gros_travaux,
             "impots": impots_placements + foncier + bic + impot_revente,
-            "impotsAnnee": impot_achat + foncier + bic + cfe,
+            "impotsAnnee": impot_placements_vendus + foncier + bic + cfe,
             "courants": {"liquide": liquide, "immobilier": immobilier, "netLiquidable": net},
             "constants": {"liquide": liquide / deflateur, "immobilier": immobilier / deflateur, "netLiquidable": net / deflateur},
         }

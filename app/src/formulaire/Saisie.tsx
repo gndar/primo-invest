@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { champsLocatif, champsMenage, champsResidence, champsSuivante, nomLocatif, type Champ, type Onglet } from '../saisie/champs';
+import { champsLocatif, champsLogementAAcquerir, champsMenage, champsLogementALaRetraite, nomLocatif, type Champ, type Onglet } from '../saisie/champs';
 import { marcheAffiche } from '../saisie/champsMarche';
 import type { Cible, Signalements } from '../saisie/cibles';
 import { Partager } from '../partage/Partager';
 import { retablir, type ChampsDeSection } from '../saisie/propositions';
-import { ajouterLocatif, LOCATIFS_MAX, retirerLocatif, type Saisie as SaisieMenage } from '../saisie/saisie';
+import { ajouterLocatif, biensLocatifs, LOCATIFS_MAX, retirerLocatif, type Saisie as SaisieMenage } from '../saisie/saisie';
 import { fenetreDe, type Erreur } from '../saisie/verifier';
 import { Entete } from '../ui/Entete';
 import { Section } from '../ui/Section';
@@ -17,7 +17,7 @@ import { Retablir } from './Retablir';
 
 const ONGLETS: readonly { value: Onglet; label: string }[] = [
   { value: 'menage', label: 'Ménage' },
-  { value: 'residence', label: 'Résidence' },
+  { value: 'logement', label: 'Logement' },
   { value: 'locatifs', label: 'Locatifs' },
   { value: 'marche', label: 'Marché' },
 ];
@@ -68,17 +68,17 @@ export function Saisie({ saisie, erreurs, signalements, anneeDepart, ongletIniti
       </Entete>
       <Segmented legend="Section" options={ONGLETS} value={onglet} onChange={setOnglet} fill />
       {onglet === 'menage' && <Champs titre="Ménage" champsDeSection={champsMenage} {...edition} />}
-      {onglet === 'residence' && (
+      {onglet === 'logement' && (
         <>
-          <Champs titre="Logement actuel" champsDeSection={champsResidence} {...edition} />
-          <Champs titre="Logement à la retraite" champsDeSection={champsSuivante} {...edition} />
+          <Champs titre="Logement à acquérir" champsDeSection={champsLogementAAcquerir} {...edition} />
+          <Champs titre="Logement à la retraite" champsDeSection={champsLogementALaRetraite} {...edition} />
         </>
       )}
       {onglet === 'locatifs' && (
         <>
-          {saisie.locatifs.map((_, rang) => (
+          {biensLocatifs(saisie).map((_, rang) => (
             <Champs
-              key={`${rang}/${saisie.locatifs.length}`}
+              key={`${rang}/${biensLocatifs(saisie).length}`}
               titre={nomLocatif(saisie, rang)}
               action={
                 <button type="button" className={styles.actionDeSection} onClick={() => onSaisie(retirerLocatif(saisie, rang))}>
@@ -89,7 +89,7 @@ export function Saisie({ saisie, erreurs, signalements, anneeDepart, ongletIniti
               {...edition}
             />
           ))}
-          {saisie.locatifs.length < LOCATIFS_MAX && (
+          {biensLocatifs(saisie).length < LOCATIFS_MAX && (
             <button type="button" className={styles.action} autoFocus={cible === 'locatifs.ajout'} onClick={() => onSaisie(ajouterLocatif(saisie))}>
               Ajouter un bien locatif
             </button>
@@ -97,9 +97,17 @@ export function Saisie({ saisie, erreurs, signalements, anneeDepart, ongletIniti
         </>
       )}
       {onglet === 'marche' && (
-        <Section titre="Hypothèses de marché" className={styles.hypotheses} actions={null}>
-          <ChampsMarche affiche={marcheAffiche(saisie)} fenetre={fenetreDe(saisie, anneeDepart)} erreurs={erreurs} onMarche={(marche) => onSaisie({ ...saisie, marche })} />
-        </Section>
+        <ChampsMarche
+          affiche={marcheAffiche(saisie)}
+          fenetre={fenetreDe(saisie, anneeDepart)}
+          erreurs={erreurs}
+          onMarche={(marche) => onSaisie({ ...saisie, marche })}
+          cadre={(retablir, champs) => (
+            <Section titre="Hypothèses de marché" className={styles.hypotheses} actions={retablir}>
+              {champs}
+            </Section>
+          )}
+        />
       )}
       <button type="button" className={styles.reprendre} onClick={() => onParcours(onglet)}>
         Reprendre le parcours guidé

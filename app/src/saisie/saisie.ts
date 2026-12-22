@@ -11,26 +11,30 @@ const PRET = ['taux', 'dureePret', 'assurance', 'garantie', 'formalites'] as con
 const LOCATION = ['recuperables', 'assuranceBailleur', 'relocation', 'bail'] as const;
 
 const MENAGE_VIDE = groupe('personnes', 'age', 'revenu1', 'revenu2', 'tranche', 'epargne', 'precaution', 'budget', 'pension', 'depart', 'duree', 'mode', 'enveloppe');
-const RESIDENCE_VIDE = groupe(...LOGEMENT, 'apport', ...PRET, 'attente', 'tauxFutur', ...LOCATION);
-const SUIVANTE_VIDE = groupe(...LOGEMENT, 'age');
-const LOCATIF_VIDE = groupe('nom', 'ville', 'surface', 'prix', 'loyer', 'apport', 'regime', 'taxe', 'cfe', 'copropriete', 'entretien', ...PRET, ...LOCATION, 'terrain');
+const LOGEMENT_A_ACQUERIR_VIDE = groupe(...LOGEMENT, 'apport', ...PRET, 'attente', 'tauxFutur', ...LOCATION);
+const LOGEMENT_A_LA_RETRAITE_VIDE = groupe('demenagement', ...LOGEMENT, 'age');
+export const LOCATIF_VIDE = groupe('nom', 'ville', 'surface', 'prix', 'loyer', 'apport', 'regime', 'taxe', 'cfe', 'copropriete', 'entretien', ...PRET, ...LOCATION, 'terrain');
 
 export type Menage = typeof MENAGE_VIDE;
-export type Residence = typeof RESIDENCE_VIDE;
-export type Suivante = typeof SUIVANTE_VIDE;
+export type LogementAAcquerir = typeof LOGEMENT_A_ACQUERIR_VIDE;
+export type LogementALaRetraite = typeof LOGEMENT_A_LA_RETRAITE_VIDE;
 export type Locatif = typeof LOCATIF_VIDE;
+
+export type Habite = 'logementAAcquerir' | 'logementALaRetraite';
+
+export const estHabite = (groupe: string): groupe is Habite => groupe === 'logementAAcquerir' || groupe === 'logementALaRetraite';
 
 export type Saisie = {
   readonly menage: Menage;
-  readonly residence: Residence;
-  readonly suivante: Suivante;
-  readonly locatifs: readonly Locatif[];
+  readonly logementAAcquerir: LogementAAcquerir;
+  readonly logementALaRetraite: LogementALaRetraite;
+  readonly locatifs: readonly Locatif[] | null;
   readonly marche: MarcheSaisi;
 };
 
 export const LOCATIFS_MAX = 3;
 
-export const SAISIE_VIDE: Saisie = { menage: MENAGE_VIDE, residence: RESIDENCE_VIDE, suivante: SUIVANTE_VIDE, locatifs: [], marche: marcheDuProfil(PROFIL_PAR_DEFAUT) };
+export const SAISIE_VIDE: Saisie = { menage: MENAGE_VIDE, logementAAcquerir: LOGEMENT_A_ACQUERIR_VIDE, logementALaRetraite: LOGEMENT_A_LA_RETRAITE_VIDE, locatifs: null, marche: marcheDuProfil(PROFIL_PAR_DEFAUT) };
 
 const estGroupe = (v: unknown): v is Readonly<Record<string, unknown>> => typeof v === 'object' && v !== null;
 
@@ -41,9 +45,15 @@ export const identiques = (a: Saisie, b: Saisie): boolean => memeContenu(a, b);
 
 export const estVide = (s: Saisie): boolean => identiques(s, SAISIE_VIDE);
 
+export const biensLocatifs = (s: Saisie): readonly Locatif[] => s.locatifs ?? [];
+
 export function ajouterLocatif(s: Saisie, locatif: Partial<Locatif> = {}): Saisie {
-  if (s.locatifs.length >= LOCATIFS_MAX) throw new Error(`${LOCATIFS_MAX} biens locatifs au plus`);
-  return { ...s, locatifs: [...s.locatifs, { ...LOCATIF_VIDE, ...locatif }] };
+  const biens = biensLocatifs(s);
+  if (biens.length >= LOCATIFS_MAX) throw new Error(`${LOCATIFS_MAX} biens locatifs au plus`);
+  return { ...s, locatifs: [...biens, { ...LOCATIF_VIDE, ...locatif }] };
 }
 
-export const retirerLocatif = (s: Saisie, rang: number): Saisie => ({ ...s, locatifs: s.locatifs.filter((_, i) => i !== rang) });
+export function retirerLocatif(s: Saisie, rang: number): Saisie {
+  const restants = biensLocatifs(s).filter((_, i) => i !== rang);
+  return { ...s, locatifs: restants.length > 0 ? restants : null };
+}

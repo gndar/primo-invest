@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import type { BrowserContext, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { debordement, textesSous12px } from './outils';
-import { commencer, onglet, remplirParcours, remplirSaisie, repondre, section } from './remplir';
+import { commencer, onglet, remplirParcours, remplirSaisie, repondre, repondreAuxEcrans, saisir, section } from './remplir';
 
 const CLE = 'primo-invest.saisie';
 
@@ -23,7 +23,7 @@ const ouvrirPartage = async (page: Page) => {
 const copierLien = async (page: Page) => {
   await ouvrirPartage(page);
   await page.getByRole('button', { name: 'Copier le lien' }).click();
-  await expect(page.getByRole('status')).toHaveText('Lien copié');
+  await expect(page.getByRole('dialog').getByRole('status')).toHaveText('Lien copié');
   return page.evaluate(() => (window as unknown as { copie: string }).copie);
 };
 
@@ -65,12 +65,11 @@ test('retrouve la saisie complète à l’ouverture suivante', async ({ page }) 
 
 test('conserve une saisie incomplète et reprend le parcours où il s’est arrêté', async ({ page }) => {
   await commencer(page);
-  await repondre(page, 1, ['choix', 'Une personne']);
-  await repondre(page, 2, ['nombre', '41']);
+  await repondre(page, 1, ['Une personne', '41']);
   await page.reload();
   await expect(page.getByText(/^Il manque.*Revenu avant impôt/)).toBeVisible();
   await page.getByRole('button', { name: 'Compléter ma saisie' }).click();
-  await expect(page.getByText('3/10')).toBeVisible();
+  await expect(page.getByText('2/9')).toBeVisible();
 });
 
 test('partage un lien qui redonne les mêmes résultats sur un autre appareil', async ({ page, context }) => {
@@ -153,7 +152,7 @@ test('garde le profil choisi pour « Rétablir » après un rechargement et dans
   for (const p of [page, autre]) {
     await onglet(p, 'Saisie').click();
     await section(p, 'Marché').check();
-    await expect(p.getByRole('heading', { level: 3, name: 'Personnalisé', exact: true })).toBeVisible();
+    await expect(p.getByRole('radio', { name: 'Favorable' })).not.toBeChecked();
     await p.getByRole('button', { name: 'Rétablir les valeurs du profil' }).click();
     await expect(p.getByRole('radio', { name: 'Favorable' })).toBeChecked();
     await expect(p.getByRole('textbox', { name: 'Rendement de la bourse' })).toHaveValue('7');
@@ -179,13 +178,13 @@ test('refuse un lien abîmé sans toucher à la saisie', async ({ page }) => {
 });
 
 test('refuse une saisie conservée illisible et ne l’efface que sur demande', async ({ page }) => {
-  const futur = '{"version":5,"saisie":{}}';
+  const futur = '{"version":6,"saisie":{}}';
   const stocke = () => page.evaluate((c) => localStorage.getItem(c), CLE);
   await page.goto('/');
   await page.evaluate(([c, v]) => localStorage.setItem(c!, v!), [CLE, futur]);
   await page.reload();
   await expect(titre(page)).toHaveText('Saisie conservée illisible');
-  await expect(page.getByRole('alert')).toHaveText('Version 5 inconnue, cette application lit la version 4.');
+  await expect(page.getByRole('alert')).toHaveText('Version 6 inconnue, cette application lit la version 5.');
   expect(await stocke()).toBe(futur);
   await page.getByRole('button', { name: 'Effacer et recommencer' }).click();
   await expect(titre(page)).toHaveText('Bienvenue');
@@ -244,8 +243,8 @@ test('garde une saisie illisible tant que le remplacement par un lien n’est pa
   expect(await stocke()).toBe('abîmé');
   await page.goto(`/${lien}`);
   await page.getByRole('button', { name: 'Remplacer ma saisie' }).click();
-  await expect(page.getByRole('list', { name: 'À corriger' })).toContainText('Personnes');
-  expect(await stocke()).toContain('"version":4');
+  await expect(page.getByRole('list', { name: 'À corriger' })).toContainText('Acheteurs');
+  expect(await stocke()).toContain('"version":5');
 });
 
 test('signale que la saisie n’est pas conservée', async ({ page }) => {
@@ -285,8 +284,9 @@ test('quitte la page de bienvenue quand une autre fenêtre enregistre une répon
   await expect(titre(page)).toHaveText('Bienvenue');
   const autre = await context.newPage();
   await commencer(autre);
-  await repondre(autre, 1, ['choix', 'Une personne']);
-  await expect(page.getByText('2/10')).toBeVisible();
+  await saisir(autre, ['Une personne']);
+  await expect(page.getByText('1/9')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Une personne' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('ne revient pas à la page de bienvenue quand une autre fenêtre vide la saisie pendant le parcours', async ({ page, context }) => {
@@ -296,12 +296,13 @@ test('ne revient pas à la page de bienvenue quand une autre fenêtre vide la sa
   await autre.getByRole('button', { name: 'Quitter le parcours' }).click();
   const age = autre.getByRole('region', { name: 'Ménage' }).getByRole('textbox', { name: /^Âge/ });
   await age.fill('41');
-  await expect(page.getByText('1/10')).toBeVisible();
-  const question = await titre(page).innerText();
+  await expect(page.getByText('1/9')).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveValue('41');
   await age.fill('');
-  await expect(titre(page)).toHaveText(question);
-  await page.getByRole('button', { name: 'Une personne' }).click();
   await expect(page.getByRole('textbox')).toHaveValue('');
+  await expect(titre(page)).toHaveText(/^Vous/);
+  await page.getByRole('button', { name: 'Une personne' }).click();
+  await expect(page.getByText('1/9')).toBeVisible();
 });
 
 test('ouvre un lien sans demander d’accord quand la saisie conservée a été vidée', async ({ page }) => {
@@ -314,7 +315,7 @@ test('ouvre un lien sans demander d’accord quand la saisie conservée a été 
   await page.goto('about:blank');
   await page.goto(`/${readFileSync(new URL('../test/fixtures/partage/v4.txt', import.meta.url), 'utf8').trim()}`);
   await expect(titre(page)).toHaveText('Synthèse');
-  await expect(page.getByRole('list', { name: 'À corriger' })).toContainText('Personnes');
+  await expect(page.getByRole('list', { name: 'À corriger' })).toContainText('Acheteurs');
 });
 
 test('ouvre un lien hors connexion', async ({ page, context }) => {
@@ -354,7 +355,7 @@ test('ne transmet la saisie dans aucune requête', async ({ page, context, baseU
   page.on('websocket', (w) => ailleurs.push(w.url()));
 
   await commencer(page, origine);
-  for (const [i, r] of (['Une personne', '43', '4321', '30%', '612345', '12345', '2109', '1987', 'Lyon', '57'] as const).entries()) await repondre(page, i + 1, [/^\d+$/.test(r) ? 'nombre' : 'choix', r]);
+  await repondreAuxEcrans(page, [['Une personne', '43'], ['4321'], ['30%'], ['612345', '12345'], ['2109'], ['Lyon', '57'], ['Non'], ['Non'], ['1987']]);
   await expect(page.locator('svg.recharts-surface').first()).toBeVisible();
   const lien = await copierLien(page);
   await page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state);

@@ -16,7 +16,7 @@ import {
   type RegimeFiscal,
 } from './location';
 import { ActiviteMeublee, CotisationFonciere, pensionRetenue, salairesRetenus } from './meuble';
-import { erreursParcours, estLocatif, occupations, type Evenement, type Logement, type Occupation } from './parcours';
+import { erreursParcours, estLocatif, occupations, type Evenement, type Logement, type Occupation, type Revendre } from './parcours';
 import { anneesActivite, erreursRetraite, vivreLaRetraite, type AnneeImmobiliere, type Retraite, type ResultatRetraite } from './retraite';
 
 export type { Acheter, AssuranceEmprunteur, Bien, FaitsAchat } from './achat';
@@ -88,6 +88,7 @@ export type Faits = {
 export type RaisonInfaisabilite = { readonly annee: number } & (
   | { readonly code: 'cout-logement-superieur-au-budget'; readonly bien: string | null; readonly montant: number }
   | { readonly code: 'apport-superieur-a-l-epargne' | 'apport-inferieur-aux-frais'; readonly bien: string; readonly montant: number }
+  | { readonly code: 'vente-inferieure-au-pret'; readonly bien: string; readonly montant: number }
   | { readonly code: 'taux-endettement-hcsf'; readonly bien: string; readonly tauxEndettement: number | 'aucun-revenu'; readonly tauxMax: number }
   | { readonly code: 'statut-lmp' | 'duree-hcsf'; readonly bien: string }
 );
@@ -662,15 +663,21 @@ type AchatDiffere = {
   readonly dejaProprietaire: boolean;
 };
 
+type Liquidation = Pick<AchatDiffere, 'placements' | 'periode'> & { readonly trancheMarginale: number };
+
+function liquiderAvec(produitRevente: number, { placements, periode, trancheMarginale }: Liquidation): { readonly disponible: number; readonly impotLiquidation: number } {
+  const avant = placements.valeur;
+  const liquide = placements.liquider(periode.i, trancheMarginale);
+  return { disponible: liquide + produitRevente, impotLiquidation: avant - liquide };
+}
+
 function acheterPlusTard(achat: Acheter, d: AchatDiffere): (Propriete & { readonly impotLiquidation: number }) | EchecDuBien {
   const { entree, bareme, placements, periode, haussePrix, produitRevente, encours, location, dejaProprietaire } = d;
   const { menage, biens } = entree;
   const bien = biens?.find((b) => b.nom === achat.bien);
   if (!bien) throw new Error(`Bien « ${achat.bien} » inconnu.`);
   const prix = bien.prix * haussePrix;
-  const avant = placements.valeur;
-  const liquide = placements.liquider(periode.i, menage.trancheMarginale);
-  const disponible = liquide + produitRevente;
+  const { disponible, impotLiquidation } = liquiderAvec(produitRevente, { placements, periode, trancheMarginale: menage.trancheMarginale });
   const fraisFormalites = achat.fraisFormalites * periode.inflation;
   const investissement = location ? { loyerMensuel: location.loyerMensuel * periode.loyers } : undefined;
   const notaire = fraisDeNotaire(prix, fraisFormalites, bareme, majorationApplicable(achat, bareme, investissement !== undefined, dejaProprietaire));
@@ -681,7 +688,7 @@ function acheterPlusTard(achat: Acheter, d: AchatDiffere): (Propriete & { readon
   const financement = financer({ ...achat, apport, fraisGarantie, fraisFormalites }, { ...bien, prix }, disponible, revenus, bareme, investissement, encours, dejaProprietaire);
   if ('raison' in financement) return { ...financement, bien: bien.nom };
   placements.verser(disponible - apport, periode.annee);
-  return { bien, ...financement, location: undefined, achat: periode.i, residence: !location, impotLiquidation: avant - liquide };
+  return { bien, ...financement, location: undefined, achat: periode.i, residence: !location, impotLiquidation };
 }
 
 function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regimes: Regimes | undefined): ResultatScenario {
@@ -712,6 +719,18 @@ function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regi
   const payer = (impot: number, indice: number) => {
     impotsPayes = { courants: impotsPayes.courants + impot, constants: impotsPayes.constants + impot / indice };
     return impotsPayes;
+  };
+  const revendre = (annee: number): { readonly bien: string; readonly produit: number } | null => {
+    const vente = scenario.evenements.find((e): e is Revendre => e.type === 'revendre' && e.annee === annee);
+    const vendu = vente && proprietes.find((p) => p.bien.nom === vente.bien);
+    if (!vendu) return null;
+    proprietes.splice(proprietes.indexOf(vendu), 1);
+    if (occupe === vendu) occupe = undefined;
+    return { bien: vendu.bien.nom, produit: vendu.bien.prix * haussePrix * (1 - vendu.bien.fraisRevente) - vendu.credit.soldeALaVente(bareme) };
+  };
+  const aPlacer = (produit: number, periode: Annee) => {
+    if (centimes(produit) >= 0) return { disponible: produit, impotLiquidation: 0 };
+    return liquiderAvec(produit, { placements, periode, trancheMarginale: menage.trancheMarginale });
   };
   const emmenager = (annee: number, i: number) => {
     for (const e of scenario.evenements) {
@@ -752,27 +771,24 @@ function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regi
   for (const [i, h] of hypotheses.slice(0, activite).entries()) {
     const annee = anneeDepart + i;
     const periode: Annee = { i, annee, inflation: inflationPassee, loyers: loyersPasses };
-    let produitRevente = 0;
     let impotLiquidation = 0;
-    for (const vente of scenario.evenements) {
-      if (vente.type !== 'revendre' || vente.annee !== annee) continue;
-      const j = proprietes.findIndex((p) => p.bien.nom === vente.bien);
-      const vendu = proprietes[j]!;
-      produitRevente += vendu.bien.prix * haussePrix * (1 - vendu.bien.fraisRevente) - vendu.credit.soldeALaVente(bareme);
-      proprietes.splice(j, 1);
-      if (occupe === vendu) occupe = undefined;
-    }
+    const revente = revendre(annee);
     const achat = i > 0 ? scenario.evenements.find((e): e is Acheter => e.type === 'acheter' && e.annee === annee) : undefined;
     if (achat) {
       const location = scenario.evenements.find((e): e is MettreEnLocation => e.type === 'mettre-en-location' && e.annee === annee && e.bien === achat.bien);
       const encours = { credits: proprietes.reduce((s, p) => s + p.credit.chargeMensuelle(), 0), loyers: loyersEnCours(scenario.evenements, proprietes, annee, loyersPasses) };
       const dejaProprietaire = acquis.some((p) => p.residence);
-      const achete = acheterPlusTard(achat, { entree, bareme, placements, periode, haussePrix, produitRevente, encours, location, dejaProprietaire });
+      const achete = acheterPlusTard(achat, { entree, bareme, placements, periode, haussePrix, produitRevente: revente?.produit ?? 0, encours, location, dejaProprietaire });
       if ('raison' in achete) return infaisable(raisonDeLAchat(achete, annee, periode.inflation));
       impotLiquidation = achete.impotLiquidation;
       proprietes.push(achete);
       acquis.push(achete);
       if (!location) occupe = achete;
+    } else if (revente) {
+      const reste = aPlacer(revente.produit, periode);
+      if (centimes(reste.disponible) < 0) return infaisable({ code: 'vente-inferieure-au-pret', annee, bien: revente.bien, montant: -reste.disponible / periode.inflation });
+      impotLiquidation = reste.impotLiquidation;
+      placements.verser(reste.disponible, annee);
     }
     emmenager(annee, i);
     const location = i > 0 ? scenario.evenements.find((e): e is MettreEnLocation => e.type === 'mettre-en-location' && e.annee === annee) : undefined;

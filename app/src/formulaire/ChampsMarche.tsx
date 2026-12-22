@@ -1,11 +1,12 @@
-import { useRef } from 'react';
-import { DUREE_CRISE_JAPONAISE, periodeEvenementMarche, TAUX_KRACH, type NomProfil, type Periode } from '../moteur/simuler';
+import { useRef, type ReactNode } from 'react';
+import { DUREE_CRISE_JAPONAISE, TAUX_KRACH, type NomProfil, type Periode } from '../moteur/simuler';
 import { SANS_BORNES } from '../saisie/champs';
 import { champsKrachDe, portee, tauxImposesAffiches, type ChampMarche, type MarcheAffiche, type Portee } from '../saisie/champsMarche';
-import { EVENEMENTS_MARCHE, nomDuProfil, PROFILS } from '../saisie/libellesMarche';
-import { avancesModifies, changerProfil, estRetablissable, profilRespecte, retablirMarche, tauxPersonnalises, type EvenementMarcheSaisi, type MarcheSaisi } from '../saisie/marche';
+import { EVENEMENTS_MARCHE, PROFILS } from '../saisie/libellesMarche';
+import { avancesModifies, changerProfil, estRetablissable, profilDe, profilRespecte, retablirMarche, tauxPersonnalises, type EvenementMarcheSaisi, type MarcheSaisi } from '../saisie/marche';
 import { ID_EVENEMENTS_MARCHE, type Erreur, type Fenetre } from '../saisie/verifier';
 import { Faits } from '../ui/Faits';
+import { PourLecteurEcran } from '../ui/PourLecteurEcran';
 import { Section } from '../ui/Section';
 import { Segmented } from '../ui/Segmented';
 import { Ligne } from './Ligne';
@@ -22,10 +23,6 @@ const porteeAffichee = ({ remplacements, remplacePartout }: Portee) => {
   if (remplacePartout) return 'Taux remplacé pendant toute la période simulée';
   return remplacements.length > 0 ? `Hors ${remplacements.map(anneesAffichees).join(' et ')}` : null;
 };
-
-const evenementMarcheAffiche = (e: EvenementMarcheSaisi) => `${EVENEMENTS_MARCHE[e.type].nom.toLowerCase()} ${periodeAffichee(periodeEvenementMarche(e))}`;
-
-const profilAffiche = (affiche: MarcheAffiche) => [nomDuProfil(affiche), ...affiche.marche.evenementsMarche.map(evenementMarcheAffiche)].join(', ');
 
 const avancesAffiches = (affiche: MarcheAffiche) => {
   const { length: n } = avancesModifies(affiche);
@@ -86,38 +83,35 @@ function EvenementsMarche({ fenetre, marche, erreurDe, onMarche }: { fenetre: Fe
   );
 }
 
-function Profils({ affiche, onMarche }: { affiche: MarcheAffiche; onMarche: (m: MarcheSaisi) => void }) {
-  const profils = useRef<HTMLDivElement>(null);
-  const retablir = () => {
-    profils.current?.querySelector<HTMLInputElement>(`input[value="${affiche.marche.profil}"]`)?.focus();
-    onMarche(retablirMarche(affiche));
-  };
-  return (
-    <div className={styles.groupe} ref={profils}>
-      <Segmented<NomProfil | 'personnalise'>
-        legend="Hypothèses de marché"
-        options={OPTIONS}
-        value={profilRespecte(affiche.marche) ?? 'personnalise'}
-        onChange={(p) => p !== 'personnalise' && onMarche(changerProfil(affiche.marche, p))}
-        fill
-      />
-      <Section titre={profilAffiche(affiche)} niveau={3} annonce actions={estRetablissable(affiche) && <Retablir valeurs="du profil" onRetablir={retablir} />} />
-    </div>
-  );
-}
+type Cadre = (retablir: ReactNode, champs: ReactNode) => ReactNode;
 
-export function ChampsMarche({ affiche, fenetre, erreurs, onMarche }: { affiche: MarcheAffiche; fenetre: Fenetre | null; erreurs: readonly Erreur[]; onMarche: (m: MarcheSaisi) => void }) {
+export function ChampsMarche({ affiche, fenetre, erreurs, cadre, onMarche }: { affiche: MarcheAffiche; fenetre: Fenetre | null; erreurs: readonly Erreur[]; cadre: Cadre; onMarche: (m: MarcheSaisi) => void }) {
+  const profils = useRef<HTMLDivElement>(null);
   const { marche, champs } = affiche;
   const erreurDe = (id: Erreur['id']) => erreurs.find((e) => e.id === id)?.message ?? null;
+  const retablir = () => {
+    profils.current?.querySelector<HTMLInputElement>(`input[value="${marche.profil}"]`)?.focus();
+    onMarche(retablirMarche(affiche));
+  };
   const personnalises = tauxPersonnalises(affiche);
   const rendre = (c: ChampMarche) => {
     const p = portee(c, marche.evenementsMarche, fenetre);
     return <Ligne key={c.id} champ={{ ...c, precision: porteeAffichee(p) }} valeur={c.valeur(marche)} erreur={erreurDe(c.id)} personnalisee={personnalises.includes(c.cle)} bloque={p.remplacePartout} onValeur={(v) => onMarche(c.ecrire(marche, v))} />;
   };
   const avances = champs.filter((c) => !c.principal);
-  return (
+  return cadre(
+    <Retablir valeurs="du profil" placeReservee={!estRetablissable(affiche)} onRetablir={retablir} />,
     <>
-      <Profils affiche={affiche} onMarche={onMarche} />
+      <div ref={profils}>
+        <Segmented<NomProfil | 'personnalise'>
+          legend="Hypothèses de marché"
+          options={OPTIONS}
+          value={profilRespecte(marche) ?? 'personnalise'}
+          onChange={(p) => p !== 'personnalise' && onMarche(changerProfil(marche, p))}
+          fill
+        />
+        <PourLecteurEcran role="status">{profilDe(affiche) === null && 'Valeurs personnalisées'}</PourLecteurEcran>
+      </div>
       <Section titre="Taux saisis" niveau={3}>
         {champs.filter((c) => c.principal).map(rendre)}
       </Section>
@@ -132,6 +126,6 @@ export function ChampsMarche({ affiche, fenetre, erreurs, onMarche }: { affiche:
       <Repli titre={avancesAffiches(affiche)} force={avances.some((c) => erreurDe(c.id) !== null)}>
         {avances.map(rendre)}
       </Repli>
-    </>
+    </>,
   );
 }

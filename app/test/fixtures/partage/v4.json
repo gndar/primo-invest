@@ -14,7 +14,7 @@
     "mode": null,
     "enveloppe": 13.25
   },
-  "residence": {
+  "logementAAcquerir": {
     "ville": "texte é 14",
     "surface": 15.25,
     "prix": null,
@@ -37,7 +37,8 @@
     "relocation": 33.25,
     "bail": 34.25
   },
-  "suivante": {
+  "logementALaRetraite": {
+    "demenagement": "oui",
     "ville": "texte é 35",
     "surface": null,
     "prix": 37.25,

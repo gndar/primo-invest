@@ -65,8 +65,20 @@ Les réponses du ménage sur sa situation, ses biens et le marché ; incomplète
 _À éviter_ : formulaire, données, profil utilisateur
 
 **Parcours guidé** :
-La suite de questions, une par écran, qui remplit l'essentiel de la saisie ; il s'ouvre au premier lancement et peut être repris depuis la Saisie.
+La suite de questions, une ou deux par écran, qui remplit l'essentiel de la saisie ; il s'ouvre au premier lancement et peut être repris depuis la Saisie.
 _À éviter_ : assistant, tutoriel, questionnaire
+
+**Étape** :
+Un groupe d'écrans du parcours guidé sur un même sujet, dont le nom est affiché avec l'avancement : Vous, Budget, Logement, Locatif, Retraite.
+_À éviter_ : section, page, phase
+
+**Logement à acquérir** :
+Le logement que le ménage veut acheter pour l'habiter, décrit dans la Saisie. Il devient la résidence principale dans les scénarios qui l'achètent ; dans les autres, le ménage loue le même : c'est le logement équivalent jusqu'au déménagement.
+_À éviter_ : logement actuel, résidence
+
+**Logement à la retraite** :
+Le logement que le ménage habitera après un déménagement prévu, dans une autre ville ou d'une autre surface que le logement à acquérir. Selon le scénario, le ménage l'achète ou le loue. Il n'existe que si le ménage a répondu « Oui » à « Déménagement prévu ».
+_À éviter_ : logement futur, logement suivant
 
 **Ville type** :
 Une grande ville, ou la moyenne nationale, dont le prix, le loyer et la taxe foncière au m² servent à proposer des valeurs.
@@ -103,11 +115,11 @@ Une suite d'événements prête à l'emploi, proposée à l'utilisateur pour con
 _À éviter_ : template, preset
 
 **Ménage** :
-La ou les personnes (une ou deux) qui empruntent, occupent la résidence principale et partagent le budget mensuel.
+La ou les personnes (une ou deux) qui achètent et empruntent ensemble, occupent la résidence principale et partagent le budget mensuel ; le champ « Acheteurs » de la Saisie les compte.
 _À éviter_ : foyer, utilisateur, emprunteur
 
 **Résidence principale** :
-Le bien que le ménage achète pour l'habiter, même s'il le met en location plus tard.
+Le bien que le ménage achète pour l'habiter, même s'il le met en location plus tard ; au premier achat, c'est le logement à acquérir.
 _À éviter_ : RP dans l'interface, logement
 
 **Bien locatif** :

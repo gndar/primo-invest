@@ -1,11 +1,11 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { TAUX_KRACH } from '../src/moteur/simuler';
-import { champsDe, champsMenage, champsResidence, REGIMES, type Champ } from '../src/saisie/champs';
+import { champsDe, champsLogementAAcquerir, champsMenage, REGIMES, type Champ } from '../src/saisie/champs';
 import { champsMarcheDe, marcheAffiche, type ChampMarche } from '../src/saisie/champsMarche';
 import { lire, serialiser } from '../src/persistance/format';
 import { retablir } from '../src/saisie/propositions';
-import { ajouterLocatif, SAISIE_VIDE, type Locatif, type Saisie, type Valeur } from '../src/saisie/saisie';
+import { ajouterLocatif, biensLocatifs, SAISIE_VIDE, type Locatif, type Saisie, type Valeur } from '../src/saisie/saisie';
 import { calculer } from '../src/saisie/simulation';
 import { verifier } from '../src/saisie/verifier';
 import { avancesModifies, changerProfil, estRetablissable, marcheDuProfil, profilDe, retablirMarche } from '../src/saisie/marche';
@@ -25,8 +25,8 @@ const resultats = (s: Saisie): string | null => {
 const { valeurs } = SAISIE_VIDE.marche;
 
 const identifiants = (s: Saisie): readonly string[] => [
-  ...(['menage', 'residence', 'suivante'] as const).flatMap((g) => Object.keys(s[g]).map((c) => `${g}.${c}`)),
-  ...s.locatifs.flatMap((l, i) => Object.keys(l).map((c) => `locatifs.${i}.${c}`)),
+  ...(['menage', 'logementAAcquerir', 'logementALaRetraite'] as const).flatMap((g) => Object.keys(s[g]).map((c) => `${g}.${c}`)),
+  ...biensLocatifs(s).flatMap((l, i) => Object.keys(l).map((c) => `locatifs.${i}.${c}`)),
   ...[...Object.keys(valeurs), ...Object.keys(SAISIE_VIDE.marche).filter((c) => !['profil', 'valeurs', 'evenementsMarche'].includes(c))].map((c) => `marche.${c}`),
 ];
 
@@ -69,10 +69,10 @@ const MONTANTS: readonly Montants[] = [
 const LOYER_MICRO_FONCIER = 1200;
 
 function saisieDe({ personnes, demenage, regimes }: Choix, { menage, logement, locatif }: Montants): Saisie {
-  const base = demenage ? SAISIE_COMPLETE : SAISIE_ESSENTIELLE;
-  const s: Saisie = { ...base, menage: { ...base.menage, ...menage, personnes }, residence: { ...base.residence, ...logement }, suivante: { ...base.suivante, ...(demenage ? logement : {}) }, locatifs: [] };
+  const base: Saisie = demenage ? SAISIE_COMPLETE : { ...SAISIE_ESSENTIELLE, logementALaRetraite: { ...SAISIE_COMPLETE.logementALaRetraite, demenagement: 'non' } };
+  const s: Saisie = { ...base, menage: { ...base.menage, ...menage, personnes }, logementAAcquerir: { ...base.logementAAcquerir, ...logement }, logementALaRetraite: { ...base.logementALaRetraite, ...(demenage ? logement : {}) }, locatifs: [] };
   return regimes.reduce((x, regime, i) => {
-    const bien = { ...SAISIE_COMPLETE.locatifs[0], ...locatif, nom: `Bien ${i}`, regime };
+    const bien = { ...biensLocatifs(SAISIE_COMPLETE)[0], ...locatif, nom: `Bien ${i}`, regime };
     return ajouterLocatif(x, regime === 'micro-foncier' && Number(bien.loyer) > LOYER_MICRO_FONCIER ? { ...bien, loyer: LOYER_MICRO_FONCIER } : bien);
   }, s);
 }
@@ -170,7 +170,7 @@ describe('paramètres sans effet', () => {
   });
 
   it('affiche toujours le champ vers lequel renvoie un scénario non proposé', () => {
-    const variantes: readonly (readonly [string, Valeur])[] = [['menage.age', 32], ['menage.age', 58], ['residence.attente', 9], ['suivante.age', 33], ['locatifs.0.loyer', 1310]];
+    const variantes: readonly (readonly [string, Valeur])[] = [['menage.age', 32], ['menage.age', 58], ['logementAAcquerir.attente', 9], ['logementALaRetraite.age', 33], ['locatifs.0.loyer', 1310]];
     const vues = new Set<string>();
     for (const choix of CHOIX) {
       for (const [id, v] of variantes) {
@@ -185,7 +185,7 @@ describe('paramètres sans effet', () => {
         }
       }
     }
-    expect([...vues].sort()).toEqual(['locatifs.0.regime', 'locatifs.ajout', 'menage.depart', 'residence.attente', 'suivante.age', 'suivante.ville']);
+    expect([...vues].sort()).toEqual(['locatifs.0.regime', 'locatifs.ajout', 'logementAAcquerir.attente', 'logementALaRetraite.age', 'logementALaRetraite.demenagement', 'menage.depart']);
   });
 
   it('garde affiché un taux remplacé pendant toute la période, sans le contrôler', () => {
@@ -198,7 +198,7 @@ describe('paramètres sans effet', () => {
   });
 
   it.each([
-    ['residence.bail', champsResidence],
+    ['logementAAcquerir.bail', champsLogementAAcquerir],
     ['menage.revenu2', champsMenage],
   ] as const)('garde %s encore masqué quand sa section est rétablie', (id, section) => {
     const s = poser(nu, id, 7);
@@ -206,8 +206,8 @@ describe('paramètres sans effet', () => {
   });
 
   it('ne propose pas de rétablir une section dont seule une valeur masquée est modifiée', () => {
-    const s = poser(retablir(nu, champsResidence, 2027), 'residence.bail', 7);
-    expect(retablir(s, champsResidence, 2027)).toBe(s);
-    expect(retablir(poser(s, 'suivante.surface', 90), champsResidence, 2027).residence.bail).toBeNull();
+    const s = poser(retablir(nu, champsLogementAAcquerir, 2027), 'logementAAcquerir.bail', 7);
+    expect(retablir(s, champsLogementAAcquerir, 2027)).toBe(s);
+    expect(retablir(poser(s, 'logementALaRetraite.demenagement', 'oui'), champsLogementAAcquerir, 2027).logementAAcquerir.bail).toBeNull();
   });
 });
