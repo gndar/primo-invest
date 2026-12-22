@@ -20,6 +20,9 @@ const ETAPES: readonly EtapePrevue[] = [
         questions: ['logementAAcquerir.ville', 'logementAAcquerir.surface'],
         derives: ['logementAAcquerir.prix', 'logementAAcquerir.loyer', 'logementAAcquerir.taxe'],
       },
+      { questions: ['suivante.demenagement'] },
+      { questions: ['suivante.age'] },
+      { questions: ['suivante.ville', 'suivante.surface'], derives: ['suivante.prix', 'suivante.loyer', 'suivante.taxe'] },
     ],
   },
   {

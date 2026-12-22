@@ -1,6 +1,6 @@
 import { anneesAvantRetraite as delaiAvantRetraite, BAREMES, coutAchat, dernierBareme, REGIMES_FISCAUX, type Enveloppe, type ModeRetraite, type RegimeFiscal } from '../moteur/simuler';
 import { refus } from './controle';
-import { aDeux, aUnEffet, peutEtreMeuble, REGIME_AUTOMATIQUE } from './effet';
+import { aDeux, aUnEffet, NON, OUI, peutEtreMeuble, REGIME_AUTOMATIQUE } from './effet';
 import { DUREE_BAIL, REFERENCES } from './references';
 import type { Locatif, LogementAAcquerir, Menage, Saisie, Suivante, Valeur } from './saisie';
 import { RECETTES_CFE, VILLES } from './villes';
@@ -45,6 +45,8 @@ type Lentille<C extends string> = { readonly id: (cle: C) => IdChamp; readonly o
 
 export const SANS_BORNES = { min: 0, max: 0 };
 
+const OUI_NON: readonly Option[] = [{ value: OUI, label: 'Oui' }, { value: NON, label: 'Non' }];
+
 function fabrique<C extends Cles>({ id, onglet, lire, ecrire }: Lentille<C>) {
   const champ = (cle: C, type: Champ['type'], libelle: string, suffixe: string, bornes: Champ['bornes'], o: Reglages): Champ => ({
     id: id(cle),
@@ -69,6 +71,7 @@ function fabrique<C extends Cles>({ id, onglet, lire, ecrire }: Lentille<C>) {
     nombre: (cle: C, libelle: string, suffixe: string, min: number, max: number, o: Reglages = {}) => champ(cle, 'nombre', libelle, suffixe, { min, max }, o),
     choix: (cle: C, libelle: string, options: readonly Option[], o: Reglages = {}) => champ(cle, 'choix', libelle, '', SANS_BORNES, { ...o, options }),
     texte: (cle: C, libelle: string, o: Reglages = {}) => champ(cle, 'texte', libelle, '', SANS_BORNES, o),
+    ouiNon: (cle: C, libelle: string, o: Reglages = {}) => champ(cle, 'choix', libelle, '', SANS_BORNES, { ...o, options: OUI_NON, proposition: (s) => (lire(s, cle) === null ? NON : null) }),
   };
 }
 
@@ -311,7 +314,7 @@ export function champsLogementAAcquerir(s: Saisie): readonly Champ[] {
   return avecEffet(s, [
     logementAAcquerir.choix('ville', 'Ville type', OPTIONS_VILLES, {
       question: q('Dans quelle ville voulez-vous acheter'),
-      aide: ['Le logement à acquérir est comparé à la location du même logement.', 'La ville de votre retraite se choisit plus tard, dans la Saisie.'],
+      aide: ['Le logement à acquérir est comparé à la location du même logement.', 'La question suivante porte sur un éventuel déménagement.'],
     }),
     logementAAcquerir.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max, { question: q('Quelle surface vous faut-il') }),
     prix,
@@ -329,27 +332,32 @@ export function champsLogementAAcquerir(s: Saisie): readonly Champ[] {
 }
 
 export function champsSuivante(s: Saisie): readonly Champ[] {
-  const commeLogementAAcquerir = (c: Champ, cle: 'ville' | 'surface'): Champ => ({
+  const inchangeSiAutreChange = (c: Champ, cle: 'ville' | 'surface', autre: 'ville' | 'surface'): Champ => ({
     ...c,
     deduit: true,
-    proposition: (x) => {
-      const valeur = x.logementAAcquerir[cle];
+    proposition: ({ logementAAcquerir: avant, suivante: apres }) => {
+      const valeur = avant[cle];
+      if (apres[cle] !== null || apres[autre] === null || avant[autre] === null || apres[autre] === avant[autre]) return null;
       return valeur === null || refus(c, valeur) !== null ? null : valeur;
     },
-    ecrire: (x, v) => c.ecrire(x, v === x.logementAAcquerir[cle] ? null : v),
   });
   const [depart, enveloppe] = [champMenage(s, 'depart'), champMenage(s, 'enveloppe')];
+  const ageMaximal = (x: Saisie) => {
+    const d = nombreEffectif(x, depart);
+    const limite = d === null ? null : d - anneesAvantRetraite(valeurEffective(x, enveloppe));
+    const age = ageSaisi(x);
+    return limite === null || (age !== null && limite <= age) ? null : limite;
+  };
+  const [limite, deux] = [ageMaximal(s), aDeux(s)];
   return avecEffet(s, [
-    commeLogementAAcquerir(suivante.choix('ville', 'Ville', OPTIONS_VILLES), 'ville'),
-    commeLogementAAcquerir(suivante.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max), 'surface'),
+    suivante.ouiNon('demenagement', 'Déménagement prévu', { question: q('Prévoyez-vous de changer de logement plus tard'), aide: ['Pour votre retraite, par exemple.'] }),
+    inchangeSiAutreChange(suivante.choix('ville', 'Ville', OPTIONS_VILLES, { question: q('Dans quelle ville habiterez-vous ensuite') }), 'ville', 'surface'),
+    inchangeSiAutreChange(suivante.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max, { question: q('Quelle surface vous faudra-t-il') }), 'surface', 'ville'),
     suivante.nombre('age', 'Âge au déménagement', 'ans', 19, 69, {
       entier: true,
-      proposition: (x) => {
-        const d = nombreEffectif(x, depart);
-        const avance = anneesAvantRetraite(valeurEffective(x, enveloppe));
-        const age = ageSaisi(x);
-        return d === null || (age !== null && d - avance <= age) ? null : d - avance;
-      },
+      question: q(deux ? 'À quel âge moyen déménagerez-vous' : 'À quel âge déménagerez-vous'),
+      aide: limite === null ? [] : [`Au plus tard à ${limite}\u00a0ans, pour un départ à la retraite à ${nombreEffectif(s, depart)}\u00a0ans.`],
+      proposition: ageMaximal,
     }),
     champPrix(suivante, suivanteDe),
     champLoyer(suivante, suivanteDe, 'Loyer du même logement'),

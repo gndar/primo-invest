@@ -69,7 +69,7 @@ test('conserve une saisie incomplète et reprend le parcours où il s’est arr�
   await page.reload();
   await expect(page.getByText(/^Il manque.*Revenu avant impôt/)).toBeVisible();
   await page.getByRole('button', { name: 'Compléter ma saisie' }).click();
-  await expect(page.getByText('2/7')).toBeVisible();
+  await expect(page.getByText('2/8')).toBeVisible();
 });
 
 test('partage un lien qui redonne les mêmes résultats sur un autre appareil', async ({ page, context }) => {
@@ -285,7 +285,7 @@ test('quitte la page de bienvenue quand une autre fenêtre enregistre une répon
   const autre = await context.newPage();
   await commencer(autre);
   await saisir(autre, ['Une personne']);
-  await expect(page.getByText('1/7')).toBeVisible();
+  await expect(page.getByText('1/8')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Une personne' })).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -296,13 +296,13 @@ test('ne revient pas à la page de bienvenue quand une autre fenêtre vide la sa
   await autre.getByRole('button', { name: 'Quitter le parcours' }).click();
   const age = autre.getByRole('region', { name: 'Ménage' }).getByRole('textbox', { name: /^Âge/ });
   await age.fill('41');
-  await expect(page.getByText('1/7')).toBeVisible();
+  await expect(page.getByText('1/8')).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveValue('41');
   await age.fill('');
   await expect(page.getByRole('textbox')).toHaveValue('');
   await expect(titre(page)).toHaveText(/^Vous/);
   await page.getByRole('button', { name: 'Une personne' }).click();
-  await expect(page.getByText('1/7')).toBeVisible();
+  await expect(page.getByText('1/8')).toBeVisible();
 });
 
 test('ouvre un lien sans demander d’accord quand la saisie conservée a été vidée', async ({ page }) => {
@@ -355,7 +355,7 @@ test('ne transmet la saisie dans aucune requête', async ({ page, context, baseU
   page.on('websocket', (w) => ailleurs.push(w.url()));
 
   await commencer(page, origine);
-  await repondreAuxEcrans(page, [['Une personne', '43'], ['4321'], ['30%'], ['612345', '12345'], ['2109'], ['Lyon', '57'], ['1987']]);
+  await repondreAuxEcrans(page, [['Une personne', '43'], ['4321'], ['30%'], ['612345', '12345'], ['2109'], ['Lyon', '57'], ['Non'], ['1987']]);
   await expect(page.locator('svg.recharts-surface').first()).toBeVisible();
   const lien = await copierLien(page);
   await page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state);

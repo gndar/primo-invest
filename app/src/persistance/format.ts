@@ -1,5 +1,6 @@
 import { TAUX_KRACH, valeursDuProfil, type NomProfil } from '../moteur/simuler';
 import { NOMS_PROFILS, PROFIL_PAR_DEFAUT, TAUX_DU_PROFIL, type EvenementMarcheSaisi } from '../saisie/marche';
+import { OUI } from '../saisie/effet';
 import { ajouterLocatif, SAISIE_VIDE, type Saisie } from '../saisie/saisie';
 
 const VERSION = 5;
@@ -87,8 +88,17 @@ function profilDeduit(valeurs: Contenu): NomProfil {
 const depuisVersion3 = (contenu: Contenu) =>
   convertirMarche(contenu, 4, (marche) => ({ ...marche, profil: Object.hasOwn(marche, 'profil') ? undefined : profilDeduit(estObjet(marche.valeurs) ? marche.valeurs : {}) }));
 
+function demenagementDeduit(residence: unknown, suivante: Contenu): typeof OUI | null {
+  const avant = estObjet(residence) ? residence : {};
+  return ['ville', 'surface'].some((cle) => (suivante[cle] ?? null) !== null && suivante[cle] !== avant[cle]) ? OUI : null;
+}
+
 const depuisVersion4 = (contenu: Contenu) =>
-  convertir(contenu, 5, ({ residence, ...saisie }) => ({ ...saisie, logementAAcquerir: Object.hasOwn(saisie, 'logementAAcquerir') ? undefined : residence }));
+  convertir(contenu, 5, ({ residence, suivante, ...saisie }) => ({
+    ...saisie,
+    logementAAcquerir: Object.hasOwn(saisie, 'logementAAcquerir') ? undefined : residence,
+    suivante: estObjet(suivante) ? { ...suivante, demenagement: Object.hasOwn(suivante, 'demenagement') ? undefined : demenagementDeduit(residence, suivante) } : suivante,
+  }));
 
 const CONVERSIONS: ReadonlyMap<unknown, (contenu: Contenu) => Contenu> = new Map([
   [1, depuisVersion1],

@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 import { animationsFinies, positionDeLAnnee } from './outils';
-import { avancer, commencer, GROS_MONTANTS, imposerStagnation, onglet, ouvrirOnglet, remplirParcours, repondreAuxEcrans, saisir, section } from './remplir';
+import { avancer, commencer, GROS_MONTANTS, imposerStagnation, onglet, ouvrirOnglet, PARCOURS_SEUL, remplirParcours, repondreAuxEcrans, saisir, section } from './remplir';
 
 test.skip(process.env.PRIMO_CAPTURES !== '1', 'captures comparées seulement dans le conteneur Linux (ADR 0012)');
 
@@ -22,14 +22,17 @@ test('capture de la page de bienvenue @largeurs', async ({ page }) => {
 
 for (const [nom, precedents, reponses] of [
   ['revenus', [['Deux personnes', '32']], ['3000', '2800']],
-  ['logement', [['Une personne', '32'], ['3000'], ['30%'], ['60000', '15000'], ['2400']], ['Lyon', '60']],
+  ['logement', PARCOURS_SEUL.slice(0, 5), ['Lyon', '60']],
+  ['déménagement', PARCOURS_SEUL.slice(0, 6), []],
+  ['âge au déménagement', [...PARCOURS_SEUL.slice(0, 6), ['Oui']], ['50']],
+  ['logement à la retraite', [...PARCOURS_SEUL.slice(0, 6), ['Oui'], ['50']], ['Nice', '80']],
 ] as const) {
   test(`capture de l’écran ${nom} du parcours guidé @largeurs`, async ({ page }) => {
     await commencer(page);
     await repondreAuxEcrans(page, precedents);
     await saisir(page, reponses);
     await page.evaluate(() => document.fonts.ready);
-    await expect(avancer(page)).toBeEnabled();
+    if (reponses.length > 0) await expect(avancer(page)).toBeEnabled();
     await expect(page).toHaveScreenshot(`Parcours ${nom}.png`, { fullPage: true });
   });
 }

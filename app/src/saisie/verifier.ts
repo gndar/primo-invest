@@ -117,12 +117,14 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
   croiser(['menage.age', 'menage.depart'], (age = 0, depart = 0) => {
     if (depart < age + avance) refuser('menage.depart', `Au moins ${ans(avance)} après votre âge actuel${condition}`);
   });
-  if (demenage(s)) {
-    croiser(['suivante.age', 'menage.age', 'menage.depart'], (demenagement = 0, age = 0, depart = 0) => {
-      if (demenagement <= age) refuser('suivante.age', `Après votre âge actuel, ${ans(age)}`);
-      else if (demenagement > depart - avance) refuser('suivante.age', `Au moins ${ans(avance)} avant la retraite${condition}`);
-    });
-  }
+  croiser(['suivante.age', 'menage.age', 'menage.depart'], (demenagement = 0, age = 0, depart = 0) => {
+    if (demenagement <= age) refuser('suivante.age', `Après votre âge actuel, ${ans(age)}`);
+    else if (demenagement > depart - avance) refuser('suivante.age', `Au moins ${ans(avance)} avant la retraite${condition}`);
+  });
+  croiser(['suivante.surface', 'logementAAcquerir.surface'], (apres = 0, avant = 0) => {
+    const ville = valide('suivante.ville');
+    if (apres === avant && ville !== null && ville === valide('logementAAcquerir.ville')) refuser('suivante.surface', 'Changez la ville ou la surface\u202f: elles sont identiques à celles du logement à acquérir');
+  });
   for (const [groupe, locatif] of [['logementAAcquerir', false] as const, ...s.locatifs.map((_, i) => [`locatifs.${i}` as const, true] as const)]) {
     croiser([`${groupe}.apport`, `${groupe}.prix`, `${groupe}.garantie`, `${groupe}.formalites`], (apport = 0, prix = 0, fraisGarantie = 0, fraisFormalites = 0) => {
       const cout = coutAchat({ prix, fraisGarantie, fraisFormalites, locatif, annee: anneeDepart }, BAREME);

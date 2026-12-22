@@ -10,7 +10,7 @@ export type Signalements = ReadonlyMap<Cible['champ'], readonly string[]>;
 export const CIBLES: Record<RaisonModele, Cible | null> = {
   'sans-residence': { onglet: 'logement', champ: 'logementAAcquerir.ville' },
   'sans-bien-locatif': { onglet: 'locatifs', champ: 'locatifs.ajout' },
-  'sans-demenagement': { onglet: 'logement', champ: 'suivante.ville' },
+  'sans-demenagement': { onglet: 'logement', champ: 'suivante.demenagement' },
   'sans-bien-equivalent': { onglet: 'logement', champ: 'suivante.prix' },
   'achat-apres-demenagement': { onglet: 'logement', champ: 'logementAAcquerir.attente' },
   'achat-l-annee-du-rachat': { onglet: 'logement', champ: 'suivante.age' },

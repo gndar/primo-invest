@@ -12,7 +12,7 @@ const LOCATION = ['recuperables', 'assuranceBailleur', 'relocation', 'bail'] as 
 
 const MENAGE_VIDE = groupe('personnes', 'age', 'revenu1', 'revenu2', 'tranche', 'epargne', 'precaution', 'budget', 'pension', 'depart', 'duree', 'mode', 'enveloppe');
 const LOGEMENT_A_ACQUERIR_VIDE = groupe(...LOGEMENT, 'apport', ...PRET, 'attente', 'tauxFutur', ...LOCATION);
-const SUIVANTE_VIDE = groupe(...LOGEMENT, 'age');
+const SUIVANTE_VIDE = groupe('demenagement', ...LOGEMENT, 'age');
 const LOCATIF_VIDE = groupe('nom', 'ville', 'surface', 'prix', 'loyer', 'apport', 'regime', 'taxe', 'cfe', 'copropriete', 'entretien', ...PRET, ...LOCATION, 'terrain');
 
 export type Menage = typeof MENAGE_VIDE;

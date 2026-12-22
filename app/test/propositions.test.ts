@@ -24,8 +24,9 @@ describe('rétablir une section', () => {
     expect(locatifs).toEqual(ajouterLocatif(SAISIE_VIDE, { nom, ville: 'Moyenne nationale', surface: 25 }).locatifs);
   });
 
-  it('remet le logement à la retraite sur le logement à acquérir', () => {
-    expect(retablir(SAISIE_COMPLETE, champsSuivante, 2027).suivante).toEqual(SAISIE_VIDE.suivante);
+  it('garde le déménagement prévu, la ville et la surface du logement à la retraite', () => {
+    const s: Saisie = { ...SAISIE_COMPLETE, suivante: { ...SAISIE_COMPLETE.suivante, ville: 'Nice' } };
+    expect(retablir(s, champsSuivante, 2027).suivante).toEqual({ ...SAISIE_VIDE.suivante, demenagement: 'oui', ville: 'Nice', surface: 75 });
   });
 
   it('remplace aussi une valeur refusée', () => {

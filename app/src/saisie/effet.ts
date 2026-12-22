@@ -5,11 +5,10 @@ import type { Locatif, LogementAAcquerir, Saisie, Suivante } from './saisie';
 
 export const REGIME_AUTOMATIQUE = 'automatique';
 
-export const demenage = ({ logementAAcquerir, suivante }: Saisie) =>
-  (['ville', 'surface'] as const).some((c) => {
-    const [avant, apres] = [logementAAcquerir[c], suivante[c] ?? logementAAcquerir[c]];
-    return avant !== null && apres !== null && avant !== apres;
-  });
+export const OUI = 'oui';
+export const NON = 'non';
+
+export const demenage = (s: Saisie) => s.suivante.demenagement === OUI;
 
 export const aDeux = (s: Saisie) => s.menage.personnes === '2';
 
@@ -30,7 +29,7 @@ const surCondition = <I extends string>(condition: Condition, ...ids: readonly I
 const CONDITIONS: ReadonlyMap<string, Condition> = new Map([
   ...surCondition<IdChamp>(aDeux, 'menage.revenu2'),
   ...surCondition<`logementAAcquerir.${keyof LogementAAcquerir}`>(demenage, 'logementAAcquerir.recuperables', 'logementAAcquerir.assuranceBailleur', 'logementAAcquerir.relocation', 'logementAAcquerir.bail'),
-  ...surCondition<`suivante.${keyof Suivante}`>(demenage, 'suivante.age', 'suivante.prix', 'suivante.loyer', 'suivante.charges', 'suivante.taxe', 'suivante.copropriete', 'suivante.entretien', 'suivante.assuranceHabitation'),
+  ...surCondition<`suivante.${keyof Suivante}`>(demenage, 'suivante.ville', 'suivante.surface', 'suivante.age', 'suivante.prix', 'suivante.loyer', 'suivante.charges', 'suivante.taxe', 'suivante.copropriete', 'suivante.entretien', 'suivante.assuranceHabitation'),
   ...surCondition<IdMarche>(metEnLocation, 'marche.vacance', 'marche.gestion'),
   ...surCondition<IdMarche>(loueMeuble, 'marche.mobilier'),
 ]);

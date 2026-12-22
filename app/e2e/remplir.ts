@@ -2,11 +2,11 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 type Ecran = readonly string[];
 
-const PARCOURS: readonly Ecran[] = [['Deux personnes', '32'], ['3000', '2800'], ['30%'], ['60000', '15000'], ['2400'], ['Moyenne nationale', '60'], ['2800']];
+const PARCOURS: readonly Ecran[] = [['Deux personnes', '32'], ['3000', '2800'], ['30%'], ['60000', '15000'], ['2400'], ['Moyenne nationale', '60'], ['Non'], ['2800']];
 
-export const PARCOURS_SEUL: readonly Ecran[] = [['Une personne', '32'], ['3000'], ['30%'], ['60000', '15000'], ['2400'], ['Lyon', '60'], ['2800']];
+export const PARCOURS_SEUL: readonly Ecran[] = [['Une personne', '32'], ['3000'], ['30%'], ['60000', '15000'], ['2400'], ['Lyon', '60'], ['Non'], ['2800']];
 
-export const GROS_MONTANTS: readonly Ecran[] = [['Deux personnes', '32'], ['40000', '30000'], ['30%'], ['3000000', '15000'], ['25000'], ['Moyenne nationale', '60'], ['2800']];
+export const GROS_MONTANTS: readonly Ecran[] = [['Deux personnes', '32'], ['40000', '30000'], ['30%'], ['3000000', '15000'], ['25000'], ['Moyenne nationale', '60'], ['Non'], ['2800']];
 
 export const onglet = (page: Page, nom: string) => page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('button', { name: nom });
 
@@ -65,6 +65,7 @@ export async function remplirSaisie(page: Page) {
   await avances(acquisition);
   await remplir(acquisition, { 'Taxe foncière': '1300' });
   const suivant = page.getByRole('region', { name: 'Logement à la retraite' });
+  await suivant.getByRole('combobox', { name: 'Déménagement prévu' }).selectOption('Oui');
   await remplir(suivant, { Surface: '75', 'Âge au déménagement': '40', 'Prix d’achat': '320000', 'Loyer du même logement': '1250' });
   await avances(suivant);
   await remplir(suivant, { 'Taxe foncière': '1450' });
