@@ -63,6 +63,9 @@ function aPlat(resultat: Resultat): Obtenu {
       for (const [champ, valeur] of Object.entries(montants)) obtenu[`${prefixe}.achat.${champ}`] = valeur;
       obtenu[`${prefixe}.achat.tauxEndettementPourcent`] = tauxEndettement * 100;
       obtenu[`${prefixe}.grosTravaux`] = detenu.grosTravaux;
+      for (const groupe of ['revente', 'origineApport'] as const) {
+        for (const [champ, valeur] of Object.entries(detenu[groupe] ?? {})) obtenu[`${prefixe}.${groupe}.${champ}`] = valeur;
+      }
       for (const [champ, valeur] of Object.entries(detenu.location ?? {})) obtenu[`${prefixe}.location.${champ}`] = valeur;
     }
     const retraite = scenario.retraite;

@@ -10,23 +10,50 @@ const TEXTE_SCENARIOS = [
   'Tous les scénarios partent d’un point de départ commun\u202f: un budget mensuel, une épargne disponible et un logement occupé.',
   'Dans tous les scénarios, un budget est alloué pour toutes les dépenses relatives au logement et à l’épargne.',
   'Jusqu’à la retraite, le budget qui ne sert ni au logement ni aux biens loués est versé dans la partie épargne.',
-  'Différents scénarios sont ensuite étudiés en fonction de ce qui est rempli dans l’onglet Saisie\u202f:',
+  'Les scénarios sont rangés en groupes. La Synthèse et la Retraite affichent un seul groupe à la fois.',
+  'Ne comparez pas les montants de deux groupes\u202f: d’un groupe à l’autre, vous ne vivez pas dans les mêmes logements.',
+  'Je reste',
+  'Si vous gardez le même logement toute votre vie, vaut-il mieux le louer ou l’acheter\u202f?',
+  'Ce groupe est toujours proposé.',
   'Rester locataire',
-  'Vous n’achetez jamais et investissez en bourse votre épargne, hors épargne de précaution. Si vous déménagez, vous louez votre nouveau logement.',
-  'Acheter la résidence principale',
-  'Vous achetez votre logement dès maintenant. Si vous déménagez, vous le revendez pour en racheter un.',
+  'Vous louez votre logement toute votre vie et vous n’achetez rien. Votre épargne est placée en bourse, sauf votre épargne de précaution.',
+  'Acheter et y vivre',
+  'Vous achetez votre logement dès maintenant et vous y vivez toute votre vie.',
   'Louer puis acheter',
-  'Vous restez locataire quelques années, puis vous achetez votre logement. Si vous déménagez, vous le revendez pour en racheter un.',
-  'Acheter puis redevenir locataire',
-  'Vous achetez votre logement dès maintenant. Quand vous déménagez, vous le revendez, vous placez l’argent de la vente et vous louez votre nouveau logement.',
-  'Acheter puis louer la résidence principale',
-  'Vous achetez votre logement. Quand vous déménagez, vous le gardez pour le mettre en location et vous louez votre nouveau logement.',
+  'Vous louez votre logement pendant quelques années. Vous en achetez ensuite un équivalent et vous y vivez toute votre vie.',
   'Locataire + bien locatif',
-  'Vous restez locataire et achetez un bien pour le mettre en location. Si vous déménagez, vous louez votre nouveau logement.',
+  'Vous louez votre logement toute votre vie. Dès maintenant, vous achetez un autre bien et vous le mettez en location.',
   'Investir avant d’habiter',
-  'Vous achetez d’abord un bien à louer, puis votre résidence principale. Si vous déménagez, vous la revendez pour en racheter une.',
+  'Vous louez votre logement et vous achetez un autre bien, que vous mettez en location. Plus tard, vous achetez un logement équivalent au vôtre et vous y vivez toute votre vie.',
   'Résidence principale puis locatif',
-  'Vous achetez d’abord votre logement, puis un bien à louer. Si vous déménagez, vous revendez votre logement pour en racheter un.',
+  'Vous achetez votre logement dès maintenant et vous y vivez toute votre vie. Plus tard, vous achetez un autre bien et vous le mettez en location.',
+  'Je pars, je reviens à la retraite',
+  'Si vous partez vivre ailleurs jusqu’à la retraite, faut-il acheter votre logement avant de partir\u202f?',
+  'Pour l’afficher\u202f: dans l’onglet Saisie, section Logement, répondez «\u202fOui\u202f» à «\u202fDépart prévu\u202f», puis indiquez l’âge, la ville et la surface.',
+  'Rester locataire',
+  'Vous n’achetez rien. Vous louez votre logement, puis un autre là-bas. À la retraite, vous revenez et vous louez un logement équivalent au premier.',
+  'Acheter, louer mon logement, puis y revenir',
+  'Vous achetez votre logement et vous y vivez jusqu’au départ. Vous le mettez ensuite en location et vous louez un logement là-bas. À la retraite, vous revenez vivre chez vous.',
+  'Locataire + bien locatif',
+  'Vous louez votre logement, puis un autre là-bas. À la retraite, vous revenez et vous louez un logement équivalent au premier. Dès maintenant, vous achetez un autre bien et vous le mettez en location.',
+  'Je pars pour de bon',
+  'Si vous partez vivre ailleurs sans revenir, faut-il acheter votre logement, puis le revendre ou le garder\u202f?',
+  'Pour l’afficher\u202f: dans l’onglet Saisie, section Logement, répondez «\u202fOui\u202f» à «\u202fDépart prévu\u202f», puis indiquez l’âge, la ville et la surface.',
+  'Rester locataire',
+  'Vous n’achetez rien. Vous louez votre logement, puis un autre là-bas, où vous vivez ensuite toute votre vie.',
+  'Acheter, revendre, racheter là-bas',
+  'Vous achetez votre logement et vous y vivez jusqu’au départ. Vous le revendez alors et vous achetez un logement là-bas, où vous vivez ensuite toute votre vie.',
+  'Acheter, garder et louer mon logement, acheter là-bas',
+  'Vous achetez votre logement et vous y vivez jusqu’au départ. Vous le mettez alors en location et vous achetez un logement là-bas, où vous vivez ensuite toute votre vie.',
+  'Plus-value',
+  'Avez-vous intérêt à revendre votre logement pour en acheter un plus grand\u202f?',
+  'Pour l’afficher\u202f: dans l’onglet Saisie, section Logement, répondez «\u202fOui\u202f» à «\u202fLogement plus grand prévu\u202f», puis indiquez l’âge et la surface.',
+  'Rester locataire',
+  'Vous n’achetez rien. Vous louez votre logement, puis un plus grand dans la même ville, où vous vivez ensuite toute votre vie.',
+  'Acheter, revendre, racheter plus grand',
+  'Vous achetez votre logement et vous y vivez quelques années. Vous le revendez ensuite, sans impôt sur la plus-value, et vous en achetez un plus grand, où vous vivez toute votre vie.',
+  'Acheter, garder et louer mon logement, acheter plus grand',
+  'Vous achetez votre logement et vous y vivez quelques années. Vous le mettez ensuite en location et vous en achetez un plus grand, où vous vivez toute votre vie.',
   'Un scénario n’apparaît dans les résultats que si votre saisie le permet.',
   'La Synthèse indique pourquoi les autres sont écartés.',
 ];
@@ -121,7 +148,15 @@ test('explique les scénarios sans dépendre de la saisie @largeurs', async ({ p
   await page.getByRole('button', { name: 'Quitter le parcours' }).click();
   await onglet(page, 'Scénarios').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Scénarios');
-  await expect(page.getByRole('main').locator('p, dt, dd')).toHaveText(TEXTE_SCENARIOS);
+  await expect(page.getByRole('main').locator('p, h2, dt, dd')).toHaveText(TEXTE_SCENARIOS);
+  const tailles = (selecteur: string) => page.locator(`main ${selecteur}`).evaluateAll((els) => [...new Set(els.map((e) => parseFloat(getComputedStyle(e).fontSize)))]);
+  const [[groupe, ...autresGroupes], [scenario, ...autresScenarios]] = [await tailles('h2'), await tailles('dt')];
+  expect([autresGroupes, autresScenarios]).toEqual([[], []]);
+  expect(groupe! / scenario!).toBeGreaterThan(1.25);
+  const largeur = page.viewportSize()!.width;
+  await page.setViewportSize({ width: 320, height: 844 });
+  expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+  await page.setViewportSize({ width: largeur, height: 844 });
   expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
   const libelles = page.getByRole('navigation', { name: 'Navigation principale' }).locator('button span');
   expect(await libelles.evaluateAll((els) => els.filter((e) => e.getClientRects().length > 1 || e.scrollWidth > e.parentElement!.clientWidth).map((e) => e.textContent))).toEqual([]);

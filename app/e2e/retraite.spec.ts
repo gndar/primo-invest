@@ -1,6 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
 import { euros, eurosCompacts } from '../src/format';
-import { space } from '../src/tokens/tokens';
 import { simulerExemple } from '../test/exemples';
 import { expect, FROZEN_NOW, test } from './fixtures';
 import { onglet, ouvrirOnglet } from './remplir';
@@ -10,13 +9,11 @@ const DEPART = 2059;
 const FIN = 2083;
 const SCENARIOS = [
   'Rester locataire',
-  'Acheter la résidence principale',
+  'Acheter et y vivre',
   'Locataire + bien locatif',
   'Louer puis acheter',
   'Investir avant d’habiter',
   'Résidence principale puis locatif',
-  'Acheter puis louer la résidence principale',
-  'Acheter puis redevenir locataire',
 ];
 const COURBES_MAX = 3;
 const resultatExemple = () => simulerExemple(FROZEN_NOW.getFullYear(), 'prudent').resultat;
@@ -74,12 +71,12 @@ test('change le mode, l’âge de départ et la durée dans la feuille Mode', as
   await ligneMode(page).click();
   const feuille = page.getByRole('dialog', { name: 'Mode' });
   await feuille.getByRole('radio', { name: 'Capital préservé' }).check();
-  await expect(feuille.getByText(`64\u00a0ans, départ en ${DEPART}`)).toBeVisible();
-  const age = feuille.getByRole('slider', { name: 'Âge de départ' });
+  await expect(feuille.getByText(`64\u00a0ans en ${DEPART}`)).toBeVisible();
+  const age = feuille.getByRole('slider', { name: 'Départ à la retraite' });
   await expect(age).toHaveAttribute('min', '55');
   await expect(age).toHaveAttribute('max', '70');
   await age.fill('67');
-  await expect(feuille.getByText('67\u00a0ans, départ en 2062')).toBeVisible();
+  await expect(feuille.getByText('67\u00a0ans en 2062')).toBeVisible();
   await feuille.getByRole('slider', { name: 'Durée de la retraite' }).fill('20');
   await expect(feuille.getByText('20\u00a0ans', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
@@ -99,7 +96,7 @@ test('aligne au pixel près les colonnes de la carte, du classement et de la lé
   expect(ecart([...lignesValeurs.map((r) => r.right), valeurMode.right])).toBe(0);
 
   const chevrons = await bords(page.locator('main [data-chevron] svg'));
-  expect(chevrons.length).toBe(SCENARIOS.length + 1);
+  expect(chevrons.length).toBe(SCENARIOS.length + 2);
   expect(ecart(chevrons.map((r) => r.left))).toBe(0);
 
   const noms = await bords(classement(page).locator('[data-nom]'));
@@ -152,13 +149,6 @@ test('additionne les quatre montants jusqu’au reste à vivre, dans la légende
     await page.keyboard.press('Escape');
     await expect(feuille).toBeHidden();
   }
-});
-
-test('sépare nettement la légende du reste à vivre de son sous-titre @largeurs', async ({ page }) => {
-  await ouvrir(page);
-  const [sousTitre] = await bords(page.getByText(MOYENNE_MENSUELLE, { exact: true }));
-  const [legende] = await bords(page.locator('[data-parts]'));
-  expect(legende!.top - sousTitre!.bottom).toBe(space[6]);
 });
 
 const textesHorsDeLaPart = (parts: Element[]) =>

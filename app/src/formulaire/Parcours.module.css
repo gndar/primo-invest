@@ -189,7 +189,8 @@
   font-size: var(--type-title-size);
 }
 
-select.moyen[data-vide] {
+select.moyen[data-vide],
+input[data-propose] {
   color: var(--color-text-tertiary);
 }
 

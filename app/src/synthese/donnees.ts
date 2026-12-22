@@ -1,7 +1,7 @@
 import { eurosAuDessus, eurosCompactsAuDessus, pourcentage, pourcentageAuDessus } from '../format';
 import { anneeDeRetraite, type Entree, type Evenement, type Patrimoine, type PointTrajectoire, type RaisonInfaisabilite, type ResultatScenario } from '../moteur/simuler';
 import type { Simulation } from '../saisie/simulation';
-import { cibleACorriger, CIBLES, type Cible, type Signalements } from '../saisie/cibles';
+import { cibleACorriger, CIBLES_DES_MODELES, type Cible, type Signalements } from '../saisie/cibles';
 import type { RaisonModele } from '../saisie/modeles';
 import { NOM_RESIDENCE } from '../saisie/verifier';
 
@@ -30,28 +30,19 @@ export const point = (s: Faisable, annee: number): PointTrajectoire => enAnnee(s
 export const patrimoine = (s: Faisable, annee: number, unite: Unite): Patrimoine => point(s, annee)[unite];
 
 const RAISONS: Record<RaisonModele, string> = {
-  'sans-residence': 'aucune résidence principale saisie',
-  'sans-bien-locatif': 'aucun bien locatif saisi',
-  'sans-demenagement': 'aucun déménagement saisi',
-  'sans-bien-equivalent': 'aucun bien à acheter après le déménagement',
-  'achat-apres-demenagement': 'achat de la résidence principale après le déménagement',
-  'retour-apres-revente': 'aucun retour au logement de départ possible après la revente',
-  'achat-l-annee-du-rachat': 'achat locatif possible seulement l’année du rachat de la résidence principale',
-  'retraite-trop-proche': 'retraite trop proche pour un achat différé',
-  'plafond-micro-depasse': 'loyers au-delà du plafond du micro-foncier',
-  'locatif-meuble-differe': 'achat différé possible seulement en location nue',
-  'meme-suite': 'mêmes événements qu’un autre scénario',
+  'sans-bien-locatif': 'Aucun bien locatif saisi',
+  'retraite-trop-proche': 'Retraite trop proche pour un achat différé',
+  'plafond-micro-depasse': 'Loyers au-delà du plafond du micro-foncier',
+  'locatif-meuble-differe': 'Achat différé possible seulement en location nue',
 };
 
-export type Raison<C extends Cible | null = Cible | null> = { readonly raison: string; readonly cible: C };
+export type RaisonAffichee = { readonly raison: string; readonly cible: Cible };
 
-const enTete = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1);
+export const cleRaison = ({ raison, cible }: RaisonAffichee) => `${raison}/${cible.champ}`;
 
-export const cleRaison = ({ raison, cible }: Raison) => `${raison}/${cible?.champ}`;
+const sansDoublon = (raisons: readonly RaisonAffichee[]): readonly RaisonAffichee[] => [...new Map(raisons.map(({ raison, cible }) => [cleRaison({ raison, cible }), { raison, cible }])).values()];
 
-const sansDoublon = <C extends Cible | null>(raisons: readonly Raison<C>[]): readonly Raison<C>[] => [...new Map(raisons.map(({ raison, cible }) => [cleRaison({ raison, cible }), { raison, cible }])).values()];
-
-export const nonProposes = ({ nonProposes: n }: Simulation) => sansDoublon(n.map(({ raison }) => ({ raison: enTete(RAISONS[raison]), cible: CIBLES[raison] })));
+export const nonProposes = ({ nonProposes: n }: Simulation) => sansDoublon(n.map(({ raison }) => ({ raison: RAISONS[raison], cible: CIBLES_DES_MODELES[raison] })));
 
 function raisonDuDepassement(bienLoue: string | null, annee: number, montant: number): string {
   const depassement = `votre budget de ${eurosAuDessus(montant)} par mois`;
@@ -89,14 +80,15 @@ function expliquer({ anneeDepart, menage }: Entree, evenements: readonly Eveneme
       return sansRessource('Durée du prêt trop longue');
     case 'taux-endettement-hcsf': {
       const atteint = motif.tauxEndettement === 'aucun-revenu' ? 'aucun revenu' : `${pourcentageAuDessus(motif.tauxEndettement)} pour ${pourcentage(motif.tauxMax)} au plus`;
-      return sansRessource(`Taux d’endettement trop élevé\u202f: ${atteint}`);
+      const garde = evenements.some((e) => e.type === 'mettre-en-location' && e.annee === annee && e.bien !== motif.bien);
+      return sansRessource(`${annee === anneeDepart ? 'Taux' : `En ${annee}, taux`} d’endettement trop élevé${garde ? ' si vous gardez votre logement' : ''}\u202f: ${atteint}`);
     }
     case 'statut-lmp':
       return sansRessource('Loyers meublés trop élevés\u202f: le statut de loueur professionnel n’est pas pris en charge');
   }
 }
 
-type NonCalculable = Raison<Cible> & Explication & { readonly motif: RaisonInfaisabilite };
+type NonCalculable = RaisonAffichee & Explication & { readonly motif: RaisonInfaisabilite };
 
 function nonCalculables({ entree, resultat }: Simulation): readonly NonCalculable[] {
   return resultat.scenarios.flatMap((s) => {
@@ -118,12 +110,12 @@ function auPlusGrandMontant(raisons: readonly NonCalculable[]): readonly NonCalc
   return [...retenus.values()];
 }
 
-const raisonsRegroupees = (simulation: Simulation) => auPlusGrandMontant(nonCalculables(simulation));
+const raisonsRegroupees = (simulations: readonly Simulation[]) => auPlusGrandMontant(simulations.flatMap(nonCalculables));
 
-export const hypothesesNonValides = (simulation: Simulation) => sansDoublon(raisonsRegroupees(simulation));
+export const hypothesesNonValides = (simulation: Simulation) => sansDoublon(raisonsRegroupees([simulation]));
 
-export function signalements(simulation: Simulation): Signalements {
-  const regroupees = raisonsRegroupees(simulation);
+export function signalements(simulations: readonly Simulation[]): Signalements {
+  const regroupees = raisonsRegroupees(simulations);
   const memeSignalement = (a: NonCalculable, b: NonCalculable) => a.cible.champ === b.cible.champ && a.motif.code === b.motif.code;
   const premieres = regroupees.filter((n) => !regroupees.some((autre) => memeSignalement(n, autre) && autre.motif.annee < n.motif.annee));
   const parChamp = new Map<Cible['champ'], readonly string[]>();

@@ -5,7 +5,7 @@ import { champsDe, champsLogementAAcquerir, champsMenage, REGIMES, type Champ } 
 import { champsMarcheDe, marcheAffiche, type ChampMarche } from '../src/saisie/champsMarche';
 import { lire, serialiser } from '../src/persistance/format';
 import { retablir } from '../src/saisie/propositions';
-import { ajouterLocatif, biensLocatifs, SAISIE_VIDE, type Locatif, type Saisie, type Valeur } from '../src/saisie/saisie';
+import { ajouterLocatif, biensLocatifs, PROJETS, SAISIE_VIDE, type Locatif, type Projet, type Saisie, type Valeur } from '../src/saisie/saisie';
 import { calculer } from '../src/saisie/simulation';
 import { verifier } from '../src/saisie/verifier';
 import { avancesModifies, changerProfil, estRetablissable, marcheDuProfil, profilDe, retablirMarche } from '../src/saisie/marche';
@@ -17,15 +17,18 @@ const ANNEE = 2027;
 const resultats = (s: Saisie): string | null => {
   const calcul = calculer(s, ANNEE);
   if ('erreurs' in calcul) return null;
-  const { resultat, nonProposes } = calcul.simulation;
-  const scenarios = resultat.scenarios.map((r) => (r.faisable ? { ...r, faits: { ...r.faits, chronologie: r.faits.chronologie.map((e) => [e.type, e.annee]) } } : r));
-  return JSON.stringify([scenarios, nonProposes]);
+  const groupes = calcul.simulations.map(({ groupe, resultat, nonProposes }) => [
+    groupe,
+    resultat.scenarios.map((r) => (r.faisable ? { ...r, faits: { ...r.faits, chronologie: r.faits.chronologie.map((e) => [e.type, e.annee]) } } : r)),
+    nonProposes,
+  ]);
+  return JSON.stringify(groupes);
 };
 
 const { valeurs } = SAISIE_VIDE.marche;
 
 const identifiants = (s: Saisie): readonly string[] => [
-  ...(['menage', 'logementAAcquerir', 'logementALaRetraite'] as const).flatMap((g) => Object.keys(s[g]).map((c) => `${g}.${c}`)),
+  ...(['menage', 'logementAAcquerir', ...PROJETS] as const).flatMap((g) => Object.keys(s[g]).map((c) => `${g}.${c}`)),
   ...biensLocatifs(s).flatMap((l, i) => Object.keys(l).map((c) => `locatifs.${i}.${c}`)),
   ...[...Object.keys(valeurs), ...Object.keys(SAISIE_VIDE.marche).filter((c) => !['profil', 'valeurs', 'evenementsMarche'].includes(c))].map((c) => `marche.${c}`),
 ];
@@ -43,14 +46,14 @@ const affiches = (s: Saisie): ReadonlyMap<string, Champ | ChampMarche> => new Ma
 
 const masques = (s: Saisie) => identifiants(s).filter((id) => !affiches(s).has(id));
 
-type Choix = { readonly nom: string; readonly personnes: '1' | '2'; readonly demenage: boolean; readonly regimes: readonly string[] };
+type Choix = { readonly nom: string; readonly personnes: '1' | '2'; readonly projet: Projet | null; readonly regimes: readonly string[] };
 
 const CHOIX: readonly Choix[] = (['1', '2'] as const).flatMap((personnes) =>
-  [false, true].flatMap((demenage) =>
+  ([null, ...PROJETS] as const).flatMap((projet) =>
     [[], ['automatique'], ...Object.keys(REGIMES).map((r) => [r]), ['reel-foncier', 'lmnp-reel']].map((regimes) => ({
-      nom: `${regimes.join(' et ') || 'aucun locatif'}, ${demenage ? 'avec' : 'sans'} déménagement, à ${personnes}`,
+      nom: `${regimes.join(' et ') || 'aucun locatif'}, ${projet ?? 'sans déménagement'}, à ${personnes}`,
       personnes,
-      demenage,
+      projet,
       regimes,
     })),
   ),
@@ -68,9 +71,16 @@ const MONTANTS: readonly Montants[] = [
 
 const LOYER_MICRO_FONCIER = 1200;
 
-function saisieDe({ personnes, demenage, regimes }: Choix, { menage, logement, locatif }: Montants): Saisie {
-  const base: Saisie = demenage ? SAISIE_COMPLETE : { ...SAISIE_ESSENTIELLE, logementALaRetraite: { ...SAISIE_COMPLETE.logementALaRetraite, demenagement: 'non' } };
-  const s: Saisie = { ...base, menage: { ...base.menage, ...menage, personnes }, logementAAcquerir: { ...base.logementAAcquerir, ...logement }, logementALaRetraite: { ...base.logementALaRetraite, ...(demenage ? logement : {}) }, locatifs: [] };
+function saisieDe({ personnes, projet, regimes }: Choix, { menage, logement, locatif }: Montants): Saisie {
+  const { prix, loyer, taxe, age, surface } = SAISIE_COMPLETE.depart;
+  const base: Saisie = { ...SAISIE_ESSENTIELLE, depart: { ...SAISIE_COMPLETE.depart, prevu: 'non' }, logementPlusGrand: { ...SAISIE_VIDE.logementPlusGrand, prix, loyer, taxe, age, surface, prevu: 'non' } };
+  const s: Saisie = {
+    ...base,
+    menage: { ...base.menage, ...menage, personnes },
+    logementAAcquerir: { ...base.logementAAcquerir, ...(projet ? { apport: 40000 } : {}), ...logement },
+    ...(projet ? { [projet]: { ...base[projet], ...logement, prevu: 'oui' } } : {}),
+    locatifs: [],
+  };
   return regimes.reduce((x, regime, i) => {
     const bien = { ...biensLocatifs(SAISIE_COMPLETE)[0], ...locatif, nom: `Bien ${i}`, regime };
     return ajouterLocatif(x, regime === 'micro-foncier' && Number(bien.loyer) > LOYER_MICRO_FONCIER ? { ...bien, loyer: LOYER_MICRO_FONCIER } : bien);
@@ -87,7 +97,7 @@ const VALEURS_MASQUEES: readonly Valeur[] = [null, 'illisible', -5, 0, 1, 25, 60
 
 describe('paramètres sans effet', () => {
   it('affiche le mobilier seulement si un bien locatif peut être meublé', () => {
-    const presente = (regimes: readonly string[]) => affiches(saisieDe({ nom: '', personnes: '2', demenage: true, regimes }, MONTANTS[0]!)).has('marche.mobilier');
+    const presente = (regimes: readonly string[]) => affiches(saisieDe({ nom: '', personnes: '2', projet: 'depart', regimes }, MONTANTS[0]!)).has('marche.mobilier');
     expect([[], ['reel-foncier'], ['micro-foncier', 'reel-foncier']].map(presente)).toEqual([false, false, false]);
     expect([['automatique'], ['micro-bic'], ['reel-foncier', 'lmnp-reel']].map(presente)).toEqual([true, true, true]);
   });
@@ -113,7 +123,7 @@ describe('paramètres sans effet', () => {
     expect(sansEffet.map(([id]) => id)).toEqual([]);
   });
 
-  const nu = saisieDe({ nom: '', personnes: '1', demenage: false, regimes: ['reel-foncier'] }, MONTANTS[0]!);
+  const nu = saisieDe({ nom: '', personnes: '1', projet: null, regimes: ['reel-foncier'] }, MONTANTS[0]!);
 
   it.each(masques(nu))('ne signale aucune erreur sur %s masqué et illisible, et le garde dans un lien partagé', (id) => {
     const s = poser(nu, id, 'illisible');
@@ -170,7 +180,7 @@ describe('paramètres sans effet', () => {
   });
 
   it('affiche toujours le champ vers lequel renvoie un scénario non proposé', () => {
-    const variantes: readonly (readonly [string, Valeur])[] = [['menage.age', 32], ['menage.age', 58], ['logementAAcquerir.attente', 9], ['logementALaRetraite.age', 33], ['locatifs.0.loyer', 1310]];
+    const variantes: readonly (readonly [string, Valeur])[] = [['menage.age', 32], ['menage.age', 58], ['logementAAcquerir.attente', 9], ['depart.age', 33], ['logementPlusGrand.age', 33], ['locatifs.0.loyer', 1310]];
     const vues = new Set<string>();
     for (const choix of CHOIX) {
       for (const [id, v] of variantes) {
@@ -178,14 +188,13 @@ describe('paramètres sans effet', () => {
         const s = poser(saisieDe(choix, MONTANTS[0]!), id, v);
         const calcul = calculer(s, ANNEE);
         if ('erreurs' in calcul) continue;
-        for (const { cible } of nonProposes(calcul.simulation)) {
-          if (cible === null) continue;
+        for (const { cible } of calcul.simulations.flatMap(nonProposes)) {
           vues.add(cible.champ);
           if (cible.champ !== 'locatifs.ajout') expect(affiches(s).has(cible.champ), `${cible.champ}, ${choix.nom}`).toBe(true);
         }
       }
     }
-    expect([...vues].sort()).toEqual(['locatifs.0.regime', 'locatifs.ajout', 'logementAAcquerir.attente', 'logementALaRetraite.age', 'logementALaRetraite.demenagement', 'menage.depart']);
+    expect([...vues].sort()).toEqual(['locatifs.0.regime', 'locatifs.ajout', 'menage.departALaRetraite']);
   });
 
   it('garde affiché un taux remplacé pendant toute la période, sans le contrôler', () => {
@@ -208,6 +217,6 @@ describe('paramètres sans effet', () => {
   it('ne propose pas de rétablir une section dont seule une valeur masquée est modifiée', () => {
     const s = poser(retablir(nu, champsLogementAAcquerir, 2027), 'logementAAcquerir.bail', 7);
     expect(retablir(s, champsLogementAAcquerir, 2027)).toBe(s);
-    expect(retablir(poser(s, 'logementALaRetraite.demenagement', 'oui'), champsLogementAAcquerir, 2027).logementAAcquerir.bail).toBeNull();
+    expect(retablir(poser(s, 'depart.prevu', 'oui'), champsLogementAAcquerir, 2027).logementAAcquerir.bail).toBeNull();
   });
 });

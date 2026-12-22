@@ -1,18 +1,16 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { ouvrirOnglet } from './remplir';
+import { choixDuGroupe, ouvrirOnglet, RETOUR } from './remplir';
 import { bords, debordement, ecart, proprietesAnimees, quitterLeGraphique, survolerLeGraphique, textesSous12px } from './outils';
 
 const HORIZON = 2059;
 const SCENARIOS = [
   'Rester locataire',
-  'Acheter la résidence principale',
+  'Acheter et y vivre',
   'Locataire + bien locatif',
   'Louer puis acheter',
   'Investir avant d’habiter',
   'Résidence principale puis locatif',
-  'Acheter puis louer la résidence principale',
-  'Acheter puis redevenir locataire',
 ];
 const COURBES_MAX = 3;
 const MONTANT = /^−?\d+(,\d+)?[kM]?€$/;
@@ -75,7 +73,7 @@ test('aligne au pixel près les colonnes de la carte, du classement et de la lé
   expect(ecart([...lignesValeurs.map((r) => r.right), valeurHypotheses.right])).toBe(0);
 
   const chevrons = await bords(page.locator('main [data-chevron] svg'));
-  expect(chevrons.length).toBe(SCENARIOS.length + 1);
+  expect(chevrons.length).toBe(SCENARIOS.length + 2);
   expect(ecart(chevrons.map((r) => r.left))).toBe(0);
 
   const noms = await bords(classement(page).locator('[data-nom]'));
@@ -233,28 +231,38 @@ test('coupe le mouvement quand il est réduit @reduce', async ({ page }) => {
   expect(transition).toBe('0s');
 });
 
-test('propose et classe tous les modèles de scénario d’une saisie complète', async ({ page }) => {
+test('propose et classe tous les scénarios de « Je reste » d’une saisie complète', async ({ page }) => {
   await ouvrir(page);
   await expect(page.getByText(/non proposés|non valides/)).toHaveCount(0);
   await expect(classement(page).getByRole('listitem')).toHaveCount(SCENARIOS.length);
 });
 
-test('détaille la revente et la location de la résidence suivante d’un ménage redevenu locataire', async ({ page }) => {
+test('détaille l’achat, le départ, la mise en location et le retour', async ({ page }) => {
   await ouvrir(page);
-  await page.getByRole('button', { name: 'Détail\u202f: Acheter puis redevenir locataire' }).click();
-  const feuille = page.getByRole('dialog', { name: 'Acheter puis redevenir locataire' });
-  for (const texte of ['Achat\u202f: Résidence principale', 'Revente\u202f: Résidence principale', 'Déménagement']) {
-    await expect(feuille.getByText(texte, { exact: true })).toBeVisible();
-  }
-  await expect(feuille.getByRole('heading', { level: 3, name: /^Achat en 2035/ })).toHaveCount(0);
+  await choixDuGroupe(page).selectOption(RETOUR);
+  await page.getByRole('button', { name: 'Détail\u202f: Acheter, louer mon logement, puis y revenir' }).click();
+  const feuille = page.getByRole('dialog', { name: 'Acheter, louer mon logement, puis y revenir' });
+  await expect(feuille.getByRole('region', { name: 'Chronologie' }).locator('dt, dd')).toHaveText([
+    'Achat\u202f: Résidence principale',
+    '2027',
+    'Déménagement',
+    '2035',
+    'Mise en location\u202f: Résidence principale',
+    '2035',
+    'Plafond du PEA atteint',
+    '2055',
+    'Retour\u202f: Résidence principale',
+    '2059',
+    'Retraite',
+    '2059',
+  ]);
+  await expect(feuille.getByRole('heading', { level: 3, name: /^Achat en/ })).toHaveText(['Achat en 2027\u202f: Résidence principale']);
+  await expect(feuille.getByText('Loyer perçu en 1re année')).toBeVisible();
 });
 
-test('détaille la revente de la résidence principale et le rachat d’un bien plus grand', async ({ page }) => {
+test('ne revend ni ne rachète rien dans « Acheter et y vivre », même avec un départ prévu', async ({ page }) => {
   await ouvrir(page);
-  await page.getByRole('button', { name: 'Détail\u202f: Acheter la résidence principale' }).click();
-  const feuille = page.getByRole('dialog', { name: 'Acheter la résidence principale' });
-  for (const titre of ['Achat en 2027\u202f: Résidence principale', 'Achat en 2035\u202f: Logement à la retraite']) {
-    await expect(feuille.getByRole('heading', { level: 3, name: titre })).toBeVisible();
-  }
-  await expect(feuille.getByText('Revente\u202f: Résidence principale', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Détail\u202f: Acheter et y vivre' }).click();
+  const chronologie = page.getByRole('dialog', { name: 'Acheter et y vivre' }).getByRole('region', { name: 'Chronologie' });
+  await expect(chronologie.locator('dt')).toHaveText(['Achat\u202f: Résidence principale', 'Plafond du PEA atteint', 'Retraite']);
 });

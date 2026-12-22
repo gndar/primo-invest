@@ -18,20 +18,22 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding-block: var(--space-5);
+  padding-block: var(--space-4);
 }
 
 .scenario + .scenario {
   border-block-start: var(--border-hairline) solid var(--color-border);
 }
 
-.nom {
-  font-size: var(--type-heading-size);
-  line-height: var(--type-heading-line);
-  letter-spacing: var(--type-heading-tracking);
+.groupe {
+  padding-block: var(--space-3) var(--space-2);
 }
 
-.explication {
+.nom {
+  font-weight: var(--weight-strong);
+}
+
+.secondaire {
   margin: 0;
   color: var(--color-text-secondary);
 }

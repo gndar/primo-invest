@@ -92,6 +92,7 @@ function erreursOccupation(nom: string, evenements: readonly Evenement[], reside
   const chronologie = [...evenements].sort((a, b) => a.annee - b.annee || ORDRE[a.type] - ORDRE[b.type]);
   const estResidence = (bien: string) => residences.some((r) => r.bien === bien);
   const loues = new Set<string>();
+  const quittesParAchat = new Map<string, number>();
   let occupant: string | null = null;
   for (const e of chronologie) {
     if (e.type === 'revendre') {
@@ -99,13 +100,18 @@ function erreursOccupation(nom: string, evenements: readonly Evenement[], reside
       else erreurs.push(`${nom} : revente de « ${e.bien} » en ${e.annee}, bien qui n’est pas la résidence occupée`);
     } else if (e.type === 'acheter') {
       if (!estResidence(e.bien) || residences.find((r) => r.bien === e.bien) !== e) continue;
-      if (occupant !== null) erreurs.push(`${nom} : achat de « ${e.bien} » en ${e.annee} pendant l’occupation de « ${occupant} »`);
+      const quitte = occupant;
+      if (quitte !== null) {
+        if (evenements.some((l) => l.type === 'mettre-en-location' && l.bien === quitte && l.annee === e.annee)) quittesParAchat.set(quitte, e.annee);
+        else erreurs.push(`${nom} : achat de « ${e.bien} » en ${e.annee} pendant l’occupation de « ${quitte} »`);
+      }
       if (evenements.some((d) => d.type === 'demenager' && d.annee === e.annee)) erreurs.push(`${nom} : déménagement l’année de l’achat de la résidence principale`);
       occupant = e.bien;
     } else if (e.type === 'mettre-en-location') {
       if (estResidence(e.bien)) {
         const part = evenements.some((d) => d.type === 'demenager' && 'logement' in d && d.annee === e.annee);
-        if (!part || occupant !== e.bien) erreurs.push(`${nom} : mise en location de la résidence principale sans déménagement la même année`);
+        const libere = quittesParAchat.get(e.bien) === e.annee || (part && occupant === e.bien);
+        if (!libere) erreurs.push(`${nom} : mise en location de la résidence principale sans déménagement ni achat d’une autre résidence principale la même année`);
       }
       loues.add(e.bien);
     } else if ('logement' in e) {

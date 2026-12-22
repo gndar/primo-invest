@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 import { animationsFinies, positionDeLAnnee } from './outils';
-import { avancer, commencer, GROS_MONTANTS, imposerStagnation, onglet, ouvrirOnglet, PARCOURS_SEUL, remplirParcours, repondreAuxEcrans, saisir, section } from './remplir';
+import { avancer, choixDuGroupe, commencer, DEFINITIF, GROS_MONTANTS, imposerStagnation, onglet, ouvrirOnglet, PARCOURS_SEUL, permettreDeuxPrets, PLUS_VALUE, prevoirPlusGrand, remplirParcours, remplirSaisie, repondreAuxEcrans, RETOUR, saisir, section } from './remplir';
 
 test.skip(process.env.PRIMO_CAPTURES !== '1', 'captures comparées seulement dans le conteneur Linux (ADR 0012)');
 
@@ -23,9 +23,10 @@ test('capture de la page de bienvenue @largeurs', async ({ page }) => {
 for (const [nom, precedents, reponses] of [
   ['revenus', [['Deux personnes', '32']], ['3000', '2800']],
   ['logement', PARCOURS_SEUL.slice(0, 5), ['Lyon', '60']],
-  ['déménagement', PARCOURS_SEUL.slice(0, 6), []],
-  ['âge au déménagement', [...PARCOURS_SEUL.slice(0, 6), ['Oui']], ['50']],
-  ['logement à la retraite', [...PARCOURS_SEUL.slice(0, 6), ['Oui'], ['50']], ['Nice', '80']],
+  ['projets', PARCOURS_SEUL.slice(0, 6), ['Pour vivre ailleurs', 'Pour un logement plus grand']],
+  ['âge au départ', [...PARCOURS_SEUL.slice(0, 6), ['Pour vivre ailleurs']], []],
+  ['logement après le départ', [...PARCOURS_SEUL.slice(0, 6), ['Pour vivre ailleurs'], ['50']], ['Nice', '80']],
+  ['logement plus grand', [...PARCOURS_SEUL.slice(0, 6), ['Pour un logement plus grand'], ['50']], ['80']],
   ['locatif', PARCOURS_SEUL.slice(0, 7), []],
   ['bien locatif', [...PARCOURS_SEUL.slice(0, 7), ['Oui']], ['Lyon', '30']],
 ] as const) {
@@ -88,13 +89,66 @@ for (const tab of ['Synthèse', 'Retraite']) {
 
   test(`capture du détail d’un scénario de l’onglet ${tab} @largeurs`, async ({ page }) => {
     await ouvrirOnglet(page, tab);
-    await page.getByRole('button', { name: 'Détail\u202f: Acheter la résidence principale' }).click();
+    await page.getByRole('button', { name: 'Détail\u202f: Acheter et y vivre' }).click();
     const feuille = page.getByRole('dialog');
     await expect(feuille.getByRole('heading', { level: 3 }).first()).toBeVisible();
     if (tab === 'Synthèse') await expect(feuille.locator('svg.recharts-surface')).toBeVisible();
     await expect(page).toHaveScreenshot(`${tab}-détail.png`);
   });
 }
+
+for (const tab of ['Synthèse', 'Retraite']) {
+  test(`capture du groupe avec retour à la retraite de l’onglet ${tab} @largeurs`, async ({ page }) => {
+    await ouvrirOnglet(page, tab);
+    await choixDuGroupe(page).selectOption(RETOUR);
+    await animationsFinies(page);
+    await expect(page.locator('svg.recharts-surface').first()).toBeVisible();
+    await expect(page).toHaveScreenshot(`${tab}-départ-et-retour.png`, { fullPage: true });
+  });
+}
+
+test('capture du détail d’un départ avec retour à la retraite @largeurs', async ({ page }) => {
+  await ouvrirOnglet(page, 'Synthèse');
+  await choixDuGroupe(page).selectOption(RETOUR);
+  await page.getByRole('button', { name: 'Détail\u202f: Acheter, louer mon logement, puis y revenir' }).click();
+  await expect(page.getByRole('dialog').locator('svg.recharts-surface')).toBeVisible();
+  await animationsFinies(page);
+  await expect(page).toHaveScreenshot('Synthèse-détail-départ-et-retour.png');
+});
+
+for (const tab of ['Synthèse', 'Retraite']) {
+  test(`capture du groupe sans retour de l’onglet ${tab} @largeurs`, async ({ page }) => {
+    await ouvrirOnglet(page, tab);
+    await choixDuGroupe(page).selectOption(DEFINITIF);
+    await animationsFinies(page);
+    await expect(page.locator('svg.recharts-surface').first()).toBeVisible();
+    await expect(page).toHaveScreenshot(`${tab}-départ-définitif.png`, { fullPage: true });
+  });
+}
+
+for (const tab of ['Synthèse', 'Retraite']) {
+  test(`capture du groupe « Plus-value » de l’onglet ${tab} @largeurs`, async ({ page }) => {
+    await remplirSaisie(page);
+    await permettreDeuxPrets(page);
+    await prevoirPlusGrand(page);
+    await onglet(page, tab).click();
+    await choixDuGroupe(page).selectOption(PLUS_VALUE);
+    await animationsFinies(page);
+    await expect(page.locator('svg.recharts-surface').first()).toBeVisible();
+    await expect(page).toHaveScreenshot(`${tab}-plus-value.png`, { fullPage: true });
+  });
+}
+
+test('capture de la revente et de l’apport suivant dans le détail @largeurs', async ({ page }) => {
+  await remplirSaisie(page);
+  await prevoirPlusGrand(page);
+  await onglet(page, 'Synthèse').click();
+  await choixDuGroupe(page).selectOption(PLUS_VALUE);
+  await page.getByRole('button', { name: 'Détail\u202f: Acheter, revendre, racheter plus grand' }).click();
+  const feuille = page.getByRole('dialog');
+  await animationsFinies(page);
+  for (const [nom, titre] of [['revente', /^Revente en 2040/], ['apport', /^Achat en 2040/]] as const) await expect(feuille.getByRole('region', { name: titre })).toHaveScreenshot(`Synthèse-détail-${nom}.png`);
+});
 
 test('capture d’un chiffre signalé dans la Saisie @largeurs', async ({ page }) => {
   await remplirParcours(page);
@@ -131,8 +185,9 @@ test('capture de la feuille Hypothèses de marché avec un autre profil seulemen
 
 test('capture des événements sur le graphique de la Synthèse @largeurs', async ({ page }) => {
   await ouvrirOnglet(page, 'Synthèse');
+  await choixDuGroupe(page).selectOption(RETOUR);
   await imposerStagnation(page, 2040, 10);
-  const achat = page.getByRole('list', { name: 'Scénarios' }).locator('li[data-id="Acheter la résidence principale"]').getByRole('button').first();
+  const achat = page.getByRole('list', { name: 'Scénarios' }).locator('li[data-id="Acheter, louer mon logement, puis y revenir"]').getByRole('button').first();
   if ((await achat.getAttribute('aria-pressed')) === 'false') await achat.click();
   await animationsFinies(page);
   const graphique = page.getByRole('region', { name: /^Patrimoine net liquidable en/ });
@@ -155,7 +210,7 @@ test('capture des trois graphiques avec de gros montants @largeurs', async ({ pa
     await expect(graphique).toHaveScreenshot(`${nom}-gros-montants.png`);
   }
   await onglet(page, 'Synthèse').click();
-  await page.getByRole('button', { name: 'Détail\u202f: Acheter la résidence principale' }).click();
+  await page.getByRole('button', { name: 'Détail\u202f: Acheter et y vivre' }).click();
   const detail = page.getByRole('dialog');
   await expect(detail.locator('svg.recharts-surface')).toBeVisible();
   await animationsFinies(page);

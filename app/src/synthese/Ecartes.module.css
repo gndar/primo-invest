@@ -19,23 +19,20 @@
   font-size: var(--type-label-size);
   line-height: var(--type-label-line);
   text-align: start;
+  cursor: pointer;
 }
 
 .raison > span:first-child {
   grid-column: 1 / 4;
 }
 
-button.raison {
-  cursor: pointer;
-}
-
-button.raison::after {
+.raison::after {
   content: "";
   position: absolute;
   inset: 0;
 }
 
-button.raison:focus-visible::after {
+.raison:focus-visible::after {
   outline: var(--border-hairline) solid var(--color-text-secondary);
 }
 

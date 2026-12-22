@@ -22,6 +22,12 @@
   text-wrap: balance;
 }
 
+.principale {
+  font-size: var(--type-title-size);
+  line-height: var(--type-title-line);
+  letter-spacing: var(--type-title-tracking);
+}
+
 .precision {
   font-size: var(--type-label-size);
   line-height: var(--type-label-line);

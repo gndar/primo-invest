@@ -74,7 +74,25 @@ export type PointTrajectoire = {
   readonly location?: FiscaliteLocative;
 };
 
-export type FaitsBien = { readonly bien: string; readonly achat: FaitsAchat; readonly grosTravaux: number; readonly location: FaitsLocation | null };
+export type FaitsRevente = {
+  readonly annee: number;
+  readonly prix: number;
+  readonly frais: number;
+  readonly capitalRembourse: number;
+  readonly indemnites: number;
+  readonly produitNet: number;
+};
+
+export type OrigineApport = { readonly placementsVendus: number; readonly produitRevente: number; readonly replace: number };
+
+export type FaitsBien = {
+  readonly bien: string;
+  readonly achat: FaitsAchat;
+  readonly origineApport: OrigineApport | null;
+  readonly grosTravaux: number;
+  readonly location: FaitsLocation | null;
+  readonly revente: FaitsRevente | null;
+};
 
 export type FaitsPlacements = { readonly versementMensuelMoyen: number; readonly rendementAnnuelMoyen: number };
 
@@ -286,6 +304,7 @@ type Propriete = {
   readonly location: MettreEnLocation | undefined;
   readonly achat: number;
   readonly residence: boolean;
+  readonly origineApport: OrigineApport | null;
 };
 
 type Regimes = { readonly foncier: RegimeFiscal; readonly bic: RegimeFiscal; readonly meubles: ReadonlySet<string> };
@@ -321,7 +340,7 @@ function acquerir({ anneeDepart, menage, biens }: Entree, bareme: Bareme, scenar
       credits: encours.credits + (financement.faits.mensualite + financement.faits.assuranceMensuelle),
       loyers: encours.loyers + (location?.loyerMensuel ?? 0),
     };
-    proprietes.push({ bien, ...financement, location, achat: 0, residence: !location });
+    proprietes.push({ bien, ...financement, location, achat: 0, residence: !location, origineApport: null });
   }
   let mobilier = 0;
   for (const p of proprietes) {
@@ -687,8 +706,10 @@ function acheterPlusTard(achat: Acheter, d: AchatDiffere): (Propriete & { readon
   const revenus = (menage.revenusMensuels ?? []).reduce((s, r) => s + r, 0) * periode.inflation;
   const financement = financer({ ...achat, apport, fraisGarantie, fraisFormalites }, { ...bien, prix }, disponible, revenus, bareme, investissement, encours, dejaProprietaire);
   if ('raison' in financement) return { ...financement, bien: bien.nom };
-  placements.verser(disponible - apport, periode.annee);
-  return { bien, ...financement, location: undefined, achat: periode.i, residence: !location, impotLiquidation };
+  const replace = disponible - apport;
+  placements.verser(replace, periode.annee);
+  const origineApport = { placementsVendus: disponible - produitRevente, produitRevente, replace };
+  return { bien, ...financement, location: undefined, achat: periode.i, residence: !location, origineApport, impotLiquidation };
 }
 
 function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regimes: Regimes | undefined): ResultatScenario {
@@ -720,13 +741,19 @@ function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regi
     impotsPayes = { courants: impotsPayes.courants + impot, constants: impotsPayes.constants + impot / indice };
     return impotsPayes;
   };
+  const reventes = new Map<string, FaitsRevente>();
   const revendre = (annee: number): { readonly bien: string; readonly produit: number } | null => {
     const vente = scenario.evenements.find((e): e is Revendre => e.type === 'revendre' && e.annee === annee);
     const vendu = vente && proprietes.find((p) => p.bien.nom === vente.bien);
     if (!vendu) return null;
     proprietes.splice(proprietes.indexOf(vendu), 1);
     if (occupe === vendu) occupe = undefined;
-    return { bien: vendu.bien.nom, produit: vendu.bien.prix * haussePrix * (1 - vendu.bien.fraisRevente) - vendu.credit.soldeALaVente(bareme) };
+    const prix = vendu.bien.prix * haussePrix;
+    const frais = prix * vendu.bien.fraisRevente;
+    const { capitalRembourse, indemnites } = vendu.credit.remboursementALaVente(bareme);
+    const produitNet = prix - frais - capitalRembourse - indemnites;
+    reventes.set(vendu.bien.nom, { annee, prix, frais, capitalRembourse, indemnites, produitNet });
+    return { bien: vendu.bien.nom, produit: produitNet };
   };
   const aPlacer = (produit: number, periode: Annee) => {
     if (centimes(produit) >= 0) return { disponible: produit, impotLiquidation: 0 };
@@ -877,7 +904,14 @@ function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regi
         rendementAnnuelMoyen: hypotheses.slice(0, activite).reduce((f, h) => f * (1 + h.rendementPlacements), 1) ** (1 / activite) - 1,
       },
       chronologie: scenario.evenements,
-      biens: acquis.map((p) => ({ bien: p.bien.nom, achat: p.faits, grosTravaux: p.bien.grosTravaux * indices[p.achat]!, location: faitsLocations.get(p.bien.nom) ?? null })),
+      biens: acquis.map((p) => ({
+        bien: p.bien.nom,
+        achat: p.faits,
+        origineApport: p.origineApport,
+        grosTravaux: p.bien.grosTravaux * indices[p.achat]!,
+        location: faitsLocations.get(p.bien.nom) ?? null,
+        revente: reventes.get(p.bien.nom) ?? null,
+      })),
     },
     retraite: retraitee?.retraite ?? null,
   };

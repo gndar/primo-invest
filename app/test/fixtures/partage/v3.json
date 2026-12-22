@@ -9,7 +9,7 @@
     "precaution": "texte é 7",
     "budget": null,
     "pension": 9.25,
-    "depart": 10.25,
+    "departALaRetraite": 10.25,
     "duree": 11.25,
     "mode": null,
     "enveloppe": 13.25
@@ -37,8 +37,9 @@
     "relocation": 33.25,
     "bail": 34.25
   },
-  "logementALaRetraite": {
-    "demenagement": "oui",
+  "depart": {
+    "prevu": "oui",
+    "age": null,
     "ville": "texte é 35",
     "surface": null,
     "prix": 37.25,
@@ -47,8 +48,19 @@
     "taxe": null,
     "copropriete": 41.25,
     "entretien": "texte é 42",
-    "assuranceHabitation": 43.25,
-    "age": null
+    "assuranceHabitation": 43.25
+  },
+  "logementPlusGrand": {
+    "prevu": null,
+    "age": null,
+    "surface": null,
+    "prix": null,
+    "loyer": null,
+    "charges": null,
+    "taxe": null,
+    "copropriete": null,
+    "entretien": null,
+    "assuranceHabitation": null
   },
   "locatifs": [
     {

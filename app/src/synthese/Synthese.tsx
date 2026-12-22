@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Courbes } from '../charts/differes';
 import { Invitation } from '../formulaire/Invitation';
 import { useVideDepuisLOuverture } from '../formulaire/useVideDepuisLOuverture';
@@ -31,6 +31,8 @@ const COULEURS_PARTS = PARTS.map((p) => p.couleur);
 export function Synthese({
   vide,
   simulation,
+  choixGroupe,
+  avis,
   erreurs,
   periode,
   unite,
@@ -42,6 +44,8 @@ export function Synthese({
 }: {
   vide: boolean;
   simulation: Simulation | null;
+  choixGroupe: ReactNode;
+  avis: ReactNode;
   erreurs: readonly Erreur[];
   periode: Fenetre | null;
   unite: Unite;
@@ -67,7 +71,7 @@ export function Synthese({
       return { id: s.nom, nom: s.nom, total: p.netLiquidable, parts: [p.liquide, p.immobilier] as const, scenario: s };
     })
     .sort((a, b) => b.total - a.total);
-  const { choisies, basculer, couleurs } = useSelection(lignes.map((l) => l.id));
+  const { choisies, basculer, couleurs } = useSelection(simulation?.groupe ?? '', lignes.map((l) => l.id));
   const meilleur = lignes[0];
   const enSurvol = lignes.find((l) => l.id === survol);
   const annee = lue ?? horizon;
@@ -94,7 +98,7 @@ export function Synthese({
       {meilleur && <CarteCle titre={`Meilleur scénario pour ${horizon}`} nom={meilleur.nom} valeur={meilleur.total} texte={eurosCompacts(meilleur.total)} />}
       <LigneListe libelle="Hypothèses de marché" valeur={marcheEnUnMot(marcheAffiche)} onOuvrir={() => setHypotheses(true)} />
 
-      {!simulation && <Invitation vide={false} erreurs={erreurs} onRemplir={onRemplir} />}
+      {avis}
       {simulation && f && (
         <>
           <div className={styles.horizon}>
@@ -106,6 +110,7 @@ export function Synthese({
           </div>
 
           <Section titre={`Classement en ${horizon}`} className={grille.grille}>
+            {choixGroupe}
             <Parts parts={PARTS} valeurs={enSurvol ? [eurosCompacts(enSurvol.parts[0]), eurosCompacts(enSurvol.parts[1])] : null} />
             <Classement
               label="Scénarios"

@@ -51,7 +51,7 @@ for (const [cas, reponses] of [
       for (const largeur of [320, 390]) await verifier(page, page.locator('main figure'), largeur, nom);
     }
     await onglet(page, 'Synthèse').click();
-    await page.getByRole('button', { name: 'Détail\u202f: Acheter la résidence principale' }).click();
+    await page.getByRole('button', { name: 'Détail\u202f: Acheter et y vivre' }).click();
     for (const largeur of [320, 390]) await verifier(page, page.getByRole('dialog').locator('figure'), largeur, 'Détail');
   });
 }

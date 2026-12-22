@@ -1,33 +1,30 @@
 import type { Entree, RaisonInfaisabilite } from '../moteur/simuler';
 import type { IdChamp, Onglet } from './champs';
 import type { RaisonModele } from './modeles';
-import { estHabite, type Habite } from './saisie';
-import { NOM_RESIDENCE, NOM_LOGEMENT_A_LA_RETRAITE } from './verifier';
+import { NOMS_PROJETS } from './projets';
+import { estHabite, estProjet, PROJETS, type Habite } from './saisie';
+import { NOM_RESIDENCE } from './verifier';
 
 export type Cible = { readonly onglet: Onglet; readonly champ: IdChamp | 'locatifs.ajout' };
 
 export type Signalements = ReadonlyMap<Cible['champ'], readonly string[]>;
 
-export const CIBLES: Record<RaisonModele, Cible | null> = {
-  'sans-residence': { onglet: 'logement', champ: 'logementAAcquerir.ville' },
+export const CIBLES_DES_MODELES: Readonly<Record<RaisonModele, Cible>> = {
   'sans-bien-locatif': { onglet: 'locatifs', champ: 'locatifs.ajout' },
-  'sans-demenagement': { onglet: 'logement', champ: 'logementALaRetraite.demenagement' },
-  'sans-bien-equivalent': { onglet: 'logement', champ: 'logementALaRetraite.prix' },
-  'achat-apres-demenagement': { onglet: 'logement', champ: 'logementAAcquerir.attente' },
-  'achat-l-annee-du-rachat': { onglet: 'logement', champ: 'logementALaRetraite.age' },
-  'retraite-trop-proche': { onglet: 'menage', champ: 'menage.depart' },
+  'retraite-trop-proche': { onglet: 'menage', champ: 'menage.departALaRetraite' },
   'plafond-micro-depasse': { onglet: 'locatifs', champ: 'locatifs.0.regime' },
   'locatif-meuble-differe': { onglet: 'locatifs', champ: 'locatifs.0.regime' },
-  'retour-apres-revente': null,
-  'meme-suite': null,
 };
+
+const projetDuBien = (nom: string) => PROJETS.find((p) => NOMS_PROJETS[p].logement === nom);
 
 type IdGroupe = Habite | `locatifs.${number}`;
 
 function groupeDuBien({ biens = [] }: Entree, nom: string): IdGroupe {
   if (nom === NOM_RESIDENCE) return 'logementAAcquerir';
-  if (nom === NOM_LOGEMENT_A_LA_RETRAITE) return 'logementALaRetraite';
-  const rang = biens.filter((b) => b.nom !== NOM_RESIDENCE && b.nom !== NOM_LOGEMENT_A_LA_RETRAITE).findIndex((b) => b.nom === nom);
+  const projet = projetDuBien(nom);
+  if (projet) return projet;
+  const rang = biens.filter((b) => b.nom !== NOM_RESIDENCE && !projetDuBien(b.nom)).findIndex((b) => b.nom === nom);
   if (rang < 0) throw new Error(`bien inconnu\u202f: ${nom}`);
   return `locatifs.${rang}`;
 }
@@ -41,7 +38,7 @@ export function cibleACorriger(entree: Entree, raison: RaisonInfaisabilite): Cib
 }
 
 function champDuBien(groupe: IdGroupe, { code, annee }: RaisonInfaisabilite, anneeDepart: number): IdChamp {
-  const finance = groupe === 'logementALaRetraite' ? 'logementAAcquerir' : groupe;
+  const finance = estProjet(groupe) ? 'logementAAcquerir' : groupe;
   switch (code) {
     case 'statut-lmp':
       return `${groupe}.loyer`;

@@ -160,7 +160,9 @@ def valider_chaine(entree: dict, scenario: dict) -> dict:
         for achat in achats:
             if achat["annee"] == y and achat["bien"] in residences:
                 if occupe is not None:
-                    raise SaisieInvalide("achat de résidence pendant que le ménage occupe un autre bien")
+                    if occupe not in locations or locations[occupe]["annee"] != y:
+                        raise SaisieInvalide("achat de résidence pendant que le ménage occupe un autre bien ni revendu ni mis en location la même année")
+                    quittes[y] = occupe
                 occupe = achat["bien"]
         for nom, r in retours.items():
             if r != y:
@@ -185,7 +187,7 @@ def valider_chaine(entree: dict, scenario: dict) -> dict:
         if nom not in locations:
             continue
         if quittes.get(locations[nom]["annee"]) != nom:
-            raise SaisieInvalide("mise en location de la résidence principale sans déménagement")
+            raise SaisieInvalide("mise en location de la résidence principale sans déménagement ni achat d'une autre résidence la même année")
         if retraite is not None and locations[nom]["annee"] >= retraite:
             raise SaisieInvalide("mise en location de la résidence principale pendant la retraite")
         if retraite is not None and nom in retours and retours[nom] > retraite:
@@ -263,6 +265,8 @@ class Detenu:
         self.assurance_annee = ZERO
         self.faits: dict | None = None
         self.faits_location: dict | None = None
+        self.faits_revente: dict | None = None
+        self.origine_apport: dict | None = None
 
     def detenu(self, annee: int) -> bool:
         return self.annee <= annee and (self.revente is None or annee < self.revente)
@@ -529,7 +533,12 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
             produit_revente = ZERO
             for d in detenus:
                 if d.revente == annee:
-                    produit_revente += d.valeur(hypotheses, i - 1) * (UN - d.bien["fraisRevente"]) - d.crd - indemnites(d.crd, d.taux)
+                    valeur_vente = d.valeur(hypotheses, i - 1)
+                    frais_vente = valeur_vente * d.bien["fraisRevente"]
+                    penalites = indemnites(d.crd, d.taux)
+                    net_vendeur = valeur_vente - frais_vente - d.crd - penalites
+                    d.faits_revente = {"annee": annee, "prix": valeur_vente, "frais": frais_vente, "capitalRembourse": d.crd, "indemnites": penalites, "produitNet": net_vendeur}
+                    produit_revente += net_vendeur
             achetes = [d for d in detenus if d.annee == annee]
             if achetes:
                 nouveau = achetes[0]
@@ -547,6 +556,7 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
                 placements = Placements(scenario["enveloppe"], personnes)
                 placements.annee_plafond = plafond
                 placements.verser(epargne - nouveau.faits["apport"], annee)
+                nouveau.origine_apport = {"placementsVendus": liquidation, "produitRevente": produit_revente, "replace": epargne - nouveau.faits["apport"]}
                 ouverture = i
             elif produit_revente < 0:
                 impot_placements_vendus = impot_liquidation(placements, i - ouverture, tranche)
@@ -652,5 +662,5 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
         retraite, patrimoine = vivre_retraite(entree, placements, livrets, cout_logement, lambda i: immobilier_retraite[i], louer_retraite, ouverture, lambda i: sum((d.gros_travaux(depart + i, hypotheses, depart) for d in detenus), ZERO))
         trajectoire.extend(patrimoine)
 
-    faits = {"anneePlafondPea": placements.annee_plafond, "biens": [{"bien": d.nom, "achat": d.faits, "location": d.faits_location, "grosTravaux": d.gros_travaux(d.annee, hypotheses, depart)} for d in detenus]}
+    faits = {"anneePlafondPea": placements.annee_plafond, "biens": [{"bien": d.nom, "achat": d.faits, "location": d.faits_location, "revente": d.faits_revente, "origineApport": d.origine_apport, "grosTravaux": d.gros_travaux(d.annee, hypotheses, depart)} for d in detenus]}
     return {"nom": nom, "faisable": True, "retraite": retraite, "trajectoire": trajectoire, "faits": faits}

@@ -64,12 +64,12 @@ const acheteur: Entree = {
   menage: { ...valide.menage, revenusMensuels: [4000] },
   biens: [bien],
   hypotheses: [{ ...valide.hypotheses[0]!, haussePrixImmobilier: 0.02 }],
-  scenarios: [{ nom: 'Acheter la résidence principale', enveloppe: 'pea', evenements: [acheter] }],
+  scenarios: [{ nom: 'Acheter et y vivre', enveloppe: 'pea', evenements: [acheter] }],
 };
 const avecAchat = (modif: Partial<typeof acheter>, entree: Partial<Entree> = {}): Entree => ({
   ...acheteur,
   ...entree,
-  scenarios: [{ nom: 'Acheter la résidence principale', enveloppe: 'pea', evenements: [{ ...acheter, ...modif }] }],
+  scenarios: [{ nom: 'Acheter et y vivre', enveloppe: 'pea', evenements: [{ ...acheter, ...modif }] }],
 });
 
 describe('achat de la résidence principale', () => {
@@ -148,7 +148,7 @@ describe('bien locatif en location nue', () => {
 
   it('refuse la mise en location de la résidence principale sans déménagement', () => {
     const entree = { ...avecLocation({ annee: 2028 }), hypotheses: [acheteur.hypotheses[0]!, acheteur.hypotheses[0]!] };
-    expect(() => simuler(entree)).toThrow(/mise en location de la résidence principale sans déménagement la même année/);
+    expect(() => simuler(entree)).toThrow(/mise en location de la résidence principale sans déménagement ni achat d’une autre résidence principale la même année/);
   });
 
   it('refuse une vacance ou une gestion hors de [0, 1[', () => {
@@ -378,7 +378,7 @@ describe('scénarios chaînés', () => {
   const revendre = { type: 'revendre' as const, annee: 2030, bien: 'T3' };
   const racheter = { ...acheterPlusTard(2030), bien: 'T4' };
   const redevenirLocataire = { type: 'demenager' as const, annee: 2030, logement: valide.logement };
-  const scenario = (evenements: Entree['scenarios'][number]['evenements']): Entree => ({ ...cinqAns, scenarios: [{ nom: 'Monter en gamme', enveloppe: 'pea', evenements }] });
+  const scenario = (evenements: Entree['scenarios'][number]['evenements']): Entree => ({ ...cinqAns, scenarios: [{ nom: 'Racheter', enveloppe: 'pea', evenements }] });
 
   it('revend la résidence principale et rachète un bien plus cher la même année', () => {
     const [resultat] = simuler(scenario([acheter, revendre, racheter])).scenarios;
@@ -455,6 +455,31 @@ describe('scénarios chaînés', () => {
     expect(() => simuler(scenario([acheter, racheter]))).toThrow(/achat de « T4 » en 2030 pendant l’occupation de « T3 »/);
   });
 
+  describe('qui gardent la résidence principale en location et en achètent une autre', () => {
+    const garder = { ...louer, annee: 2030 };
+    const partir = { type: 'demenager' as const, annee: 2031, logement: valide.logement };
+    const revenir = { type: 'demenager' as const, annee: 2031, bien: 'T3' };
+
+    it('accepte les deux événements la même année, dans n’importe quel ordre', () => {
+      const aise = (evenements: Entree['scenarios'][number]['evenements']): Entree => ({ ...scenario(evenements), menage: { ...cinqAns.menage, budgetMensuel: 3500, revenusMensuels: [8000] } });
+      const [resultat] = simuler(aise([acheter, garder, racheter])).scenarios;
+      if (!resultat?.faisable) throw new Error('infaisable');
+      expect(resultat.faits.biens.map((b) => [b.bien, b.location !== null])).toEqual([['T3', true], ['T4', false]]);
+      expect(simuler(aise([racheter, garder, acheter])).scenarios[0]).toMatchObject({ faits: { biens: resultat.faits.biens }, trajectoire: resultat.trajectoire });
+    });
+
+    it.each([
+      ['une mise en location un an avant l’achat', [acheter, { ...garder, annee: 2029 }, racheter], /mise en location de la résidence principale sans déménagement ni achat d’une autre résidence principale la même année/],
+      ['une mise en location un an après l’achat', [acheter, racheter, { ...garder, annee: 2031 }], /achat de « T4 » en 2030 pendant l’occupation de « T3 »/],
+      ['l’achat d’un bien locatif au lieu d’une résidence', [acheter, garder, racheter, { ...garder, bien: 'T4' }], /mise en location de la résidence principale sans déménagement ni achat d’une autre résidence principale la même année/],
+      ['un déménagement la même année', [acheter, garder, racheter, { ...partir, annee: 2030 }], /déménagement l’année de l’achat de la résidence principale/],
+      ['un retour dans le logement gardé pendant l’occupation du second', [acheter, garder, racheter, revenir], /déménagement en 2031 sans mise en location de la résidence principale/],
+      ['la revente du logement gardé', [acheter, garder, racheter, { ...revendre, annee: 2031 }], /revente de « T3 » en 2031, bien qui n’est pas la résidence occupée/],
+    ])('refuse %s', (_, evenements, message) => {
+      expect(() => simuler(scenario(evenements))).toThrow(message);
+    });
+  });
+
   it('refuse un achat différé loué meublé', () => {
     const meublee = { mobilier: 5000, dureeMobilier: 7, partTerrain: 0.15, tourisme: false, cfe: 0 };
     expect(() => simuler(scenario([racheter, { ...louer, bien: 'T4', annee: 2030, meublee }]))).toThrow(/achat différé d’un bien loué meublé/);
@@ -474,7 +499,7 @@ describe('scénarios chaînés', () => {
 describe('logement équivalent entre scénarios', () => {
   const deuxAns = { ...acheteur, hypotheses: [0, 1].map(() => acheteur.hypotheses[0]!) };
   const locataire = { nom: 'Rester locataire', enveloppe: 'pea' as const, evenements: [] };
-  const proprietaire = { nom: 'Acheter la résidence principale', enveloppe: 'pea' as const, evenements: [acheter] };
+  const proprietaire = { nom: 'Acheter et y vivre', enveloppe: 'pea' as const, evenements: [acheter] };
 
   it('accepte un propriétaire occupant dont le bien équivaut au logement loué', () => {
     const entree = { ...deuxAns, biens: [{ ...bien, logementEquivalent: valide.logement }], scenarios: [locataire, proprietaire] };
@@ -483,13 +508,13 @@ describe('logement équivalent entre scénarios', () => {
 
   it('refuse un bien occupé sans logement équivalent face à un locataire', () => {
     expect(() => simuler({ ...deuxAns, scenarios: [locataire, proprietaire] })).toThrow(
-      /logement non équivalent en 2027 : « Rester locataire » loue 950€ \+ 80€ de charges, « Acheter la résidence principale » occupe « T3 », sans logement équivalent/,
+      /logement non équivalent en 2027 : « Rester locataire » loue 950€ \+ 80€ de charges, « Acheter et y vivre » occupe « T3 », sans logement équivalent/,
     );
   });
 
   it('refuse un déménagement qui ne s’applique pas à tous les scénarios', () => {
     const partir = { type: 'demenager' as const, annee: 2028, logement: { loyerMensuel: 1200, chargesMensuelles: 90 } };
     const entree = { ...deuxAns, biens: [{ ...bien, logementEquivalent: valide.logement }], scenarios: [{ ...locataire, evenements: [partir] }, proprietaire] };
-    expect(() => simuler(entree)).toThrow(/logement non équivalent en 2028 : « Rester locataire » loue 1200€ \+ 90€ de charges, « Acheter la résidence principale » occupe « T3 », équivalent à 950€ \+ 80€ de charges/);
+    expect(() => simuler(entree)).toThrow(/logement non équivalent en 2028 : « Rester locataire » loue 1200€ \+ 90€ de charges, « Acheter et y vivre » occupe « T3 », équivalent à 950€ \+ 80€ de charges/);
   });
 });

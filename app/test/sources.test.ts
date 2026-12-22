@@ -42,7 +42,7 @@ describe('sources des valeurs proposées', () => {
     ['Assurance propriétaire non occupant', [REFERENCES.assuranceBailleur]],
     ['Frais de relocation du bailleur', [REFERENCES.relocationM2]],
     ['Part du terrain dans le prix', [REFERENCES.terrain]],
-    ['Âge de départ à la retraite', [REFERENCES.depart]],
+    ['Âge de départ à la retraite', [REFERENCES.departALaRetraite]],
     ['Durée de la retraite', [REFERENCES.dureeRetraite]],
   ])('retrouve « %s » dans valeurs-proposees.md', (nom, attendu) => {
     expect(nombres(ligne('valeurs-proposees', 'A. Valeurs retenues', nom)[1])).toEqual(attendu);
@@ -65,7 +65,7 @@ describe('sources des valeurs proposées', () => {
   });
 
   it('documente chaque champ qui propose une valeur, et rien d’autre', () => {
-    const s = ajouterLocatif({ ...SAISIE_ESSENTIELLE, logementALaRetraite: { ...SAISIE_VIDE.logementALaRetraite, demenagement: 'oui', surface: 80 } }, { ville: 'Moyenne nationale', surface: 30 });
+    const s = ajouterLocatif({ ...SAISIE_ESSENTIELLE, depart: { ...SAISIE_VIDE.depart, prevu: 'oui' }, logementPlusGrand: { ...SAISIE_VIDE.logementPlusGrand, prevu: 'oui' } }, { ville: 'Moyenne nationale', surface: 30 });
     const documentes = lignes('valeurs-proposees', 'A.1').slice(2).map(([champ]) => champ?.replaceAll('\'', '’'));
     expect(new Set(documentes)).toEqual(new Set(champsDe(s).filter((c) => c.deduit).map((c) => c.libelle)));
     expect(BAREME.anneesExonerationPea.valeur).toBe(nombres(ligne('valeurs-proposees', 'A.1', 'Placement boursier')[1])[0]);

@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Empile } from '../charts/differes';
 import { euros, eurosCompacts, eurosParAn, eurosParMois, pourcentage, taux } from '../format';
-import { REGIMES_MEUBLES, type Enveloppe } from '../moteur/simuler';
+import { REGIMES_MEUBLES, type Enveloppe, type OrigineApport } from '../moteur/simuler';
 import { ENVELOPPES, REGIMES } from '../saisie/champs';
 import { regimesAppliques } from '../saisie/regimes';
 import type { Simulation } from '../saisie/simulation';
@@ -20,6 +20,14 @@ const FISCALITE: Record<Enveloppe, string> = {
   'compte-titres': 'Flat tax',
 };
 
+const PRODUIT_NET = 'Produit net de la revente';
+
+const faitsOrigineApport = ({ placementsVendus, produitRevente, replace }: OrigineApport): readonly Fait[] => [
+  ['Placements vendus après impôt', euros(placementsVendus)],
+  ...(produitRevente === 0 ? [] : [[PRODUIT_NET, euros(produitRevente)] as Fait]),
+  ...(replace > 0 ? [['Épargne replacée', euros(replace)] as Fait] : []),
+];
+
 export function Detail({ simulation, scenario, horizon, unite }: { simulation: Simulation; scenario: Faisable; horizon: number; unite: Unite }) {
   const [lue, setLue] = useState<number | null>(null);
   const annee = lue ?? horizon;
@@ -31,17 +39,17 @@ export function Detail({ simulation, scenario, horizon, unite }: { simulation: S
   const def = scenario.trajectoire.map((x) => x[unite]);
   const retraite = anneeRetraite(simulation);
   const chronologie: (readonly [string, number])[] = [
-    ...scenario.faits.chronologie.map(dater).map((e) => [e.texte, e.annee] as const),
+    ...dater(scenario.faits.chronologie).map((e) => [e.texte, e.annee] as const),
     ...(scenario.faits.anneePlafondPea === null ? [] : [['Plafond du PEA atteint', scenario.faits.anneePlafondPea] as const]),
     ...(retraite === null ? [] : [['Retraite', retraite] as const]),
   ].sort((a, b) => a[1] - b[1]);
-  const achats = scenario.faits.biens.flatMap(({ bien: nom, achat: faitsAchat, location, grosTravaux }) => {
+  const achats = scenario.faits.biens.flatMap(({ bien: nom, achat: faitsAchat, origineApport, location, grosTravaux, revente }) => {
     const achat = scenario.faits.chronologie.find((e) => e.type === 'acheter' && e.bien === nom);
     const bien = entree.biens?.find((b) => b.nom === nom);
     const mise = scenario.faits.chronologie.find((e) => e.type === 'mettre-en-location' && e.bien === nom);
     const cfe = mise && scenario.trajectoire.find((x) => x.annee === mise.annee + 1)?.location?.meublee?.cfe;
     const nuSeulement = mise?.type === 'mettre-en-location' && !mise.regime && !mise.meublee;
-    return achat?.type === 'acheter' && bien ? [{ achat, bien, faitsAchat, location, grosTravaux, cfe, nuSeulement, regimes: regimesAppliques(scenario, nom) }] : [];
+    return achat?.type === 'acheter' && bien ? [{ achat, bien, faitsAchat, origineApport, location, grosTravaux, revente, cfe, nuSeulement, regimes: regimesAppliques(scenario, nom) }] : [];
   });
   const sc = entree.scenarios.find((s) => s.nom === scenario.nom);
   const { versementMensuelMoyen, rendementAnnuelMoyen } = scenario.faits.placements;
@@ -84,31 +92,45 @@ export function Detail({ simulation, scenario, horizon, unite }: { simulation: S
         ]}
       />
       <Faits titre="Chronologie" faits={chronologie.map(([libelle, a]) => [libelle, String(a)] as Fait)} />
-      {achats.map(({ achat, bien, faitsAchat, location, grosTravaux, cfe, nuSeulement, regimes }) => (
-        <Faits
-          key={bien.nom}
-          titre={`Achat en ${achat.annee}\u202f: ${bien.nom}`}
-          faits={[
-            ['Prix', euros(faitsAchat.prix)],
-            ['Frais de notaire', euros(faitsAchat.fraisNotaire)],
-            ['Frais de garantie', euros(faitsAchat.fraisGarantie)],
-            ['Apport', euros(faitsAchat.apport)],
-            ['Emprunt', euros(faitsAchat.emprunt)],
-            ['Taux', taux(achat.tauxAnnuel)],
-            ['Durée', `${achat.dureeMois / 12}\u00a0ans`],
-            ['Mensualité avec assurance', eurosParMois(faitsAchat.mensualite + faitsAchat.assuranceMensuelle)],
-            ['Taux d’endettement', pourcentage(faitsAchat.tauxEndettement)],
-            ...(location
-              ? [['Loyer perçu en 1re année', eurosParAn(location.loyersAnnuels)] as Fait, ...regimes.map(({ annee: a, regime }, i): Fait => [i === 0 ? 'Régime fiscal' : `Régime fiscal dès ${a}`, REGIMES[regime]]), ...(nuSeulement ? [['Régimes comparés', 'Nu seulement'] as Fait] : []), ['Charges en 1re année', eurosParAn(location.chargesAnnuelles)] as Fait]
-              : []),
-            ['Taxe foncière', eurosParAn(bien.taxeFonciere)],
-            ...(location && cfe !== undefined && REGIMES_MEUBLES.includes(location.regime) ? [['Cotisation foncière en 2e année', eurosParAn(cfe)] as Fait] : []),
-            ['Copropriété', eurosParAn(bien.copropriete)],
-            ['Entretien', eurosParAn(bien.entretien)],
-            ['Assurance habitation', eurosParAn(bien.assuranceHabitation)],
-            ['Gros travaux en 1re année', eurosParAn(grosTravaux)],
-          ]}
-        />
+      {achats.map(({ achat, bien, faitsAchat, origineApport, location, grosTravaux, revente, cfe, nuSeulement, regimes }) => (
+        <Fragment key={bien.nom}>
+          <Faits
+            titre={`Achat en ${achat.annee}\u202f: ${bien.nom}`}
+            faits={[
+              ['Prix', euros(faitsAchat.prix)],
+              ['Frais de notaire', euros(faitsAchat.fraisNotaire)],
+              ['Frais de garantie', euros(faitsAchat.fraisGarantie)],
+              ...(origineApport ? faitsOrigineApport(origineApport) : []),
+              ['Apport', euros(faitsAchat.apport)],
+              ['Emprunt', euros(faitsAchat.emprunt)],
+              ['Taux', taux(achat.tauxAnnuel)],
+              ['Durée', `${achat.dureeMois / 12}\u00a0ans`],
+              ['Mensualité avec assurance', eurosParMois(faitsAchat.mensualite + faitsAchat.assuranceMensuelle)],
+              ['Taux d’endettement', pourcentage(faitsAchat.tauxEndettement)],
+              ...(location
+                ? [['Loyer perçu en 1re année', eurosParAn(location.loyersAnnuels)] as Fait, ...regimes.map(({ annee: a, regime }, i): Fait => [i === 0 ? 'Régime fiscal' : `Régime fiscal dès ${a}`, REGIMES[regime]]), ...(nuSeulement ? [['Régimes comparés', 'Nu seulement'] as Fait] : []), ['Charges en 1re année', eurosParAn(location.chargesAnnuelles)] as Fait]
+                : []),
+              ['Taxe foncière', eurosParAn(bien.taxeFonciere)],
+              ...(location && cfe !== undefined && REGIMES_MEUBLES.includes(location.regime) ? [['Cotisation foncière en 2e année', eurosParAn(cfe)] as Fait] : []),
+              ['Copropriété', eurosParAn(bien.copropriete)],
+              ['Entretien', eurosParAn(bien.entretien)],
+              ['Assurance habitation', eurosParAn(bien.assuranceHabitation)],
+              ['Gros travaux en 1re année', eurosParAn(grosTravaux)],
+            ]}
+          />
+          {revente && (
+            <Faits
+              titre={`Revente en ${revente.annee}\u202f: ${bien.nom}`}
+              faits={[
+                ['Prix de revente', euros(revente.prix)],
+                ['Frais de revente', euros(revente.frais)],
+                ['Prêt remboursé', euros(revente.capitalRembourse)],
+                ['Indemnités de remboursement anticipé', euros(revente.indemnites)],
+                [PRODUIT_NET, euros(revente.produitNet)],
+              ]}
+            />
+          )}
+        </Fragment>
       ))}
       <Faits
         titre="Placements"

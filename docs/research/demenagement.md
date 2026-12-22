@@ -1,6 +1,6 @@
 # Déménager, mettre en location la résidence principale, acheter plus tard
 
-État au 21 décembre 2026. Complète `rester-locataire.md`, `acheter-residence-principale.md`, `locatif-nu.md` et `retraite.md` pour les scénarios « Acheter puis louer la résidence principale » et « Louer puis acheter ». Ni la loi de finances ni la LFSS pour 2027 ne modifient les règles ci-dessous (`fiscalite-2027.md`, § 2 à 4) : elles s'appliquent à toutes les années simulées (ADR 0007). Légifrance refuse l'accès automatisé : les articles du CGI sont cités d'après le BOFiP et service-public.fr.
+État au 22 décembre 2026. Complète `rester-locataire.md`, `acheter-residence-principale.md`, `locatif-nu.md` et `retraite.md` pour les scénarios « Acheter, louer mon logement, puis y revenir » et « Louer puis acheter ». Ni la loi de finances ni la LFSS pour 2027 ne modifient les règles ci-dessous (`fiscalite-2027.md`, § 2 à 4) : elles s'appliquent à toutes les années simulées (ADR 0007). Légifrance refuse l'accès automatisé : les articles du CGI sont cités d'après le BOFiP et service-public.fr.
 
 La partie A rassemble les règles de droit, la partie B les conventions de modèle. L'oracle et le moteur appliquent toutes deux.
 
@@ -11,7 +11,7 @@ La partie A rassemble les règles de droit, la partie B les conventions de modè
 | Règle | Valeur | Source |
 |---|---|---|
 | Exonération | Les plus-values réalisées lors de la cession de la résidence principale du cédant « au jour de la cession » sont exonérées (CGI 150 U, II, 1°) | https://www.service-public.gouv.fr/particuliers/vosdroits/F10864 (vérifié le 15/04/2026) : « Le logement doit être votre résidence principale au moment de la vente » ; BOI-RFPI-PVI-10-40-10 |
-| Logement loué | « Ne peuvent bénéficier de cette exonération les plus-values provenant de la cession de logements donnés en location, alors même qu'ils constitueraient la résidence principale des locataires » | https://bofip.impots.gouv.fr/bofip/4307-PGP.html/identifiant=BOI-RFPI-PVI-10-40-10-20120912 (version de 2012, même condition dans la version de 2018) |
+| Logement loué | « Ne peuvent bénéficier de cette exonération les plus-values provenant de la cession de logements donnés en location, alors même qu'ils constitueraient la résidence principale des locataires » | https://bofip.impots.gouv.fr/doctrine/BOI-RFPI-PVI-10-40-10 (version du 27/06/2023, en vigueur) |
 | Régime de la plus-value imposable | Celui de tout bien autre que la résidence principale : abattements pour durée de détention depuis l'acquisition, forfaits, surtaxe | `locatif-nu.md` A.3 |
 | Retour dans le logement | Le logement réoccupé comme résidence principale effective l'est de nouveau au jour de la cession | F10864 ; BOI-RFPI-PVI-10-40-10 (résidence effective) |
 
@@ -40,12 +40,12 @@ La partie A rassemble les règles de droit, la partie B les conventions de modè
    - `acheter` : achat d'un bien (`acheter-residence-principale.md`). L'année de départ, l'apport est saisi. Une année suivante (achat différé), l'apport n'est pas saisi : il découle de l'épargne (B.6).
    - `demenager` vers un logement loué : à partir de son année, le ménage paie le loyer et les charges du nouveau logement, saisis en euros de l'année de départ et indexés depuis l'année de départ (`rester-locataire.md` B.5).
    - `demenager` vers un bien que le ménage possède (retour) : la location de ce bien cesse au 31 décembre de l'année précédente ; le ménage l'occupe de nouveau et ne paie plus de loyer.
-   - `mettre-en-location` : la résidence principale devient un bien loué nu (`locatif-nu.md` B.2), la même année que le déménagement qui la libère.
+   - `mettre-en-location` : la résidence principale devient un bien loué nu (`locatif-nu.md` B.2), la même année que le déménagement, ou que l'achat d'une autre résidence (`scenarios-chaines.md` B.13), qui la libère.
 2. **Logement équivalent.** Le modèle de scénario donne la même date de déménagement à tous les scénarios et, à chaque date, des logements équivalents : le logement loué par un locataire au départ est équivalent à la résidence principale ; un déménagement mène tous les scénarios vers le même logement loué ; le retour d'un propriétaire dans sa résidence principale correspond, pour un locataire, à un déménagement vers le logement de départ.
 3. **Suites refusées à la saisie.**
    - Un achat différé dans un scénario qui achète plusieurs biens, ou un bien mis en location l'année de son achat différé.
    - Un achat pendant la retraite (`anneeRetraite` ou après).
-   - Un propriétaire occupant qui déménage vers un logement loué sans la même année mettre sa résidence principale en location ou la revendre (`scenarios-chaines.md` B.3), ou qui la met en location sans déménager.
+   - Un propriétaire occupant qui déménage vers un logement loué sans la même année mettre sa résidence principale en location ou la revendre (`scenarios-chaines.md` B.3), ou qui la met en location sans déménager ni acheter une autre résidence la même année (`scenarios-chaines.md` B.13).
    - Un déménagement l'année d'un achat différé.
    - La mise en location meublée d'une résidence principale (valeur de l'immeuble à amortir au jour de l'affectation, non modélisée).
    - Un retour l'année `R` vers un bien qui n'était pas loué l'année `R − 1`, ou vers un bien non acheté ; plus d'un retour, plus d'une mise en location ou plus d'un achat dans un scénario qui loue sa résidence principale ; deux déménagements la même année.
@@ -80,8 +80,7 @@ La partie A rassemble les règles de droit, la partie B les conventions de modè
 ## Points ouverts
 
 1. **Rachat partiel** : l'achat différé liquide tous les placements, même quand un rachat partiel d'assurance vie aurait suffi et conservé l'ancienneté du contrat. Hypothèse prudente.
-2. **Délai normal de vente** : un bien vendu peu après le départ du ménage, sans avoir été loué, reste exonéré. Le simulateur ne modélise pas ce délai : au déménagement, le propriétaire met sa résidence principale en location ou la revend le jour même (`scenarios-chaines.md` B.3).
+2. **Délai normal de vente** : un bien vendu peu après le départ du ménage, sans avoir été loué, reste exonéré. Le simulateur ne modélise pas ce délai : au déménagement, le propriétaire met sa résidence principale en location ou la revend le jour même (`scenarios-chaines.md` B.3 et B.13).
 3. **Location meublée de l'ancienne résidence principale** : refusée (B.3).
 4. **Revenus futurs** : les revenus du ménage pour le taux d'endettement d'un achat différé suivent l'inflation, convention qui ignore la progression de carrière.
 5. **Reprise à la fin de la location** : comme `locatif-nu.md` (point ouvert 2), seule l'économie d'impôt est réintégrée.
-6. BOI-RFPI-PVI-10-40-10 lu dans ses versions de 2012 et 2018 seulement : à revérifier avant la publication.

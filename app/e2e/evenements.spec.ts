@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { animationsFinies, bords, positionDeLAnnee } from './outils';
-import { imposerStagnation, ouvrirOnglet } from './remplir';
+import { choixDuGroupe, imposerStagnation, ouvrirOnglet, RETOUR } from './remplir';
 
 const FENETRE = { debut: 2027, fin: 2083 };
-const ACHAT = 'Acheter la résidence principale';
+const ACHAT = 'Acheter, louer mon logement, puis y revenir';
 const LOCATIF = 'Locataire + bien locatif';
 const LOCATAIRE = 'Rester locataire';
 
@@ -29,6 +29,7 @@ async function afficher(page: Page, noms: readonly string[]) {
 
 async function ouvrir(page: Page, noms = [LOCATAIRE, LOCATIF, ACHAT]) {
   await ouvrirOnglet(page, 'Synthèse');
+  await choixDuGroupe(page).selectOption(RETOUR);
   await imposerStagnation(page, 2040, 10);
   await afficher(page, noms);
 }
@@ -49,7 +50,7 @@ async function verifierAnnees(page: Page, points: ReturnType<typeof pointsCommun
 
 test('place un point par année et par emplacement @largeurs', async ({ page }) => {
   await ouvrir(page);
-  await verifierAnnees(page, pointsCommuns(page), [2035, 2040, 2049]);
+  await verifierAnnees(page, pointsCommuns(page), [2035, 2040, 2049, 2059]);
   await verifierAnnees(page, pointsDe(page, ACHAT), [2027, 2035]);
   await verifierAnnees(page, pointsDe(page, LOCATIF), [2027]);
   await expect(pointsDe(page, LOCATAIRE)).toHaveCount(0);
@@ -68,14 +69,14 @@ test('cite à la souris tous les événements de l’année lue, sans déplacer 
   const avant = await bords(page.locator('main *:not(svg *)'));
   const hauteur = await page.evaluate(() => document.documentElement.scrollHeight);
   await lire(page, 2035);
-  await expect(legende(page, ACHAT).locator('[data-evenements]')).toHaveText('Revente\u202f: Résidence principale, Achat\u202f: Logement à la retraite');
+  await expect(legende(page, ACHAT).locator('[data-evenements]')).toHaveText('Mise en location\u202f: Résidence principale');
   await expect(legende(page, LOCATIF).locator('[data-evenements]')).toHaveText('');
   await expect(communs(page)).toHaveText('Déménagement');
-  for (const [annee, texte] of [[2040, 'Début de la stagnation'], [2049, 'Fin de la stagnation'], [2050, '']] as const) {
+  for (const [annee, texte] of [[2040, 'Début de la stagnation'], [2049, 'Fin de la stagnation'], [2050, ''], [2059, 'Retour']] as const) {
     await lire(page, annee);
     await expect(communs(page)).toHaveText(texte);
   }
-  for (const annee of [2027, 2035, 2049]) {
+  for (const annee of [2027, 2035, 2049, 2059]) {
     await lire(page, annee);
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(hauteur);
     const [apres] = await bords(figure(page));
@@ -91,7 +92,7 @@ test('annonce les événements lus avec le nom de leur scénario', async ({ page
   const liste = graphique(page).getByRole('list', { name: 'Courbes affichées' });
   await expect(liste).toHaveAttribute('aria-live', 'polite');
   await expect(legende(page, ACHAT)).toHaveAttribute('aria-atomic', 'true');
-  await expect(legende(page, ACHAT)).toMatchAriaSnapshot(`- listitem: /Acheter la résidence principale .*€ Revente.*Résidence principale, Achat.*Logement à la retraite/`);
+  await expect(legende(page, ACHAT)).toMatchAriaSnapshot(`- listitem: /Acheter, louer mon logement, puis y revenir .*€ Mise en location.*Résidence principale/`);
   await expect(graphique(page).getByRole('status')).toMatchAriaSnapshot(`- status: Déménagement`);
 });
 
@@ -102,7 +103,7 @@ test('ajoute ou retire les points avec leur courbe, sans décalage pendant l’a
   await expect(pointsDe(page, LOCATIF)).toHaveCount(1);
   await bouton(page, LOCATIF).click();
   await expect(pointsDe(page, LOCATIF)).toHaveCount(0);
-  await verifierAnnees(page, pointsCommuns(page), [2035, 2040, 2049]);
+  await verifierAnnees(page, pointsCommuns(page), [2035, 2040, 2049, 2059]);
   await animationsFinies(page);
   await page.getByRole('radio', { name: '€ courants' }).evaluate((e: HTMLElement, serie) => {
     const surLaCourbe: boolean[] = [];
@@ -135,7 +136,7 @@ test.describe('au doigt', () => {
     const doigt = await page.context().newCDPSession(page);
     await doigt.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     await expect(communs(page)).toHaveText('Déménagement');
-    await expect(legende(page, ACHAT).locator('[data-evenements]')).toContainText('Revente\u202f: Résidence principale');
+    await expect(legende(page, ACHAT).locator('[data-evenements]')).toContainText('Mise en location\u202f: Résidence principale');
     await doigt.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect(lus(page).filter({ hasText: /\S/ })).toHaveCount(0);
   });

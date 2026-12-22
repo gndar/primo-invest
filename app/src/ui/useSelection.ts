@@ -6,10 +6,12 @@ const COULEURS = [palette.blue, palette.peach, palette.pink] as const;
 
 type Choisie = { readonly id: string; readonly couleur: string };
 
-export function useSelection(initiale: readonly string[]) {
-  const [retenues, setChoisies] = useState<readonly Choisie[]>([]);
+export function useSelection(groupe: string, initiale: readonly string[]) {
+  const [parGroupe, setParGroupe] = useState<Readonly<Record<string, readonly Choisie[]>>>({});
+  const retenues = parGroupe[groupe] ?? [];
+  const setChoisies = (suivantes: (c: readonly Choisie[]) => readonly Choisie[]) => setParGroupe((g) => ({ ...g, [groupe]: suivantes(g[groupe] ?? []) }));
   const choisies = retenues.length > 0 ? retenues : initiale.slice(0, MAX).map((id, i) => ({ id, couleur: COULEURS[i] ?? COULEURS[0] }));
-  if (retenues.length === 0 && choisies.length > 0) setChoisies(choisies);
+  if (retenues.length === 0 && choisies.length > 0) setChoisies(() => choisies);
   const basculer = (id: string) =>
     setChoisies((c) => {
       if (c.some((x) => x.id === id)) return c.length > 1 ? c.filter((x) => x.id !== id) : c;

@@ -27,7 +27,7 @@ export const estAuRang = (page: Page, rang: number) => expect(page.getByText(new
 export async function repondre(page: Page, rang: number, reponses: Ecran) {
   await estAuRang(page, rang);
   await saisir(page, reponses);
-  if (reponses.length > 1 || /^\d+$/.test(reponses[0]!)) await avancer(page).click();
+  if (reponses.length > 1 || /^(\d+$|Pour )/.test(reponses[0]!)) await avancer(page).click();
 }
 
 export async function repondreAuxEcrans(page: Page, reponses: readonly Ecran[]) {
@@ -64,11 +64,12 @@ export async function remplirSaisie(page: Page) {
   await remplir(acquisition, { 'Prix d’achat': '280000', 'Loyer du même logement': '1100', Apport: '40000' });
   await avances(acquisition);
   await remplir(acquisition, { 'Taxe foncière': '1300' });
-  const suivant = page.getByRole('region', { name: 'Logement à la retraite' });
-  await suivant.getByRole('combobox', { name: 'Déménagement prévu' }).selectOption('Oui');
-  await remplir(suivant, { Surface: '75', 'Âge au déménagement': '40', 'Prix d’achat': '320000', 'Loyer du même logement': '1250' });
-  await avances(suivant);
-  await remplir(suivant, { 'Taxe foncière': '1450' });
+  const depart = page.getByRole('region', { name: 'Départ' });
+  await depart.getByRole('combobox', { name: 'Départ prévu' }).selectOption('Oui');
+  await depart.getByRole('combobox', { name: 'Ville' }).selectOption('Rennes');
+  await remplir(depart, { Surface: '75', 'Âge au départ': '40', 'Prix d’achat': '320000', 'Loyer du même logement': '1250' });
+  await avances(depart);
+  await remplir(depart, { 'Taxe foncière': '1450' });
   await section(page, 'Locatifs').check();
   await page.getByRole('button', { name: 'Ajouter un bien locatif' }).click();
   await page.getByRole('textbox', { name: 'Nom' }).fill('Studio');
@@ -77,6 +78,18 @@ export async function remplirSaisie(page: Page) {
   await remplir(studio, { Surface: '25', 'Prix d’achat': '150000', 'Loyer perçu': '700', Apport: '20000' });
   await avances(studio);
   await remplir(studio, { 'Taxe foncière': '800' });
+}
+
+export async function permettreDeuxPrets(page: Page) {
+  await section(page, 'Ménage').check();
+  await remplir(page.getByRole('region', { name: 'Ménage' }), { 'Premier revenu avant impôt': '4500', 'Budget logement et épargne': '3000' });
+}
+
+export async function prevoirPlusGrand(page: Page) {
+  await section(page, 'Logement').check();
+  const plusGrand = page.getByRole('region', { name: 'Logement plus grand' });
+  await plusGrand.getByRole('combobox', { name: 'Logement plus grand prévu' }).selectOption('Oui');
+  await remplir(plusGrand, { Surface: '90', 'Âge au déménagement': '45', 'Prix d’achat': '350000', 'Loyer du même logement': '1400' });
 }
 
 export async function ouvrirOnglet(page: Page, nom: string) {
@@ -94,3 +107,9 @@ export async function imposerStagnation(page: Page, debut: number, duree: number
   await page.keyboard.press('Escape');
   await expect(feuille).toBeHidden();
 }
+
+export const RETOUR = 'Je pars, je reviens à la retraite';
+export const DEFINITIF = 'Je pars pour de bon';
+export const PLUS_VALUE = 'Plus-value';
+
+export const choixDuGroupe = (page: Page) => page.getByRole('combobox', { name: 'Grouper par', exact: true });

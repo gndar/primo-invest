@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { champsLocatif, champsLogementAAcquerir, champsMenage, champsLogementALaRetraite, nomLocatif, type Champ, type Onglet } from '../saisie/champs';
+import { champsLocatif, champsLogementAAcquerir, champsDepart, champsLogementPlusGrand, champsMenage, nomLocatif, type Champ, type Onglet } from '../saisie/champs';
 import { marcheAffiche } from '../saisie/champsMarche';
 import type { Cible, Signalements } from '../saisie/cibles';
 import { Partager } from '../partage/Partager';
@@ -71,7 +71,8 @@ export function Saisie({ saisie, erreurs, signalements, anneeDepart, ongletIniti
       {onglet === 'logement' && (
         <>
           <Champs titre="Logement à acquérir" champsDeSection={champsLogementAAcquerir} {...edition} />
-          <Champs titre="Logement à la retraite" champsDeSection={champsLogementALaRetraite} {...edition} />
+          <Champs titre="Départ" champsDeSection={champsDepart} {...edition} />
+          <Champs titre="Logement plus grand" champsDeSection={champsLogementPlusGrand} {...edition} />
         </>
       )}
       {onglet === 'locatifs' && (

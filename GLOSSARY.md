@@ -73,12 +73,20 @@ Un groupe d'écrans du parcours guidé sur un même sujet, dont le nom est affic
 _À éviter_ : section, page, phase
 
 **Logement à acquérir** :
-Le logement que le ménage veut acheter pour l'habiter, décrit dans la Saisie. Il devient la résidence principale dans les scénarios qui l'achètent ; dans les autres, le ménage loue le même : c'est le logement équivalent jusqu'au déménagement.
+Le logement que le ménage veut acheter pour l'habiter, décrit dans la Saisie. Il devient la résidence principale dans les scénarios qui l'achètent ; dans les autres, le ménage loue le même : c'est le logement équivalent jusqu'au premier projet.
 _À éviter_ : logement actuel, résidence
 
-**Logement à la retraite** :
-Le logement que le ménage habitera après un déménagement prévu, dans une autre ville ou d'une autre surface que le logement à acquérir. Selon le scénario, le ménage l'achète ou le loue. Il n'existe que si le ménage a répondu « Oui » à « Déménagement prévu ».
-_À éviter_ : logement futur, logement suivant
+**Projet** :
+Un déménagement que le ménage prévoit et date dans la Saisie : un départ ou un logement plus grand. Chacun est facultatif et indépendant de l'autre ; sans projet prévu, rien n'est calculé pour lui. Un projet est « incomplet » tant qu'une de ses réponses manque ou est refusée : les résultats sont alors calculés sans lui, et le disent. Le parcours guidé demande les deux projets par une seule question, dont chaque réponse est une « raison » de quitter le logement.
+_À éviter_ : étape de vie, objectif
+
+**Départ** :
+Le projet de partir vivre ailleurs, à tout âge, dans un logement décrit par sa ville et sa surface. Ce logement s'appelle « Logement après le départ » ; selon le scénario, le ménage l'achète ou le loue. L'arrêt du travail se dit toujours « départ à la retraite ».
+_À éviter_ : logement à la retraite, expatriation, mutation
+
+**Logement plus grand** :
+Le projet de prendre un logement plus grand ou plus cher que le logement à acquérir, dans la même ville ; un logement ni plus grand ni plus cher est refusé. Selon le scénario, le ménage l'achète ou le loue.
+_À éviter_ : logement à la retraite, logement suivant, montée en gamme
 
 **Ville type** :
 Une grande ville, ou la moyenne nationale, dont le prix, le loyer et la taxe foncière au m² servent à proposer des valeurs.
@@ -114,6 +122,42 @@ _À éviter_ : action, étape, transaction
 Une suite d'événements prête à l'emploi, proposée à l'utilisateur pour construire un scénario.
 _À éviter_ : template, preset
 
+**Groupe de scénarios** :
+Des scénarios comparables entre eux, parce que le ménage y occupe un logement équivalent à chaque date. Un seul est affiché à la fois et deux groupes ne se comparent pas : « Je reste », toujours proposé, « Je pars, je reviens à la retraite » et « Je pars pour de bon », proposés si un départ est prévu, et « Plus-value », proposé si un logement plus grand est prévu.
+_À éviter_ : catégorie, famille, onglet
+
+**Acheter et y vivre** :
+Le scénario où le ménage achète son logement dès maintenant et le garde toute sa vie, sans revente ni rachat.
+_À éviter_ : acheter la résidence principale
+
+**Acheter, louer mon logement, puis y revenir** :
+Le scénario où le ménage achète son logement, le met en location pendant son départ et y revient à la retraite.
+_À éviter_ : acheter puis louer
+
+**Acheter, revendre, racheter là-bas** :
+Le scénario où le ménage revend son logement l'année du départ et en achète un autre là-bas, où il vit jusqu'à la fin de la retraite.
+_À éviter_ : acheter puis revendre
+
+**Acheter, garder et louer mon logement, acheter là-bas** :
+Le scénario où le ménage met son logement en location l'année du départ et en achète un autre là-bas, où il vit jusqu'à la fin de la retraite. Le premier devient le logement gardé.
+_À éviter_ : garder et racheter dans l'interface
+
+**Acheter, revendre, racheter plus grand** :
+Le scénario où le ménage revend son logement l'année où il en achète un plus grand, et y vit jusqu'à la fin de la retraite.
+_À éviter_ : revendre pour monter en gamme
+
+**Acheter, garder et louer mon logement, acheter plus grand** :
+Le scénario où le ménage met son logement en location l'année où il en achète un plus grand, et y vit jusqu'à la fin de la retraite. Le premier devient le logement gardé.
+_À éviter_ : garder et racheter dans l'interface
+
+**Produit net de la revente** :
+Ce qui reste d'une revente après les frais, le prêt remboursé et ses indemnités ; négatif si la vente ne rembourse pas le prêt. Il sert d'apport au logement suivant, avec les placements vendus.
+_À éviter_ : plus-value, gain de la vente
+
+**Retour** :
+Le déménagement qui ramène le ménage, l'année de la retraite, dans son logement ou dans un logement loué équivalent.
+_À éviter_ : réinstallation, second déménagement
+
 **Ménage** :
 La ou les personnes (une ou deux) qui achètent et empruntent ensemble, occupent la résidence principale et partagent le budget mensuel ; le champ « Acheteurs » de la Saisie les compte.
 _À éviter_ : foyer, utilisateur, emprunteur
@@ -121,6 +165,10 @@ _À éviter_ : foyer, utilisateur, emprunteur
 **Résidence principale** :
 Le bien que le ménage achète pour l'habiter, même s'il le met en location plus tard ; au premier achat, c'est le logement à acquérir.
 _À éviter_ : RP dans l'interface, logement
+
+**Logement gardé** :
+La résidence principale que le ménage met en location l'année où il en achète une autre pour l'habiter. Le logement gardé est imposé comme un bien loué, revente comprise ; le second logement devient la résidence occupée.
+_À éviter_ : bien locatif, ancienne résidence
 
 **Bien locatif** :
 Un bien acheté pour être loué dès l'achat, nommé par l'utilisateur ; trois au plus.

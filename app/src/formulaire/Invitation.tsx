@@ -1,7 +1,9 @@
+import { NOMS_PROJETS } from '../saisie/projets';
+import type { Projet } from '../saisie/saisie';
 import type { Erreur } from '../saisie/verifier';
 import styles from './Formulaire.module.css';
 
-export function Invitation({ vide, erreurs, onRemplir }: { vide: boolean; erreurs: readonly Erreur[]; onRemplir: () => void }) {
+export function Invitation({ vide, erreurs, projetsIncomplets = [], onRemplir }: { vide: boolean; erreurs: readonly Erreur[]; projetsIncomplets?: readonly Projet[]; onRemplir: () => void }) {
   const refus = erreurs.filter((e) => !e.manquant);
   const manquants = erreurs.filter((e) => e.manquant);
   return (
@@ -10,6 +12,7 @@ export function Invitation({ vide, erreurs, onRemplir }: { vide: boolean; erreur
         <p className={styles.note}>Renseignez votre situation pour comparer les scénarios.</p>
       ) : (
         <>
+          {projetsIncomplets.length > 0 && <p className={styles.note}>Les résultats ne comptent pas encore votre {projetsIncomplets.map((p) => NOMS_PROJETS[p].projet).join(' ni votre ')}.</p>}
           {refus.length > 0 && (
             <ul className={styles.manques} data-refus="" aria-label="À corriger">
               {refus.map((e) => (

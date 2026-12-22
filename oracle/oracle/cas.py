@@ -52,6 +52,9 @@ def a_plat(resultats: list[dict]) -> dict[str, str]:
                 else:
                     attendu[f"{prefixe}.achat.{champ}"] = euros(Decimal(valeur))
             attendu[f"{prefixe}.grosTravaux"] = euros(detenu["grosTravaux"])
+            for groupe in ("revente", "origineApport"):
+                for champ, valeur in (detenu.get(groupe) or {}).items():
+                    attendu[f"{prefixe}.{groupe}.{champ}"] = str(valeur) if champ == "annee" else euros(valeur)
             if detenu.get("location"):
                 attendu[f"{prefixe}.location.regime"] = detenu["location"]["regime"]
                 attendu[f"{prefixe}.location.loyersAnnuels"] = euros(detenu["location"]["loyersAnnuels"])
@@ -279,6 +282,34 @@ ANCIEN_TRAVAUX = {"nom": "T2 ancien à ravaler", "prix": 165000, "taxeFonciere":
 T2_MEUBLE_TRAVAUX = {**T2_MEUBLE, "nom": "T2 meublé de 45 m²", "grosTravaux": 1125}
 
 
+T3_AILLEURS = {"nom": "T3 dans une autre ville", "prix": 210000, "taxeFonciere": 1300, "copropriete": 1000, "entretien": 800, "assuranceHabitation": 240, "fraisRevente": 0.05, "grosTravaux": 1500}
+T4_TRAVAUX = {**T4, "nom": "T4 de 85 m²", "grosTravaux": 2125}
+
+
+def acheter_residence_suivante(bien: dict, annee: int, assurances: list[dict] | None = None, duree: int = 240) -> dict:
+    return acheter_plus_tard(bien, annee, duree=duree, garantie=3000, formalites=1300, assurances=assurances)
+
+
+def garder_et_racheter(nom: str, bien: dict, suivant: dict, annee: int, apport: int, loyer: int, enveloppe: str = "pea", assurances: list[dict] | None = None, premier_pret: dict | None = None, **location) -> dict:
+    return {
+        "nom": nom,
+        "enveloppe": enveloppe,
+        "evenements": [
+            {**acheter(bien, apport, assurances=assurances), **(premier_pret or {})},
+            louer(bien, loyer, annee=annee, **location),
+            acheter_residence_suivante(suivant, annee, assurances),
+        ],
+    }
+
+
+def revendre_et_racheter(nom: str, bien: dict, suivant: dict, annee: int, apport: int, enveloppe: str = "pea", assurances: list[dict] | None = None) -> dict:
+    return {
+        "nom": nom,
+        "enveloppe": enveloppe,
+        "evenements": [acheter(bien, apport, assurances=assurances), revendre(annee, bien), acheter_residence_suivante(suivant, annee, assurances)],
+    }
+
+
 def tous() -> dict[str, dict]:
     return {
         "locataire/seul-trois-enveloppes-12-ans.json": cas_simulation(
@@ -346,7 +377,7 @@ def tous() -> dict[str, dict]:
                 "biens": [T3],
                 "scenarios": [
                     {"nom": "Rester locataire", "enveloppe": "pea", "evenements": []},
-                    {"nom": "Acheter la résidence principale", "enveloppe": "pea", "evenements": [acheter(T3, 40000)]},
+                    {"nom": "Acheter et y vivre", "enveloppe": "pea", "evenements": [acheter(T3, 40000)]},
                 ],
             },
         ),
@@ -370,7 +401,7 @@ def tous() -> dict[str, dict]:
                 "biens": [T3],
                 "scenarios": [
                     {"nom": "Rester locataire", "enveloppe": "pea", "evenements": []},
-                    {"nom": "Acheter la résidence principale", "enveloppe": "pea", "evenements": [acheter(T3, 40000)]},
+                    {"nom": "Acheter et y vivre", "enveloppe": "pea", "evenements": [acheter(T3, 40000)]},
                 ],
             },
         ),
@@ -385,7 +416,7 @@ def tous() -> dict[str, dict]:
                 "hypotheses": hypotheses_achat(26),
                 "scenarios": [
                     {"nom": "Rester locataire", "enveloppe": "pea", "evenements": []},
-                    {"nom": "Acheter la résidence principale", "enveloppe": "pea", "evenements": [acheter(T3, 40000)]},
+                    {"nom": "Acheter et y vivre", "enveloppe": "pea", "evenements": [acheter(T3, 40000)]},
                 ],
             },
         ),
@@ -400,7 +431,7 @@ def tous() -> dict[str, dict]:
                 "scenarios": [
                     {"nom": "Rester locataire", "enveloppe": "assurance-vie", "evenements": []},
                     {
-                        "nom": "Acheter la résidence principale",
+                        "nom": "Acheter et y vivre",
                         "enveloppe": "assurance-vie",
                         "evenements": [
                             acheter(MAISON, 50000, duree=240, taux=0.0325, garantie=3800, formalites=1400, assurances=[{"taux": 0.0025, "quotite": 1}, {"taux": 0.0036, "quotite": 1}])
@@ -417,7 +448,7 @@ def tous() -> dict[str, dict]:
                 "logement": LOGEMENT,
                 "biens": [T3],
                 "hypotheses": hypotheses_achat(6, baisse={1: -0.15}, inflation=0.03),
-                "scenarios": [{"nom": "Acheter la résidence principale", "enveloppe": "compte-titres", "evenements": [acheter(T3, 40000)]}],
+                "scenarios": [{"nom": "Acheter et y vivre", "enveloppe": "compte-titres", "evenements": [acheter(T3, 40000)]}],
             },
         ),
         "achat/infaisables.json": cas_simulation(
@@ -471,7 +502,7 @@ def tous() -> dict[str, dict]:
                 "retraite": retraite(40, 60, 25, "rente", 1700),
                 "scenarios": [
                     {"nom": "Rester locataire", "enveloppe": "assurance-vie", "evenements": []},
-                    {"nom": "Acheter la résidence principale", "enveloppe": "assurance-vie", "evenements": [acheter(T3, 40000)]},
+                    {"nom": "Acheter et y vivre", "enveloppe": "assurance-vie", "evenements": [acheter(T3, 40000)]},
                 ],
             },
         ),
@@ -522,8 +553,8 @@ def tous() -> dict[str, dict]:
                             "evenements": [acheter(T3, 40000), demenager(2031, 1250, 100), louer(T3, 950, regime=regime, annee=2031)],
                         }
                         for nom, regime in (
-                            ("Acheter puis louer la résidence principale", None),
-                            ("Acheter puis louer la résidence principale au réel", "reel-foncier"),
+                            ("Acheter puis louer au régime le plus avantageux", None),
+                            ("Acheter puis louer au réel", "reel-foncier"),
                         )
                     ],
                 ],
@@ -1071,7 +1102,7 @@ def tous() -> dict[str, dict]:
                 "scenarios": [
                     {"nom": "Rester locataire", "enveloppe": "assurance-vie", "evenements": [demenager(2034, 1500, 130), demenager(2044, 1300, 110)]},
                     {
-                        "nom": "Acheter puis louer la résidence principale",
+                        "nom": "Acheter, louer mon logement, puis y revenir",
                         "enveloppe": "assurance-vie",
                         "evenements": [
                             {**acheter(T4, 50000, garantie=3000, formalites=1300), **ASSURANCES_COUPLE},
@@ -1106,7 +1137,7 @@ def tous() -> dict[str, dict]:
                 "scenarios": [
                     {"nom": "Rester locataire", "enveloppe": "assurance-vie", "evenements": [demenager(2031, 1100, 90), demenager(2037, 950, 80)]},
                     {
-                        "nom": "Acheter puis louer au réel, retour à la retraite",
+                        "nom": "Acheter, louer mon logement au réel, puis y revenir",
                         "enveloppe": "assurance-vie",
                         "evenements": [
                             acheter(ANCIEN, 35000),
@@ -1181,7 +1212,7 @@ def tous() -> dict[str, dict]:
                 ],
             },
         ),
-        "chaines/revendre-pour-monter-en-gamme.json": cas_simulation(
+        "chaines/revendre-et-racheter-plus-grand.json": cas_simulation(
             "Couple, krach des placements en 2030 : résidence principale en 2027, revente et rachat d'un T4 en 2032, ou en 2028 avec droits de mutation majorés",
             {
                 "anneeDepart": 2027,
@@ -1201,7 +1232,7 @@ def tous() -> dict[str, dict]:
                                 acheter_plus_tard(T4, annee, garantie=3000, formalites=1300, assurances=ASSURANCES_COUPLE["assurances"]),
                             ],
                         }
-                        for nom, annee in (("Revendre en 2032 pour monter en gamme", 2032), ("Revendre en 2028 pour monter en gamme", 2028))
+                        for nom, annee in (("Revendre en 2032 et racheter plus grand", 2032), ("Revendre en 2028 et racheter plus grand", 2028))
                     ],
                 ],
             },
@@ -1309,6 +1340,99 @@ def tous() -> dict[str, dict]:
                 ],
             },
         ),
+        "locatif/depart-et-retour-a-la-retraite.json": cas_simulation(
+            "Couple de 50 ans, locataire : départ en 2033, retour au logement équivalent de départ à la retraite en 2039 ; sans bien, avec un studio loué nu à côté, avec le même studio loué meublé",
+            {
+                "anneeDepart": 2027,
+                "menage": MENAGE_CHAINE,
+                "logement": {"loyerMensuel": 1100, "chargesMensuelles": 90},
+                "biens": [STUDIO_TRAVAUX],
+                "hypotheses": hypotheses_achat(27),
+                "retraite": retraite(50, 62, 15, "rente", 2400),
+                "scenarios": [
+                    {"nom": nom, "enveloppe": "pea", "evenements": [*evenements, demenager(2033, 1500, 130), demenager(2039, 1100, 90)]}
+                    for nom, evenements in (
+                        ("Rester locataire", []),
+                        ("Locataire + studio loué nu", [{**acheter(STUDIO_TRAVAUX, 30000, garantie=1800), **PRET_COUPLE}, louer(STUDIO_TRAVAUX, 650, recuperables=500)]),
+                        ("Locataire + studio loué meublé", [{**acheter(STUDIO_TRAVAUX, 30000, garantie=1800), **PRET_COUPLE}, louer_meuble(STUDIO_TRAVAUX, 750, meublee(5000, 7, 0.1, cfe=300), recuperables=500, regime="lmnp-reel")]),
+                    )
+                ],
+            },
+        ),
+        "chaines/garder-et-racheter.json": cas_simulation(
+            "Couple, PEA : résidence principale en 2027, mise en location nue et achat d'un autre logement la même année, en 2032 ou en 2028 avec droits de mutation majorés ; déficit foncier, premier prêt soldé avant le second achat, revente de 1 à 26 ans",
+            {
+                "anneeDepart": 2027,
+                "menage": MENAGE_CHAINE,
+                "logement": {"loyerMensuel": 1100, "chargesMensuelles": 90},
+                "biens": [T3_TRAVAUX, ANCIEN, PETIT, T3_AILLEURS, T4_TRAVAUX],
+                "hypotheses": hypotheses_achat(26, immobilier=0.035),
+                "scenarios": [
+                    *[
+                        garder_et_racheter(nom, T3_TRAVAUX, suivant, annee, 40000, 950, assurances=ASSURANCES_COUPLE["assurances"], regime=regime)
+                        for nom, suivant, annee, regime in (
+                            ("Garder et racheter en 2032 au régime le plus avantageux", T4_TRAVAUX, 2032, None),
+                            ("Garder et racheter en 2032 au micro-foncier", T4_TRAVAUX, 2032, "micro-foncier"),
+                            ("Garder et racheter en 2032 au réel", T4_TRAVAUX, 2032, "reel-foncier"),
+                            ("Garder et racheter en 2028", T3_AILLEURS, 2028, None),
+                        )
+                    ],
+                    garder_et_racheter("Garder un logement en déficit foncier", ANCIEN, T4_TRAVAUX, 2032, 40000, 850, assurances=ASSURANCES_COUPLE["assurances"], recuperables=1200, regime="reel-foncier"),
+                    garder_et_racheter("Premier prêt soldé avant le second achat", PETIT, T4_TRAVAUX, 2032, 45000, 450, enveloppe="assurance-vie", assurances=ASSURANCES_COUPLE["assurances"], recuperables=200, premier_pret={"dureeMois": 60}),
+                ],
+            },
+        ),
+        "chaines/garder-et-racheter-infaisables.json": cas_simulation(
+            "Garder son logement en location et en acheter un autre la même année : écarté par les deux prêts alors que la revente passe, faisable ou écarté selon le loyer retenu à 70%, apport insuffisant, budget dépassé",
+            {
+                "anneeDepart": 2027,
+                "menage": {**menage(budget=2300, epargne=60000), "revenusMensuels": [4900]},
+                "logement": LOGEMENT,
+                "biens": [T3, T3_AILLEURS, T4_TRAVAUX],
+                "hypotheses": hypotheses_achat(10),
+                "scenarios": [
+                    garder_et_racheter("Deux prêts au-delà de 35%", T3, T4_TRAVAUX, 2032, 40000, 950),
+                    revendre_et_racheter("Un seul prêt après la revente", T3, T4_TRAVAUX, 2032, 40000),
+                    garder_et_racheter("Loyer à peine insuffisant", T3, T3_AILLEURS, 2032, 40000, 980),
+                    garder_et_racheter("Loyer à peine suffisant", T3, T3_AILLEURS, 2032, 40000, 990),
+                    garder_et_racheter("Épargne inférieure aux frais du second achat", T3, T4_TRAVAUX, 2028, 48000, 950),
+                    garder_et_racheter("Budget dépassé par le logement gardé", T3, T3_AILLEURS, 2032, 40000, 1500, vacance=0.95),
+                ],
+            },
+        ),
+        "chaines/depart-definitif-retraite.json": cas_simulation(
+            "Personne seule de 45 ans, PEA : départ définitif en 2033, retraite en rente en 2043 avec les deux prêts en cours ; rester locataire, revendre et racheter ailleurs, ou garder et louer son logement et acheter ailleurs",
+            {
+                "anneeDepart": 2027,
+                "menage": {**menage(budget=2600, epargne=70000), "revenusMensuels": [5600]},
+                "logement": LOGEMENT,
+                "biens": [T3_TRAVAUX, T3_AILLEURS],
+                "hypotheses": hypotheses_achat(36),
+                "retraite": retraite(45, 61, 20, "rente", 2100),
+                "scenarios": [
+                    {"nom": "Rester locataire", "enveloppe": "pea", "evenements": [demenager(2033, 880, 85)]},
+                    revendre_et_racheter("Revendre et racheter ailleurs", T3_TRAVAUX, T3_AILLEURS, 2033, 45000),
+                    garder_et_racheter("Garder et louer son logement, acheter ailleurs", T3_TRAVAUX, T3_AILLEURS, 2033, 45000, 950),
+                    garder_et_racheter("Garder et louer son logement au micro-foncier, acheter ailleurs", T3_TRAVAUX, T3_AILLEURS, 2033, 45000, 950, regime="micro-foncier"),
+                ],
+            },
+        ),
+        "chaines/plus-grand-retraite.json": cas_simulation(
+            "Couple de 48 ans, assurance vie : logement plus grand en 2034, retraite en capital préservé en 2042 ; rester locataire, revendre et racheter plus grand, ou garder et louer son logement et acheter plus grand",
+            {
+                "anneeDepart": 2027,
+                "menage": MENAGE_CHAINE,
+                "logement": {"loyerMensuel": 1000, "chargesMensuelles": 90},
+                "biens": [T3_TRAVAUX, T4_TRAVAUX],
+                "hypotheses": hypotheses_achat(33),
+                "retraite": retraite(48, 63, 18, "capital-preserve", 3100),
+                "scenarios": [
+                    {"nom": "Rester locataire", "enveloppe": "assurance-vie", "evenements": [demenager(2034, 1350, 120)]},
+                    revendre_et_racheter("Revendre et racheter plus grand", T3_TRAVAUX, T4_TRAVAUX, 2034, 40000, "assurance-vie", ASSURANCES_COUPLE["assurances"]),
+                    garder_et_racheter("Garder et louer son logement, acheter plus grand", T3_TRAVAUX, T4_TRAVAUX, 2034, 40000, 950, "assurance-vie", ASSURANCES_COUPLE["assurances"]),
+                ],
+            },
+        ),
         "chaines/infaisables.json": cas_simulation(
             "Scénarios chaînés infaisables : second prêt au-delà de 35% à cause du premier, produit de revente insuffisant après une baisse des prix",
             {
@@ -1343,7 +1467,7 @@ def tous() -> dict[str, dict]:
                 "retraite": retraite(45, 60, 15, "rente", 1700),
                 "scenarios": [
                     {"nom": "Rester locataire", "enveloppe": "assurance-vie", "evenements": []},
-                    {"nom": "Acheter la résidence principale", "enveloppe": "assurance-vie", "evenements": [acheter(T3_TRAVAUX, 40000)]},
+                    {"nom": "Acheter et y vivre", "enveloppe": "assurance-vie", "evenements": [acheter(T3_TRAVAUX, 40000)]},
                     {"nom": "Louer puis acheter en 2030", "enveloppe": "assurance-vie", "evenements": [acheter_plus_tard(T3_TRAVAUX, 2030)]},
                 ],
             },

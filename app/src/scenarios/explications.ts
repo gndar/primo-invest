@@ -1,14 +1,63 @@
-import type { NomModele } from '../saisie/modeles';
+import { GROUPES } from '../saisie/groupes';
+import type { Projet } from '../saisie/saisie';
 
-const PAR_MODELE: Record<NomModele, string> = {
-  'Rester locataire': 'Vous n’achetez jamais et investissez en bourse votre épargne, hors épargne de précaution. Si vous déménagez, vous louez votre nouveau logement.',
-  'Acheter la résidence principale': 'Vous achetez votre logement dès maintenant. Si vous déménagez, vous le revendez pour en racheter un.',
-  'Louer puis acheter': 'Vous restez locataire quelques années, puis vous achetez votre logement. Si vous déménagez, vous le revendez pour en racheter un.',
-  'Acheter puis redevenir locataire': 'Vous achetez votre logement dès maintenant. Quand vous déménagez, vous le revendez, vous placez l’argent de la vente et vous louez votre nouveau logement.',
-  'Acheter puis louer la résidence principale': 'Vous achetez votre logement. Quand vous déménagez, vous le gardez pour le mettre en location et vous louez votre nouveau logement.',
-  'Locataire + bien locatif': 'Vous restez locataire et achetez un bien pour le mettre en location. Si vous déménagez, vous louez votre nouveau logement.',
-  'Investir avant d’habiter': 'Vous achetez d’abord un bien à louer, puis votre résidence principale. Si vous déménagez, vous la revendez pour en racheter une.',
-  'Résidence principale puis locatif': 'Vous achetez d’abord votre logement, puis un bien à louer. Si vous déménagez, vous revendez votre logement pour en racheter un.',
+type GroupeExplique = (typeof GROUPES)[number];
+
+type Textes = {
+  readonly [G in GroupeExplique as G['nom']]: { readonly question: string; readonly scenarios: Readonly<Record<G['modeles'][number]['nom'], string>> };
 };
 
-export const EXPLICATIONS = Object.entries(PAR_MODELE).map(([nom, explication]) => ({ nom, explication }));
+const TOUJOURS_PROPOSE = 'Ce groupe est toujours proposé.';
+
+const POUR_AFFICHER: Readonly<Record<Projet, string>> = {
+  depart: 'Pour l’afficher\u202f: dans l’onglet Saisie, section Logement, répondez «\u202fOui\u202f» à «\u202fDépart prévu\u202f», puis indiquez l’âge, la ville et la surface.',
+  logementPlusGrand: 'Pour l’afficher\u202f: dans l’onglet Saisie, section Logement, répondez «\u202fOui\u202f» à «\u202fLogement plus grand prévu\u202f», puis indiquez l’âge et la surface.',
+};
+
+const TEXTES: Textes = {
+  'Je reste': {
+    question: 'Si vous gardez le même logement toute votre vie, vaut-il mieux le louer ou l’acheter\u202f?',
+    scenarios: {
+      'Rester locataire': 'Vous louez votre logement toute votre vie et vous n’achetez rien. Votre épargne est placée en bourse, sauf votre épargne de précaution.',
+      'Acheter et y vivre': 'Vous achetez votre logement dès maintenant et vous y vivez toute votre vie.',
+      'Louer puis acheter': 'Vous louez votre logement pendant quelques années. Vous en achetez ensuite un équivalent et vous y vivez toute votre vie.',
+      'Locataire + bien locatif': 'Vous louez votre logement toute votre vie. Dès maintenant, vous achetez un autre bien et vous le mettez en location.',
+      'Investir avant d’habiter': 'Vous louez votre logement et vous achetez un autre bien, que vous mettez en location. Plus tard, vous achetez un logement équivalent au vôtre et vous y vivez toute votre vie.',
+      'Résidence principale puis locatif': 'Vous achetez votre logement dès maintenant et vous y vivez toute votre vie. Plus tard, vous achetez un autre bien et vous le mettez en location.',
+    },
+  },
+  'Je pars, je reviens à la retraite': {
+    question: 'Si vous partez vivre ailleurs jusqu’à la retraite, faut-il acheter votre logement avant de partir\u202f?',
+    scenarios: {
+      'Rester locataire': 'Vous n’achetez rien. Vous louez votre logement, puis un autre là-bas. À la retraite, vous revenez et vous louez un logement équivalent au premier.',
+      'Acheter, louer mon logement, puis y revenir': 'Vous achetez votre logement et vous y vivez jusqu’au départ. Vous le mettez ensuite en location et vous louez un logement là-bas. À la retraite, vous revenez vivre chez vous.',
+      'Locataire + bien locatif': 'Vous louez votre logement, puis un autre là-bas. À la retraite, vous revenez et vous louez un logement équivalent au premier. Dès maintenant, vous achetez un autre bien et vous le mettez en location.',
+    },
+  },
+  'Je pars pour de bon': {
+    question: 'Si vous partez vivre ailleurs sans revenir, faut-il acheter votre logement, puis le revendre ou le garder\u202f?',
+    scenarios: {
+      'Rester locataire': 'Vous n’achetez rien. Vous louez votre logement, puis un autre là-bas, où vous vivez ensuite toute votre vie.',
+      'Acheter, revendre, racheter là-bas': 'Vous achetez votre logement et vous y vivez jusqu’au départ. Vous le revendez alors et vous achetez un logement là-bas, où vous vivez ensuite toute votre vie.',
+      'Acheter, garder et louer mon logement, acheter là-bas': 'Vous achetez votre logement et vous y vivez jusqu’au départ. Vous le mettez alors en location et vous achetez un logement là-bas, où vous vivez ensuite toute votre vie.',
+    },
+  },
+  'Plus-value': {
+    question: 'Avez-vous intérêt à revendre votre logement pour en acheter un plus grand\u202f?',
+    scenarios: {
+      'Rester locataire': 'Vous n’achetez rien. Vous louez votre logement, puis un plus grand dans la même ville, où vous vivez ensuite toute votre vie.',
+      'Acheter, revendre, racheter plus grand': 'Vous achetez votre logement et vous y vivez quelques années. Vous le revendez ensuite, sans impôt sur la plus-value, et vous en achetez un plus grand, où vous vivez toute votre vie.',
+      'Acheter, garder et louer mon logement, acheter plus grand': 'Vous achetez votre logement et vous y vivez quelques années. Vous le mettez ensuite en location et vous en achetez un plus grand, où vous vivez toute votre vie.',
+    },
+  },
+};
+
+export const EXPLICATIONS = GROUPES.map(({ nom, projet, modeles }) => {
+  const { question, scenarios }: { readonly question: string; readonly scenarios: Readonly<Record<string, string>> } = TEXTES[nom];
+  return {
+    nom,
+    question,
+    apparition: projet === null ? TOUJOURS_PROPOSE : POUR_AFFICHER[projet],
+    scenarios: modeles.map((m) => ({ nom: m.nom, explication: scenarios[m.nom]! })),
+  };
+});
