@@ -100,6 +100,46 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
     expect(hypothesesNonValides(simulation).map((l) => l.raison)).toEqual(['En 2030, votre logement dépasse votre budget de 167€ par mois', 'En 2031, votre logement dépasse votre budget de 167€ par mois']);
   });
 
+  const bloquer = (...raisons: readonly RaisonInfaisabilite[]): Simulation => ({ ...simuler(DEUX_LOCATIFS), resultat: { scenarios: raisons.map((raison, i) => ({ nom: `Scénario ${i}`, faisable: false, raison })) } });
+  const depassement = (montant: number, annee = 2027, bien: string | null = null): RaisonInfaisabilite => ({ code: 'cout-logement-superieur-au-budget', annee, bien, montant });
+  const endettement = (tauxEndettement: number, annee = 2027): RaisonInfaisabilite => ({ code: 'taux-endettement-hcsf', annee, bien: 'Résidence principale', tauxEndettement, tauxMax: 0.35 });
+  const textes = (simulation: Simulation) => hypothesesNonValides(simulation).map((l) => l.raison);
+
+  it('ne garde que le plus grand montant d’une même raison la même année', () => {
+    const simulation = bloquer(depassement(650.2), depassement(994.1), depassement(12));
+    expect(textes(simulation)).toEqual(['En 2027, votre logement dépasse votre budget de 995€ par mois']);
+    expect(signalements(simulation).get('menage.budget')).toEqual(textes(simulation));
+  });
+
+  it('distingue la revente dans l’achat, où la phrase la cite, pas dans le budget', () => {
+    const noms = ['Acheter la résidence principale', 'Louer puis acheter', 'Rester locataire'];
+    const base = simuler(SAISIE_COMPLETE);
+    const enCause = (raison: (montant: number) => RaisonInfaisabilite): Simulation => ({ ...base, resultat: { scenarios: noms.map((nom, i) => ({ nom, faisable: false, raison: raison(1000 * (i + 1)) })) } });
+    expect(textes(enCause((montant) => depassement(montant, 2035)))).toEqual(['En 2035, votre logement dépasse votre budget de 3\u202f000€ par mois']);
+    expect(textes(enCause((montant) => ({ code: 'apport-inferieur-aux-frais', annee: 2035, bien: 'Résidence suivante', montant })))).toEqual([
+      'En 2035, votre épargne disponible et la revente de votre logement ne couvriront pas les frais d’achat\u202f: il manquera 2k€',
+      'En 2035, votre épargne disponible ne couvrira pas les frais d’achat\u202f: il manquera 3k€',
+    ]);
+  });
+
+  it('garde séparés deux montants d’années, de biens ou de raisons différents', () => {
+    const manque: RaisonInfaisabilite = { code: 'apport-inferieur-aux-frais', annee: 2030, bien: 'Studio', montant: 9000 };
+    expect(textes(bloquer(depassement(100), depassement(200, 2031), depassement(300, 2027, 'Studio'), depassement(400, 2027, 'Deux-pièces'), manque))).toEqual([
+      'En 2027, votre logement dépasse votre budget de 100€ par mois',
+      'En 2031, votre logement dépasse votre budget de 200€ par mois',
+      'En 2027, « Studio » vous fait dépasser votre budget de 300€ par mois',
+      'En 2027, « Deux-pièces » vous fait dépasser votre budget de 400€ par mois',
+      'En 2030, votre épargne disponible ne couvrira pas les frais d’achat\u202f: il manquera 9k€',
+    ]);
+  });
+
+  it('garde les deux taux d’endettement\u202f: corriger le plus élevé ne règle pas toujours l’autre', () => {
+    const simulation = bloquer(endettement(0.51), endettement(0.48), endettement(0.62, 2030));
+    const premiereAnnee = ['Taux d’endettement trop élevé\u202f: 51% pour 35% au plus', 'Taux d’endettement trop élevé\u202f: 48% pour 35% au plus'];
+    expect(signalements(simulation).get('logementAAcquerir.prix')).toEqual(premiereAnnee);
+    expect(textes(simulation)).toEqual([...premiereAnnee, 'Taux d’endettement trop élevé\u202f: 62% pour 35% au plus']);
+  });
+
   it('sépare deux biens en cause pour la même raison', () => {
     const saisie = modifier(DEUX_LOCATIFS, { ...enTropCher(0), ...enTropCher(1) });
     const endettement = lignes(saisie).filter(([raison]) => (raison as string).startsWith('Taux d’endettement trop élevé'));
@@ -182,6 +222,8 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
           expect(champsDe(s).find((x) => x.id === cible?.champ)?.onglet).toBe(cible?.onglet);
           expect(signales.has(cible!.champ)).toBe(true);
         }
+        const affichees = hypothesesNonValides(c.simulation).map(({ raison, cible }) => `${cible.champ} ${raison}`);
+        for (const [champ, raisons] of signales) for (const raison of raisons) expect(affichees).toContain(`${champ} ${raison}`);
       }),
       { numRuns: 1500 },
     );
