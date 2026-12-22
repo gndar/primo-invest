@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer } from 'recharts';
 import { chart, color, motion } from '../tokens/tokens';
 import { easeOut, play, reducedMotion } from '../ui/motion';
-import { axes, echelle, Lecture, marges, type Fenetre } from './axes';
+import { axes, Lecture, marges, type Fenetre } from './axes';
+import { echelle } from './echelle';
 
 export type Serie = { readonly id: string; readonly couleur: string; readonly valeurs: readonly number[]; readonly annees?: readonly number[] };
 type Affichee = Serie & { readonly sortante?: boolean };
