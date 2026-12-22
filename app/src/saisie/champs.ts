@@ -1,6 +1,6 @@
-import { anneesAvantRetraite as delaiAvantRetraite, BAREMES, coutAchat, dernierBareme, fraisDeGarantie, fraisMaxDeGarantie, REGIMES_FISCAUX, type Enveloppe, type ModeRetraite, type RegimeFiscal } from '../moteur/simuler';
+import { anneesAvantRetraite as delaiAvantRetraite, BAREMES, coutAchat, dernierBareme, financer, fraisDeGarantie, fraisMaxDeGarantie, garantieFixe, REGIMES_FISCAUX, SANS_ENCOURS, type Enveloppe, type ModeRetraite, type RegimeFiscal } from '../moteur/simuler';
 import { refus } from './controle';
-import { aDeux, aUnEffet, demenage, NON, OUI, peutEtreMeuble, epargnePrecautionUtilisable, REGIME_AUTOMATIQUE, secondAchatPrevu } from './effet';
+import { aDeux, aUnEffet, demenage, NON, OUI, peutEtreMeuble, epargnePrecautionUtilisable, REGIME_AUTOMATIQUE, regimeAutomatique } from './effet';
 import { DUREE_BAIL, REFERENCES, REGLE_GARANTIE } from './references';
 import { ajouterLocatif, biensLocatifs, type Locatif, type Depart, type LogementAAcquerir, type LogementPlusGrand, type Menage, type Projet, type Saisie, type Valeur } from './saisie';
 import { RECETTES_CFE, VILLES, type VilleType } from './villes';
@@ -174,7 +174,7 @@ export function champsMenage(s: Saisie): readonly Champ[] {
       question: q('Quelle épargne de précaution gardez-vous'),
       ...textesPrecaution(epargnePrecautionUtilisable(s)),
     }),
-    menage.ouiNon('epargnePrecautionUtilisable', 'Utiliser l’épargne de précaution si l’apport ne suffit pas'),
+    menage.ouiNon('epargnePrecautionUtilisable', 'Utiliser l’épargne de précaution si l’apport ne suffit pas', { precision: 'Peut avancer un achat, mais réduit souvent le patrimoine final' }),
     menage.nombre('budget', 'Budget logement et épargne', '€/mois', 0, 100000, { question: q('Combien pouvez-vous consacrer chaque mois au logement et à l’épargne'), aide: ['Loyer ou mensualité, charges et épargne compris.'] }),
     menage.nombre('pension', 'Pension de retraite', '€/mois', 0, 30000, {
       question: deux ? q('Quelles pensions de retraite toucherez-vous par mois, à deux') : q('Quelle pension de retraite toucherez-vous par mois'),
@@ -245,6 +245,8 @@ const nombreEffectif = (s: Saisie, c: Champ) => {
   return typeof v === 'number' ? v : null;
 };
 
+const tousNombres = <C extends string>(valeurs: Readonly<Record<C, Valeur>>) => (Object.values(valeurs).every((v) => typeof v === 'number') ? (valeurs as Readonly<Record<C, number>>) : null);
+
 const SANS_MAJORATION = Infinity;
 
 const coutSansGarantie = (s: Saisie, prix: Champ, formalites: Champ) => {
@@ -263,13 +265,36 @@ const AVANCE: Reglages = { essentiel: false };
 
 type Atelier<C extends Cles> = Pick<ReturnType<typeof fabrique<C>>, 'nombre'>;
 
-function champsPret(a: Atelier<'apport' | 'taux' | 'dureePret' | 'assurance' | 'garantie' | 'formalites'>, prix: Champ, { mobilier, locatif, secondAchat }: { readonly mobilier: (s: Saisie) => Valeur; readonly locatif: boolean; readonly secondAchat: boolean }) {
+type BienLoue = { readonly loyer: Champ; readonly mobilier: (s: Saisie) => Valeur; readonly mobilierFacultatif: (s: Saisie) => boolean };
+
+function champsPret(a: Atelier<'apport' | 'taux' | 'dureePret' | 'assurance' | 'garantie' | 'formalites'>, prix: Champ, loue: BienLoue | null) {
   const formalites = a.nombre('formalites', 'Formalités du notaire', '€', 0, 20000, { ...AVANCE, proposition: toujours(REFERENCES.formalites) });
-  const apportCouvrantLesFrais = (s: Saisie, cout: number) => {
-    const [p, notaire] = [nombreEffectif(s, prix), fraisNotaireAchatImmediat(s, prix, formalites, locatif)];
-    if (p === null || notaire === null) return 0;
+  const garantieAvec = (s: Saisie, resteAFinancer: number) => {
     const saisie = garantie.valeur(s);
-    const couvrir = (somme: number) => notaire + (typeof saisie === 'number' ? saisie : garantiePour(cout - somme));
+    if (typeof saisie === 'number') return saisie;
+    return resteAFinancer <= 0 ? 0 : garantiePour(resteAFinancer);
+  };
+  const estFinancable = (s: Saisie, cout: number, somme: number) => {
+    const lus = tousNombres({
+      montant: nombreEffectif(s, prix),
+      fraisNotaire: fraisNotaireAchatImmediat(s, prix, formalites, loue !== null),
+      tauxPret: nombreEffectif(s, taux),
+      annees: nombreEffectif(s, duree),
+      tauxAssurance: nombreEffectif(s, assurance),
+      loyerMensuel: loue ? nombreEffectif(s, loue.loyer) : 0,
+      revenu1: s.menage.revenu1,
+      revenu2: aDeux(s) ? s.menage.revenu2 : 0,
+    });
+    if (lus === null) return true;
+    const pret = { tauxAnnuel: lus.tauxPret / 100, dureeMois: 12 * lus.annees, assurances: [{ taux: lus.tauxAssurance / 100, quotite: 1 }] };
+    const garantiePayee = garantieFixe(garantieAvec(s, cout - somme));
+    const financement = financer({ pret, prix: lus.montant, fraisNotaire: lus.fraisNotaire, garantie: garantiePayee, apport: somme, epargneUtilisable: somme, revenusMensuels: lus.revenu1 + lus.revenu2, loyerMensuel: lus.loyerMensuel, encours: SANS_ENCOURS }, BAREME);
+    return !('raison' in financement);
+  };
+  const apportCouvrantLesFrais = (s: Saisie, cout: number) => {
+    const [p, notaire] = [nombreEffectif(s, prix), fraisNotaireAchatImmediat(s, prix, formalites, loue !== null)];
+    if (p === null || notaire === null) return 0;
+    const couvrir = (somme: number) => notaire + garantieAvec(s, cout - somme);
     const premier = couvrir(notaire + fraisMaxDeGarantie(REGLE_GARANTIE, p));
     return Math.ceil(Math.max(premier, couvrir(premier)));
   };
@@ -278,16 +303,20 @@ function champsPret(a: Atelier<'apport' | 'taux' | 'dureePret' | 'assurance' | '
       const { epargne, precaution } = s.menage;
       const cout = coutSansGarantie(s, prix, formalites);
       if (typeof epargne !== 'number' || typeof precaution !== 'number' || precaution > epargne || cout === null) return null;
-      const meubles = mobilier(s);
-      if (typeof meubles !== 'number') return null;
-      const disponible = Math.max(0, epargne - precaution - meubles);
-      if (!epargnePrecautionUtilisable(s)) return Math.min(cout, disponible);
-      return Math.min(cout, Math.max(disponible, Math.min(epargne - meubles, apportCouvrantLesFrais(s, cout))));
+      const mobilier = loue?.mobilier(s) ?? 0;
+      if (typeof mobilier !== 'number') return null;
+      const apresMobilier = (reserve: number) => {
+        const disponible = Math.max(0, epargne - precaution - reserve);
+        if (!epargnePrecautionUtilisable(s)) return Math.min(cout, disponible);
+        return Math.min(cout, Math.max(disponible, Math.min(epargne - reserve, apportCouvrantLesFrais(s, cout))));
+      };
+      const propose = apresMobilier(mobilier);
+      return loue?.mobilierFacultatif(s) && !estFinancable(s, cout, propose) ? apresMobilier(0) : propose;
     },
   });
   const garantie: Champ = a.nombre('garantie', 'Frais de garantie', '€', 0, 200000, {
     ...AVANCE,
-    precision: secondAchat ? 'Pour un achat dès maintenant, recalculés pour le suivant' : null,
+    precision: 'Pour un achat dès maintenant, recalculés pour un achat différé',
     proposition: (s) => {
       const [cout, a0] = [coutSansGarantie(s, prix, formalites), nombreEffectif(s, apport)];
       if (cout === null || a0 === null) return null;
@@ -295,14 +324,9 @@ function champsPret(a: Atelier<'apport' | 'taux' | 'dureePret' | 'assurance' | '
     },
   });
   const taux = a.nombre('taux', 'Taux du prêt', '%/an', 0, 15, { ...AVANCE, proposition: toujours(REFERENCES.tauxPret) });
-  const pret = [
-    taux,
-    a.nombre('dureePret', 'Durée du prêt', 'ans', 5, 25, { ...AVANCE, entier: true, proposition: toujours(REFERENCES.dureePret) }),
-    a.nombre('assurance', 'Assurance emprunteur', '%/an', 0, 2, { ...AVANCE, proposition: toujours(REFERENCES.assuranceEmprunteur) }),
-    garantie,
-    formalites,
-  ];
-  return { apport, taux, pret };
+  const duree = a.nombre('dureePret', 'Durée du prêt', 'ans', 5, 25, { ...AVANCE, entier: true, proposition: toujours(REFERENCES.dureePret) });
+  const assurance = a.nombre('assurance', 'Assurance emprunteur', '%/an', 0, 2, { ...AVANCE, proposition: toujours(REFERENCES.assuranceEmprunteur) });
+  return { apport, taux, pret: [taux, duree, assurance, garantie, formalites] };
 }
 
 const champSurface = (a: Atelier<'surface'>, question: string, { bornes = SURFACES, aide = [] }: Partial<Pick<Champ, 'bornes' | 'aide'>> = {}) => a.nombre('surface', 'Surface', 'm²', bornes.min, bornes.max, { question: q(question), aide });
@@ -348,7 +372,7 @@ const PRIX_A_ACQUERIR = champPrix(logementAAcquerir, logementAAcquerirDe);
 
 export function champsLogementAAcquerir(s: Saisie): readonly Champ[] {
   const prix = PRIX_A_ACQUERIR;
-  const { apport, taux, pret } = champsPret(logementAAcquerir, prix, { mobilier: () => 0, locatif: false, secondAchat: secondAchatPrevu(s) });
+  const { apport, taux, pret } = champsPret(logementAAcquerir, prix, null);
   return avecEffet(s, [
     logementAAcquerir.choix('ville', 'Ville type', OPTIONS_VILLES, {
       question: q('Dans quelle ville voulez-vous acheter'),
@@ -455,8 +479,8 @@ export function champsLocatif(s: Saisie, rang: number): readonly Champ[] {
   const a = lentilleLocatif(rang);
   const bien = locatifDe(rang);
   const prix = champPrix(a, bien);
-  const { apport, pret } = champsPret(a, prix, { mobilier: (x) => (peutEtreMeuble(x, rang) ? x.marche.mobilier : 0), locatif: true, secondAchat: secondAchatPrevu(s) });
   const loyer = champLoyer(a, bien, 'Loyer perçu');
+  const { apport, pret } = champsPret(a, prix, { loyer, mobilier: (x) => (peutEtreMeuble(x, rang) ? x.marche.mobilier : 0), mobilierFacultatif: (x) => regimeAutomatique(x, rang) });
   const { recuperables, champs: miseEnLocation } = champsMiseEnLocation(a, bien);
   return avecEffet(s, [
     a.texte('nom', 'Nom', { proposition: (x) => (x.locatifs?.[rang]?.nom === null ? nomLocatif(x, rang) : null) }),

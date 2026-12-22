@@ -36,6 +36,7 @@ test('utilise l’épargne de précaution seulement si le ménage le choisit, et
   await onglet(page, 'Saisie').click();
   await section(page, 'Ménage').check();
   await expect(option(page)).toHaveValue('non');
+  await expect(option(page)).toHaveAccessibleDescription(/^Peut avancer un achat, mais réduit souvent le patrimoine final/);
   await expect(precaution(page)).toHaveAccessibleDescription('Jamais utilisée comme apport');
   await choisir(page, 'Oui');
   await expect(precaution(page)).toHaveAccessibleDescription('Complète un apport insuffisant, puis se reconstitue');

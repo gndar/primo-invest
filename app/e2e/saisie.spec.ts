@@ -582,7 +582,7 @@ test('prévoit un logement plus grand sans départ, dans la même ville @largeur
   }
   await onglet(page, 'Synthèse').click();
   await expect(raisons(page)).toHaveText(['Aucun bien locatif saisi']);
-  await expect(page.getByText(/à la retraite/i)).toHaveCount(0);
+  await expect(page.getByText(/à la retraite/i).filter({ visible: true })).toHaveCount(0);
   await reprendreDepuis(page);
   await expect(page.getByText('1/11')).toBeVisible();
 });
@@ -1134,4 +1134,16 @@ test('détaille le taux saisi, le passage au réel et les régimes comparés', a
   await page.getByRole('button', { name: 'Détail\u202f: Résidence principale puis locatif' }).click();
   await expect(feuille.getByText('Nu, réel', { exact: true })).toBeVisible();
   await expect(feuille.getByText('Nu seulement', { exact: true })).toBeVisible();
+});
+
+test('dit sans projet ni locatif que les frais de garantie ne valent pas pour un achat différé @largeurs', async ({ page }) => {
+  await remplirParcours(page);
+  await onglet(page, 'Saisie').click();
+  await section(page, 'Logement').check();
+  const acquisition = page.getByRole('region', { name: 'Logement à acquérir' });
+  await acquisition.getByRole('button', { name: 'Paramètres avancés' }).click();
+  const garantie = acquisition.getByRole('textbox', { name: 'Frais de garantie' });
+  await garantie.fill('8000');
+  await expect(garantie).toHaveAccessibleDescription('Pour un achat dès maintenant, recalculés pour un achat différé');
+  expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
 });

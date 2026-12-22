@@ -7,6 +7,8 @@ Le simulateur acceptait un reste à vivre négatif sans le financer : le scénar
 - Le reste à vivre d'une année de déficit vaut zéro, et le prélèvement est affiché à part. Le manque est ainsi compté une seule fois, dans le patrimoine.
 - Les livrets servent même si le ménage n'a pas choisi de pouvoir utiliser son épargne de précaution pour un achat (ADR 0030) : se loger n'est pas un choix.
 
+Dans le code, l'oracle et les cas, ses noms contiennent toujours « retraite » (`deficitRetraite`, `prelevementDeficitRetraite`) : « déficit » seul désigne le déficit foncier ou celui d'une location meublée.
+
 Règles complètes : `docs/research/retraite.md` B.19.
 
 ## Options écartées

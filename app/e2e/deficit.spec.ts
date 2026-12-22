@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { bords, debordement } from './outils';
-import { onglet, remplirParcours, section } from './remplir';
+import { onglet, remplirParcours } from './remplir';
 
 const PRELEVEMENT = 'Pris sur l’épargne';
 const ACHAT = 'Acheter et y vivre';
@@ -66,17 +66,4 @@ test('montre dans la Retraite et dans les détails ce qui est pris sur l’épar
   const synthese = await detailler(page, ACHAT);
   await expect(synthese.locator('dt', { hasText: PRELEVEMENT }).locator('+ dd')).toHaveText(legende[3]!);
   expect(await synthese.evaluate((d) => d.scrollWidth - d.clientWidth)).toBe(0);
-});
-
-test('dit que les frais de garantie ne valent que pour l’achat immédiat, seulement si un second achat est prévu', async ({ page }) => {
-  await remplirParcours(page);
-  await onglet(page, 'Saisie').click();
-  await section(page, 'Logement').check();
-  const acquisition = page.getByRole('region', { name: 'Logement à acquérir' });
-  await acquisition.getByRole('button', { name: 'Paramètres avancés' }).click();
-  const garantie = acquisition.getByRole('textbox', { name: 'Frais de garantie' });
-  const aide = /Pour un achat dès maintenant, recalculés pour le suivant/;
-  await expect(garantie).not.toHaveAccessibleDescription(aide);
-  await page.getByRole('region', { name: 'Logement plus grand' }).getByRole('combobox', { name: 'Logement plus grand prévu' }).selectOption('Oui');
-  await expect(garantie).toHaveAccessibleDescription(aide);
 });

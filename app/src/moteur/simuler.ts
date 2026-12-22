@@ -20,7 +20,7 @@ import { ActiviteMeublee, CotisationFonciere, pensionRetenue, salairesRetenus } 
 import { erreursParcours, estLocatif, occupations, type Evenement, type Logement, type Occupation, type Revendre } from './parcours';
 import { anneesActivite, erreursRetraite, vivreLaRetraite, type AnneeImmobiliere, type Retraite, type ResultatRetraite } from './retraite';
 
-export { fraisDeGarantie, fraisMaxDeGarantie } from './achat';
+export { financer, fraisDeGarantie, fraisMaxDeGarantie, garantieFixe, SANS_ENCOURS } from './achat';
 export type { Acheter, AcheterImmediatement, AcheterPlusTard, AssuranceEmprunteur, Bien, FaitsAchat, RegleGarantie } from './achat';
 export type { FaitsLocation, FiscaliteLocative, FiscaliteMeublee, FiscaliteNue, Meublee, MettreEnLocation, RegimeFiscal, Rotation } from './location';
 export { REGIMES_FISCAUX, REGIMES_MEUBLES, REGIMES_NUS } from './location';

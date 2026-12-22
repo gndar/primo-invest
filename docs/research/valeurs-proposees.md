@@ -52,7 +52,7 @@ Chaque champ qui propose une valeur, sous son libellé dans la saisie. Les monta
 | Prix d'achat | Prix médian de la ville au m², arrondi à 1 000€ | Lue | `villes-types.md` B.2 et C.1 |
 | Loyer du même logement | Loyer hors charges de la ville au m², arrondi à 10€ | Calculée | `villes-types.md` B.3 et C.1 |
 | Loyer perçu | Même calcul | Calculée | `villes-types.md` B.3 et C.1 |
-| Apport | Épargne moins épargne de précaution, moins mobilier si le bien peut être meublé ; au plus le coût de l'achat. Épargne de précaution utilisable : au moins les frais de notaire et de garantie, dans la limite de l'épargne totale moins le mobilier | Reprise de la saisie | `acheter-residence-principale.md` B.5 et B.14 ; mobilier : `hypotheses-marche.md` B.4 |
+| Apport | Épargne moins épargne de précaution, moins mobilier si le bien peut être meublé (sauf en « Automatique » quand l'achat serait alors refusé) ; au plus le coût de l'achat. Épargne de précaution utilisable : au moins les frais de notaire et de garantie, dans la limite de l'épargne totale moins le mobilier | Reprise de la saisie | `acheter-residence-principale.md` B.5 et B.14 ; mobilier : `hypotheses-marche.md` B.4 |
 | Charges du locataire | (13€ par m² + 193€) / 12 | Calculée | B.6 et B.8 |
 | Taxe foncière | Moyenne de l'intercommunalité au m², plus la taxe d'ordures ménagères de la ville au m² ; total arrondi à 10€ | Lue ; taxe d'ordures ménagères estimée | `villes-types.md` B.4, B.5 et C.1 |
 | Copropriété | 25€ par m² | Lue | B.5 |
