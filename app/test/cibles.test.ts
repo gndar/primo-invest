@@ -51,12 +51,22 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
     [/^Votre apport ne couvre pas les frais d’achat\u202f: il manque \d+k€$/, { 'logementAAcquerir.apport': 5000 }, 'logementAAcquerir.apport'],
     [/^Votre apport et le mobilier dépassent votre épargne disponible de \d+k€$/, { 'locatifs.0.regime': 'lmnp-reel', 'locatifs.0.apport': 45000 }, 'locatifs.0.apport'],
     [/^En 2030, taux d’endettement trop élevé\u202f: \d+(,\d)?% pour 35% au plus$/, { 'logementAAcquerir.prix': 640000, 'logementAAcquerir.apport': 45000 }, 'logementAAcquerir.prix'],
+    [/^En 20\d\d, votre pension et votre épargne ne couvriront plus vos dépenses de logement\u202f: il manquera [\d\u202f]+€ par mois$/, { 'menage.pension': 0, 'menage.age': 55, 'menage.duree': 40 }, 'menage.pension'],
     [/^Loyers meublés trop élevés\u202f: le statut de loueur professionnel n’est pas pris en charge$/, { 'locatifs.0.regime': 'lmnp-reel', 'locatifs.0.loyer': 4500 }, 'locatifs.0.loyer'],
   ])('%s, %o', (raison, valeurs, champ) => {
     const saisie = modifier(SAISIE_DEUX_PRETS, valeurs);
     expect(lignes(saisie)).toContainEqual([expect.stringMatching(raison), champ]);
     expect(signalements(tout(saisie)).get(champ)).toContainEqual(expect.stringMatching(raison));
     expect(signalements(tout(SAISIE_DEUX_PRETS)).size).toBe(0);
+  });
+
+  it.each<[RegExp, Readonly<Record<string, Valeur>>, Cible['champ']]>([
+    [/^En 2030, votre épargne totale ne couvrira pas les frais d’achat\u202f: il manquera \d+k€$/, { 'logementAAcquerir.prix': 2000000 }, 'logementAAcquerir.prix'],
+    [/^Votre apport dépasse votre épargne totale de 5k€$/, { 'logementAAcquerir.apport': 65000 }, 'logementAAcquerir.apport'],
+    [/^Votre apport et le mobilier dépassent votre épargne totale de \d+€$|^Votre apport et le mobilier dépassent votre épargne totale de \d+k€$/, { 'locatifs.0.regime': 'lmnp-reel', 'locatifs.0.apport': 59500 }, 'locatifs.0.apport'],
+  ])('compte l’épargne de précaution utilisable dans le montant à corriger\u202f: %s', (raison, valeurs, champ) => {
+    const saisie = modifier(SAISIE_DEUX_PRETS, { 'menage.epargnePrecautionUtilisable': 'oui', ...valeurs });
+    expect(lignes(saisie)).toContainEqual([expect.stringMatching(raison), champ]);
   });
 
   it('dit que garder le logement porte l’endettement au-delà de la limite et mène au prix du second', () => {
@@ -115,6 +125,14 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
     const simulation = bloquer({ code: 'vente-inferieure-au-pret', annee: 2035, bien: 'Résidence principale', montant: 24_010 });
     const raison = 'En 2035, votre épargne disponible et la revente de votre logement ne rembourseront pas le prêt\u202f: il manquera 25k€';
     expect(hypothesesNonValides(simulation)).toEqual([{ raison, cible: { onglet: 'logement', champ: 'logementAAcquerir.prix' } }]);
+  });
+
+  it('dit l’année et le montant mensuel qu’un déficit à la retraite laisse sans financement, et mène à la pension', () => {
+    const deficit = (montant: number): RaisonInfaisabilite => ({ code: 'deficit-retraite-non-finance', annee: 2049, bien: null, montant });
+    const simulation = bloquer(deficit(12), deficit(164.45));
+    const raison = 'En 2049, votre pension et votre épargne ne couvriront plus vos dépenses de logement\u202f: il manquera 165€ par mois';
+    expect(hypothesesNonValides(simulation)).toEqual([{ raison, cible: { onglet: 'menage', champ: 'menage.pension' } }]);
+    expect(signalements([simulation]).get('menage.pension')).toEqual([raison]);
   });
 
   it.each([

@@ -16,17 +16,23 @@ export type Bien = {
 
 export type AssuranceEmprunteur = { readonly taux: number; readonly quotite: number };
 
-export type Acheter = {
+export type RegleGarantie = { readonly partFixe: number; readonly taux: number };
+
+type Achat = {
   readonly type: 'acheter';
   readonly annee: number;
   readonly bien: string;
-  readonly apport?: number;
-  readonly fraisGarantie: number;
   readonly fraisFormalites: number;
   readonly tauxAnnuel: number;
   readonly dureeMois: number;
   readonly assurances: readonly AssuranceEmprunteur[];
 };
+
+export type AcheterImmediatement = Achat & { readonly apport: number; readonly fraisGarantie: number; readonly regleGarantie?: never };
+
+export type AcheterPlusTard = Achat & { readonly regleGarantie: RegleGarantie; readonly apport?: never; readonly fraisGarantie?: never };
+
+export type Acheter = AcheterImmediatement | AcheterPlusTard;
 
 export type FaitsAchat = {
   readonly prix: number;
@@ -64,44 +70,68 @@ export function fraisDeNotaire(prix: number, fraisFormalites: number, bareme: Ba
   return droits + emoluments + securite + fraisFormalites;
 }
 
-export type Financement = { readonly faits: FaitsAchat; readonly credit: Credit };
+export type Garantie = { readonly frais: number; readonly fraisMax: number };
 
-export type Investissement = { readonly loyerMensuel: number };
+const SANS_GARANTIE: Garantie = { frais: 0, fraisMax: 0 };
+
+export const garantieFixe = (frais: number): Garantie => ({ frais, fraisMax: frais });
+
+export const fraisMaxDeGarantie = ({ partFixe, taux }: RegleGarantie, prix: number) => partFixe + taux * prix;
+
+export const fraisDeGarantie = ({ partFixe, taux }: RegleGarantie, resteAFinancer: number) => (partFixe + taux * resteAFinancer) / (1 - taux);
+
+export type Financement = { readonly faits: FaitsAchat; readonly credit: Credit };
 
 export type Encours = { readonly credits: number; readonly loyers: number };
 
-export function majorationApplicable(achat: Pick<Acheter, 'annee'>, bareme: Bareme, locatif: boolean, dejaProprietaire = false): boolean {
+export const SANS_ENCOURS: Encours = { credits: 0, loyers: 0 };
+
+export function majorationApplicable(achat: Pick<Achat, 'annee'>, bareme: Bareme, locatif: boolean, dejaProprietaire = false): boolean {
   return (locatif || dejaProprietaire) && achat.annee <= bareme.majorationDepartementale.derniereAnnee;
 }
 
-export function financer(
-  achat: Acheter & { readonly apport: number },
-  bien: Bien,
-  epargneDisponible: number,
-  revenusMensuels: number,
-  bareme: Bareme,
-  investissement?: Investissement,
-  encours: Encours = { credits: 0, loyers: 0 },
-  dejaProprietaire = false,
-): EchecAchat | Financement {
-  const fraisNotaire = fraisDeNotaire(bien.prix, achat.fraisFormalites, bareme, majorationApplicable(achat, bareme, investissement !== undefined, dejaProprietaire));
-  const frais = fraisNotaire + achat.fraisGarantie;
-  if (achat.apport > epargneDisponible) return { raison: 'apport-superieur-a-l-epargne', montant: achat.apport - epargneDisponible };
-  if (achat.apport < frais) return { raison: 'apport-inferieur-aux-frais', montant: frais - achat.apport };
-  const emprunt = bien.prix + frais - achat.apport;
-  const faits = { prix: bien.prix, fraisNotaire, fraisGarantie: achat.fraisGarantie, apport: achat.apport, emprunt };
+const apportMinimal = (fraisNotaire: number, fraisMaxGarantie: number) => fraisNotaire + fraisMaxGarantie;
+
+export type ApportAChiffrer = { readonly prix: number; readonly fraisNotaire: number; readonly regle: RegleGarantie; readonly disponible: number; readonly mobilisable: number };
+
+export function apportDiffere({ prix, fraisNotaire, regle, disponible, mobilisable }: ApportAChiffrer): { readonly apport: number; readonly garantie: Garantie } {
+  const cout = prix + fraisNotaire;
+  if (disponible >= cout) return { apport: cout, garantie: SANS_GARANTIE };
+  const fraisMax = fraisMaxDeGarantie(regle, prix);
+  const apport = Math.max(disponible, Math.min(apportMinimal(fraisNotaire, fraisMax), disponible + mobilisable));
+  return { apport, garantie: { frais: fraisDeGarantie(regle, cout - apport), fraisMax } };
+}
+
+export type AchatAFinancer = {
+  readonly pret: Pick<Achat, 'tauxAnnuel' | 'dureeMois' | 'assurances'>;
+  readonly prix: number;
+  readonly fraisNotaire: number;
+  readonly garantie: Garantie;
+  readonly apport: number;
+  readonly epargneUtilisable: number;
+  readonly revenusMensuels: number;
+  readonly loyerMensuel: number;
+  readonly encours: Encours;
+};
+
+export function financer({ pret, prix, fraisNotaire, garantie, apport, epargneUtilisable, revenusMensuels, loyerMensuel, encours }: AchatAFinancer, bareme: Bareme): EchecAchat | Financement {
+  const minimum = apportMinimal(fraisNotaire, garantie.fraisMax);
+  if (apport > epargneUtilisable) return { raison: 'apport-superieur-a-l-epargne', montant: apport - epargneUtilisable };
+  if (apport < minimum) return { raison: 'apport-inferieur-aux-frais', montant: minimum - apport };
+  const emprunt = prix + (fraisNotaire + garantie.frais) - apport;
+  const faits = { prix, fraisNotaire, fraisGarantie: garantie.frais, apport, emprunt };
   if (emprunt <= 0) return { faits: { ...faits, mensualite: 0, assuranceMensuelle: 0, tauxEndettement: 0 }, credit: new Credit(0, 0, 0, 0, 0) };
-  if (achat.dureeMois > bareme.dureeMaxMoisHcsf.valeur) return { raison: 'duree-hcsf' };
-  const echeance = mensualite({ capital: emprunt, tauxAnnuel: achat.tauxAnnuel, dureeMois: achat.dureeMois });
-  const assuranceMensuelle = (emprunt * achat.assurances.reduce((s, a) => s + a.taux * a.quotite, 0)) / 12;
-  const loyers = encours.loyers + (investissement?.loyerMensuel ?? 0);
+  if (pret.dureeMois > bareme.dureeMaxMoisHcsf.valeur) return { raison: 'duree-hcsf' };
+  const echeance = mensualite({ capital: emprunt, tauxAnnuel: pret.tauxAnnuel, dureeMois: pret.dureeMois });
+  const assuranceMensuelle = (emprunt * pret.assurances.reduce((s, a) => s + a.taux * a.quotite, 0)) / 12;
+  const loyers = encours.loyers + loyerMensuel;
   const revenus = revenusMensuels + (loyers > 0 ? bareme.ponderationLoyersHcsf.valeur * loyers : 0);
   if (!(revenus > 0)) return { raison: 'taux-endettement-hcsf', tauxEndettement: 'aucun-revenu', tauxMax: bareme.tauxEffortMaxHcsf.valeur };
   const tauxEndettement = (encours.credits + (echeance + assuranceMensuelle)) / revenus;
   if (!(tauxEndettement <= bareme.tauxEffortMaxHcsf.valeur)) return { raison: 'taux-endettement-hcsf', tauxEndettement, tauxMax: bareme.tauxEffortMaxHcsf.valeur };
   return {
     faits: { ...faits, mensualite: echeance, assuranceMensuelle, tauxEndettement },
-    credit: new Credit(emprunt, achat.tauxAnnuel, achat.dureeMois, echeance, assuranceMensuelle),
+    credit: new Credit(emprunt, pret.tauxAnnuel, pret.dureeMois, echeance, assuranceMensuelle),
   };
 }
 

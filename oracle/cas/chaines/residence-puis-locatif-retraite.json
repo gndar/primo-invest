@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Couple de 50 ans, PEA : résidence principale en 2027, studio loué nu en 2031, retraite en 2039 avec les deux prêts en cours",
   "fonction": "simuler",
   "entree": {
@@ -273,7 +273,6 @@
             "type": "acheter",
             "annee": 2031,
             "bien": "Studio",
-            "fraisGarantie": 1800,
             "fraisFormalites": 1000,
             "tauxAnnuel": 0.035,
             "dureeMois": 240,
@@ -286,7 +285,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 1800,
+              "taux": 0
+            }
           },
           {
             "type": "mettre-en-location",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BAREMES } from '../src/moteur/baremes';
-import { simuler, type Acheter, type Entree, type RegimeFiscal } from '../src/moteur/simuler';
+import { simuler, type AcheterPlusTard, type Entree, type RegimeFiscal } from '../src/moteur/simuler';
 
 const valide: Entree = {
   anneeDepart: 2027,
@@ -20,6 +20,11 @@ describe('saisie refusée par le moteur', () => {
 
   it('refuse une épargne inférieure à l’épargne de précaution', () => {
     expect(() => simuler({ ...valide, menage: { ...valide.menage, epargne: 5000 } })).toThrow(/supérieure à l’épargne/);
+  });
+
+  it('refuse une réponse autre que oui ou non sur l’épargne de précaution utilisable', () => {
+    const menage = { ...valide.menage, epargnePrecautionUtilisable: 'oui' as unknown as boolean };
+    expect(() => simuler({ ...valide, menage })).toThrow(/épargne de précaution utilisable/);
   });
 
   it('refuse un événement hors de la période simulée', () => {
@@ -49,11 +54,11 @@ const acheter = {
   dureeMois: 300,
   assurances: [{ taux: 0.003, quotite: 1 }],
 };
-const acheterPlusTard = (annee: number): Acheter => ({
+const acheterPlusTard = (annee: number): AcheterPlusTard => ({
   type: 'acheter',
   annee,
   bien: 'T3',
-  fraisGarantie: 2000,
+  regleGarantie: { partFixe: 650, taux: 0.01 },
   fraisFormalites: 0,
   tauxAnnuel: 0.034,
   dureeMois: 300,
@@ -83,6 +88,19 @@ describe('achat de la résidence principale', () => {
     expect(() => simuler({ ...entree, scenarios: [{ nom: 'Louer puis acheter', enveloppe: 'pea', evenements: [{ ...acheter, annee: 2028 }] }] })).toThrow(
       /apport saisi pour un achat différé/,
     );
+  });
+
+  it.each<[string, number, Record<string, unknown>, RegExp]>([
+    ['un montant de garantie pour un achat différé', 2028, { fraisGarantie: 2000 }, /montant de garantie pour un achat différé, une règle est attendue/],
+    ['un achat différé sans règle de garantie', 2028, { regleGarantie: undefined }, /règle de garantie manquante pour un achat différé/],
+    ['une part fixe négative', 2028, { regleGarantie: { partFixe: -1, taux: 0.01 } }, /part fixe de la garantie -1/],
+    ['un taux de garantie de 100%', 2028, { regleGarantie: { partFixe: 650, taux: 1 } }, /taux de garantie 1 hors de \[0, 1\[/],
+    ['une règle de garantie pour un achat l’année de départ', 2027, { apport: 25000, fraisGarantie: 2000 }, /règle de garantie pour un achat en 2027, un montant est attendu/],
+    ['un achat l’année de départ sans frais de garantie', 2027, { apport: 25000, regleGarantie: undefined }, /frais de garantie undefined/],
+  ])('refuse %s', (_, annee, modif, message) => {
+    const h = acheteur.hypotheses[0]!;
+    const achat = { ...acheterPlusTard(annee), ...modif } as unknown as AcheterPlusTard;
+    expect(() => simuler({ ...acheteur, hypotheses: [h, h, h], scenarios: [{ nom: 'Louer puis acheter', enveloppe: 'pea', evenements: [achat] }] })).toThrow(message);
   });
 
   it('refuse un achat hors de la période d’activité', () => {

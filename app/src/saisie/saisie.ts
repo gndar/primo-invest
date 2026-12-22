@@ -11,7 +11,7 @@ const LOGEMENT = ['ville', ...LOGEMENT_SANS_VILLE] as const;
 const PRET = ['taux', 'dureePret', 'assurance', 'garantie', 'formalites'] as const;
 const LOCATION = ['recuperables', 'assuranceBailleur', 'relocation', 'bail'] as const;
 
-const MENAGE_VIDE = sansReponse('personnes', 'age', 'revenu1', 'revenu2', 'tranche', 'epargne', 'precaution', 'budget', 'pension', 'departALaRetraite', 'duree', 'mode', 'enveloppe');
+const MENAGE_VIDE = sansReponse('personnes', 'age', 'revenu1', 'revenu2', 'tranche', 'epargne', 'precaution', 'epargnePrecautionUtilisable', 'budget', 'pension', 'departALaRetraite', 'duree', 'mode', 'enveloppe');
 const LOGEMENT_A_ACQUERIR_VIDE = sansReponse(...LOGEMENT, 'apport', ...PRET, 'attente', 'tauxFutur', ...LOCATION);
 const DEPART_VIDE = sansReponse('prevu', 'age', ...LOGEMENT);
 const LOGEMENT_PLUS_GRAND_VIDE = sansReponse('prevu', 'age', ...LOGEMENT_SANS_VILLE);

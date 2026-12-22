@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Couple, PEA : résidence principale en 2027, mise en location nue et achat d'un autre logement la même année, en 2032 ou en 2028 avec droits de mutation majorés ; déficit foncier, premier prêt soldé avant le second achat, revente de 1 à 26 ans",
   "fonction": "simuler",
   "entree": {
@@ -298,7 +298,6 @@
             "type": "acheter",
             "annee": 2032,
             "bien": "T4 de 85 m²",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 240,
@@ -311,7 +310,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       },
@@ -358,7 +361,6 @@
             "type": "acheter",
             "annee": 2032,
             "bien": "T4 de 85 m²",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 240,
@@ -371,7 +373,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       },
@@ -418,7 +424,6 @@
             "type": "acheter",
             "annee": 2032,
             "bien": "T4 de 85 m²",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 240,
@@ -431,7 +436,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       },
@@ -477,7 +486,6 @@
             "type": "acheter",
             "annee": 2028,
             "bien": "T3 dans une autre ville",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 240,
@@ -490,7 +498,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       },
@@ -537,7 +549,6 @@
             "type": "acheter",
             "annee": 2032,
             "bien": "T4 de 85 m²",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 240,
@@ -550,7 +561,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       },
@@ -596,7 +611,6 @@
             "type": "acheter",
             "annee": 2032,
             "bien": "T4 de 85 m²",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 240,
@@ -609,7 +623,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       }

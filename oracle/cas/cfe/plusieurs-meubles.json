@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Couple, deux meublés : loués à l'année, seule la cotisation du bien aux plus fortes recettes est due ; un meublé de tourisme doit la sienne en plus de celle du bien principal ; les recettes des deux biens s'additionnent pour le seuil de 5000€",
   "fonction": "simuler",
   "entree": {

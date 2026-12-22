@@ -1,13 +1,14 @@
 from decimal import Decimal
 from itertools import product
 
-from oracle.achat import DOUZE, DUREE_MAX_MOIS, EchecFinancement, endettement_excessif, endettement_refuse, frais_notaire, indemnites, infaisable, taux_endettement_de
+from oracle.achat import DOUZE, DUREE_MAX_MOIS, EchecFinancement, apporter, endettement_excessif, endettement_refuse, frais_notaire, indemnites, infaisable, taux_endettement_de, valider_garantie
 from oracle.demenagement import ANS_PEA_AVANT_RETRAITE, annee_retraite
 from oracle.locataire import Placements, SaisieInvalide, UN, ZERO, au_centime, impot_liquidation, produit
 from oracle.locatif import FORFAIT_LOCAL, PONDERATION_LOYERS, REGIMES, Foncier, frais_notaire_locatif, impot_plus_value
 from oracle.meuble import MAX_BIENS, REGIMES_MEUBLES, SEUIL_LMP, Amortissement, Bic, Cfe, StatutLmp, pension_retenue, salaires_retenus, valider_meublee
+from oracle.precaution import EpargnePrecaution
 from oracle.pret import mensualite
-from oracle.retraite import annees_activite, vivre_retraite
+from oracle.retraite import DeficitRetraiteNonFinance, annees_activite, vivre_retraite
 
 TYPES = ("acheter", "mettre-en-location", "demenager", "revendre")
 RANG_REGIME = {"micro-foncier": 0, "reel-foncier": 1, "micro-bic": 2, "lmnp-reel": 3}
@@ -64,6 +65,7 @@ def valider_chaine(entree: dict, scenario: dict) -> dict:
             raise SaisieInvalide("apport saisi pour un achat différé")
         if not differe and "apport" not in achat:
             raise SaisieInvalide("apport manquant pour un achat l'année de départ")
+        valider_garantie(achat, differe)
         if retraite is not None and achat["annee"] >= retraite:
             raise SaisieInvalide("achat pendant la retraite")
         if len(achat["assurances"]) != menage["personnes"]:
@@ -263,6 +265,7 @@ class Detenu:
         self.echeances = 0
         self.interets = ZERO
         self.assurance_annee = ZERO
+        self.prelevement = ZERO
         self.faits: dict | None = None
         self.faits_location: dict | None = None
         self.faits_revente: dict | None = None
@@ -284,23 +287,13 @@ class Detenu:
             return frais_notaire(prix, formalites)
         return frais_notaire_locatif(prix, formalites, self.annee)
 
-    def financer(self, prix: Decimal, indice: Decimal, disponible: Decimal, charges: Decimal, revenus: Decimal) -> EchecFinancement | None:
+    def financer(self, prix: Decimal, indice: Decimal, disponible: Decimal, mobilisable: Decimal, charges: Decimal, revenus: Decimal) -> EchecFinancement | None:
         achat = self.achat
         notaire = self.frais_notaire(prix, achat["fraisFormalites"] * indice)
-        garantie = achat["fraisGarantie"] * indice
-        if "apport" in achat:
-            apport = achat["apport"]
-            if apport > prix + notaire + garantie:
-                raise SaisieInvalide("apport supérieur au coût de l'achat")
-            if apport > disponible:
-                return EchecFinancement("apport-superieur-a-l-epargne", {"montant": (apport - disponible) / indice})
-        elif disponible >= prix + notaire:
-            apport, garantie = prix + notaire, ZERO
-        else:
-            apport = disponible
-        if apport < notaire + garantie:
-            return EchecFinancement("apport-inferieur-aux-frais", {"montant": (notaire + garantie - apport) / indice})
-        emprunt = prix + notaire + garantie - apport
+        apport = apporter(achat, prix, notaire, indice, disponible, mobilisable)
+        if isinstance(apport, EchecFinancement):
+            return apport
+        emprunt = prix + notaire + apport.garantie - apport.montant
         duree = achat["dureeMois"]
         if emprunt > 0:
             if duree > DUREE_MAX_MOIS:
@@ -312,13 +305,14 @@ class Detenu:
                 return endettement_excessif(taux_endettement)
         else:
             duree, m, assurance, taux_endettement = 0, ZERO, ZERO, ZERO
-        self.prix, self.notaire, self.garantie = prix, notaire, garantie
+        self.prelevement = apport.prelevement
+        self.prix, self.notaire, self.garantie = prix, notaire, apport.garantie
         self.duree, self.m, self.assurance, self.crd = duree, m, assurance, emprunt
         self.faits = {
             "prix": prix,
             "fraisNotaire": notaire,
-            "fraisGarantie": garantie,
-            "apport": apport,
+            "fraisGarantie": apport.garantie,
+            "apport": apport.montant,
             "emprunt": emprunt,
             "mensualite": m,
             "assuranceMensuelle": assurance,
@@ -398,6 +392,8 @@ def simuler_combinaison(entree: dict, scenario: dict, plan: dict, combinaison: d
         return simuler_regime(entree, scenario, plan, combinaison)
     except StatutLmp as statut:
         return infaisable(scenario["nom"], "statut-lmp", statut.annee, statut.bien)
+    except DeficitRetraiteNonFinance as deficit:
+        return infaisable(scenario["nom"], "deficit-retraite-non-finance", deficit.annee, None, montant=deficit.montant)
 
 
 def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) -> dict:
@@ -415,9 +411,8 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
     cfe_foyer = Cfe({d.nom: d.location["meublee"] for d in detenus if d.categorie == "meublee"})
 
     placements = Placements(scenario["enveloppe"], personnes)
-    livrets = menage["epargnePrecaution"]
-    disponible = menage["epargne"] - livrets
-    apports = ZERO
+    precaution = EpargnePrecaution(menage)
+    disponible = menage["epargne"] - precaution.solde
     charges_credit = ZERO
     loyers_hcsf = ZERO
     for d in detenus:
@@ -425,19 +420,22 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
             continue
         if d.loue(depart):
             loyers_hcsf += d.location["loyerMensuel"]
-        echec = d.financer(d.prix, UN, disponible - apports, charges_credit, revenus_saisis + PONDERATION_LOYERS * loyers_hcsf)
+        echec = d.financer(d.prix, UN, disponible, precaution.mobilisable, charges_credit, revenus_saisis + PONDERATION_LOYERS * loyers_hcsf)
         if echec:
             return infaisable(nom, echec.code, depart, d.nom, **echec.ecart)
-        apports += d.faits["apport"]
+        precaution.prelever(d.nom, d.prelevement, 0)
+        disponible += d.prelevement - d.faits["apport"]
         charges_credit += d.m + d.assurance
-    mobilier = ZERO
     for d in detenus:
         if d.annee != depart:
             continue
-        mobilier += d.meubler()
-        if mobilier > disponible - apports:
-            return infaisable(nom, "apport-superieur-a-l-epargne", depart, d.nom, montant=mobilier - (disponible - apports))
-    capital_depart = disponible - apports - mobilier
+        mobilier = d.meubler()
+        manque = max(ZERO, mobilier - disponible)
+        if manque > precaution.mobilisable:
+            return infaisable(nom, "apport-superieur-a-l-epargne", depart, d.nom, montant=manque - precaution.mobilisable)
+        precaution.prelever(d.nom, manque, 0)
+        disponible += manque - mobilier
+    capital_depart = disponible
     placements.verser(capital_depart, depart)
     ouverture = 0
     impot_precedent = ZERO
@@ -549,14 +547,16 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
                 charges_credit = sum((d.m + d.assurance for d in detenus if d is not nouveau and d.detenu(annee) and d.echeance_restante()), ZERO)
                 loyers_hcsf = sum((d.location["loyerMensuel"] for d in detenus if d.loue(annee)), ZERO) * loyers_passes
                 revenus = revenus_saisis * inflation_passee + PONDERATION_LOYERS * loyers_hcsf
-                echec = nouveau.financer(prix, inflation_passee, epargne, charges_credit, revenus)
+                echec = nouveau.financer(prix, inflation_passee, epargne, precaution.mobilisable, charges_credit, revenus)
                 if echec:
                     return infaisable(nom, echec.code, annee, nouveau.nom, **echec.ecart)
                 plafond = placements.annee_plafond
                 placements = Placements(scenario["enveloppe"], personnes)
                 placements.annee_plafond = plafond
-                placements.verser(epargne - nouveau.faits["apport"], annee)
-                nouveau.origine_apport = {"placementsVendus": liquidation, "produitRevente": produit_revente, "replace": epargne - nouveau.faits["apport"]}
+                reste = epargne + nouveau.prelevement - nouveau.faits["apport"]
+                precaution.placer_capital(placements, reste, annee, i)
+                precaution.prelever(nouveau.nom, nouveau.prelevement, i)
+                nouveau.origine_apport = {"placementsVendus": liquidation, "produitRevente": produit_revente, "replace": reste}
                 ouverture = i
             elif produit_revente < 0:
                 impot_placements_vendus = impot_liquidation(placements, i - ouverture, tranche)
@@ -567,10 +567,10 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
                 plafond = placements.annee_plafond
                 placements = Placements(scenario["enveloppe"], personnes)
                 placements.annee_plafond = plafond
-                placements.verser(reste, annee)
+                precaution.placer_capital(placements, reste, annee, i)
                 ouverture = i
             else:
-                placements.verser(produit_revente, annee)
+                precaution.placer_capital(placements, produit_revente, annee, i)
 
         occupe = plan["occupants"][annee]
         budget = menage["budgetMensuel"] * inflation_passee
@@ -587,27 +587,29 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
             d.interets = ZERO
             d.assurance_annee = ZERO
         facteur = (UN + h["rendementPlacements"]) ** (UN / 12)
-        verse = ZERO
-        for _ in range(12):
+        verse = reconstitution = ZERO
+        for mois in range(1, 13):
             credit = sum((d.payer_mois() for d in detenus if d.detenu(annee)), ZERO)
             versement = budget - cout_occupation - credit + flux_location - impot_precedent / DOUZE - gros_travaux / DOUZE - cfe / DOUZE
             if versement < 0:
                 return infaisable(nom, "cout-logement-superieur-au-budget", annee, None, montant=-versement / inflation_passee)
-            placements.verser(versement, annee)
+            reconstitue = precaution.placer_versement(placements, versement, annee, i, mois)
             placements.croitre(facteur)
-            verse += versement
-        livrets *= UN + h["tauxLivret"]
+            verse += versement - reconstitue
+            reconstitution += reconstitue
+        precaution.capitaliser(h["tauxLivret"])
 
         foncier, bic = imposer(annee, flux, salaires_retenus([DOUZE * r for r in menage["revenusMensuels"]]) * inflation_passee, cfe)
         impot_revente, immobilier = patrimoine_immobilier(annee, i)
         impots_placements = impot_liquidation(placements, i - ouverture + 1, tranche)
-        liquide = placements.valeur - impots_placements - foncier - bic + livrets
+        liquide = placements.valeur - impots_placements - foncier - bic + precaution.solde
         net = liquide + immobilier
         deflateur = produit([x["inflation"] for x in hypotheses[: i + 1]])
         point = {
             "annee": annee,
             "versements": verse + (capital_depart if i == 0 else ZERO),
             "versementsMensuels": verse,
+            "reconstitution": reconstitution,
             "grosTravaux": gros_travaux,
             "impots": impots_placements + foncier + bic + impot_revente,
             "impotsAnnee": impot_placements_vendus + foncier + bic + cfe,
@@ -659,8 +661,8 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
                 resultat["fiscalite"] = fiscalite(foncier, bic, impot_revente, cfe)
             return resultat
 
-        retraite, patrimoine = vivre_retraite(entree, placements, livrets, cout_logement, lambda i: immobilier_retraite[i], louer_retraite, ouverture, lambda i: sum((d.gros_travaux(depart + i, hypotheses, depart) for d in detenus), ZERO))
+        retraite, patrimoine = vivre_retraite(entree, placements, precaution.solde, cout_logement, lambda i: immobilier_retraite[i], louer_retraite, ouverture, lambda i: sum((d.gros_travaux(depart + i, hypotheses, depart) for d in detenus), ZERO))
         trajectoire.extend(patrimoine)
 
-    faits = {"anneePlafondPea": placements.annee_plafond, "biens": [{"bien": d.nom, "achat": d.faits, "location": d.faits_location, "revente": d.faits_revente, "origineApport": d.origine_apport, "grosTravaux": d.gros_travaux(d.annee, hypotheses, depart)} for d in detenus]}
+    faits = {"anneePlafondPea": placements.annee_plafond, "biens": [{"bien": d.nom, "achat": d.faits, "epargnePrecaution": precaution.faits(d.nom), "location": d.faits_location, "revente": d.faits_revente, "origineApport": d.origine_apport, "grosTravaux": d.gros_travaux(d.annee, hypotheses, depart)} for d in detenus]}
     return {"nom": nom, "faisable": True, "retraite": retraite, "trajectoire": trajectoire, "faits": faits}

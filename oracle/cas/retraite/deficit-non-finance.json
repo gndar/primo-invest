@@ -1,0 +1,342 @@
+{
+  "format": 2,
+  "nom": "Pension trop faible : placements et livrets épuisés avant la fin de la retraite pour un locataire, un propriétaire dont le prêt court, un achat différé et un bien locatif",
+  "fonction": "simuler",
+  "entree": {
+    "anneeDepart": 2027,
+    "menage": {
+      "personnes": 1,
+      "trancheMarginale": 0.3,
+      "budgetMensuel": 1900,
+      "epargne": 45000,
+      "epargnePrecaution": 10000,
+      "revenusMensuels": [
+        4500
+      ]
+    },
+    "logement": {
+      "loyerMensuel": 950,
+      "chargesMensuelles": 80
+    },
+    "biens": [
+      {
+        "nom": "Appartement T3",
+        "prix": 230000,
+        "taxeFonciere": 1100,
+        "copropriete": 1200,
+        "entretien": 900,
+        "assuranceHabitation": 250,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      },
+      {
+        "nom": "Studio",
+        "prix": 150000,
+        "taxeFonciere": 750,
+        "copropriete": 1100,
+        "entretien": 500,
+        "assuranceHabitation": 0,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      }
+    ],
+    "hypotheses": [
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      }
+    ],
+    "retraite": {
+      "age": 58,
+      "ageDepart": 64,
+      "duree": 20,
+      "mode": "rente",
+      "pensionMensuelle": 300
+    },
+    "scenarios": [
+      {
+        "nom": "Rester locataire",
+        "enveloppe": "pea",
+        "evenements": []
+      },
+      {
+        "nom": "Acheter et y vivre",
+        "enveloppe": "assurance-vie",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement T3",
+            "apport": 25000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "nom": "Louer puis acheter",
+        "enveloppe": "compte-titres",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2030,
+            "bien": "Appartement T3",
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.036,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ],
+            "regleGarantie": {
+              "partFixe": 650,
+              "taux": 0.01
+            }
+          }
+        ]
+      },
+      {
+        "nom": "Locataire et studio loué nu",
+        "enveloppe": "assurance-vie",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Studio",
+            "apport": 20000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "Studio",
+            "loyerMensuel": 650,
+            "chargesRecuperables": 600,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "attendu": {
+    "Rester locataire.raison.code": "deficit-retraite-non-finance",
+    "Rester locataire.raison.annee": "2049",
+    "Rester locataire.raison.bien": "aucun",
+    "Rester locataire.raison.montant": "164.45",
+    "Acheter et y vivre.raison.code": "deficit-retraite-non-finance",
+    "Acheter et y vivre.raison.annee": "2038",
+    "Acheter et y vivre.raison.bien": "aucun",
+    "Acheter et y vivre.raison.montant": "846.48",
+    "Louer puis acheter.raison.code": "deficit-retraite-non-finance",
+    "Louer puis acheter.raison.annee": "2036",
+    "Louer puis acheter.raison.bien": "aucun",
+    "Louer puis acheter.raison.montant": "613.79",
+    "Locataire et studio loué nu.raison.code": "deficit-retraite-non-finance",
+    "Locataire et studio loué nu.raison.annee": "2037",
+    "Locataire et studio loué nu.raison.bien": "aucun",
+    "Locataire et studio loué nu.raison.montant": "859.81"
+  }
+}

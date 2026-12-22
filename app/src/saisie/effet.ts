@@ -12,13 +12,19 @@ export const estPrevu = (s: Saisie, projet: Projet) => s[projet].prevu === OUI;
 
 export const demenage = (s: Saisie) => PROJETS.some((projet) => estPrevu(s, projet));
 
+export const epargnePrecautionUtilisable = (s: Saisie) => s.menage.epargnePrecautionUtilisable === OUI;
+
 export const aDeux = (s: Saisie) => s.menage.personnes === '2';
+
+export function regimeAutomatique(s: Saisie, rang: number): boolean {
+  const regime = s.locatifs?.[rang]?.regime;
+  return regime === null || regime === REGIME_AUTOMATIQUE;
+}
 
 export function peutEtreMeuble(s: Saisie, rang: number): boolean {
   const locatif = s.locatifs?.[rang];
   if (locatif === undefined) return false;
-  const { regime } = locatif;
-  return regime === null || regime === REGIME_AUTOMATIQUE || REGIMES_MEUBLES.includes(regime as RegimeFiscal);
+  return regimeAutomatique(s, rang) || REGIMES_MEUBLES.includes(locatif.regime as RegimeFiscal);
 }
 
 type Condition = (s: Saisie) => boolean;

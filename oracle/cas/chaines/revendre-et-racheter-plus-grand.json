@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Couple, krach des placements en 2030 : résidence principale en 2027, revente et rachat d'un T4 en 2032, ou en 2028 avec droits de mutation majorés",
   "fonction": "simuler",
   "entree": {
@@ -166,7 +166,6 @@
             "type": "acheter",
             "annee": 2032,
             "bien": "Appartement T4",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 300,
@@ -179,7 +178,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       },
@@ -216,7 +219,6 @@
             "type": "acheter",
             "annee": 2028,
             "bien": "Appartement T4",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 300,
@@ -229,7 +231,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       }

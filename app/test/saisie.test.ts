@@ -435,8 +435,131 @@ describe('ménage', () => {
 
   it('transmet au moteur la situation saisie', () => {
     const { entree } = simulation(SAISIE_ESSENTIELLE);
-    expect(entree.menage).toEqual({ personnes: 2, trancheMarginale: 0.3, budgetMensuel: 2400, epargne: 60000, epargnePrecaution: 15000, revenusMensuels: [3000, 2800] });
+    expect(entree.menage).toEqual({ personnes: 2, trancheMarginale: 0.3, budgetMensuel: 2400, epargne: 60000, epargnePrecaution: 15000, epargnePrecautionUtilisable: false, revenusMensuels: [3000, 2800] });
     expect(entree.retraite).toEqual({ mode: 'rente', age: 32, ageDepart: 64, duree: 25, pensionMensuelle: 2800 });
+  });
+
+  it('n’utilise l’épargne de précaution comme apport que si le ménage le choisit', () => {
+    const utilisable = (s: Saisie) => simulation(s).entree.menage.epargnePrecautionUtilisable;
+    expect(proposee(SAISIE_ESSENTIELLE, 'menage.epargnePrecautionUtilisable')).toBe('non');
+    expect(utilisable(ecrire(SAISIE_ESSENTIELLE, 'menage.epargnePrecautionUtilisable', 'non'))).toBe(false);
+    expect(utilisable(ecrire(SAISIE_ESSENTIELLE, 'menage.epargnePrecautionUtilisable', 'oui'))).toBe(true);
+  });
+
+  describe('apport proposé quand l’épargne de précaution est utilisable', () => {
+    const utilisable = (m: Partial<Menage>, base: Saisie = SAISIE_ESSENTIELLE) => menage({ ...m, epargnePrecautionUtilisable: 'oui' }, base);
+    const achat = (s: Saisie, nom: string) => simulation(s).resultat.scenarios.find((x) => x.nom === nom);
+
+    it('couvre les frais d’achat, pas davantage, quand l’épargne disponible ne suffit pas', () => {
+      const s = utilisable({ epargne: 40000, precaution: 38000 });
+      const apport = Number(proposee(s, 'logementAAcquerir.apport'));
+      const r = achat(s, 'Acheter et y vivre');
+      if (!r?.faisable) throw new Error('Acheter et y vivre');
+      const { fraisNotaire, fraisGarantie } = r.faits.biens[0]!.achat;
+      expect(apport - fraisNotaire - fraisGarantie).toBeGreaterThanOrEqual(0);
+      expect(apport - fraisNotaire - fraisGarantie).toBeLessThan(12);
+      expect(r.faits.biens[0]!.epargnePrecaution?.montantPreleve).toBeCloseTo(apport - 2000, 2);
+    });
+
+    it('ne change rien sans l’option, ni quand l’épargne disponible couvre les frais', () => {
+      expect(proposee(menage({ epargne: 40000, precaution: 38000 }), 'logementAAcquerir.apport')).toBe(2000);
+      expect(proposee(utilisable({}), 'logementAAcquerir.apport')).toBe(45000);
+    });
+
+    it('s’arrête à l’épargne totale quand elle ne couvre pas les frais', () => {
+      const s = utilisable({ epargne: 15000, precaution: 14000 });
+      expect(proposee(s, 'logementAAcquerir.apport')).toBe(15000);
+      expect(achat(s, 'Acheter et y vivre')).toMatchObject({ faisable: false, raison: { code: 'apport-inferieur-aux-frais' } });
+    });
+
+    it('suit les frais de garantie saisis et ne modifie jamais un apport saisi', () => {
+      const s = utilisable({ epargne: 60000, precaution: 58000 });
+      const ecart = Number(proposee(ecrire(s, 'logementAAcquerir.garantie', 9000), 'logementAAcquerir.apport')) - Number(proposee(ecrire(s, 'logementAAcquerir.garantie', 0), 'logementAAcquerir.apport'));
+      expect(ecart).toBe(9000);
+      expect(simulation(ecrire(s, 'logementAAcquerir.apport', 3000)).entree.scenarios.find((x) => x.nom === 'Acheter et y vivre')?.evenements).toMatchObject([{ apport: 3000 }]);
+    });
+
+    it('garde le mobilier hors de l’apport d’un bien loué et couvre ses frais, droits majorés compris', () => {
+      const s = utilisable({ epargne: 30000, precaution: 29000 }, ecrire(SAISIE_COMPLETE, 'locatifs.0.apport', null));
+      expect(achat(s, 'Locataire + bien locatif')).toMatchObject({ faisable: true });
+      expect(proposee(ecrire(utilisable({ epargne: 10000, precaution: 9000 }, s), 'locatifs.0.regime', 'lmnp-reel'), 'locatifs.0.apport')).toBe(5000);
+    });
+
+    it.each([
+      ['50 000€', 50_000, 6_288],
+      ['200 000€', 200_000, 18_118],
+      ['900 000€', 900_000, 73_176],
+    ])('vaut les frais calculés à la main pour un prix de %s\u202f: notaire, 650€ et 1%% du prix', (_, prix, frais) => {
+      const s = ecrire(utilisable({ epargne: 200000, precaution: 200000 }), 'logementAAcquerir.prix', prix);
+      expect(proposee(s, 'logementAAcquerir.apport')).toBe(frais);
+    });
+
+    it('n’est jamais refusé faute de couvrir les frais quand l’épargne totale le permet', async () => {
+      await fc.assert(
+        fc.property(fc.integer({ min: 10000, max: 1000000 }), fc.integer({ min: 0, max: 34950 }), (prix, disponible) => {
+          const s = ecrire(utilisable({ epargne: disponible + 65000, precaution: 65000, revenu1: 50000, budget: 50000 }), 'logementAAcquerir.prix', prix);
+          fc.pre(disponible + 65000 > 0.09 * prix + 3000);
+          expect(achat(s, 'Acheter et y vivre')).toMatchObject({ faisable: true });
+        }),
+        { numRuns: 200 },
+      );
+    });
+  });
+
+  describe('mobilier réservé dans l’apport proposé', () => {
+    const louer = (m: Partial<Menage>, regime: Valeur = null, surface = 25) => {
+      const s = ajouterLocatif(menage({ ...m }, { ...SAISIE_ESSENTIELLE, logementAAcquerir: { ...SAISIE_ESSENTIELLE.logementAAcquerir, prix: null, loyer: null, taxe: null } }), { ville: 'Moyenne nationale', surface });
+      return ecrire(s, 'locatifs.0.regime', regime);
+    };
+    const bien = (s: Saisie) => simulation(s).resultat.scenarios.find((x) => x.nom === 'Locataire + bien locatif')!;
+
+    it.each<[string, Partial<Menage>]>([
+      ['avec l’épargne de précaution', { epargne: 14000, precaution: 10000, epargnePrecautionUtilisable: 'oui' }],
+      ['sans elle', { epargne: 24000, precaution: 10000 }],
+    ])('ne refuse pas en Automatique un bien que la location nue finance, %s', (_, m) => {
+      expect(bien(louer(m))).toMatchObject({ faisable: true, faits: { biens: [{ location: { regime: expect.stringContaining('foncier') } }] } });
+      expect(bien(louer(m, 'lmnp-reel'))).toMatchObject({ faisable: false, raison: { code: 'apport-inferieur-aux-frais' } });
+    });
+
+    it('le garde hors de l’apport tant que le bien reste finançable', () => {
+      expect(proposee(louer({}), 'locatifs.0.apport')).toBe(40000);
+      expect(proposee(louer({}, 'reel-foncier'), 'locatifs.0.apport')).toBe(45000);
+    });
+
+    it('n’écarte jamais en Automatique, faute de financement, un bien finançable en location nue', async () => {
+      const compte = { sauves: 0, endettes: 0 };
+      await fc.assert(
+        fc.property(
+          fc.record({ epargne: fc.integer({ min: 5000, max: 60000 }), revenu1: fc.integer({ min: 1500, max: 3000 }), part: fc.double({ min: 0, max: 1, noNaN: true }), surface: fc.integer({ min: 15, max: 60 }), utilisable: fc.constantFrom('oui', 'non') }),
+          ({ epargne, revenu1, part, surface, utilisable }) => {
+            const m = { epargne, revenu1, revenu2: 0, budget: revenu1, precaution: Math.round(part * Math.min(epargne, 60000)), epargnePrecautionUtilisable: utilisable };
+            const nu = bien(louer(m, 'reel-foncier', surface));
+            if (!nu.faisable) return;
+            const automatique = bien(louer(m, null, surface));
+            if (!automatique.faisable) expect(automatique.raison.code).toBe('cout-logement-superieur-au-budget');
+            const apport = Number(proposee(louer(m, null, surface), 'locatifs.0.apport'));
+            if (apport === proposee(louer(m, 'reel-foncier', surface), 'locatifs.0.apport')) compte.sauves++;
+            if (nu.faits.biens[0]!.achat.tauxEndettement > 0.34) compte.endettes++;
+          },
+        ),
+        { numRuns: 600 },
+      );
+      expect(Math.min(compte.sauves, compte.endettes)).toBeGreaterThan(5);
+    });
+  });
+
+  it('explique l’épargne de précaution selon la règle choisie, dans la Saisie et dans le parcours', () => {
+    const textes = (reponse: Valeur) => {
+      const { aide, precision } = questions(menage({ epargnePrecautionUtilisable: reponse }), ANNEE).find((c) => c.id === 'menage.precaution')!;
+      return [precision, aide.join(' ')];
+    };
+    const strict = ['Jamais utilisée comme apport', expect.stringContaining('ni utilisée comme apport')];
+    expect(textes(null)).toEqual(strict);
+    expect(textes('non')).toEqual(strict);
+    const [precision, aide] = textes('oui');
+    expect(precision).toBe('Complète un apport insuffisant, puis se reconstitue');
+    expect(aide).toContain('avant tout nouveau placement');
+    expect(aide).not.toContain('ni utilisée comme apport');
   });
 
   it('ignore le second revenu d’un ménage redevenu une personne', () => {
@@ -563,12 +686,60 @@ describe('valeurs proposées', () => {
   });
 });
 
+describe('frais de garantie d’un achat différé', () => {
+  const SEUL = SAISIE_ESSENTIELLE;
+  const AVEC_DEPART = ecrire(SAISIE_COMPLETE, 'menage.revenu1', 9000);
+  const achats = (s: Saisie) =>
+    simulations(s, ANNEE).flatMap(({ resultat }) =>
+      resultat.scenarios.flatMap((r) => (r.faisable ? r.faits.biens.map(({ bien, achat }) => ({ ...achat, annee: r.faits.chronologie.find((e) => e.type === 'acheter' && e.bien === bien)!.annee })) : [])),
+    );
+
+  it('calcule 650€ indexés et 1% de l’emprunt pour un achat différé, quel que soit le montant saisi pour un achat dès maintenant', () => {
+    const tous = achats(ecrire(AVEC_DEPART, 'logementAAcquerir.garantie', 12_345));
+    expect(new Set(tous.filter((a) => a.annee === ANNEE && a.prix === 280_000).map((a) => a.fraisGarantie))).toEqual(new Set([12_345]));
+    const differes = tous.filter((a) => a.annee > ANNEE && a.emprunt > 0);
+    expect(new Set(differes.map((a) => a.annee)).size).toBeGreaterThan(1);
+    for (const a of differes) expect(a.fraisGarantie).toBeCloseTo(650 * 1.02 ** (a.annee - ANNEE) + 0.01 * a.emprunt, 6);
+  });
+
+  it('le dit dans la Saisie même sans projet ni locatif, car « Louer puis acheter » achète plus tard', () => {
+    const precision = (s: Saisie, id: string) => champsDe(s).find((c) => c.id === id)?.precision;
+    const texte = 'Pour un achat dès maintenant, recalculés pour un achat différé';
+    expect(precision(SEUL, 'logementAAcquerir.garantie')).toBe(texte);
+    expect(precision(ajouterLocatif(SEUL), 'locatifs.0.garantie')).toBe(texte);
+  });
+});
+
 describe('résidence principale', () => {
   const sansMontants = (ville: string, surface: number): Saisie => ({ ...SAISIE_ESSENTIELLE, logementAAcquerir: { ...SAISIE_VIDE.logementAAcquerir, ville, surface } });
 
   it('déduit prix, loyer et taxe foncière de la ville type et de la surface', () => {
     const s = sansMontants('Lyon', 50);
-    expect(['prix', 'loyer', 'taxe'].map((c) => proposee(s, `logementAAcquerir.${c}`))).toEqual([223000, 760, 660]);
+    expect(['prix', 'loyer', 'taxe'].map((c) => proposee(s, `logementAAcquerir.${c}`))).toEqual([223000, 760, 760]);
+  });
+
+  it('compte la taxe d’ordures ménagères dans la taxe foncière proposée, que le ménage occupe ou loue le bien', () => {
+    const s = ecrire(ajouterLocatif(sansMontants('Marseille', 100), { ville: 'Marseille', surface: 100 }), 'depart.prevu', 'oui');
+    const avecDepart = ecrire(ecrire(s, 'depart.ville', 'Paris'), 'depart.surface', 100);
+    expect(['logementAAcquerir', 'locatifs.0', 'depart'].map((g) => proposee(avecDepart, `${g}.taxe`))).toEqual([2330, 2330, 2500]);
+  });
+
+  it('laisse au bailleur des charges récupérables qui comprennent déjà la taxe d’ordures ménagères', () => {
+    const s = ajouterLocatif(SAISIE_ESSENTIELLE, { ville: 'Marseille', surface: 100 });
+    expect(proposee(s, 'locatifs.0.recuperables')).toBe(1300);
+    expect(proposee(ecrire(s, 'locatifs.0.copropriete', 500), 'locatifs.0.recuperables')).toBe(500);
+  });
+
+  it('ne coûte rien au bailleur quand le locataire rembourse la taxe d’ordures ménagères', () => {
+    const louer = (taxe: number, recuperables: number) => {
+      const bien = { ville: 'Marseille', surface: 25, nom: 'Studio', prix: 80000, loyer: 500, regime: 'reel-foncier', taxe, recuperables };
+      const s = ajouterLocatif(SAISIE_ESSENTIELLE, bien);
+      const r = simulation({ ...s, marche: { ...s.marche, vacance: 0 } }).resultat.scenarios.find((x) => x.nom === 'Locataire + bien locatif');
+      if (!r?.faisable) throw new Error('Locataire + bien locatif');
+      return r.trajectoire.map((p) => p.constants.netLiquidable);
+    };
+    const [avec, sans] = [louer(580, 325), louer(440, 185)];
+    avec.forEach((v, i) => expect(v).toBeCloseTo(sans[i]!, 2));
   });
 
   it('accepte chaque ville type sans autre réponse', () => {
@@ -667,6 +838,12 @@ describe('biens locatifs', () => {
 
   it('compare un scénario par bien nommé', () => {
     expect(simulation(deux).entree.scenarios.map((s) => s.nom)).toEqual(expect.arrayContaining(['Locataire + Studio', 'Locataire + Deux-pièces']));
+  });
+
+  it('nomme le bien utilisé par les scénarios qui n’en achètent qu’un quand plusieurs sont saisis', () => {
+    const noms = (s: Saisie) => simulation(s).entree.scenarios.map((x) => x.nom);
+    expect(noms(deux)).toEqual(expect.arrayContaining(['Investir dans Studio avant d’habiter', 'Résidence principale puis Studio']));
+    expect(noms(SAISIE_COMPLETE)).toEqual(expect.arrayContaining(['Investir avant d’habiter', 'Résidence principale puis locatif']));
   });
 
   it('accepte trois biens au plus', () => {

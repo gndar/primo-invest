@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Mensualité de 150000€ sur 20 ans à 0%",
   "fonction": "mensualite",
   "entree": {

@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Personne seule de 45 ans, PEA : départ définitif en 2033, retraite en rente en 2043 avec les deux prêts en cours ; rester locataire, revendre et racheter ailleurs, ou garder et louer son logement et acheter ailleurs",
   "fonction": "simuler",
   "entree": {
@@ -345,7 +345,6 @@
             "type": "acheter",
             "annee": 2033,
             "bien": "T3 dans une autre ville",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 240,
@@ -354,7 +353,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       },
@@ -396,7 +399,6 @@
             "type": "acheter",
             "annee": 2033,
             "bien": "T3 dans une autre ville",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 240,
@@ -405,7 +407,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       },
@@ -448,7 +454,6 @@
             "type": "acheter",
             "annee": 2033,
             "bien": "T3 dans une autre ville",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 240,
@@ -457,7 +462,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           }
         ]
       }

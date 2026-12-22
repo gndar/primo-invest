@@ -1,6 +1,6 @@
 # Valeurs proposées par le formulaire de saisie
 
-État au 21 décembre 2026. Source des valeurs par défaut que le formulaire propose et que le ménage peut modifier. Prix, loyers et taxe foncière par ville : hors périmètre. Frais de revente, vacance, durée du bail, gestion, gros travaux et mobilier : `hypotheses-marche.md` B.4.
+État au 22 décembre 2026. Source des valeurs par défaut que le formulaire propose et que le ménage peut modifier. Prix, loyers et taxe foncière par ville : hors périmètre. Frais de revente, vacance, durée du bail, gestion, gros travaux et mobilier : `hypotheses-marche.md` B.4.
 
 Statut de chaque valeur :
 - **Lue** : chiffre lu dans la source.
@@ -43,6 +43,7 @@ Chaque champ qui propose une valeur, sous son libellé dans la saisie. Les monta
 | Durée de la retraite | 26 ans | Calculée | B.11 |
 | Revenu du patrimoine | Rente | Convention | — |
 | Placement boursier | PEA, si la retraite commence au moins 5 ans après l'âge actuel | Convention ; délai de 5 ans lu | `rester-locataire.md` B.9, `retraite.md` B.11 |
+| Utiliser l'épargne de précaution si l'apport ne suffit pas | Non, tant que le ménage n'a pas répondu | Convention (ADR 0030) | — |
 | Départ prévu | Non, tant que le ménage n'a pas répondu | Convention | — |
 | Logement plus grand prévu | Non, tant que le ménage n'a pas répondu | Convention | — |
 | Surface | Surface du logement à acquérir, si la ville du départ est différente, ou si le prix saisi du logement plus grand est différent | Reprise de la saisie | — |
@@ -51,9 +52,9 @@ Chaque champ qui propose une valeur, sous son libellé dans la saisie. Les monta
 | Prix d'achat | Prix médian de la ville au m², arrondi à 1 000€ | Lue | `villes-types.md` B.2 et C.1 |
 | Loyer du même logement | Loyer hors charges de la ville au m², arrondi à 10€ | Calculée | `villes-types.md` B.3 et C.1 |
 | Loyer perçu | Même calcul | Calculée | `villes-types.md` B.3 et C.1 |
-| Apport | Épargne moins épargne de précaution, moins mobilier si le bien peut être meublé ; au plus le coût de l'achat | Reprise de la saisie | `acheter-residence-principale.md` B.5 ; mobilier : `hypotheses-marche.md` B.4 |
+| Apport | Épargne moins épargne de précaution, moins mobilier si le bien peut être meublé (sauf en « Automatique » quand l'achat serait alors refusé) ; au plus le coût de l'achat. Épargne de précaution utilisable : au moins les frais de notaire et de garantie, dans la limite de l'épargne totale moins le mobilier | Reprise de la saisie | `acheter-residence-principale.md` B.5 et B.14 ; mobilier : `hypotheses-marche.md` B.4 |
 | Charges du locataire | (13€ par m² + 193€) / 12 | Calculée | B.6 et B.8 |
-| Taxe foncière | Moyenne de l'intercommunalité au m², arrondie à 10€ | Lue | `villes-types.md` B.4 et C.1 |
+| Taxe foncière | Moyenne de l'intercommunalité au m², plus la taxe d'ordures ménagères de la ville au m² ; total arrondi à 10€ | Lue ; taxe d'ordures ménagères estimée | `villes-types.md` B.4, B.5 et C.1 |
 | Copropriété | 25€ par m² | Lue | B.5 |
 | Entretien | 9€ par m² | Calculée ; convention pour un bailleur | B.7 |
 | Assurance habitation | 325€ | Calculée | B.8 |
@@ -64,7 +65,7 @@ Chaque champ qui propose une valeur, sous son libellé dans la saisie. Les monta
 | Formalités du notaire | 1 260€ | Calculée, source faible | B.4 |
 | Attente avant un achat différé | 3 ans | Convention | — |
 | Taux d'un achat différé | Taux du prêt | Convention | — |
-| Charges récupérables | 13€ par m², au plus la copropriété | Calculée | B.6 |
+| Charges récupérables | 13€ par m², taxe d'ordures ménagères comprise, au plus la copropriété | Calculée | B.6 |
 | Assurance du bailleur | 191€ | Lue | B.8 |
 | Frais à chaque locataire | 13€ par m² | Calculée, minimum | B.9 |
 | Durée d'un bail | 2 ans | Calculée | `hypotheses-marche.md` B.4 |
@@ -152,7 +153,7 @@ Calcul : charges / (loyer / loyer par m²), puis moyenne pondérée par le nombr
 
 Autre repère, plus ancien : 24,5€ par m² et par an à Paris et en petite couronne en 2009 (OLAP pour la DRIHL, 2011, https://www.drihl.ile-de-france.developpement-durable.gouv.fr/IMG/pdf/rapport_charges-2011_drihl_0_0.pdf).
 
-Usage possible pour un bien loué : saisir 13€ par m² comme montant récupérable, plafonné aux charges de copropriété. Rapporté à 25€, cela fait environ la moitié, mais les deux sources n'ont ni le même périmètre ni la même année, et la taxe d'ordures ménagères n'est pas une charge de copropriété : ce rapport n'est pas une part sourcée.
+Usage possible pour un bien loué : saisir 13€ par m² comme montant récupérable, plafonné aux charges de copropriété. La taxe d'ordures ménagères y est comprise ; le bailleur la paie avec sa taxe foncière (`villes-types.md` B.5). Rapporté à 25€, cela fait environ la moitié, mais les deux sources n'ont ni le même périmètre ni la même année, et la taxe d'ordures ménagères n'est pas une charge de copropriété : ce rapport n'est pas une part sourcée.
 
 ### B.7 Entretien courant
 

@@ -26,6 +26,8 @@ Elle distingue enfin « pas encore répondu » de « Non » pour les biens locat
 
 La version 6 remplace `logementALaRetraite` par deux projets, `depart` et `logementPlusGrand`, chacun avec sa réponse (`prevu`), sa date et ses montants. L'ancien logement va en entier dans un seul projet : « Départ » si sa ville est saisie et diffère de celle du logement à acquérir, « Logement plus grand » sinon, même plus petit et moins cher : ses valeurs sont gardées et la Saisie le refuse (ADR 0019). Si ni la ville ni la surface n'étaient saisies, rien ne dit lequel des deux était prévu : les valeurs vont dans « Départ », dont la ville est alors demandée. La réponse suit les valeurs. L'autre projet reste sans réponse, sauf si l'ancienne était « Non » : la question portait sur tout changement de logement, « Non » vaut donc pour les deux. La seule valeur abandonnée est la ville d'un logement plus grand, identique à celle du logement à acquérir. Elle renomme aussi l'âge de départ à la retraite du ménage, `depart`, en `departALaRetraite`, pour ne pas le confondre avec le projet « Départ ». Sa valeur est gardée. Un contenu d'une version précédente qui porte déjà l'un des nouveaux noms est refusé.
 
+La version 7 ajoute au ménage la réponse à « Utiliser l'épargne de précaution si l'apport ne suffit pas » (ADR 0030). Pour les versions précédentes, elle vaut `null` : la question n'avait pas été posée, l'option reste désactivée et aucun résultat ne change. Un contenu d'une version précédente qui porte déjà cette réponse est refusé.
+
 Chaque conversion mène à la version suivante et `lire` les enchaîne : une nouvelle version n'en ajoute qu'une.
 
 ## Options écartées

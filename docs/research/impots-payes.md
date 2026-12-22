@@ -12,7 +12,7 @@ Les impôts payés cumulés en `Y` sont la somme, pour chaque année simulée `k
 | Cotisation foncière des entreprises d'une location meublée | L'année où elle est payée | `lmnp.md` B.13 |
 | Économie d'impôt d'un déficit foncier imputé sur le revenu global | L'année de l'imputation, en négatif | `locatif-nu.md` |
 | Impôt prélevé sur les placements liquidés pour un achat différé, ou pour solder le prêt d'un bien revendu | L'année de l'achat ou de la revente | `demenagement.md` B.8, `scenarios-chaines.md` B.3, `rester-locataire.md` B.10 |
-| Impôt sur les retraits des placements pendant la retraite | L'année du retrait | `retraite.md` |
+| Impôt sur les retraits des placements pendant la retraite, retrait qui couvre un déficit compris | L'année du retrait | `retraite.md` |
 | Impôt de plus-value d'une revente effective | L'année de la revente | `scenarios-chaines.md` (résidence principale : exonérée, donc 0) |
 
 La cotisation foncière des entreprises est comptée parce qu'elle est due en raison de l'activité de loueur. La taxe foncière reste une charge du propriétaire, comme pour une résidence principale ou un bien loué nu, et n'est pas comptée ici.
@@ -32,5 +32,5 @@ Pour chaque point de la trajectoire (activité et retraite) : `impotsPayes.coura
 
 Pour la feuille de détail (story 48), chaque scénario faisable porte, sur la phase d'activité (de l'année de départ à l'année qui précède la retraite, ou toutes les années simulées sans retraite) :
 
-- `versementMensuelMoyen` : somme des versements mensuels sur les placements pendant l'activité, hors capital placé au départ, divisée par 12 × nombre d'années d'activité. Les versements d'un achat différé (reliquat de l'épargne liquidée) ou d'une revente suivie d'une location (produit net, ou reliquat de l'épargne liquidée) n'en font pas partie.
+- `versementMensuelMoyen` : somme des versements mensuels sur les placements pendant l'activité, hors capital placé au départ, divisée par 12 × nombre d'années d'activité. Les versements d'un achat différé (reliquat de l'épargne liquidée) ou d'une revente suivie d'une location (produit net, ou reliquat de l'épargne liquidée) n'en font pas partie, ni la part qui reconstitue l'épargne de précaution (`acheter-residence-principale.md` B.14).
 - `rendementAnnuelMoyen` : rendement annuel moyen géométrique des placements sur l'activité, (Π (1 + rendement de l'année))^(1 / nombre d'années) − 1, à partir de la série d'hypothèses (événements de marché compris).

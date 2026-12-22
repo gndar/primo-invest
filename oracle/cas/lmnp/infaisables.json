@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Biens meublés infaisables : apports cumulés, endettement cumulé, mobilier",
   "fonction": "simuler",
   "entree": {

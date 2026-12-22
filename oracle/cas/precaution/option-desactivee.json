@@ -1,0 +1,256 @@
+{
+  "format": 2,
+  "nom": "Option désactivée : l'épargne de précaution reste sur les livrets, un apport au-delà de l'épargne disponible est refusé",
+  "fonction": "simuler",
+  "entree": {
+    "anneeDepart": 2027,
+    "menage": {
+      "personnes": 1,
+      "trancheMarginale": 0.3,
+      "budgetMensuel": 2000,
+      "epargne": 50000,
+      "epargnePrecaution": 15000,
+      "epargnePrecautionUtilisable": false,
+      "revenusMensuels": [
+        4500
+      ]
+    },
+    "logement": {
+      "loyerMensuel": 950,
+      "chargesMensuelles": 80
+    },
+    "biens": [
+      {
+        "nom": "Appartement T3",
+        "prix": 230000,
+        "taxeFonciere": 1100,
+        "copropriete": 1200,
+        "entretien": 900,
+        "assuranceHabitation": 250,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      }
+    ],
+    "hypotheses": [
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      }
+    ],
+    "scenarios": [
+      {
+        "nom": "Apport de 35000€",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement T3",
+            "apport": 35000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "nom": "Apport de 41000€",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement T3",
+            "apport": 41000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "nom": "Achat différé",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2029,
+            "bien": "Appartement T3",
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.036,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ],
+            "regleGarantie": {
+              "partFixe": 2300,
+              "taux": 0
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "attendu": {
+    "Apport de 35000€.faits.anneePlafondPea": "aucune",
+    "Apport de 35000€.faits.placements.versementMensuelMoyen": "647.18",
+    "Apport de 35000€.faits.placements.rendementAnnuelMoyenPourcent": "5.00",
+    "Apport de 35000€.faits.biens.Appartement T3.achat.prix": "230000.00",
+    "Apport de 35000€.faits.biens.Appartement T3.achat.fraisNotaire": "17467.24",
+    "Apport de 35000€.faits.biens.Appartement T3.achat.fraisGarantie": "2300.00",
+    "Apport de 35000€.faits.biens.Appartement T3.achat.apport": "35000.00",
+    "Apport de 35000€.faits.biens.Appartement T3.achat.emprunt": "214767.24",
+    "Apport de 35000€.faits.biens.Appartement T3.achat.mensualite": "1063.69",
+    "Apport de 35000€.faits.biens.Appartement T3.achat.assuranceMensuelle": "53.69",
+    "Apport de 35000€.faits.biens.Appartement T3.achat.tauxEndettementPourcent": "24.83",
+    "Apport de 35000€.faits.biens.Appartement T3.grosTravaux": "0.00",
+    "Apport de 35000€.2027.versements": "7141.40",
+    "Apport de 35000€.2027.grosTravaux": "0.00",
+    "Apport de 35000€.2027.impots": "60.28",
+    "Apport de 35000€.2027.impotsPayes.courants": "0.00",
+    "Apport de 35000€.2027.impotsPayes.constants": "0.00",
+    "Apport de 35000€.2027.courants.liquide": "22528.09",
+    "Apport de 35000€.2027.courants.immobilier": "10094.18",
+    "Apport de 35000€.2027.courants.netLiquidable": "32622.27",
+    "Apport de 35000€.2027.constants.liquide": "22086.36",
+    "Apport de 35000€.2027.constants.immobilier": "9896.26",
+    "Apport de 35000€.2027.constants.netLiquidable": "31982.62",
+    "Apport de 35000€.2028.versements": "7552.40",
+    "Apport de 35000€.2028.grosTravaux": "0.00",
+    "Apport de 35000€.2028.impots": "239.16",
+    "Apport de 35000€.2028.impotsPayes.courants": "0.00",
+    "Apport de 35000€.2028.impotsPayes.constants": "0.00",
+    "Apport de 35000€.2028.courants.liquide": "30730.63",
+    "Apport de 35000€.2028.courants.immobilier": "20388.90",
+    "Apport de 35000€.2028.courants.netLiquidable": "51119.54",
+    "Apport de 35000€.2028.constants.liquide": "29537.32",
+    "Apport de 35000€.2028.constants.immobilier": "19597.18",
+    "Apport de 35000€.2028.constants.netLiquidable": "49134.50",
+    "Apport de 35000€.2029.versements": "7971.62",
+    "Apport de 35000€.2029.grosTravaux": "0.00",
+    "Apport de 35000€.2029.impots": "549.10",
+    "Apport de 35000€.2029.impotsPayes.courants": "0.00",
+    "Apport de 35000€.2029.impotsPayes.constants": "0.00",
+    "Apport de 35000€.2029.courants.liquide": "39643.12",
+    "Apport de 35000€.2029.courants.immobilier": "30974.36",
+    "Apport de 35000€.2029.courants.netLiquidable": "70617.48",
+    "Apport de 35000€.2029.constants.liquide": "37356.60",
+    "Apport de 35000€.2029.constants.immobilier": "29187.84",
+    "Apport de 35000€.2029.constants.netLiquidable": "66544.43",
+    "Apport de 35000€.2030.versements": "8399.22",
+    "Apport de 35000€.2030.grosTravaux": "0.00",
+    "Apport de 35000€.2030.impots": "1003.30",
+    "Apport de 35000€.2030.impotsPayes.courants": "0.00",
+    "Apport de 35000€.2030.impotsPayes.constants": "0.00",
+    "Apport de 35000€.2030.courants.liquide": "49302.86",
+    "Apport de 35000€.2030.courants.immobilier": "41859.31",
+    "Apport de 35000€.2030.courants.netLiquidable": "91162.17",
+    "Apport de 35000€.2030.constants.liquide": "45548.22",
+    "Apport de 35000€.2030.constants.immobilier": "38671.53",
+    "Apport de 35000€.2030.constants.netLiquidable": "84219.76",
+    "Apport de 41000€.raison.code": "apport-superieur-a-l-epargne",
+    "Apport de 41000€.raison.annee": "2027",
+    "Apport de 41000€.raison.bien": "Appartement T3",
+    "Apport de 41000€.raison.montant": "6000.00",
+    "Achat différé.faits.anneePlafondPea": "aucune",
+    "Achat différé.faits.placements.versementMensuelMoyen": "865.19",
+    "Achat différé.faits.placements.rendementAnnuelMoyenPourcent": "5.00",
+    "Achat différé.faits.biens.Appartement T3.achat.prix": "239292.00",
+    "Achat différé.faits.biens.Appartement T3.achat.fraisNotaire": "18153.65",
+    "Achat différé.faits.biens.Appartement T3.achat.fraisGarantie": "2392.92",
+    "Achat différé.faits.biens.Appartement T3.achat.apport": "61875.45",
+    "Achat différé.faits.biens.Appartement T3.achat.emprunt": "197963.12",
+    "Achat différé.faits.biens.Appartement T3.achat.mensualite": "1001.70",
+    "Achat différé.faits.biens.Appartement T3.achat.assuranceMensuelle": "49.49",
+    "Achat différé.faits.biens.Appartement T3.achat.tauxEndettementPourcent": "22.45",
+    "Achat différé.faits.biens.Appartement T3.grosTravaux": "0.00",
+    "Achat différé.faits.biens.Appartement T3.origineApport.placementsVendus": "61875.45",
+    "Achat différé.faits.biens.Appartement T3.origineApport.produitRevente": "0.00",
+    "Achat différé.faits.biens.Appartement T3.origineApport.replace": "0.00",
+    "Achat différé.2027.versements": "46640.00",
+    "Achat différé.2027.grosTravaux": "0.00",
+    "Achat différé.2027.impots": "647.75",
+    "Achat différé.2027.impotsPayes.courants": "0.00",
+    "Achat différé.2027.impotsPayes.constants": "0.00",
+    "Achat différé.2027.courants.liquide": "63310.15",
+    "Achat différé.2027.courants.immobilier": "0.00",
+    "Achat différé.2027.courants.netLiquidable": "63310.15",
+    "Achat différé.2027.constants.liquide": "62068.77",
+    "Achat différé.2027.constants.immobilier": "0.00",
+    "Achat différé.2027.constants.netLiquidable": "62068.77",
+    "Achat différé.2028.versements": "11929.80",
+    "Achat différé.2028.grosTravaux": "0.00",
+    "Achat différé.2028.impots": "1513.08",
+    "Achat différé.2028.impotsPayes.courants": "0.00",
+    "Achat différé.2028.impotsPayes.constants": "0.00",
+    "Achat différé.2028.courants.liquide": "77389.79",
+    "Achat différé.2028.courants.immobilier": "0.00",
+    "Achat différé.2028.courants.netLiquidable": "77389.79",
+    "Achat différé.2028.constants.liquide": "74384.65",
+    "Achat différé.2028.constants.immobilier": "0.00",
+    "Achat différé.2028.constants.netLiquidable": "74384.65",
+    "Achat différé.2029.versements": "8765.95",
+    "Achat différé.2029.grosTravaux": "0.00",
+    "Achat différé.2029.impots": "73.99",
+    "Achat différé.2029.impotsPayes.courants": "1513.08",
+    "Achat différé.2029.impotsPayes.constants": "1425.81",
+    "Achat différé.2029.courants.liquide": "24705.67",
+    "Achat différé.2029.courants.immobilier": "35412.32",
+    "Achat différé.2029.courants.netLiquidable": "60117.99",
+    "Achat différé.2029.constants.liquide": "23280.71",
+    "Achat différé.2029.constants.immobilier": "33369.82",
+    "Achat différé.2029.constants.netLiquidable": "56650.53",
+    "Achat différé.2030.versements": "9193.55",
+    "Achat différé.2030.grosTravaux": "0.00",
+    "Achat différé.2030.impots": "292.92",
+    "Achat différé.2030.impotsPayes.courants": "1513.08",
+    "Achat différé.2030.impotsPayes.constants": "1425.81",
+    "Achat différé.2030.courants.liquide": "34645.74",
+    "Achat différé.2030.courants.immobilier": "45300.00",
+    "Achat différé.2030.courants.netLiquidable": "79945.74",
+    "Achat différé.2030.constants.liquide": "32007.31",
+    "Achat différé.2030.constants.immobilier": "41850.20",
+    "Achat différé.2030.constants.netLiquidable": "73857.50"
+  }
+}

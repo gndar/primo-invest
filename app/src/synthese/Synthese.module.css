@@ -17,6 +17,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.avertissement {
+  grid-column: 1 / -1;
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+  color: var(--color-text-secondary);
+}
+
 .curseur {
   appearance: none;
   inline-size: 100%;

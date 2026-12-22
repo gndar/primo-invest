@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Personne seule, studio portant les données du meublé sur 15 ans : la location nue au réel est retenue par défaut ; le même bien forcé en meublé",
   "fonction": "simuler",
   "entree": {

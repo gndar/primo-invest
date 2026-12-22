@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Personne seule de 45 ans : résidence principale de 65 m² aux gros travaux de 1625€ par an, achetée en 2027 ou en 2030, retraite à 60 ans",
   "fonction": "simuler",
   "entree": {
@@ -285,7 +285,6 @@
             "type": "acheter",
             "annee": 2030,
             "bien": "T3 de 65 m²",
-            "fraisGarantie": 2300,
             "fraisFormalites": 1200,
             "tauxAnnuel": 0.036,
             "dureeMois": 300,
@@ -294,7 +293,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 2300,
+              "taux": 0
+            }
           }
         ]
       }

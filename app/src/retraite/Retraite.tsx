@@ -16,12 +16,9 @@ import { Section } from '../ui/Section';
 import { Sheet } from '../ui/Sheet';
 import { useSelection } from '../ui/useSelection';
 import { DetailRetraite } from './Detail';
-import { capital, legende, MOYENNE_MENSUELLE, periode, scenariosRetraite, sources } from './donnees';
+import { capital, classer, composantes, MOYENNE_MENSUELLE, periode, scenariosRetraite, sources } from './donnees';
 import { FeuilleMode } from './Mode';
-import { COUT_DU_LOGEMENT, PARTS_RETRAITE } from './parts';
-
-const COULEURS = PARTS_RETRAITE.map((p) => p.couleur);
-const LEGENDE = [...PARTS_RETRAITE, COUT_DU_LOGEMENT];
+import { COUT_DU_LOGEMENT } from './parts';
 
 export function Retraite({
   simulation,
@@ -49,13 +46,21 @@ export function Retraite({
   const choix = simulation.entree.retraite;
   const depart = anneeRetraite(simulation);
   const scenarios = scenariosRetraite(simulation);
-  const lignes = scenarios
-    .map((s) => ({ id: s.scenario.nom, nom: s.scenario.nom, total: s.retraite.resteAVivre.total, parts: sources(s.retraite.resteAVivre), deduction: s.retraite.resteAVivre.coutLogement, source: s }))
-    .sort((a, b) => b.total - a.total);
+  const restes = scenarios.map((s) => s.retraite.resteAVivre);
+  const parts = sources(restes);
+  const legende = composantes(restes);
+  const lignes = classer(scenarios.map((s) => ({ ...s, resteAVivre: s.retraite.resteAVivre }))).map(({ scenario: { nom }, retraite, resteAVivre }) => ({
+    id: nom,
+    nom,
+    total: resteAVivre.total,
+    parts: parts.map((p) => p.montant(resteAVivre)),
+    deduction: resteAVivre.coutLogement,
+    retraite,
+  }));
   const { choisies, basculer, couleurs } = useSelection(simulation.groupe, lignes.map((l) => l.id));
   if (!choix || depart === null) return <Entete titre="Retraite" logo />;
   const meilleur = lignes[0];
-  const f = meilleur ? periode(meilleur.source.retraite) : { debut: depart, fin: depart };
+  const f = meilleur ? periode(meilleur.retraite) : { debut: depart, fin: depart };
   const annee = lue ?? f.debut;
   const enSurvol = lignes.find((l) => l.id === survol);
   const affichees = choisies.flatMap((c) => {
@@ -72,11 +77,11 @@ export function Retraite({
 
       <Section titre="Reste à vivre à la retraite" precision={MOYENNE_MENSUELLE} className={grille.grille}>
         {choixGroupe}
-        <Parts parts={LEGENDE} valeurs={enSurvol ? legende(enSurvol.source.retraite.resteAVivre).map(eurosParMois) : null} />
+        <Parts parts={legende} valeurs={enSurvol ? legende.map((p) => eurosParMois(p.montant(enSurvol.retraite.resteAVivre))) : null} />
         <Classement
           label="Scénarios"
           lignes={lignes}
-          couleurs={COULEURS}
+          couleurs={parts.map((p) => p.couleur)}
           couleurDeduction={COUT_DU_LOGEMENT.couleur}
           selection={couleurs}
           format={eurosParMois}

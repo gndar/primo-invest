@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Couple de 50 ans, PEA : studio meublé acheté en 2027, résidence principale achetée en 2030, louée nue de 2033 à 2038, retour à la retraite en 2039 ; revenus fonciers et BIC imposés séparément",
   "fonction": "simuler",
   "entree": {
@@ -312,7 +312,6 @@
             "type": "acheter",
             "annee": 2030,
             "bien": "Appartement aux charges lourdes",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 300,
@@ -325,7 +324,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           },
           {
             "type": "demenager",
@@ -406,7 +409,6 @@
             "type": "acheter",
             "annee": 2030,
             "bien": "Appartement aux charges lourdes",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 300,
@@ -419,7 +421,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           },
           {
             "type": "demenager",
@@ -500,7 +506,6 @@
             "type": "acheter",
             "annee": 2030,
             "bien": "Appartement aux charges lourdes",
-            "fraisGarantie": 3000,
             "fraisFormalites": 1300,
             "tauxAnnuel": 0.036,
             "dureeMois": 300,
@@ -513,7 +518,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 3000,
+              "taux": 0
+            }
           },
           {
             "type": "demenager",

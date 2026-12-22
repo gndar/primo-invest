@@ -1,9 +1,10 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { choixDuGroupe, ouvrirOnglet, RETOUR } from './remplir';
-import { bords, debordement, ecart, proprietesAnimees, quitterLeGraphique, survolerLeGraphique, textesSous12px } from './outils';
+import { animationsFinies, bords, debordement, ecart, positionDeLAnnee, proprietesAnimees, quitterLeGraphique, survolerLeGraphique, textesSous12px } from './outils';
 
-const HORIZON = 2059;
+const HORIZON = 2058;
+const PERIODE = { debut: 2027, fin: 2083 };
 const SCENARIOS = [
   'Rester locataire',
   'Acheter et y vivre',
@@ -20,10 +21,11 @@ const ouvrir = (page: Page) => ouvrirOnglet(page, 'Synthèse');
 const classement = (page: Page) => page.getByRole('list', { name: 'Scénarios' });
 const ligne = (page: Page, nom: string) => classement(page).getByRole('button', { name: new RegExp(`^\\d\\s*${nom.replace(/[+]/g, '\\+')}`) });
 const carte = (page: Page) => page.getByRole('region', { name: /^Meilleur scénario pour/ });
+const avertissement = (zone: Page | Locator) => zone.getByText('L’argent dépensé à la retraite n’est pas compté.').filter({ visible: true });
 const legendeCourbes = (page: Page) => page.getByRole('list', { name: 'Courbes affichées' });
 
 
-test('affiche le meilleur scénario l’année de la retraite', async ({ page }) => {
+test('affiche le meilleur scénario la dernière année d’activité', async ({ page }) => {
   await ouvrir(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Synthèse');
   await expect(carte(page)).toContainText(`Meilleur scénario pour ${HORIZON}`);
@@ -45,6 +47,53 @@ test('classe les scénarios à l’horizon choisi', async ({ page }) => {
   await expect(carte(page)).toContainText('Meilleur scénario pour 2037');
   await expect(page.getByRole('region', { name: 'Classement en 2037' })).toBeVisible();
   await expect(page.getByText('Patrimoine net liquidable en 2037')).toBeVisible();
+});
+
+test('dit que l’argent dépensé à la retraite n’est pas compté dès que l’horizon l’atteint @largeurs', async ({ page }) => {
+  await ouvrir(page);
+  const horizon = page.getByLabel('Horizon');
+  await expect(avertissement(page)).toHaveCount(0);
+  await horizon.fill(String(HORIZON + 1));
+  await expect(avertissement(page)).toHaveCount(1);
+  await expect(horizon).toHaveAccessibleDescription('L’argent dépensé à la retraite n’est pas compté.');
+  expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+  await horizon.fill(String(HORIZON));
+  await expect(avertissement(page)).toHaveCount(0);
+});
+
+async function lireDeuxAnnees(page: Page, zone: Locator) {
+  const figure = zone.locator('figure');
+  const lire = async (annee: number) => {
+    const { x, y } = await positionDeLAnnee(figure, annee, PERIODE);
+    await page.mouse.move(x, y);
+    await expect(zone.getByRole('heading', { name: `Patrimoine net liquidable en ${annee}` })).toBeVisible();
+    return bords(figure);
+  };
+  const activite = await lire(HORIZON - 5);
+  await expect(avertissement(zone)).toHaveCount(0);
+  const retraite = await lire(HORIZON + 12);
+  await expect(avertissement(zone)).toHaveCount(1);
+  expect(retraite).toEqual(activite);
+}
+
+test('prévient aussi quand une année de retraite est lue sur la courbe, sans déplacer le graphique @largeurs', async ({ page }) => {
+  await ouvrir(page);
+  await lireDeuxAnnees(page, page.getByRole('region', { name: /^Patrimoine net liquidable en/ }));
+  expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+});
+
+test('prévient dans le détail quand l’année lue ou l’horizon est à la retraite @largeurs', async ({ page }) => {
+  await ouvrir(page);
+  const feuille = page.getByRole('dialog', { name: SCENARIOS[1]! });
+  const detailler = () => page.getByRole('button', { name: `Détail\u202f: ${SCENARIOS[1]}` }).click();
+  await detailler();
+  await animationsFinies(page);
+  await lireDeuxAnnees(page, feuille.getByRole('region', { name: /^Patrimoine net liquidable en/ }));
+  await page.keyboard.press('Escape');
+  await expect(feuille).toBeHidden();
+  await page.getByLabel('Horizon').fill(String(HORIZON + 12));
+  await detailler();
+  await expect(avertissement(feuille)).toHaveCount(1);
 });
 
 test('compare les scénarios pendant la retraite', async ({ page }) => {

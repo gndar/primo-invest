@@ -1,7 +1,8 @@
 from decimal import Decimal
 
-from oracle.achat import DOUZE, DUREE_MAX_MOIS, EchecFinancement, endettement_excessif, endettement_refuse, frais_notaire, indemnites, infaisable, taux_endettement_de
+from oracle.achat import DOUZE, DUREE_MAX_MOIS, EchecFinancement, apporter, endettement_excessif, endettement_refuse, frais_notaire, indemnites, infaisable, taux_endettement_de, valider_garantie
 from oracle.locataire import Placements, SaisieInvalide, UN, ZERO, impot_liquidation, produit
+from oracle.precaution import EpargnePrecaution
 from oracle.pret import mensualite
 from oracle.retraite import annees_activite, vivre_retraite
 
@@ -41,6 +42,7 @@ def valider_demenagement(entree: dict, scenario: dict) -> dict:
         raise SaisieInvalide("apport saisi pour un achat différé")
     if not differe and "apport" not in achat:
         raise SaisieInvalide("apport manquant pour un achat l'année de départ")
+    valider_garantie(achat, differe)
     if retraite is not None and a >= retraite:
         raise SaisieInvalide("achat pendant la retraite")
     biens = {b["nom"]: b for b in entree.get("biens", [])}
@@ -71,22 +73,12 @@ def valider_demenagement(entree: dict, scenario: dict) -> dict:
     return {"achat": achat, "bien": bien, "logements": {e["annee"]: e["logement"] for e in demenagements}}
 
 
-def financer(menage: dict, achat: dict, prix: Decimal, indice_achat: Decimal, disponible: Decimal) -> EchecFinancement | dict:
+def financer(menage: dict, achat: dict, prix: Decimal, indice_achat: Decimal, disponible: Decimal, mobilisable: Decimal) -> EchecFinancement | dict:
     notaire = frais_notaire(prix, achat["fraisFormalites"] * indice_achat)
-    garantie = achat["fraisGarantie"] * indice_achat
-    if "apport" in achat:
-        apport = achat["apport"]
-        if apport > prix + notaire + garantie:
-            raise SaisieInvalide("apport supérieur au coût de l'achat")
-        if apport > disponible:
-            return EchecFinancement("apport-superieur-a-l-epargne", {"montant": (apport - disponible) / indice_achat})
-    elif disponible >= prix + notaire:
-        apport, garantie = prix + notaire, ZERO
-    else:
-        apport = disponible
-    if apport < notaire + garantie:
-        return EchecFinancement("apport-inferieur-aux-frais", {"montant": (notaire + garantie - apport) / indice_achat})
-    emprunt = prix + notaire + garantie - apport
+    apport = apporter(achat, prix, notaire, indice_achat, disponible, mobilisable)
+    if isinstance(apport, EchecFinancement):
+        return apport
+    emprunt = prix + notaire + apport.garantie - apport.montant
     taux = achat["tauxAnnuel"]
     duree = achat["dureeMois"]
     if emprunt > 0:
@@ -102,12 +94,13 @@ def financer(menage: dict, achat: dict, prix: Decimal, indice_achat: Decimal, di
         duree, m, assurance, taux_endettement = 0, ZERO, ZERO, ZERO
     return {
         "duree": duree,
+        "prelevement": apport.prelevement,
         "taux": taux,
         "faits": {
             "prix": prix,
             "fraisNotaire": notaire,
-            "fraisGarantie": garantie,
-            "apport": apport,
+            "fraisGarantie": apport.garantie,
+            "apport": apport.montant,
             "emprunt": emprunt,
             "mensualite": m,
             "assuranceMensuelle": assurance,
@@ -130,17 +123,18 @@ def simuler_demenagement(entree: dict, scenario: dict) -> dict:
     charges_occupant = bien["taxeFonciere"] + bien["copropriete"] + bien["entretien"] + bien["assuranceHabitation"] + bien["grosTravaux"]
 
     placements = Placements(scenario["enveloppe"], personnes)
-    livrets = menage["epargnePrecaution"]
-    disponible = menage["epargne"] - livrets
+    precaution = EpargnePrecaution(menage)
+    disponible = menage["epargne"] - precaution.solde
     ouverture = 0
     financement = None
     origine_apport = None
     prix_paye = bien["prix"]
     if rang_achat == 0:
-        financement = financer(menage, achat, prix_paye, UN, disponible)
+        financement = financer(menage, achat, prix_paye, UN, disponible, precaution.mobilisable)
         if isinstance(financement, EchecFinancement):
             return infaisable(nom, financement.code, depart, bien["nom"], **financement.ecart)
-        capital_depart = disponible - financement["faits"]["apport"]
+        precaution.prelever(bien["nom"], financement["prelevement"], 0)
+        capital_depart = disponible + financement["prelevement"] - financement["faits"]["apport"]
     else:
         capital_depart = disponible
     placements.verser(capital_depart, depart)
@@ -165,7 +159,7 @@ def simuler_demenagement(entree: dict, scenario: dict) -> dict:
             prix_paye = bien["prix"] * produit([x["haussePrixImmobilier"] for x in hypotheses[:i]])
             impot_achat = impot_liquidation(placements, i - ouverture, tranche)
             liquidation = placements.valeur - impot_achat
-            financement = financer(menage, achat, prix_paye, inflation_passee, liquidation)
+            financement = financer(menage, achat, prix_paye, inflation_passee, liquidation, precaution.mobilisable)
             if isinstance(financement, EchecFinancement):
                 return infaisable(nom, financement.code, annee, bien["nom"], **financement.ecart)
             duree, taux = financement["duree"], financement["taux"]
@@ -173,8 +167,10 @@ def simuler_demenagement(entree: dict, scenario: dict) -> dict:
             plafond = placements.annee_plafond
             placements = Placements(scenario["enveloppe"], personnes)
             placements.annee_plafond = plafond
-            placements.verser(liquidation - financement["faits"]["apport"], annee)
-            origine_apport = {"placementsVendus": liquidation, "produitRevente": ZERO, "replace": liquidation - financement["faits"]["apport"]}
+            reste = liquidation + financement["prelevement"] - financement["faits"]["apport"]
+            precaution.placer_capital(placements, reste, annee, i)
+            precaution.prelever(bien["nom"], financement["prelevement"], i)
+            origine_apport = {"placementsVendus": liquidation, "produitRevente": ZERO, "replace": reste}
             ouverture = i
             occupe = True
         if annee in plan["logements"]:
@@ -189,8 +185,8 @@ def simuler_demenagement(entree: dict, scenario: dict) -> dict:
         else:
             cout_occupation = logement["loyerMensuel"] * loyers_passes + logement["chargesMensuelles"] * inflation_passee
         facteur = (UN + h["rendementPlacements"]) ** (UN / 12)
-        verse = ZERO
-        for _ in range(12):
+        verse = reconstitution = ZERO
+        for mois in range(1, 13):
             credit = ZERO
             if proprietaire and echeances < duree:
                 credit = m + assurance
@@ -199,16 +195,17 @@ def simuler_demenagement(entree: dict, scenario: dict) -> dict:
             versement = budget - cout_occupation - credit
             if versement < 0:
                 return infaisable(nom, "cout-logement-superieur-au-budget", annee, None, montant=-versement / inflation_passee)
-            placements.verser(versement, annee)
+            reconstitue = precaution.placer_versement(placements, versement, annee, i, mois)
             placements.croitre(facteur)
-            verse += versement
-        livrets *= UN + h["tauxLivret"]
+            verse += versement - reconstitue
+            reconstitution += reconstitue
+        precaution.capitaliser(h["tauxLivret"])
 
         immobilier = ZERO
         if proprietaire:
             immobilier = valeur_bien(i) * (UN - bien["fraisRevente"]) - crd - indemnites(crd, taux)
         impots_placements = impot_liquidation(placements, i - ouverture + 1, tranche)
-        liquide = placements.valeur - impots_placements + livrets
+        liquide = placements.valeur - impots_placements + precaution.solde
         net = liquide + immobilier
         deflateur = produit([x["inflation"] for x in hypotheses[: i + 1]])
         trajectoire.append(
@@ -216,6 +213,7 @@ def simuler_demenagement(entree: dict, scenario: dict) -> dict:
                 "annee": annee,
                 "versements": verse + (capital_depart if i == 0 else ZERO),
                 "versementsMensuels": verse,
+                "reconstitution": reconstitution,
                 "grosTravaux": gros_travaux,
                 "impots": impots_placements,
                 "impotsAnnee": impot_achat,
@@ -239,6 +237,6 @@ def simuler_demenagement(entree: dict, scenario: dict) -> dict:
         def immobilier_retraite(i: int) -> Decimal:
             return valeur_bien(i) * (UN - bien["fraisRevente"]) - crd - indemnites(crd, taux)
 
-        retraite, patrimoine = vivre_retraite(entree, placements, livrets, cout_logement, immobilier_retraite, ouverture=ouverture, gros_travaux=lambda i: bien["grosTravaux"] * produit([x["inflation"] for x in hypotheses[:i]]))
+        retraite, patrimoine = vivre_retraite(entree, placements, precaution.solde, cout_logement, immobilier_retraite, ouverture=ouverture, gros_travaux=lambda i: bien["grosTravaux"] * produit([x["inflation"] for x in hypotheses[:i]]))
         trajectoire.extend(patrimoine)
-    return {"nom": nom, "faisable": True, "retraite": retraite, "trajectoire": trajectoire, "faits": {"anneePlafondPea": placements.annee_plafond, "biens": [{"bien": bien["nom"], "achat": financement["faits"], "location": None, "origineApport": origine_apport, "grosTravaux": bien["grosTravaux"] * produit([x["inflation"] for x in hypotheses[:rang_achat]])}]}}
+    return {"nom": nom, "faisable": True, "retraite": retraite, "trajectoire": trajectoire, "faits": {"anneePlafondPea": placements.annee_plafond, "biens": [{"bien": bien["nom"], "achat": financement["faits"], "epargnePrecaution": precaution.faits(bien["nom"]), "location": None, "origineApport": origine_apport, "grosTravaux": bien["grosTravaux"] * produit([x["inflation"] for x in hypotheses[:rang_achat]])}]}}

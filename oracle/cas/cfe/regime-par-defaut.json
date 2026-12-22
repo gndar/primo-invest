@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Personne seule, studio portant les données du meublé sur 20 ans : sans cotisation foncière le LMNP réel est retenu par défaut, avec 325€ par an la location nue au réel l'emporte",
   "fonction": "simuler",
   "entree": {

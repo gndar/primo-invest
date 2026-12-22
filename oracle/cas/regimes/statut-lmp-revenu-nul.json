@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Couple dont une personne n'a aucun revenu : aucune déduction minimale pour elle, le revenu retenu reste au-dessus des recettes meublées",
   "fonction": "simuler",
   "entree": {

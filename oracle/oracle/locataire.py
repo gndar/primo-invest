@@ -3,6 +3,7 @@ from decimal import Decimal
 
 ZERO = Decimal(0)
 UN = Decimal(1)
+DEMI_CENTIME = Decimal("0.005")
 
 PFU_IR = Decimal("0.128")
 AV_IR_REDUIT = Decimal("0.075")
@@ -127,6 +128,8 @@ def valider(entree: dict) -> None:
         raise SaisieInvalide("épargne de précaution négative ou supérieure à l'épargne")
     if menage["epargnePrecaution"] > PLAFOND_LIVRETS * menage["personnes"]:
         raise SaisieInvalide("épargne de précaution au-delà des plafonds du Livret A et du LDDS")
+    if not isinstance(menage.get("epargnePrecautionUtilisable", False), bool):
+        raise SaisieInvalide("option d'utilisation de l'épargne de précaution ni vraie ni fausse")
     if any(b["grosTravaux"] < 0 for b in entree.get("biens", [])):
         raise SaisieInvalide("gros travaux négatifs")
 

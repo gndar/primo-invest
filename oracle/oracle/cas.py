@@ -7,7 +7,7 @@ from oracle.locataire import au_centime
 from oracle.pret import mensualite
 from oracle.simulation import simuler
 
-FORMAT = 1
+FORMAT = 2
 
 
 def euros(montant: Decimal) -> str:
@@ -52,6 +52,10 @@ def a_plat(resultats: list[dict]) -> dict[str, str]:
                 else:
                     attendu[f"{prefixe}.achat.{champ}"] = euros(Decimal(valeur))
             attendu[f"{prefixe}.grosTravaux"] = euros(detenu["grosTravaux"])
+            if "epargnePrecaution" in detenu:
+                mois = detenu["epargnePrecaution"]["moisReconstitution"]
+                attendu[f"{prefixe}.epargnePrecaution.montantPreleve"] = euros(detenu["epargnePrecaution"]["montantPreleve"])
+                attendu[f"{prefixe}.epargnePrecaution.moisReconstitution"] = "aucun" if mois is None else str(mois)
             for groupe in ("revente", "origineApport"):
                 for champ, valeur in (detenu.get(groupe) or {}).items():
                     attendu[f"{prefixe}.{groupe}.{champ}"] = str(valeur) if champ == "annee" else euros(valeur)
@@ -61,18 +65,27 @@ def a_plat(resultats: list[dict]) -> dict[str, str]:
                 attendu[f"{prefixe}.location.chargesAnnuelles"] = euros(detenu["location"]["chargesAnnuelles"])
         retraite = r.get("retraite")
         if retraite:
+            deficit_a_la_retraite = any(point["prelevementDeficitRetraite"] for point in retraite["trajectoire"])
             attendu[f"{nom}.retraite.annee"] = str(retraite["annee"])
             for champ, valeur in retraite["resteAVivre"].items():
+                if champ == "prelevementDeficitRetraite" and not deficit_a_la_retraite:
+                    continue
                 attendu[f"{nom}.retraite.resteAVivre.{champ}"] = euros(valeur)
             for point in retraite["trajectoire"]:
                 prefixe = f"{nom}.retraite.{point['annee']}"
                 for champ in ("retrait", "impots", "pension", "revenuPatrimoine", "loyersNets", "coutLogement", "resteAVivre"):
                     attendu[f"{prefixe}.{champ}"] = euros(Decimal(point[champ]))
+                if deficit_a_la_retraite:
+                    attendu[f"{prefixe}.prelevementDeficitRetraite"] = euros(point["prelevementDeficitRetraite"])
+                    for champ, valeur in point["deficitRetraite"].items():
+                        attendu[f"{prefixe}.deficitRetraite.{champ}"] = euros(valeur)
                 for monnaie in ("courants", "constants"):
                     attendu[f"{prefixe}.capital.{monnaie}"] = euros(point["capital"][monnaie])
         for point in r["trajectoire"]:
             prefixe = f"{nom}.{point['annee']}"
             attendu[f"{prefixe}.versements"] = euros(point["versements"])
+            if "reconstitution" in point:
+                attendu[f"{prefixe}.reconstitution"] = euros(point["reconstitution"])
             attendu[f"{prefixe}.grosTravaux"] = euros(point["grosTravaux"])
             attendu[f"{prefixe}.impots"] = euros(point["impots"])
             for monnaie in ("courants", "constants"):
@@ -210,10 +223,10 @@ def retraite(age: int, age_depart: int, duree: int, mode: str, pension: int) -> 
     return {"age": age, "ageDepart": age_depart, "duree": duree, "mode": mode, "pensionMensuelle": pension}
 
 
-def acheter_plus_tard(bien: dict, annee: int, duree: int = 300, taux: float = 0.036, assurances: list[dict] | None = None, garantie: int = 2300, formalites: int = 1200) -> dict:
-    evenement = acheter(bien, 0, duree=duree, taux=taux, assurances=assurances, garantie=garantie, formalites=formalites)
-    del evenement["apport"]
-    return {**evenement, "annee": annee}
+def acheter_plus_tard(bien: dict, annee: int, duree: int = 300, taux: float = 0.036, assurances: list[dict] | None = None, garantie: int = 2300, formalites: int = 1200, taux_garantie: float = 0) -> dict:
+    evenement = acheter(bien, 0, duree=duree, taux=taux, assurances=assurances, formalites=formalites)
+    del evenement["apport"], evenement["fraisGarantie"]
+    return {**evenement, "annee": annee, "regleGarantie": {"partFixe": garantie, "taux": taux_garantie}}
 
 
 def demenager(annee: int, loyer: int, charges: int) -> dict:
@@ -308,6 +321,18 @@ def revendre_et_racheter(nom: str, bien: dict, suivant: dict, annee: int, apport
         "enveloppe": enveloppe,
         "evenements": [acheter(bien, apport, assurances=assurances), revendre(annee, bien), acheter_residence_suivante(suivant, annee, assurances)],
     }
+
+
+def menage_precaution(epargne: int = 50000, precaution: int = 15000, budget: int = 2000, revenu: int = 4500, utilisable: bool = True) -> dict:
+    return {**menage(budget=budget, epargne=epargne, precaution=precaution), "epargnePrecautionUtilisable": utilisable, "revenusMensuels": [revenu]}
+
+
+def scenario_achat(nom: str, *evenements: dict, enveloppe: str = "pea") -> dict:
+    return {"nom": nom, "enveloppe": enveloppe, "evenements": list(evenements)}
+
+
+GRANDE_MAISON = {**MAISON, "nom": "Grande maison", "prix": 700000}
+GARANTIE_PROPOSEE = {"garantie": 650, "taux_garantie": 0.01}
 
 
 def tous() -> dict[str, dict]:
@@ -1633,6 +1658,316 @@ def tous() -> dict[str, dict]:
                         regime="micro-bic",
                     ),
                 ],
+            },
+        ),
+
+        "precaution/option-desactivee.json": cas_simulation(
+            "Option désactivée : l'épargne de précaution reste sur les livrets, un apport au-delà de l'épargne disponible est refusé",
+            {
+                "anneeDepart": 2027,
+                "menage": menage_precaution(utilisable=False),
+                "logement": LOGEMENT,
+                "biens": [T3],
+                "hypotheses": hypotheses_achat(4),
+                "scenarios": [
+                    scenario_achat("Apport de 35000€", acheter(T3, 35000)),
+                    scenario_achat("Apport de 41000€", acheter(T3, 41000)),
+                    scenario_achat("Achat différé", acheter_plus_tard(T3, 2029)),
+                ],
+            },
+        ),
+        "precaution/apport-tout-juste-suffisant.json": cas_simulation(
+            "Option activée, apport de 35000€ égal à l'épargne disponible : rien n'est prélevé sur l'épargne de précaution",
+            {
+                "anneeDepart": 2027,
+                "menage": menage_precaution(),
+                "logement": LOGEMENT,
+                "biens": [T3],
+                "hypotheses": hypotheses_achat(4),
+                "scenarios": [scenario_achat("Rester locataire"), scenario_achat("Acheter et y vivre", acheter(T3, 35000))],
+            },
+        ),
+        "precaution/manque-partiel.json": cas_simulation(
+            "Apport de 41000€ pour 35000€ d'épargne disponible : 6000€ prélevés, reconstitués avant tout placement, dans les trois enveloppes",
+            {
+                "anneeDepart": 2027,
+                "menage": menage_precaution(),
+                "logement": LOGEMENT,
+                "biens": [T3],
+                "hypotheses": hypotheses_achat(10),
+                "scenarios": [scenario_achat(f"Acheter en {enveloppe}", acheter(T3, 41000), enveloppe=enveloppe) for enveloppe in ("pea", "assurance-vie", "compte-titres")],
+            },
+        ),
+        "precaution/manque-superieur.json": cas_simulation(
+            "Manque supérieur à l'épargne de précaution : le montant à corriger est ce qui manque une fois l'épargne de précaution comptée, au départ, pour le mobilier et pour un achat différé",
+            {
+                "anneeDepart": 2027,
+                "menage": menage_precaution(epargne=16000, precaution=9000, budget=1100),
+                "logement": LOGEMENT,
+                "biens": [T3, T4, STUDIO],
+                "hypotheses": hypotheses_achat(6),
+                "scenarios": [
+                    scenario_achat("Apport de 24000€", acheter(T3, 24000)),
+                    meuble("Studio meublé, mobilier au-delà de l'épargne", [(STUDIO, 15500, 700, None, None, meublee(4000))], regime="micro-bic"),
+                    scenario_achat("Louer puis acheter en 2028", acheter_plus_tard(T4, 2028)),
+                ],
+            },
+        ),
+        "precaution/achat-differe.json": cas_simulation(
+            "Achat en 2029 : seuls les frais de notaire et de garantie que l'épargne ne couvre pas sont prélevés, puis reconstitués ; en 2031 l'épargne suffit et rien n'est prélevé",
+            {
+                "anneeDepart": 2027,
+                "menage": menage_precaution(epargne=16000, precaution=12000, budget=1600),
+                "logement": LOGEMENT,
+                "biens": [T3],
+                "hypotheses": hypotheses_achat(12),
+                "retraite": retraite(55, 64, 3, "rente", 1700),
+                "scenarios": [
+                    scenario_achat("Louer puis acheter en 2029", acheter_plus_tard(T3, 2029), enveloppe="assurance-vie"),
+                    scenario_achat("Louer puis acheter en 2031", acheter_plus_tard(T3, 2031), enveloppe="assurance-vie"),
+                ],
+            },
+        ),
+        "precaution/bien-locatif.json": cas_simulation(
+            "Bien locatif : l'épargne de précaution complète l'apport d'un studio nu, l'apport et le mobilier d'un studio meublé ; au régime le plus avantageux, seul le régime retenu décide du mobilier à payer",
+            {
+                "anneeDepart": 2027,
+                "menage": menage_precaution(epargne=30000, precaution=12000, budget=1500),
+                "logement": LOGEMENT,
+                "biens": [STUDIO],
+                "hypotheses": hypotheses_achat(8),
+                "scenarios": [
+                    locatif("Studio nu", STUDIO, 23000, 650),
+                    meuble("Studio meublé", [(STUDIO, 20000, 750, None, None, meublee(5000))], regime="lmnp-reel"),
+                    meuble("Studio au régime le plus avantageux", [(STUDIO, 16000, 750, None, None, meublee(5000))]),
+                ],
+            },
+        ),
+        "precaution/bien-locatif-differe.json": cas_simulation(
+            "Achat locatif en 2028 : frais non couverts par l'épargne prélevés sur l'épargne de précaution",
+            {
+                "anneeDepart": 2027,
+                "menage": menage_precaution(epargne=16000, precaution=12000, budget=1700),
+                "logement": LOGEMENT,
+                "biens": [STUDIO],
+                "hypotheses": hypotheses_achat(8),
+                "scenarios": [{"nom": "Studio en 2028", "enveloppe": "pea", "evenements": [acheter_plus_tard(STUDIO, 2028, duree=240, garantie=1800, formalites=1000), louer(STUDIO, 650, annee=2028)]}],
+            },
+        ),
+        "precaution/deux-achats-rapproches.json": cas_simulation(
+            "Résidence principale en 2027 puis studio loué en 2028, avant la fin de la reconstitution : les deux prélèvements se reconstituent dans l'ordre des achats ; deux studios achetés la même année",
+            {
+                "anneeDepart": 2027,
+                "menage": menage_precaution(epargne=60000, precaution=30000, budget=1900, revenu=6500),
+                "logement": LOGEMENT,
+                "biens": [T3, STUDIO, PETIT],
+                "hypotheses": hypotheses_achat(9),
+                "scenarios": [
+                    {"nom": "Résidence principale puis locatif", "enveloppe": "pea", "evenements": [acheter(T3, 42000), acheter_plus_tard(STUDIO, 2028, garantie=1800, formalites=1000), louer(STUDIO, 650, annee=2028)]},
+                    {"nom": "Deux biens loués au départ", "enveloppe": "pea", "evenements": [acheter(STUDIO, 25000), louer(STUDIO, 650), acheter(PETIT, 14000), louer(PETIT, 420, recuperables=200)]},
+                ],
+            },
+        ),
+        "precaution/revente-avant-reconstitution.json": cas_simulation(
+            "Revente en 2029 avant la fin de la reconstitution : le produit net reconstitue l'épargne de précaution avant d'être placé ; s'il finance un rachat, il sert d'abord d'apport",
+            {
+                "anneeDepart": 2027,
+                "menage": menage_precaution(epargne=60000, precaution=30000, budget=1650, revenu=6500),
+                "logement": LOGEMENT,
+                "biens": [T3, T3_AILLEURS],
+                "hypotheses": hypotheses_achat(8),
+                "scenarios": [
+                    scenario_achat("Revendre puis louer", acheter(T3, 55000), revendre(2029, T3), demenager(2029, 900, 80)),
+                    revendre_et_racheter("Revendre et racheter", T3, T3_AILLEURS, 2029, 55000),
+                ],
+            },
+        ),
+        "precaution/reconstitution-impossible.json": cas_simulation(
+            "Le budget ne laisse presque rien après l'achat : l'épargne de précaution n'est pas reconstituée à la retraite, le scénario reste faisable et rien n'est placé ; un budget trop court pour le logement reste refusé",
+            {
+                "anneeDepart": 2027,
+                "menage": menage_precaution(epargne=60000, precaution=30000, budget=1310),
+                "logement": LOGEMENT,
+                "biens": [T3, CHARGES_LOURDES],
+                "hypotheses": hypotheses_achat(9),
+                "retraite": retraite(58, 64, 3, "capital-preserve", 1600),
+                "scenarios": [
+                    scenario_achat("Acheter et y vivre", acheter(T3, 55000), enveloppe="assurance-vie"),
+                    scenario_achat("Acheter un bien aux charges lourdes", acheter(CHARGES_LOURDES, 55000), enveloppe="assurance-vie"),
+                ],
+            },
+        ),
+
+        "retraite/deficit-couvert-capital-preserve.json": cas_simulation(
+            "Capital préservé, pension inférieure au loyer, krach de 40% la troisième année de retraite : le retrait du mode ne suffit pas, les placements complètent chaque année",
+            {
+                "anneeDepart": 2027,
+                "menage": menage(budget=2300, epargne=90000),
+                "logement": LOGEMENT,
+                "hypotheses": hypotheses(20, rendement=0.055, krach={10: -0.4}),
+                "retraite": retraite(56, 64, 12, "capital-preserve", 700),
+                "scenarios": trois_enveloppes(),
+            },
+        ),
+        "retraite/deficit-couvert-rente.json": cas_simulation(
+            "Rente, loyers deux fois plus rapides que l'inflation : la rente couvre le loyer au début de la retraite, puis un déficit pris sur les placements réduit celle des années suivantes, livrets entamés la dernière année",
+            {
+                "anneeDepart": 2027,
+                "menage": menage(budget=1900, epargne=70000, precaution=30000),
+                "logement": LOGEMENT,
+                "hypotheses": hypotheses(23, loyers=0.04),
+                "retraite": retraite(54, 64, 13, "rente", 300),
+                "scenarios": trois_enveloppes(),
+            },
+        ),
+        "retraite/deficit-entame-les-livrets.json": cas_simulation(
+            "Placements épuisés par le déficit la dernière année de retraite et livrets entamés sans que l'épargne de précaution soit déclarée utilisable ; le propriétaire sans prêt n'a pas de déficit",
+            {
+                "anneeDepart": 2027,
+                "menage": {**menage(budget=1200, epargne=110000, precaution=34000), "revenusMensuels": [2600]},
+                "logement": LOGEMENT,
+                "biens": [PETIT],
+                "hypotheses": hypotheses_achat(12),
+                "retraite": retraite(58, 64, 6, "capital-preserve", 100),
+                "scenarios": [
+                    *trois_enveloppes([demenager(2033, 1700, 100)]),
+                    scenario_achat("Acheter et y vivre", acheter(PETIT, 60000, duree=60), enveloppe="assurance-vie"),
+                ],
+            },
+        ),
+        "retraite/deficit-non-finance.json": cas_simulation(
+            "Pension trop faible : placements et livrets épuisés avant la fin de la retraite pour un locataire, un propriétaire dont le prêt court, un achat différé et un bien locatif",
+            {
+                "anneeDepart": 2027,
+                "menage": {**menage(budget=1900, epargne=45000), "revenusMensuels": [4500]},
+                "logement": LOGEMENT,
+                "biens": [T3, STUDIO],
+                "hypotheses": hypotheses_achat(26),
+                "retraite": retraite(58, 64, 20, "rente", 300),
+                "scenarios": [
+                    {"nom": "Rester locataire", "enveloppe": "pea", "evenements": []},
+                    scenario_achat("Acheter et y vivre", acheter(T3, 25000), enveloppe="assurance-vie"),
+                    scenario_achat("Louer puis acheter", acheter_plus_tard(T3, 2030, **GARANTIE_PROPOSEE), enveloppe="compte-titres"),
+                    locatif("Locataire et studio loué nu", STUDIO, 20000, 650, enveloppe="assurance-vie"),
+                ],
+            },
+        ),
+        **{
+            f"retraite/deficit-temporaire-{mode}.json": cas_simulation(
+                nom,
+                {
+                    "anneeDepart": 2027,
+                    "menage": {**menage(budget=1800, epargne=60000, precaution=15000), "revenusMensuels": [4500]},
+                    "logement": LOGEMENT,
+                    "biens": [T3],
+                    "hypotheses": hypotheses_achat(30),
+                    "retraite": retraite(47, 62, 15, mode, 450),
+                    "scenarios": [
+                        scenario_achat(f"Acheter et y vivre en {libelle}", acheter(T3, 40000, duree=228), enveloppe=enveloppe)
+                        for libelle, enveloppe in (("PEA", "pea"), ("assurance vie", "assurance-vie"), ("compte-titres", "compte-titres"))
+                    ],
+                },
+            )
+            for mode, nom in (
+                ("rente", "Prêt en cours les quatre premières années d'une retraite en rente : déficit temporaire, puis excédent dépensé"),
+                ("capital-preserve", "Prêt en cours les quatre premières années d'une retraite en capital préservé : déficit temporaire, capital ensuite préservé à son niveau réduit"),
+            )
+        },
+        "retraite/deficit-loyers-nets-negatifs.json": cas_simulation(
+            "Studio loué dont le prêt court pendant la retraite : loyers nets négatifs, déficit pris sur les placements au régime le plus avantageux comme au réel",
+            {
+                "anneeDepart": 2027,
+                "menage": {**menage(budget=2300, epargne=70000), "revenusMensuels": [4500]},
+                "logement": LOGEMENT,
+                "biens": [STUDIO],
+                "hypotheses": hypotheses_achat(24),
+                "retraite": retraite(54, 64, 14, "capital-preserve", 1000),
+                "scenarios": [
+                    {"nom": "Rester locataire", "enveloppe": "assurance-vie", "evenements": []},
+                    locatif("Studio au régime le plus avantageux", STUDIO, 20000, 560, enveloppe="assurance-vie", achat={"dureeMois": 180}),
+                    locatif("Studio au réel", STUDIO, 20000, 560, enveloppe="pea", regime="reel-foncier", achat={"dureeMois": 180}),
+                ],
+            },
+        ),
+        "chaines/garantie-du-second-emprunt.json": cas_simulation(
+            "Règle de garantie de 650€ + 1% appliquée au second emprunt : bien plus grand que le premier, bien plus petit, puis second achat au comptant",
+            {
+                "anneeDepart": 2027,
+                "menage": {**menage(personnes=2, budget=3600, epargne=290000, precaution=20000), "revenusMensuels": [4800, 4200]},
+                "logement": {"loyerMensuel": 1100, "chargesMensuelles": 90},
+                "biens": [T3, GRANDE_MAISON, MAISON, PETIT],
+                "hypotheses": hypotheses_achat(10),
+                "scenarios": [
+                    {
+                        "nom": nom,
+                        "enveloppe": "assurance-vie",
+                        "evenements": [
+                            acheter(T3, apport, garantie=garantie, assurances=ASSURANCES_COUPLE["assurances"]),
+                            revendre(2031, T3),
+                            acheter_plus_tard(suivant, 2031, duree=240, assurances=ASSURANCES_COUPLE["assurances"], **GARANTIE_PROPOSEE),
+                        ],
+                    }
+                    for nom, apport, garantie, suivant in (
+                        ("Petit emprunt puis grand emprunt", 240000, 700, GRANDE_MAISON),
+                        ("Grand emprunt puis petit emprunt", 40000, 2750, MAISON),
+                        ("Grand emprunt puis achat comptant", 40000, 2750, PETIT),
+                    )
+                ],
+            },
+        ),
+        "demenagement/garantie-de-l-emprunt-differe.json": cas_simulation(
+            "Règle de garantie de 650€ + 1% pour un premier achat différé : emprunt inférieur au prix, puis emprunt égal au prix grâce à l'épargne de précaution",
+            {
+                "anneeDepart": 2027,
+                "menage": menage_precaution(epargne=27000, precaution=15000, budget=1600, revenu=5000),
+                "logement": LOGEMENT,
+                "biens": [T3],
+                "hypotheses": hypotheses_achat(8),
+                "scenarios": [
+                    scenario_achat(f"Louer puis acheter en {annee}", acheter_plus_tard(T3, annee, **GARANTIE_PROPOSEE))
+                    for annee in (2031, 2028)
+                ],
+            },
+        ),
+        "chaines/investir-avant-d-habiter-retraite.json": cas_simulation(
+            "Couple de 48 ans, PEA, sans déménagement : studio loué en 2027, résidence principale achetée en 2030 et habitée jusqu'à la fin de la retraite, prêt de la résidence en cours au départ à la retraite en 2042",
+            {
+                "anneeDepart": 2027,
+                "menage": MENAGE_CHAINE,
+                "logement": {"loyerMensuel": 1300, "chargesMensuelles": 110},
+                "biens": [STUDIO, T3],
+                "hypotheses": hypotheses_achat(35),
+                "retraite": retraite(48, 63, 20, "rente", 2600),
+                "scenarios": [
+                    {"nom": "Rester locataire", "enveloppe": "pea", "evenements": []},
+                    *[
+                        {
+                            "nom": nom,
+                            "enveloppe": "pea",
+                            "evenements": [
+                                {**acheter(STUDIO, 20000, duree=240, taux=0.033, garantie=1800, formalites=1000), **ASSURANCES_COUPLE},
+                                location,
+                                acheter_plus_tard(T3, 2030, assurances=ASSURANCES_COUPLE["assurances"], **GARANTIE_PROPOSEE),
+                            ],
+                        }
+                        for nom, location in (
+                            ("Investir avant d'habiter au régime le plus avantageux", louer_meuble(STUDIO, 700, meublee(5000, 7, 0.1), recuperables=500)),
+                            ("Investir avant d'habiter au réel foncier", louer(STUDIO, 650, recuperables=500, regime="reel-foncier")),
+                        )
+                    ],
+                ],
+            },
+        ),
+        "precaution/deficit-a-la-retraite.json": cas_simulation(
+            "Épargne de précaution prélevée pour l'apport et non reconstituée à la retraite : le déficit prend le solde des livrets, sans changer le montant prélevé pour l'achat",
+            {
+                "anneeDepart": 2027,
+                "menage": menage_precaution(epargne=60000, precaution=34000, budget=1330),
+                "logement": LOGEMENT,
+                "biens": [T3],
+                "hypotheses": hypotheses_achat(9),
+                "retraite": retraite(58, 64, 3, "rente", 1000),
+                "scenarios": [scenario_achat("Acheter et y vivre", acheter(T3, 55000), enveloppe="assurance-vie")],
             },
         ),
 

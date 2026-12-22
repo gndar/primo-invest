@@ -1,0 +1,205 @@
+{
+  "format": 2,
+  "nom": "Manque supérieur à l'épargne de précaution : le montant à corriger est ce qui manque une fois l'épargne de précaution comptée, au départ, pour le mobilier et pour un achat différé",
+  "fonction": "simuler",
+  "entree": {
+    "anneeDepart": 2027,
+    "menage": {
+      "personnes": 1,
+      "trancheMarginale": 0.3,
+      "budgetMensuel": 1100,
+      "epargne": 16000,
+      "epargnePrecaution": 9000,
+      "epargnePrecautionUtilisable": true,
+      "revenusMensuels": [
+        4500
+      ]
+    },
+    "logement": {
+      "loyerMensuel": 950,
+      "chargesMensuelles": 80
+    },
+    "biens": [
+      {
+        "nom": "Appartement T3",
+        "prix": 230000,
+        "taxeFonciere": 1100,
+        "copropriete": 1200,
+        "entretien": 900,
+        "assuranceHabitation": 250,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      },
+      {
+        "nom": "Appartement T4",
+        "prix": 320000,
+        "taxeFonciere": 1500,
+        "copropriete": 1800,
+        "entretien": 1200,
+        "assuranceHabitation": 300,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      },
+      {
+        "nom": "Studio",
+        "prix": 150000,
+        "taxeFonciere": 750,
+        "copropriete": 1100,
+        "entretien": 500,
+        "assuranceHabitation": 0,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      }
+    ],
+    "hypotheses": [
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      }
+    ],
+    "scenarios": [
+      {
+        "nom": "Apport de 24000€",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement T3",
+            "apport": 24000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "nom": "Studio meublé, mobilier au-delà de l'épargne",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Studio",
+            "apport": 15500,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2027,
+            "bien": "Studio",
+            "loyerMensuel": 700,
+            "chargesRecuperables": 600,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            },
+            "regime": "micro-bic",
+            "meublee": {
+              "mobilier": 4000,
+              "dureeMobilier": 7,
+              "partTerrain": 0.15,
+              "tourisme": false,
+              "cfe": 0
+            }
+          }
+        ]
+      },
+      {
+        "nom": "Louer puis acheter en 2028",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2028,
+            "bien": "Appartement T4",
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.036,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ],
+            "regleGarantie": {
+              "partFixe": 2300,
+              "taux": 0
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "attendu": {
+    "Apport de 24000€.raison.code": "apport-superieur-a-l-epargne",
+    "Apport de 24000€.raison.annee": "2027",
+    "Apport de 24000€.raison.bien": "Appartement T3",
+    "Apport de 24000€.raison.montant": "8000.00",
+    "Studio meublé, mobilier au-delà de l'épargne.raison.code": "apport-superieur-a-l-epargne",
+    "Studio meublé, mobilier au-delà de l'épargne.raison.annee": "2027",
+    "Studio meublé, mobilier au-delà de l'épargne.raison.bien": "Studio",
+    "Studio meublé, mobilier au-delà de l'épargne.raison.montant": "3500.00",
+    "Louer puis acheter en 2028.raison.code": "apport-inferieur-aux-frais",
+    "Louer puis acheter en 2028.raison.annee": "2028",
+    "Louer puis acheter en 2028.raison.bien": "Appartement T4",
+    "Louer puis acheter en 2028.raison.montant": "9026.41"
+  }
+}

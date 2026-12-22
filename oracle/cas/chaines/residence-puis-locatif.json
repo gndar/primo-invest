@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Couple : résidence principale en 2027, studio acheté et loué nu en 2031 (droits de mutation de 4,50%) ou en 2028 (majorés à 5%)",
   "fonction": "simuler",
   "entree": {
@@ -161,7 +161,6 @@
             "type": "acheter",
             "annee": 2031,
             "bien": "Studio",
-            "fraisGarantie": 1800,
             "fraisFormalites": 1000,
             "tauxAnnuel": 0.035,
             "dureeMois": 240,
@@ -174,7 +173,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 1800,
+              "taux": 0
+            }
           },
           {
             "type": "mettre-en-location",
@@ -220,7 +223,6 @@
             "type": "acheter",
             "annee": 2028,
             "bien": "Studio",
-            "fraisGarantie": 1800,
             "fraisFormalites": 1000,
             "tauxAnnuel": 0.035,
             "dureeMois": 240,
@@ -233,7 +235,11 @@
                 "taux": 0.003,
                 "quotite": 0.5
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 1800,
+              "taux": 0
+            }
           },
           {
             "type": "mettre-en-location",

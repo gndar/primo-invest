@@ -17,7 +17,12 @@ export function fenetre(simulation: Simulation) {
   return { debut: anneeDepart, fin: anneeDepart + hypotheses.length - 1 };
 }
 
-export const horizonParDefaut = (simulation: Simulation) => anneeRetraite(simulation) ?? fenetre(simulation).fin;
+export const estALaRetraite = (simulation: Simulation, annee: number) => annee >= (anneeRetraite(simulation) ?? Infinity);
+
+export function horizonParDefaut(simulation: Simulation): number {
+  const retraite = anneeRetraite(simulation);
+  return retraite === null ? fenetre(simulation).fin : retraite - 1;
+}
 
 export function enAnnee<T extends { readonly annee: number }>(valeurs: readonly T[], annee: number, quoi: string): T {
   const v = valeurs.find((x) => x.annee === annee);
@@ -57,13 +62,16 @@ type Explication = { readonly raison: string; readonly ressource: Ressource | nu
 
 function expliquer({ anneeDepart, menage }: Entree, evenements: readonly Evenement[], motif: RaisonInfaisabilite): Explication {
   const { annee } = motif;
+  const [epargne, montantDisponible] = menage.epargnePrecautionUtilisable ? ['votre épargne totale', menage.epargne] : ['votre épargne disponible', menage.epargne - menage.epargnePrecaution];
   const sansRessource = (raison: string): Explication => ({ raison, ressource: null });
   switch (motif.code) {
     case 'cout-logement-superieur-au-budget':
       return sansRessource(raisonDuDepassement(motif.bien, annee, motif.montant));
+    case 'deficit-retraite-non-finance':
+      return sansRessource(`En ${annee}, votre pension et votre épargne ne couvriront plus vos dépenses de logement\u202f: il manquera ${eurosAuDessus(motif.montant)} par mois`);
     case 'apport-superieur-a-l-epargne': {
-      const depasse = `votre épargne disponible de ${eurosCompactsAuDessus(motif.montant)}`;
-      const apportSeul = evenements.some((e) => e.type === 'acheter' && e.annee === annee && (e.apport ?? 0) > menage.epargne - menage.epargnePrecaution);
+      const depasse = `${epargne} de ${eurosCompactsAuDessus(motif.montant)}`;
+      const apportSeul = evenements.some((e) => e.type === 'acheter' && e.annee === annee && (e.apport ?? 0) > montantDisponible);
       return apportSeul ? { ressource: 'apport', raison: `Votre apport dépasse ${depasse}` } : { ressource: 'apport-et-mobilier', raison: `Votre apport et le mobilier dépassent ${depasse}` };
     }
     case 'apport-inferieur-aux-frais': {
@@ -71,8 +79,8 @@ function expliquer({ anneeDepart, menage }: Entree, evenements: readonly Eveneme
       if (annee === anneeDepart) return { ressource: 'apport', raison: `Votre apport ne couvre pas les frais d’achat\u202f: il manque ${manque}` };
       const differe = `pas les frais d’achat\u202f: il manquera ${manque}`;
       return evenements.some((e) => e.type === 'revendre' && e.annee === annee)
-        ? { ressource: 'epargne-et-revente', raison: `En ${annee}, votre épargne disponible et la revente de votre logement ne couvriront ${differe}` }
-        : { ressource: 'epargne', raison: `En ${annee}, votre épargne disponible ne couvrira ${differe}` };
+        ? { ressource: 'epargne-et-revente', raison: `En ${annee}, ${epargne} et la revente de votre logement ne couvriront ${differe}` }
+        : { ressource: 'epargne', raison: `En ${annee}, ${epargne} ne couvrira ${differe}` };
     }
     case 'vente-inferieure-au-pret':
       return sansRessource(`En ${annee}, votre épargne disponible et la revente de votre logement ne rembourseront pas le prêt\u202f: il manquera ${eurosCompactsAuDessus(motif.montant)}`);

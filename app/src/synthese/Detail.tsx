@@ -1,7 +1,9 @@
 import { Fragment, useState } from 'react';
 import { Empile } from '../charts/differes';
 import { euros, eurosCompacts, eurosParAn, eurosParMois, pourcentage, taux } from '../format';
-import { REGIMES_MEUBLES, type Enveloppe, type OrigineApport } from '../moteur/simuler';
+import { REGIMES_MEUBLES, type Enveloppe, type FaitsEpargnePrecaution, type OrigineApport } from '../moteur/simuler';
+import { puiseDansLEpargne } from '../retraite/donnees';
+import { PRIS_SUR_L_EPARGNE } from '../retraite/parts';
 import { ENVELOPPES, REGIMES } from '../saisie/champs';
 import { regimesAppliques } from '../saisie/regimes';
 import type { Simulation } from '../saisie/simulation';
@@ -9,7 +11,8 @@ import { Pastille } from '../ui/Classement';
 import { Faits, type Fait } from '../ui/Faits';
 import grille from '../ui/Grille.module.css';
 import { Section } from '../ui/Section';
-import { anneeRetraite, fenetre, patrimoine, point, type Faisable, type Unite } from './donnees';
+import { Avertissement } from './Avertissement';
+import { anneeRetraite, estALaRetraite, fenetre, patrimoine, point, type Faisable, type Unite } from './donnees';
 import { dater } from './evenements';
 import styles from './Synthese.module.css';
 import { PARTS } from './parts';
@@ -28,6 +31,14 @@ const faitsOrigineApport = ({ placementsVendus, produitRevente, replace }: Origi
   ...(replace > 0 ? [['Épargne replacée', euros(replace)] as Fait] : []),
 ];
 
+const faitsEpargnePrecaution = ({ montantPreleve, moisReconstitution }: FaitsEpargnePrecaution): readonly Fait[] =>
+  montantPreleve === 0
+    ? []
+    : [
+        ['Épargne de précaution prélevée', euros(montantPreleve)],
+        ['Reconstitution', moisReconstitution === null ? 'Inachevée à la retraite' : `En ${moisReconstitution}\u00a0mois`],
+      ];
+
 export function Detail({ simulation, scenario, horizon, unite }: { simulation: Simulation; scenario: Faisable; horizon: number; unite: Unite }) {
   const [lue, setLue] = useState<number | null>(null);
   const annee = lue ?? horizon;
@@ -43,17 +54,17 @@ export function Detail({ simulation, scenario, horizon, unite }: { simulation: S
     ...(scenario.faits.anneePlafondPea === null ? [] : [['Plafond du PEA atteint', scenario.faits.anneePlafondPea] as const]),
     ...(retraite === null ? [] : [['Retraite', retraite] as const]),
   ].sort((a, b) => a[1] - b[1]);
-  const achats = scenario.faits.biens.flatMap(({ bien: nom, achat: faitsAchat, origineApport, location, grosTravaux, revente }) => {
+  const achats = scenario.faits.biens.flatMap(({ bien: nom, achat: faitsAchat, origineApport, epargnePrecaution, location, grosTravaux, revente }) => {
     const achat = scenario.faits.chronologie.find((e) => e.type === 'acheter' && e.bien === nom);
     const bien = entree.biens?.find((b) => b.nom === nom);
     const mise = scenario.faits.chronologie.find((e) => e.type === 'mettre-en-location' && e.bien === nom);
     const cfe = mise && scenario.trajectoire.find((x) => x.annee === mise.annee + 1)?.location?.meublee?.cfe;
     const nuSeulement = mise?.type === 'mettre-en-location' && !mise.regime && !mise.meublee;
-    return achat?.type === 'acheter' && bien ? [{ achat, bien, faitsAchat, origineApport, location, grosTravaux, revente, cfe, nuSeulement, regimes: regimesAppliques(scenario, nom) }] : [];
+    return achat?.type === 'acheter' && bien ? [{ achat, bien, faitsAchat, origineApport, epargnePrecaution, location, grosTravaux, revente, cfe, nuSeulement, regimes: regimesAppliques(scenario, nom) }] : [];
   });
   const sc = entree.scenarios.find((s) => s.nom === scenario.nom);
   const { versementMensuelMoyen, rendementAnnuelMoyen } = scenario.faits.placements;
-  const resteAVivre = scenario.retraite?.resteAVivre.total;
+  const resteAVivre = scenario.retraite?.resteAVivre;
   return (
     <>
       <Section titre={`Patrimoine net liquidable en ${annee}`} niveau={3} annonce className={`${grille.grille} ${grille.sansChevron}`}>
@@ -69,6 +80,7 @@ export function Detail({ simulation, scenario, horizon, unite }: { simulation: S
             </li>
           ))}
         </ul>
+        <Avertissement visible={estALaRetraite(simulation, annee) || estALaRetraite(simulation, horizon)} />
         <div className={grille.pleine}>
           <Empile
             label="Patrimoine liquide et immobilier dans le temps"
@@ -88,11 +100,12 @@ export function Detail({ simulation, scenario, horizon, unite }: { simulation: S
           ['Immobilier après revente', euros(p.immobilier)],
           ['Patrimoine net liquidable', euros(p.netLiquidable)],
           ['Impôts payés cumulés', euros(impotsPayes)],
-          ...(resteAVivre === undefined ? [] : [['Reste à vivre à la retraite', eurosParMois(resteAVivre)] as Fait]),
+          ...(resteAVivre === undefined ? [] : [['Reste à vivre à la retraite', eurosParMois(resteAVivre.total)] as Fait]),
+          ...(resteAVivre && puiseDansLEpargne(resteAVivre) ? [[PRIS_SUR_L_EPARGNE.libelle, eurosParMois(resteAVivre.prelevementDeficitRetraite)] as Fait] : []),
         ]}
       />
       <Faits titre="Chronologie" faits={chronologie.map(([libelle, a]) => [libelle, String(a)] as Fait)} />
-      {achats.map(({ achat, bien, faitsAchat, origineApport, location, grosTravaux, revente, cfe, nuSeulement, regimes }) => (
+      {achats.map(({ achat, bien, faitsAchat, origineApport, epargnePrecaution, location, grosTravaux, revente, cfe, nuSeulement, regimes }) => (
         <Fragment key={bien.nom}>
           <Faits
             titre={`Achat en ${achat.annee}\u202f: ${bien.nom}`}
@@ -101,6 +114,7 @@ export function Detail({ simulation, scenario, horizon, unite }: { simulation: S
               ['Frais de notaire', euros(faitsAchat.fraisNotaire)],
               ['Frais de garantie', euros(faitsAchat.fraisGarantie)],
               ...(origineApport ? faitsOrigineApport(origineApport) : []),
+              ...(epargnePrecaution ? faitsEpargnePrecaution(epargnePrecaution) : []),
               ['Apport', euros(faitsAchat.apport)],
               ['Emprunt', euros(faitsAchat.emprunt)],
               ['Taux', taux(achat.tauxAnnuel)],

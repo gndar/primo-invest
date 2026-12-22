@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "nom": "Achats différés infaisables : épargne inférieure aux frais, endettement au-delà de 35%",
   "fonction": "simuler",
   "entree": {
@@ -107,7 +107,6 @@
             "type": "acheter",
             "annee": 2028,
             "bien": "Appartement T3",
-            "fraisGarantie": 2300,
             "fraisFormalites": 1200,
             "tauxAnnuel": 0.036,
             "dureeMois": 300,
@@ -116,7 +115,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 2300,
+              "taux": 0
+            }
           }
         ]
       },
@@ -128,7 +131,6 @@
             "type": "acheter",
             "annee": 2032,
             "bien": "Appartement cher",
-            "fraisGarantie": 2300,
             "fraisFormalites": 1200,
             "tauxAnnuel": 0.036,
             "dureeMois": 300,
@@ -137,7 +139,11 @@
                 "taux": 0.003,
                 "quotite": 1
               }
-            ]
+            ],
+            "regleGarantie": {
+              "partFixe": 2300,
+              "taux": 0
+            }
           }
         ]
       }

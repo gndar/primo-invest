@@ -26,6 +26,14 @@ _À éviter_ : durée, échéance
 Le scénario où le ménage ne devient jamais propriétaire et place tout son surplus.
 _À éviter_ : référence, scénario de référence, scénario bourse
 
+**Épargne de précaution** :
+La part de l'épargne que le ménage garde sur ses livrets pour les imprévus. Elle n'est ni placée ni comptée dans l'épargne disponible pour un achat ; le ménage peut choisir qu'elle complète un apport insuffisant, du seul montant manquant.
+_À éviter_ : matelas, réserve, fonds d'urgence
+
+**Reconstitution** :
+Le retour sur les livrets de l'épargne de précaution prélevée pour un achat, avant tout nouveau placement.
+_À éviter_ : remboursement, recharge
+
 **Patrimoine liquide** :
 La part du patrimoine net liquidable disponible sans vendre de bien immobilier.
 _À éviter_ : épargne, cash
@@ -55,8 +63,12 @@ Ce que le ménage paie chaque mois pour se loger : loyer et charges s'il est loc
 _À éviter_ : charges de logement
 
 **Reste à vivre à la retraite** :
-La pension plus le revenu du patrimoine, moins le coût du logement, par mois en euros constants.
+La pension plus le revenu du patrimoine et les loyers nets, moins le coût du logement, par mois en euros constants. Il vaut zéro une année de déficit, une fois le manque pris sur l'épargne.
 _À éviter_ : revenu de retraite, revenu disponible
+
+**Déficit à la retraite** :
+Ce qui manque une année de retraite quand la pension, le revenu du patrimoine et les loyers nets ne paient pas le logement. Il est pris sur les placements, puis sur les livrets ; s'ils ne suffisent pas, le scénario est écarté.
+_À éviter_ : reste à vivre négatif, découvert, déficit seul (réservé au déficit foncier)
 
 ### Saisie
 
@@ -89,7 +101,7 @@ Le projet de prendre un logement plus grand ou plus cher que le logement à acqu
 _À éviter_ : logement à la retraite, logement suivant, montée en gamme
 
 **Ville type** :
-Une grande ville, ou la moyenne nationale, dont le prix, le loyer et la taxe foncière au m² servent à proposer des valeurs.
+Une grande ville, ou la moyenne nationale, dont le prix, le loyer et la taxe foncière au m², taxe d'ordures ménagères comprise, servent à proposer des valeurs.
 _À éviter_ : ville de référence, marché
 
 **Valeur proposée** :

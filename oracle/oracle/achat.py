@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from oracle.locataire import Placements, SaisieInvalide, UN, ZERO, impot_liquidation, produit
+from oracle.precaution import EpargnePrecaution
 from oracle.pret import mensualite
 from oracle.retraite import annees_activite, vivre_retraite
 
@@ -74,6 +75,53 @@ def endettement_refuse(taux_endettement: Decimal | str) -> bool:
     return taux_endettement == AUCUN_REVENU or taux_endettement > TAUX_EFFORT_MAX
 
 
+def valider_garantie(achat: dict, differe: bool) -> None:
+    attendu, refuse = ("regleGarantie", "fraisGarantie") if differe else ("fraisGarantie", "regleGarantie")
+    if attendu not in achat or refuse in achat:
+        raise SaisieInvalide("un achat différé porte la règle de garantie, un achat l'année de départ les frais de garantie")
+    if differe and (achat["regleGarantie"]["partFixe"] < 0 or not ZERO <= achat["regleGarantie"]["taux"] < UN):
+        raise SaisieInvalide("règle de garantie hors bornes")
+
+
+@dataclass(frozen=True)
+class Apport:
+    montant: Decimal
+    garantie: Decimal
+    prelevement: Decimal
+
+
+def apport_immediat(achat: dict, prix: Decimal, notaire: Decimal, disponible: Decimal, mobilisable: Decimal) -> Apport | EchecFinancement:
+    montant, garantie = achat["apport"], achat["fraisGarantie"]
+    frais = notaire + garantie
+    if montant > prix + frais:
+        raise SaisieInvalide("apport supérieur au coût de l'achat")
+    prelevement = max(ZERO, montant - disponible)
+    if prelevement > mobilisable:
+        return EchecFinancement("apport-superieur-a-l-epargne", {"montant": prelevement - mobilisable})
+    if montant < frais:
+        return EchecFinancement("apport-inferieur-aux-frais", {"montant": frais - montant})
+    return Apport(montant, garantie, prelevement)
+
+
+def apport_differe(regle: dict, prix: Decimal, notaire: Decimal, indice: Decimal, disponible: Decimal, mobilisable: Decimal) -> Apport | EchecFinancement:
+    if disponible >= prix + notaire:
+        return Apport(prix + notaire, ZERO, ZERO)
+    part_fixe = regle["partFixe"] * indice
+    apport_minimal = notaire + part_fixe + regle["taux"] * prix
+    prelevement = max(ZERO, apport_minimal - disponible)
+    if prelevement > mobilisable:
+        return EchecFinancement("apport-inferieur-aux-frais", {"montant": (prelevement - mobilisable) / indice})
+    montant = max(disponible, apport_minimal)
+    garantie = (part_fixe + regle["taux"] * (prix + notaire - montant)) / (UN - regle["taux"])
+    return Apport(montant, garantie, prelevement)
+
+
+def apporter(achat: dict, prix: Decimal, notaire: Decimal, indice: Decimal, disponible: Decimal, mobilisable: Decimal) -> Apport | EchecFinancement:
+    if "regleGarantie" in achat:
+        return apport_differe(achat["regleGarantie"], prix, notaire, indice, disponible, mobilisable)
+    return apport_immediat(achat, prix, notaire, disponible, mobilisable)
+
+
 def valider_achat(entree: dict, scenario: dict) -> tuple[dict, dict]:
     achats = [e for e in scenario["evenements"] if e["type"] == "acheter"]
     if len(achats) != 1:
@@ -83,6 +131,7 @@ def valider_achat(entree: dict, scenario: dict) -> tuple[dict, dict]:
     achat = achats[0]
     if achat["annee"] != entree["anneeDepart"]:
         raise SaisieInvalide("achat après l'année de départ non pris en charge")
+    valider_garantie(achat, differe=False)
     biens = {b["nom"]: b for b in entree.get("biens", [])}
     if achat["bien"] not in biens:
         raise SaisieInvalide(f"bien inconnu : {achat['bien']}")
@@ -107,16 +156,12 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
     hypotheses = entree["hypotheses"]
     prix = bien["prix"]
     notaire = frais_notaire(prix, achat["fraisFormalites"])
-    frais = notaire + achat["fraisGarantie"]
-    apport = achat["apport"]
-    if apport > prix + frais:
-        raise SaisieInvalide("apport supérieur au coût de l'achat")
     disponible = menage["epargne"] - menage["epargnePrecaution"]
-    if apport > disponible:
-        return infaisable(nom, "apport-superieur-a-l-epargne", depart, bien["nom"], montant=apport - disponible)
-    if apport < frais:
-        return infaisable(nom, "apport-inferieur-aux-frais", depart, bien["nom"], montant=frais - apport)
-    emprunt = prix + frais - apport
+    precaution = EpargnePrecaution(menage)
+    apport = apport_immediat(achat, prix, notaire, disponible, precaution.mobilisable)
+    if isinstance(apport, EchecFinancement):
+        return infaisable(nom, apport.code, depart, bien["nom"], **apport.ecart)
+    emprunt = prix + notaire + apport.garantie - apport.montant
     taux = achat["tauxAnnuel"]
     duree = achat["dureeMois"]
     if emprunt > 0:
@@ -134,8 +179,8 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
 
     charges_annuelles = bien["taxeFonciere"] + bien["copropriete"] + bien["entretien"] + bien["assuranceHabitation"]
     placements = Placements(scenario["enveloppe"], menage["personnes"])
-    livrets = menage["epargnePrecaution"]
-    capital_depart = disponible - apport
+    precaution.prelever(bien["nom"], apport.prelevement, 0)
+    capital_depart = disponible + apport.prelevement - apport.montant
     placements.verser(capital_depart, depart)
     crd = emprunt
     echeances = 0
@@ -147,8 +192,8 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
         gros_travaux = bien["grosTravaux"] * inflation_passee
         charges = (charges_annuelles + bien["grosTravaux"]) * inflation_passee / DOUZE
         facteur = (UN + h["rendementPlacements"]) ** (UN / 12)
-        verse = ZERO
-        for _ in range(12):
+        verse = reconstitution = ZERO
+        for mois in range(1, 13):
             credit = ZERO
             if echeances < duree:
                 credit = m + assurance
@@ -157,12 +202,13 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
             versement = budget - credit - charges
             if versement < 0:
                 return infaisable(nom, "cout-logement-superieur-au-budget", annee, None, montant=-versement / inflation_passee)
-            placements.verser(versement, annee)
+            reconstitue = precaution.placer_versement(placements, versement, annee, i, mois)
             placements.croitre(facteur)
-            verse += versement
-        livrets *= UN + h["tauxLivret"]
+            verse += versement - reconstitue
+            reconstitution += reconstitue
+        precaution.capitaliser(h["tauxLivret"])
         impots = impot_liquidation(placements, i + 1, menage["trancheMarginale"])
-        liquide = placements.valeur - impots + livrets
+        liquide = placements.valeur - impots + precaution.solde
         valeur = prix * produit([x["haussePrixImmobilier"] for x in hypotheses[: i + 1]])
         immobilier = valeur * (UN - bien["fraisRevente"]) - crd - indemnites(crd, taux)
         net = liquide + immobilier
@@ -172,6 +218,7 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
                 "annee": annee,
                 "versements": verse + (capital_depart if i == 0 else ZERO),
                 "versementsMensuels": verse,
+                "reconstitution": reconstitution,
                 "grosTravaux": gros_travaux,
                 "impots": impots,
                 "impotsAnnee": ZERO,
@@ -195,7 +242,7 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
 
     retraite = None
     if "retraite" in entree:
-        retraite, patrimoine = vivre_retraite(entree, placements, livrets, cout_logement, immobilier_retraite, gros_travaux=lambda i: bien["grosTravaux"] * produit([x["inflation"] for x in hypotheses[:i]]))
+        retraite, patrimoine = vivre_retraite(entree, placements, precaution.solde, cout_logement, immobilier_retraite, gros_travaux=lambda i: bien["grosTravaux"] * produit([x["inflation"] for x in hypotheses[:i]]))
         trajectoire.extend(patrimoine)
     return {
         "nom": nom,
@@ -210,13 +257,14 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
                     "achat": {
                         "prix": prix,
                         "fraisNotaire": notaire,
-                        "fraisGarantie": achat["fraisGarantie"],
-                        "apport": apport,
+                        "fraisGarantie": apport.garantie,
+                        "apport": apport.montant,
                         "emprunt": emprunt,
                         "mensualite": m,
                         "assuranceMensuelle": assurance,
                         "tauxEndettement": taux_endettement,
                     },
+                    "epargnePrecaution": precaution.faits(bien["nom"]),
                     "location": None,
                     "grosTravaux": bien["grosTravaux"],
                 }
