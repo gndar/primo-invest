@@ -59,6 +59,17 @@ describe('projets', () => {
     expect(calculer(remplir(DEUX_PROJETS, { 'depart.ville': null, 'menage.budget': null }), ANNEE)).toHaveProperty('erreurs');
   });
 
+  it('cite ce qui manque à chaque projet incomplet, quel que soit l’état de l’autre', () => {
+    const sansDescription = remplir(DEUX_PROJETS, { 'depart.ville': null, 'depart.surface': null, 'logementPlusGrand.surface': null });
+    const manques = (s: Saisie) => verifier(s, ANNEE).filter((e) => e.manquant).map((e) => e.libelle).sort();
+    const DESCRIPTIONS = ['Surface du logement plus grand', 'Ville du logement après le départ'];
+    expect(manques(sansDescription)).toEqual(DESCRIPTIONS);
+    expect(manques(remplir(sansDescription, { 'depart.age': 63 }))).toEqual(DESCRIPTIONS);
+    expect(manques(remplir(sansDescription, { 'logementPlusGrand.age': 63 }))).toEqual(DESCRIPTIONS);
+    expect(manques(remplir(sansDescription, { 'depart.ville': 'Moyenne nationale' }))).toEqual(['Surface du logement après le départ', 'Surface du logement plus grand']);
+    expect(manques(remplir(sansDescription, { 'menage.age': 60 }))).toEqual(['Départ à la retraite', ...DESCRIPTIONS]);
+  });
+
   it.each(['depart', 'logementPlusGrand'] as const)('propose la date dès que le projet est prévu, puis la contrôle\u202f: %s', (projet) => {
     const s = prevoir(projet, { ...(projet === 'depart' ? { ville: 'Nice' } : {}), surface: 90 });
     const age = `${projet}.age`;

@@ -446,7 +446,7 @@ test('garde les résultats sans déménagement et les réponses quand on quitte 
   for (const nom of ['Retraite', 'Synthèse']) {
     await onglet(page, nom).click();
     await expect(page.getByText('Les résultats ne comptent pas encore votre départ ni votre logement plus grand.')).toBeVisible();
-    await expect(page.getByText('Il manque\u202f: Ville du logement après le départ.')).toBeVisible();
+    await expect(page.getByText('Il manque\u202f: Ville du logement après le départ, Surface du logement plus grand.')).toBeVisible();
     for (const largeur of [320, page.viewportSize()!.width]) {
       await page.setViewportSize({ width: largeur, height: 844 });
       await expect.poll(() => debordement(page)).toEqual({ scroll: 0, dehors: [] });

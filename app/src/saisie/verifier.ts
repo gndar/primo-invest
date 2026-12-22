@@ -5,7 +5,7 @@ import { champsMarcheUtiles, type IdMarche } from './champsMarche';
 import { refus } from './controle';
 import { aDeux, estPrevu } from './effet';
 import type { EvenementMarcheSaisi } from './marche';
-import { biensLocatifs, LOCATIFS_MAX, PROJETS, type Menage, type Projet, type Saisie } from './saisie';
+import { biensLocatifs, estProjet, LOCATIFS_MAX, PROJETS, type Menage, type Projet, type Saisie } from './saisie';
 
 export const NOM_RESIDENCE = 'Résidence principale';
 export const NOMS_PROJETS: Record<Projet, string> = { depart: 'Logement après le départ', logementPlusGrand: 'Logement plus grand' };
@@ -57,6 +57,8 @@ function erreurEvenementsMarche(evenementsMarche: readonly EvenementMarcheSaisi[
   if (periodes.some((p) => p.debut < debut || p.fin > fin)) return `Événement de marché hors de la période de ${debut} à ${fin}`;
   return periodes.some((p, i) => periodes.some((x, j) => j > i && x.debut <= p.fin && p.debut <= x.fin)) ? 'Deux événements de marché la même année' : null;
 }
+
+const groupeDe = (id: IdErreur) => id.split('.')[0] ?? id;
 
 function contexte(s: Saisie, id: IdErreur): string {
   if (id === 'depart.prevu' || id === 'depart.age' || id === 'logementPlusGrand.prevu') return '';
@@ -185,6 +187,8 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
     const message = erreurEvenementsMarche(s.marche.evenementsMarche, anneeDepart, finSimulation(anneeDepart, age, departALaRetraite, duree));
     if (message !== null) signaler({ id: ID_EVENEMENTS_MARCHE, onglet: 'marche', libelle: 'Événement de marché' }, message);
   });
-  if (erreurs.size === 0) nonDeduits.forEach(manquer);
+  const enErreur = [...erreurs.keys()].map(groupeDe);
+  const decouleDUneErreur = (c: Champ) => enErreur.some((g) => !estProjet(g) || g === groupeDe(c.id));
+  nonDeduits.filter((c) => !decouleDUneErreur(c)).forEach(manquer);
   return [...erreurs.values()];
 }
