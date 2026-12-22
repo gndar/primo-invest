@@ -23,7 +23,7 @@ const ouvrirPartage = async (page: Page) => {
 const copierLien = async (page: Page) => {
   await ouvrirPartage(page);
   await page.getByRole('button', { name: 'Copier le lien' }).click();
-  await expect(page.getByRole('status')).toHaveText('Lien copié');
+  await expect(page.getByRole('dialog').getByRole('status')).toHaveText('Lien copié');
   return page.evaluate(() => (window as unknown as { copie: string }).copie);
 };
 
@@ -153,7 +153,7 @@ test('garde le profil choisi pour « Rétablir » après un rechargement et dans
   for (const p of [page, autre]) {
     await onglet(p, 'Saisie').click();
     await section(p, 'Marché').check();
-    await expect(p.getByRole('heading', { level: 3, name: 'Personnalisé', exact: true })).toBeVisible();
+    await expect(p.getByRole('radio', { name: 'Favorable' })).not.toBeChecked();
     await p.getByRole('button', { name: 'Rétablir les valeurs du profil' }).click();
     await expect(p.getByRole('radio', { name: 'Favorable' })).toBeChecked();
     await expect(p.getByRole('textbox', { name: 'Rendement de la bourse' })).toHaveValue('7');

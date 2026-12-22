@@ -39,8 +39,21 @@
   background-color: var(--color-border);
 }
 
-.title {
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
   padding-block: var(--space-3) var(--space-2);
+}
+
+.actions {
+  flex: none;
+  margin-block: calc((var(--type-title-line) - var(--tap-target)) / 2);
+}
+
+.title {
+  flex: 1;
+  min-inline-size: 0;
   font-size: var(--type-title-size);
   line-height: var(--type-title-line);
   letter-spacing: var(--type-title-tracking);

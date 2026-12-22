@@ -20,6 +20,10 @@
   cursor: pointer;
 }
 
+.actionDeSection[data-place-reservee] {
+  visibility: hidden;
+}
+
 .reprendre {
   composes: actionDeSection;
   align-self: flex-start;
@@ -54,12 +58,6 @@
 
 .chevron[data-ouvert] svg {
   rotate: -90deg;
-}
-
-.groupe {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
 }
 
 .note {
