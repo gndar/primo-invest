@@ -1,4 +1,4 @@
-import { financer, fraisDeNotaire, fraisMaxDeGarantie, garantieDeLEmprunt, garantieFixe, majorationApplicable, SANS_GARANTIE, type Acheter, type AcheterAuDepart, type AcheterPlusTard, type Bien, type Credit, type Encours, type EchecAchat, type FaitsAchat } from './achat';
+import { financer, fraisDeNotaire, fraisMaxDeGarantie, fraisDeGarantie, garantieFixe, majorationApplicable, SANS_GARANTIE, type Acheter, type AcheterAuDepart, type AcheterPlusTard, type Bien, type Credit, type Encours, type EchecAchat, type FaitsAchat } from './achat';
 import { centimes } from './arrondi';
 import type { Bareme } from './baremes';
 import { Placements, type Enveloppe } from './enveloppes';
@@ -20,6 +20,7 @@ import { ActiviteMeublee, CotisationFonciere, pensionRetenue, salairesRetenus } 
 import { erreursParcours, estLocatif, occupations, type Evenement, type Logement, type Occupation, type Revendre } from './parcours';
 import { anneesActivite, erreursRetraite, vivreLaRetraite, type AnneeImmobiliere, type Retraite, type ResultatRetraite } from './retraite';
 
+export { fraisDeGarantie, fraisMaxDeGarantie } from './achat';
 export type { Acheter, AcheterAuDepart, AcheterPlusTard, AssuranceEmprunteur, Bien, FaitsAchat, RegleGarantie } from './achat';
 export type { FaitsLocation, FiscaliteLocative, FiscaliteMeublee, FiscaliteNue, Meublee, MettreEnLocation, RegimeFiscal, Rotation } from './location';
 export { REGIMES_FISCAUX, REGIMES_MEUBLES, REGIMES_NUS } from './location';
@@ -733,9 +734,10 @@ function acheterPlusTard(achat: AcheterPlusTard, d: AchatDiffere): (Propriete & 
   const comptant = disponible >= prix + notaire;
   const { partFixe, taux } = achat.regleGarantie;
   const regle = { partFixe: partFixe * periode.inflation, taux };
-  const apportMinimal = notaire + fraisMaxDeGarantie(regle, prix);
+  const fraisMax = fraisMaxDeGarantie(regle, prix);
+  const apportMinimal = notaire + fraisMax;
   const apport = comptant ? prix + notaire : Math.max(disponible, Math.min(apportMinimal, disponible + livrets.mobilisable));
-  const garantie = comptant ? SANS_GARANTIE : garantieDeLEmprunt(regle, prix, prix + notaire - apport);
+  const garantie = comptant ? SANS_GARANTIE : { frais: fraisDeGarantie(regle, prix + notaire - apport), fraisMax };
   const revenus = (menage.revenusMensuels ?? []).reduce((s, r) => s + r, 0) * periode.inflation;
   const financement = financer({ ...achat, apport, fraisFormalites }, garantie, { ...bien, prix }, apport, revenus, bareme, investissement, encours, dejaProprietaire);
   if ('raison' in financement) return { ...financement, bien: bien.nom };

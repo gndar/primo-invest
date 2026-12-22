@@ -87,6 +87,8 @@ const acheterDesLeDebut = (saisie: SaisieModeles) => acheterAuDepart(saisie, sai
 
 const investirDesLeDebut = (saisie: SaisieModeles, l: LocatifSaisi) => [acheterAuDepart(saisie, l), louer(saisie.anneeDepart, l.bien, l.location, l.meublee)];
 
+const nommer = ({ locatifs }: SaisieModeles, nom: string, avecLeBien: string) => (locatifs.length === 1 ? nom : avecLeBien);
+
 const seul = (nom: string, suite: Suite) => [{ nom, suite }];
 
 function premiereFaisable(debut: number, fin: number, suite: (annee: number) => readonly Evenement[], faisable: Contexte['faisable']): Suite {
@@ -135,7 +137,7 @@ export const LOCATAIRE_ET_BIEN_LOCATIF = {
   suites: ({ saisie, demenagementsDuLocataire }, nom) => {
     if (saisie.locatifs.length === 0) return seul(nom, 'sans-bien-locatif');
     return saisie.locatifs.map((l) => ({
-      nom: saisie.locatifs.length === 1 ? nom : `Locataire + ${l.bien}`,
+      nom: nommer(saisie, nom, `Locataire + ${l.bien}`),
       suite: [...investirDesLeDebut(saisie, l), ...demenagementsDuLocataire],
     }));
   },
@@ -155,7 +157,7 @@ export const INVESTIR_AVANT_D_HABITER = {
     const [l] = saisie.locatifs;
     if (!l) return seul(nom, 'sans-bien-locatif');
     const suite = (annee: number) => [...investirDesLeDebut(saisie, l), acheterPlusTard(saisie, annee)];
-    return seul(nom, premiereFaisable(saisie.anneeDepart + saisie.residence.anneesAvantAchat, derniereAnneeDAchat, suite, faisable));
+    return seul(nommer(saisie, nom, `Investir dans ${l.bien} avant d’habiter`), premiereFaisable(saisie.anneeDepart + saisie.residence.anneesAvantAchat, derniereAnneeDAchat, suite, faisable));
   },
 } as const satisfies Modele<Contexte>;
 
@@ -166,7 +168,7 @@ export const RESIDENCE_PUIS_LOCATIF = {
     if (!l) return seul(nom, 'sans-bien-locatif');
     if (l.location.regime && REGIMES_MEUBLES.includes(l.location.regime)) return seul(nom, 'locatif-meuble-differe');
     const suite = (annee: number) => [acheterDesLeDebut(saisie), acheterPlusTard(saisie, annee, l), louer(annee, l.bien, l.location)];
-    return seul(nom, premiereFaisable(saisie.anneeDepart + 1, derniereAnneeDAchat, suite, faisable));
+    return seul(nommer(saisie, nom, `Résidence principale puis ${l.bien}`), premiereFaisable(saisie.anneeDepart + 1, derniereAnneeDAchat, suite, faisable));
   },
 } as const satisfies Modele<Contexte>;
 

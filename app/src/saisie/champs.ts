@@ -1,9 +1,9 @@
-import { anneesAvantRetraite as delaiAvantRetraite, BAREMES, coutAchat, dernierBareme, REGIMES_FISCAUX, type Enveloppe, type ModeRetraite, type RegimeFiscal } from '../moteur/simuler';
+import { anneesAvantRetraite as delaiAvantRetraite, BAREMES, coutAchat, dernierBareme, fraisDeGarantie, fraisMaxDeGarantie, REGIMES_FISCAUX, type Enveloppe, type ModeRetraite, type RegimeFiscal } from '../moteur/simuler';
 import { refus } from './controle';
 import { aDeux, aUnEffet, demenage, NON, OUI, peutEtreMeuble, precautionUtilisable, REGIME_AUTOMATIQUE, secondAchatPrevu } from './effet';
-import { DUREE_BAIL, REFERENCES } from './references';
+import { DUREE_BAIL, REFERENCES, REGLE_GARANTIE } from './references';
 import { ajouterLocatif, biensLocatifs, type Locatif, type Depart, type LogementAAcquerir, type LogementPlusGrand, type Menage, type Projet, type Saisie, type Valeur } from './saisie';
-import { RECETTES_CFE, VILLES } from './villes';
+import { RECETTES_CFE, VILLES, type VilleType } from './villes';
 
 export type Onglet = 'menage' | 'logement' | 'locatifs' | 'marche';
 
@@ -108,7 +108,7 @@ const MODE_PROPOSE: ModeRetraite = 'rente';
 
 const PRECISIONS_MODES: Record<ModeRetraite, string> = {
   rente: 'Vous dépensez tous vos placements au cours de la retraite',
-  'capital-preserve': 'Vous ne dépensez que les gains au-delà de l’inflation, votre capital reste intact',
+  'capital-preserve': 'Vous ne dépensez que les gains au-delà de l’inflation. Une baisse des marchés réduit votre capital',
 };
 
 const enOptions = (libelles: Readonly<Record<string, string>>): readonly Option[] => Object.entries(libelles).map(([value, label]) => ({ value, label }));
@@ -217,11 +217,11 @@ const SURFACES_PLUS_GRAND = { min: SURFACES.min, max: 500 } as const;
 
 const surfaceDe = ({ surface }: LogementSaisi) => (typeof surface === 'number' && surface >= SURFACES_PLUS_GRAND.min && surface <= SURFACES_PLUS_GRAND.max ? surface : null);
 
-const auM2 = (bien: LireBien, mesure: 'prixM2' | 'loyerM2' | 'taxeM2', arrondi: number) => (s: Saisie): Valeur => {
+const auM2 = (bien: LireBien, mesure: (ville: VilleType) => number, arrondi: number) => (s: Saisie): Valeur => {
   const { ville } = bien(s);
   const surface = surfaceDe(bien(s));
-  const reference = typeof ville === 'string' ? VILLES[ville]?.[mesure] : undefined;
-  return reference === undefined || surface === null ? null : Math.round((reference * surface) / arrondi) * arrondi;
+  const type = typeof ville === 'string' ? VILLES[ville] : undefined;
+  return type === undefined || surface === null ? null : Math.round((mesure(type) * surface) / arrondi) * arrondi;
 };
 
 const parM2 = (bien: LireBien, reference: number) => (s: Saisie) => {
@@ -252,12 +252,27 @@ const coutSansGarantie = (s: Saisie, prix: Champ, formalites: Champ) => {
   return p === null || f === null ? null : Math.floor(coutAchat({ prix: p, fraisFormalites: f, fraisGarantie: 0, locatif: false, annee: SANS_MAJORATION }, BAREME));
 };
 
+const fraisNotaireAuDepart = (s: Saisie, prix: Champ, formalites: Champ, locatif: boolean) => {
+  const [p, f] = [nombreEffectif(s, prix), nombreEffectif(s, formalites)];
+  return p === null || f === null ? null : coutAchat({ prix: p, fraisFormalites: f, fraisGarantie: 0, locatif, annee: BAREME.majorationDepartementale.derniereAnnee }, BAREME) - p;
+};
+
+const garantiePour = (resteAFinancer: number) => Math.round(fraisDeGarantie(REGLE_GARANTIE, resteAFinancer) / 10) * 10;
+
 const AVANCE: Reglages = { essentiel: false };
 
 type Atelier<C extends Cles> = Pick<ReturnType<typeof fabrique<C>>, 'nombre'>;
 
-function champsPret(a: Atelier<'apport' | 'taux' | 'dureePret' | 'assurance' | 'garantie' | 'formalites'>, prix: Champ, mobilier: (s: Saisie) => Valeur, secondAchat: boolean) {
+function champsPret(a: Atelier<'apport' | 'taux' | 'dureePret' | 'assurance' | 'garantie' | 'formalites'>, prix: Champ, { mobilier, locatif, secondAchat }: { readonly mobilier: (s: Saisie) => Valeur; readonly locatif: boolean; readonly secondAchat: boolean }) {
   const formalites = a.nombre('formalites', 'Formalités du notaire', '€', 0, 20000, { ...AVANCE, proposition: toujours(REFERENCES.formalites) });
+  const apportCouvrantLesFrais = (s: Saisie, cout: number) => {
+    const [p, notaire] = [nombreEffectif(s, prix), fraisNotaireAuDepart(s, prix, formalites, locatif)];
+    if (p === null || notaire === null) return 0;
+    const saisie = garantie.valeur(s);
+    const couvrir = (somme: number) => notaire + (typeof saisie === 'number' ? saisie : garantiePour(cout - somme));
+    const premier = couvrir(notaire + fraisMaxDeGarantie(REGLE_GARANTIE, p));
+    return Math.ceil(Math.max(premier, couvrir(premier)));
+  };
   const apport: Champ = a.nombre('apport', 'Apport', '€', 0, 10000000, {
     proposition: (s) => {
       const { epargne, precaution } = s.menage;
@@ -265,19 +280,18 @@ function champsPret(a: Atelier<'apport' | 'taux' | 'dureePret' | 'assurance' | '
       if (typeof epargne !== 'number' || typeof precaution !== 'number' || precaution > epargne || cout === null) return null;
       const meubles = mobilier(s);
       if (typeof meubles !== 'number') return null;
-      return Math.min(cout, Math.max(0, epargne - precaution - meubles));
+      const disponible = Math.max(0, epargne - precaution - meubles);
+      if (!precautionUtilisable(s)) return Math.min(cout, disponible);
+      return Math.min(cout, Math.max(disponible, Math.min(epargne - meubles, apportCouvrantLesFrais(s, cout))));
     },
   });
-  const garantie = a.nombre('garantie', 'Frais de garantie', '€', 0, 200000, {
+  const garantie: Champ = a.nombre('garantie', 'Frais de garantie', '€', 0, 200000, {
     ...AVANCE,
     precision: secondAchat ? 'Pour un achat dès maintenant, recalculés pour le suivant' : null,
     proposition: (s) => {
       const [cout, a0] = [coutSansGarantie(s, prix, formalites), nombreEffectif(s, apport)];
       if (cout === null || a0 === null) return null;
-      if (a0 >= cout) return 0;
-      const { garantieFixe, garantieTaux } = REFERENCES;
-      const frais = (garantieFixe + garantieTaux * (cout - a0)) / (1 - garantieTaux);
-      return Math.round(frais / 10) * 10;
+      return a0 >= cout ? 0 : garantiePour(cout - a0);
     },
   });
   const taux = a.nombre('taux', 'Taux du prêt', '%/an', 0, 15, { ...AVANCE, proposition: toujours(REFERENCES.tauxPret) });
@@ -292,9 +306,9 @@ function champsPret(a: Atelier<'apport' | 'taux' | 'dureePret' | 'assurance' | '
 }
 
 const champSurface = (a: Atelier<'surface'>, question: string, { bornes = SURFACES, aide = [] }: Partial<Pick<Champ, 'bornes' | 'aide'>> = {}) => a.nombre('surface', 'Surface', 'm²', bornes.min, bornes.max, { question: q(question), aide });
-const champPrix = (a: Atelier<'prix'>, bien: LireBien) => a.nombre('prix', 'Prix d’achat', '€', 10000, 10000000, { proposition: auM2(bien, 'prixM2', 1000) });
-const champLoyer = (a: Atelier<'loyer'>, bien: LireBien, libelle: string) => a.nombre('loyer', libelle, '€/mois', 50, 30000, { precision: 'Hors charges', proposition: auM2(bien, 'loyerM2', 10) });
-const champTaxe = (a: Atelier<'taxe'>, bien: LireBien) => a.nombre('taxe', 'Taxe foncière', '€/an', 0, 50000, { ...AVANCE, precision: 'Montant exact sur l’avis du bien', proposition: auM2(bien, 'taxeM2', 10) });
+const champPrix = (a: Atelier<'prix'>, bien: LireBien) => a.nombre('prix', 'Prix d’achat', '€', 10000, 10000000, { proposition: auM2(bien, (v) => v.prixM2, 1000) });
+const champLoyer = (a: Atelier<'loyer'>, bien: LireBien, libelle: string) => a.nombre('loyer', libelle, '€/mois', 50, 30000, { precision: 'Hors charges', proposition: auM2(bien, (v) => v.loyerM2, 10) });
+const champTaxe = (a: Atelier<'taxe'>, bien: LireBien) => a.nombre('taxe', 'Taxe foncière', '€/an', 0, 50000, { ...AVANCE, precision: 'Total de l’avis, ordures ménagères comprises', proposition: auM2(bien, (v) => v.taxeM2 + v.orduresM2, 10) });
 const champCopropriete = (a: Atelier<'copropriete'>, bien: LireBien) => a.nombre('copropriete', 'Copropriété', '€/an', 0, 50000, { ...AVANCE, proposition: parM2(bien, REFERENCES.coproprieteM2) });
 const champEntretien = (a: Atelier<'entretien'>, bien: LireBien, reference: number) => a.nombre('entretien', 'Entretien', '€/an', 0, 50000, { ...AVANCE, precision: 'Petits travaux', proposition: parM2(bien, reference) });
 
@@ -334,7 +348,7 @@ const PRIX_A_ACQUERIR = champPrix(logementAAcquerir, logementAAcquerirDe);
 
 export function champsLogementAAcquerir(s: Saisie): readonly Champ[] {
   const prix = PRIX_A_ACQUERIR;
-  const { apport, taux, pret } = champsPret(logementAAcquerir, prix, () => 0, secondAchatPrevu(s));
+  const { apport, taux, pret } = champsPret(logementAAcquerir, prix, { mobilier: () => 0, locatif: false, secondAchat: secondAchatPrevu(s) });
   return avecEffet(s, [
     logementAAcquerir.choix('ville', 'Ville type', OPTIONS_VILLES, {
       question: q('Dans quelle ville voulez-vous acheter'),
@@ -441,7 +455,7 @@ export function champsLocatif(s: Saisie, rang: number): readonly Champ[] {
   const a = lentilleLocatif(rang);
   const bien = locatifDe(rang);
   const prix = champPrix(a, bien);
-  const { apport, pret } = champsPret(a, prix, (x) => (peutEtreMeuble(x, rang) ? x.marche.mobilier : 0), secondAchatPrevu(s));
+  const { apport, pret } = champsPret(a, prix, { mobilier: (x) => (peutEtreMeuble(x, rang) ? x.marche.mobilier : 0), locatif: true, secondAchat: secondAchatPrevu(s) });
   const loyer = champLoyer(a, bien, 'Loyer perçu');
   const { recuperables, champs: miseEnLocation } = champsMiseEnLocation(a, bien);
   return avecEffet(s, [

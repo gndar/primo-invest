@@ -1,3 +1,5 @@
+import type { RegleGarantie } from '../moteur/simuler';
+
 export const REFERENCES = {
   tauxPret: 3.72,
   dureePret: 25,
@@ -17,6 +19,8 @@ export const REFERENCES = {
   departALaRetraite: 64,
   dureeRetraite: 26,
 } as const;
+
+export const REGLE_GARANTIE: RegleGarantie = { partFixe: REFERENCES.garantieFixe, taux: REFERENCES.garantieTaux };
 
 export const DUREE_BAIL = 2;
 export const DUREE_MOBILIER = 10;

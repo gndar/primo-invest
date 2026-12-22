@@ -4,7 +4,7 @@ import { valeursMarche, type IdMarche } from './champsMarche';
 import { aDeux, estPrevu, peutEtreMeuble, precautionUtilisable, REGIME_AUTOMATIQUE } from './effet';
 import { GROUPES, type NomGroupe } from './groupes';
 import { proposer, type Demenagement, type Financement, type Groupe, type LocatifSaisi, type Location, type NonPropose, type SaisieModeles } from './modeles';
-import { DUREE_MOBILIER, REFERENCES } from './references';
+import { DUREE_MOBILIER, REGLE_GARANTIE } from './references';
 import { regimesAppliques } from './regimes';
 import { biensLocatifs, estHabite, PROJETS, type Habite, type Projet, type Saisie, type Valeur } from './saisie';
 import { NOMS_PROJETS } from './projets';
@@ -120,7 +120,7 @@ function simulerGroupes(s: Saisie, anneeDepart: number): readonly Simulation[] {
   const saisie: SaisieModeles = {
     anneeDepart,
     enveloppe: texte('menage.enveloppe') as Enveloppe,
-    regleGarantie: { partFixe: REFERENCES.garantieFixe, taux: REFERENCES.garantieTaux },
+    regleGarantie: REGLE_GARANTIE,
     residence: {
       bien: NOM_RESIDENCE,
       apport: n('logementAAcquerir.apport'),

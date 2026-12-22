@@ -19,7 +19,7 @@ import { useSelection } from '../ui/useSelection';
 import { ChoixUnite } from './ChoixUnite';
 import { Detail } from './Detail';
 import { Ecartes } from './Ecartes';
-import { faisables, fenetre, horizonParDefaut, patrimoine, type Unite } from './donnees';
+import { compteLaRetraite, faisables, fenetre, horizonParDefaut, patrimoine, type Unite } from './donnees';
 import { evenementsCommuns, evenementsDuScenario, textesParAnnee } from './evenements';
 import { EvenementsLus } from './EvenementsLus';
 import { PARTS } from './parts';
@@ -63,7 +63,8 @@ export function Synthese({
   const [survol, setSurvol] = useState<string | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
   const [hypotheses, setHypotheses] = useState(false);
-  const idHorizon = useId();
+  const [idHorizon, idAvertissement] = [useId(), useId()];
+  const retraiteComprise = simulation !== null && compteLaRetraite(simulation, horizon);
   const scenarios = simulation ? faisables(simulation) : [];
   const lignes = scenarios
     .map((s) => {
@@ -106,7 +107,12 @@ export function Synthese({
               <span>Horizon</span>
               <span className={styles.valeurHorizon}>{horizon}</span>
             </label>
-            <input id={idHorizon} className={styles.curseur} type="range" min={f.debut} max={f.fin} value={horizon} onChange={(e) => setHorizon(Number(e.target.value))} />
+            <input id={idHorizon} className={styles.curseur} type="range" min={f.debut} max={f.fin} value={horizon} aria-describedby={retraiteComprise ? idAvertissement : undefined} onChange={(e) => setHorizon(Number(e.target.value))} />
+            {retraiteComprise && (
+              <p id={idAvertissement} className={styles.avertissement}>
+                L’argent dépensé à la retraite n’est pas compté.
+              </p>
+            )}
           </div>
 
           <Section titre={`Classement en ${horizon}`} className={grille.grille}>

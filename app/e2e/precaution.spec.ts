@@ -84,3 +84,12 @@ test('explique la règle choisie dans le parcours guidé et la garde après rech
   await expect(reponse).toHaveAccessibleDescription(/complète l’apport du seul montant manquant.*avant tout nouveau placement/);
   await expect(reponse).not.toHaveAccessibleDescription(/ni utilisée comme apport/);
 });
+
+test('rend possible un achat dont l’épargne disponible ne couvre pas les frais, sans apport saisi', async ({ page }) => {
+  await remplirParcours(page, [['Deux personnes', '32'], ['3000', '2800'], ['30%'], ['40000', '35000'], ['2400'], ['Moyenne nationale', '60'], ['Non'], ['Non'], ['2800']]);
+  await expect(nonValides(page)).toContainText('Votre apport ne couvre pas les frais d’achat');
+  await choisir(page, 'Oui');
+  const achat = await achatDetaille(page);
+  await expect(achat.getByText('Épargne de précaution prélevée')).toBeVisible();
+  await expect(nonValides(page)).toHaveCount(0);
+});

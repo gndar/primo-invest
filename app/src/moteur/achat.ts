@@ -78,9 +78,7 @@ export const garantieFixe = (frais: number): Garantie => ({ frais, fraisMax: fra
 
 export const fraisMaxDeGarantie = ({ partFixe, taux }: RegleGarantie, prix: number) => partFixe + taux * prix;
 
-export function garantieDeLEmprunt(regle: RegleGarantie, prix: number, resteAFinancer: number): Garantie {
-  return { frais: (regle.partFixe + regle.taux * resteAFinancer) / (1 - regle.taux), fraisMax: fraisMaxDeGarantie(regle, prix) };
-}
+export const fraisDeGarantie = ({ partFixe, taux }: RegleGarantie, resteAFinancer: number) => (partFixe + taux * resteAFinancer) / (1 - taux);
 
 export type Financement = { readonly faits: FaitsAchat; readonly credit: Credit };
 

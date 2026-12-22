@@ -16,10 +16,10 @@ test('titre chaque section de la Synthèse et de la Retraite', async ({ page }) 
   await expect(nonProposes(page)).toBeVisible();
   expect(await titres(page)).toEqual([
     [1, 'Synthèse'],
-    [2, 'Meilleur scénario pour 2059'],
-    [2, 'Classement en 2059'],
+    [2, 'Meilleur scénario pour 2058'],
+    [2, 'Classement en 2058'],
     [2, 'Scénarios non proposés'],
-    [2, 'Patrimoine net liquidable en 2059'],
+    [2, 'Patrimoine net liquidable en 2058'],
   ]);
   await onglet(page, 'Retraite').click();
   expect(await titres(page)).toEqual([
@@ -75,8 +75,8 @@ test('titre chaque section de la feuille de détail', async ({ page }) => {
   const feuille = page.getByRole('dialog', { name: 'Acheter et y vivre' });
   expect(await titres(feuille)).toEqual([
     [2, 'Acheter et y vivre'],
-    [3, 'Patrimoine net liquidable en 2059'],
-    [3, 'Résultats en 2059'],
+    [3, 'Patrimoine net liquidable en 2058'],
+    [3, 'Résultats en 2058'],
     [3, 'Chronologie'],
     [3, 'Achat en 2027\u202f: Résidence principale'],
     [3, 'Placements'],
@@ -86,7 +86,7 @@ test('titre chaque section de la feuille de détail', async ({ page }) => {
 test('distingue titre, texte courant et texte secondaire', async ({ page }) => {
   await remplirParcours(page);
   const style = (l: Locator) => l.evaluate((e) => [getComputedStyle(e).fontSize, getComputedStyle(e).color]);
-  const titre = await style(page.getByRole('heading', { level: 2, name: 'Classement en 2059' }));
+  const titre = await style(page.getByRole('heading', { level: 2, name: 'Classement en 2058' }));
   for (const autre of await page.locator('main section h2').all()) expect(await style(autre)).toEqual(titre);
   const courant = await style(page.getByRole('list', { name: 'Scénarios', exact: true }).locator('[data-nom]').first());
   const secondaire = await style(page.locator('main label').filter({ hasText: 'Horizon' }).locator('span').last());
@@ -181,7 +181,7 @@ test('explique les hypothèses non valides et mène au champ à corriger @largeu
     await lignes.first().getByRole('button').click();
     await expect(section(page, 'Ménage')).toBeChecked();
     await expect(budget).toBeFocused();
-    const depassement = /^En 2027, votre logement dépasse votre budget de [\d\u202f]+€ par mois$/;
+    const depassement = /^En 2027, votre logement dépasse votre budget de [\d\s]+€ par mois$/;
     await expect(budget).toHaveAccessibleDescription(depassement);
     await expect(region(page, 'Ménage').getByText(depassement)).toBeVisible();
     await expect(budget).not.toHaveAttribute('aria-invalid', 'true');
@@ -234,7 +234,7 @@ test('signale le chiffre du bon bien locatif jusqu’à sa correction @largeurs'
   await expect(pastilles(page)).toHaveCount(0);
   await expect(prix).not.toHaveAccessibleDescription(/endettement/);
   await onglet(page, 'Synthèse').click();
-  await expect(region(page, 'Classement en 2059')).toContainText('Locataire + Deux-pièces');
+  await expect(region(page, 'Classement en 2058')).toContainText('Locataire + Deux-pièces');
   await expect(region(page, 'Hypothèses non valides')).toHaveCount(0);
 });
 
@@ -263,7 +263,7 @@ test('annonce l’année et les valeurs lues au survol des graphiques', async ({
   const annonce = (l: Locator) => l.evaluate((e) => e.closest('[aria-live="polite"]') !== null);
   await survolerLeGraphique(page, page.locator('main figure'));
   const titre = page.getByRole('heading', { name: /^Patrimoine net liquidable en/ });
-  await expect(titre).not.toHaveText('Patrimoine net liquidable en 2059');
+  await expect(titre).not.toHaveText('Patrimoine net liquidable en 2058');
   expect(await annonce(titre)).toBe(true);
   expect(await annonce(page.getByRole('list', { name: 'Courbes affichées' }).locator('[data-valeur]').first())).toBe(true);
   await page.mouse.move(0, 0);
@@ -272,7 +272,7 @@ test('annonce l’année et les valeurs lues au survol des graphiques', async ({
   await animationsFinies(page);
   await survolerLeGraphique(page, feuille.locator('figure'));
   const titreDetail = feuille.getByRole('heading', { name: /^Patrimoine net liquidable en/ });
-  await expect(titreDetail).not.toHaveText('Patrimoine net liquidable en 2059');
+  await expect(titreDetail).not.toHaveText('Patrimoine net liquidable en 2058');
   expect(await annonce(titreDetail)).toBe(true);
   expect(await annonce(feuille.locator('[data-total]'))).toBe(true);
 });
