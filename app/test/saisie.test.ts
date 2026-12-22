@@ -332,7 +332,7 @@ describe('parcours guidé, de bout en bout', () => {
     'depart.ville': villes,
     'depart.surface': [60, 400],
     'logementPlusGrand.age': entiers(19, 69),
-    'logementPlusGrand.surface': [60, 400],
+    'logementPlusGrand.surface': [60, 400, 500],
     'locatifs.prevu': [locatif],
     'locatifs.0.ville': villes,
     'locatifs.0.surface': [60, 400],

@@ -1,6 +1,6 @@
 import { euros } from '../format';
 import { coutAchat, periodeEvenementMarche, REGIMES_MEUBLES, type RegimeFiscal, type Periode } from '../moteur/simuler';
-import { AGES_DEPART_A_LA_RETRAITE, anneesAvantRetraite, BAREME, champMenage, champsDe, conditionPea, departALaRetraiteMinimal, DUREES_RETRAITE, nomLocatif, prixChange, valeurEffective, type Champ, type IdChamp, type Onglet } from './champs';
+import { AGES_DEPART_A_LA_RETRAITE, anneesAvantRetraite, BAREME, champMenage, champsDe, conditionPea, departALaRetraiteMinimal, DUREES_RETRAITE, nomLocatif, valeurEffective, type Champ, type IdChamp, type Onglet } from './champs';
 import { champsMarcheUtiles, type IdMarche } from './champsMarche';
 import { refus } from './controle';
 import { aDeux, estPrevu } from './effet';
@@ -153,8 +153,8 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
     const ville = valide('depart.ville');
     if (apres === avant && ville !== null && ville === valide('logementAAcquerir.ville')) refuser('depart.surface', 'Changez la ville ou la surface\u202f: elles sont identiques à celles du logement à acquérir');
   });
-  croiser(['logementPlusGrand.surface', 'logementAAcquerir.surface'], (apres = 0, avant = 0) => {
-    if (apres === avant && !prixChange(s)) refuser('logementPlusGrand.surface', 'Changez la surface ou le prix\u202f: ils sont identiques à ceux du logement à acquérir');
+  croiser(['logementPlusGrand.surface', 'logementAAcquerir.surface', 'logementPlusGrand.prix', 'logementAAcquerir.prix'], (surface = 0, surfaceAvant = 0, prix = 0, prixAvant = 0) => {
+    if (surface <= surfaceAvant && prix <= prixAvant) refuser('logementPlusGrand.surface', 'Augmentez la surface ou le prix\u202f: ce logement n’est ni plus grand ni plus cher que le logement à acquérir');
   });
   for (const [groupe, locatif] of [['logementAAcquerir', false] as const, ...biensLocatifs(s).map((_, i) => [`locatifs.${i}` as const, true] as const)]) {
     croiser([`${groupe}.apport`, `${groupe}.prix`, `${groupe}.garantie`, `${groupe}.formalites`], (apport = 0, prix = 0, fraisGarantie = 0, fraisFormalites = 0) => {

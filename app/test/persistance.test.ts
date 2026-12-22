@@ -10,6 +10,7 @@ import { lireNombre } from '../src/saisie/controle';
 import { changerProfil, marcheDuProfil, profilRespecte, retablirMarche } from '../src/saisie/marche';
 import { ajouterLocatif, LOCATIF_VIDE, SAISIE_VIDE, type Projet, type Saisie, type Valeur } from '../src/saisie/saisie';
 import { calculer } from '../src/saisie/simulation';
+import { verifier } from '../src/saisie/verifier';
 import { avecTaux, SAISIE_COMPLETE, SAISIE_ESSENTIELLE } from './exemples';
 
 const EPARGNE = champsDe(SAISIE_VIDE).find((c) => c.id === 'menage.epargne')!;
@@ -299,6 +300,14 @@ describe('format', () => {
     ['une question sans réponse et une autre ville', { demenagement: null, ville: 'Nice', surface: 75 }, { depart: { ...DETAILS, prevu: null, ville: 'Nice', surface: 75 }, logementPlusGrand }],
   ])('range une version 5 avec %s dans le bon projet, sans changer ses valeurs', async (_, ancien, attendus) => {
     expect(await projetsDe(ancienne(ancien))).toEqual(attendus);
+  });
+
+  it('garde les valeurs d’une version 5 vers plus petit et moins cher, et affiche le refus sans retirer les résultats', async () => {
+    const lu = await lireLien(fragment(ancienne({ demenagement: 'oui', ville: null, surface: 20, prix: 66000 })));
+    if ('refus' in lu) throw new Error(lu.refus);
+    expect(lu.saisie.logementPlusGrand).toEqual({ ...DETAILS, prevu: 'oui', surface: 20, prix: 66000 });
+    expect(verifier(lu.saisie, 2027).map((e) => e.id)).toEqual(['logementPlusGrand.surface']);
+    expect(calculer(lu.saisie, 2027)).toMatchObject({ projetsIncomplets: ['logementPlusGrand'], simulations: [{ groupe: 'Je reste' }] });
   });
 
   it.each<[string, (saisie: Brut) => void, string]>([

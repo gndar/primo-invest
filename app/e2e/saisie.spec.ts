@@ -418,7 +418,7 @@ test('décrit un logement plus grand en acceptant la date proposée, qui remplit
   await page.keyboard.press('Enter');
   await expect(titre(page)).toHaveText('Logement, écran 9 sur 11');
   await saisir(page, ['60']);
-  await expect(page.getByRole('alert')).toHaveText('Changez la surface ou le prix\u202f: ils sont identiques à ceux du logement à acquérir');
+  await expect(page.getByRole('alert')).toHaveText('Augmentez la surface ou le prix\u202f: ce logement n’est ni plus grand ni plus cher que le logement à acquérir');
   await expect(continuer(page)).toBeDisabled();
   await saisir(page, ['80']);
   await expect(page.getByRole('definition')).toHaveCount(3);
@@ -571,7 +571,7 @@ test('prévoit un logement plus grand sans départ, dans la même ville @largeur
   await expect(age).toHaveAccessibleDescription('Valeur proposée');
   const surface = plusGrand(page).getByRole('textbox', { name: 'Surface' });
   await surface.fill('60');
-  await expect(plusGrand(page).getByRole('alert')).toHaveText('Changez la surface ou le prix\u202f: ils sont identiques à ceux du logement à acquérir');
+  await expect(plusGrand(page).getByRole('alert')).toHaveText('Augmentez la surface ou le prix\u202f: ce logement n’est ni plus grand ni plus cher que le logement à acquérir');
   await surface.fill('80');
   await expect(plusGrand(page).getByRole('alert')).toHaveCount(0);
   await age.fill('45');

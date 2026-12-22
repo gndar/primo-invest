@@ -85,7 +85,7 @@ Le projet de partir vivre ailleurs, à tout âge, dans un logement décrit par s
 _À éviter_ : logement à la retraite, expatriation, mutation
 
 **Logement plus grand** :
-Le projet de prendre un logement plus grand ou plus cher, dans la même ville que le logement à acquérir. Selon le scénario, le ménage l'achète ou le loue.
+Le projet de prendre un logement plus grand ou plus cher que le logement à acquérir, dans la même ville ; un logement ni plus grand ni plus cher est refusé. Selon le scénario, le ménage l'achète ou le loue.
 _À éviter_ : logement à la retraite, logement suivant, montée en gamme
 
 **Ville type** :

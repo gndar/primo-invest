@@ -104,7 +104,7 @@ describe('projets', () => {
 });
 
 describe('logement plus grand', () => {
-  const IDENTIQUE = [['logementPlusGrand.surface', 'Changez la surface ou le prix\u202f: ils sont identiques à ceux du logement à acquérir']];
+  const NI_PLUS_GRAND_NI_PLUS_CHER = [['logementPlusGrand.surface', 'Augmentez la surface ou le prix\u202f: ce logement n’est ni plus grand ni plus cher que le logement à acquérir']];
 
   it('n’a pas de ville à choisir et propose ses montants dans celle du logement à acquérir', () => {
     const s = prevoir('logementPlusGrand', { surface: 100 }, ecrire(SAISIE_ESSENTIELLE, 'logementAAcquerir.ville', 'Lyon'));
@@ -118,10 +118,39 @@ describe('logement plus grand', () => {
     expect(refus(prevoir('logementPlusGrand', { prix: 280000 }))).toEqual([['logementPlusGrand.surface', 'À renseigner']]);
   });
 
-  it('refuse une surface et un prix identiques, quel que soit l’endroit modifié', () => {
-    expect(refus(prevoir('logementPlusGrand', { surface: 60 }))).toEqual(IDENTIQUE);
-    expect(refus(prevoir('logementPlusGrand', { surface: 60, prix: 280000 }))).toEqual(IDENTIQUE);
-    expect(refus(ecrire(prevoir('logementPlusGrand', { surface: 80 }), 'logementAAcquerir.surface', 80))).toEqual(IDENTIQUE);
+  it.each<[string, Readonly<Record<string, Valeur>>]>([
+    ['plus petit et moins cher, au prix proposé', { surface: 20 }],
+    ['plus petit et moins cher', { surface: 59, prix: 279000 }],
+    ['plus petit au même prix', { surface: 59, prix: 280000 }],
+    ['de même surface et moins cher', { surface: 60, prix: 279000 }],
+    ['de même surface au même prix', { surface: 60, prix: 280000 }],
+    ['de même surface, au prix proposé', { surface: 60 }],
+  ])('refuse un logement %s', (_, valeurs) => {
+    expect(refus(prevoir('logementPlusGrand', valeurs))).toEqual(NI_PLUS_GRAND_NI_PLUS_CHER);
+  });
+
+  it.each<[string, Readonly<Record<string, Valeur>>]>([
+    ['plus grand et moins cher', { surface: 61, prix: 200000 }],
+    ['plus petit et plus cher', { surface: 59, prix: 281000 }],
+    ['de même surface et plus cher', { surface: 60, prix: 281000 }],
+  ])('accepte un logement %s', (_, valeurs) => {
+    expect(refus(prevoir('logementPlusGrand', valeurs))).toEqual([]);
+  });
+
+  it('compare au logement à acquérir où que la modification ait lieu, et au prix simulé même s’il n’est que proposé', () => {
+    const s = prevoir('logementPlusGrand', { surface: 80 });
+    expect(refus(ecrire(s, 'logementAAcquerir.surface', 80))).toEqual(NI_PLUS_GRAND_NI_PLUS_CHER);
+    expect(refus(remplir(s, { 'logementAAcquerir.surface': 80, 'logementAAcquerir.prix': 150000 }))).toEqual([]);
+  });
+
+  it('demande une surface au lieu d’en proposer une refusée quand le prix saisi est plus bas', () => {
+    expect(refus(prevoir('logementPlusGrand', { prix: 200000 }))).toEqual([['logementPlusGrand.surface', 'À renseigner']]);
+  });
+
+  it('laisse décrire plus grand que le plus grand logement à acquérir', () => {
+    const s = ecrire(SAISIE_ESSENTIELLE, 'logementAAcquerir.surface', 400);
+    expect(refus(prevoir('logementPlusGrand', { surface: 500 }, s))).toEqual([]);
+    expect(refus(prevoir('logementPlusGrand', { surface: 501 }, s))).toEqual([['logementPlusGrand.surface', 'Entre 9\u202fm² et 500\u202fm²']]);
   });
 
   it('accepte un logement plus cher de même surface, dont la surface est alors proposée', () => {
