@@ -1,4 +1,4 @@
-# Primo-invest
+# Primo Invest
 
 Simulateur qui compare, pour un primo-accédant en France, les façons d'utiliser son épargne et son budget mensuel : acheter sa résidence principale, investir en locatif, placer en bourse, ou les combiner dans le temps.
 
@@ -64,6 +64,10 @@ _À éviter_ : revenu de retraite, revenu disponible
 Les réponses du ménage sur sa situation, ses biens et le marché ; incomplète ou invalide, elle ne donne aucun résultat.
 _À éviter_ : formulaire, données, profil utilisateur
 
+**Parcours guidé** :
+La suite de questions, une par écran, qui remplit l'essentiel de la saisie ; il s'ouvre au premier lancement et peut être repris depuis la Saisie.
+_À éviter_ : assistant, tutoriel, questionnaire
+
 **Ville type** :
 Une grande ville, ou la moyenne nationale, dont le prix, le loyer et la taxe foncière au m² servent à proposer des valeurs.
 _À éviter_ : ville de référence, marché
@@ -119,5 +123,5 @@ Le taux qu'un événement de marché applique pendant ses années, à la place d
 _À éviter_ : choc, taux remplaçant
 
 **Profil** :
-Un jeu d'hypothèses de marché tout fait (rendement des placements, hausse des prix immobiliers, hausse des loyers, inflation) : Pessimiste, Prudent ou Favorable ; « Personnalisé » dès qu'un de ces taux ou un paramètre avancé est modifié. Changer de profil garde les paramètres avancés et l'événement de marché.
+Un jeu d'hypothèses de marché tout fait (rendement des placements, hausse des prix immobiliers, hausse des loyers, inflation) : Pessimiste, Prudent ou Favorable ; « Personnalisé » dès qu'un de ces taux ou un paramètre avancé est modifié. Le profil choisi est enregistré dans la saisie : « Rétablir » y revient. Changer de profil garde les paramètres avancés et l'événement de marché.
 _À éviter_ : scénario de marché, preset, jeu d'hypothèses

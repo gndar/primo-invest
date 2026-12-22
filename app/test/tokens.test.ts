@@ -41,7 +41,7 @@ describe('manifest', () => {
   const m = JSON.parse(manifest()) as Record<string, unknown> & { icons: { sizes: string; type: string; purpose: string }[] };
 
   it('rend l’application installable en plein écran', () => {
-    expect(m).toMatchObject({ lang: 'fr', name: 'Primo-invest', start_url: '/', display: 'standalone', background_color: '#000000' });
+    expect(m).toMatchObject({ lang: 'fr', name: 'Primo Invest', short_name: 'Primo Invest', start_url: '/', display: 'standalone', background_color: '#000000' });
   });
 
   it('fournit les icônes PNG de 192 et 512px, dont une masquable', () => {

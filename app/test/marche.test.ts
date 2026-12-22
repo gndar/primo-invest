@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHAMPS_MARCHE, type MarcheAffiche } from '../src/saisie/champsMarche';
-import { avancesModifies, changerProfil, estParDefaut, marcheDuProfil, profilDe, profilDesTaux, tauxPersonnalises, type MarcheSaisi } from '../src/saisie/marche';
-import { simulerExemple } from './exemples';
+import { avancesModifies, changerProfil, estRetablissable, marcheDuProfil, profilDe, profilRespecte, retablirMarche, tauxPersonnalises, type MarcheSaisi } from '../src/saisie/marche';
+import { avecTaux, simulerExemple } from './exemples';
 import { TAUX_KRACH, type ResultatScenario } from '../src/moteur/simuler';
 
 const affiche = (marche: MarcheSaisi): MarcheAffiche => ({ marche, champs: CHAMPS_MARCHE });
@@ -41,6 +41,7 @@ describe('changement de profil', () => {
 
   it('remplace les quatre taux que les profils distinguent et garde tout le reste', () => {
     expect(changerProfil(modifie, 'pessimiste')).toEqual({
+      profil: 'pessimiste',
       valeurs: { rendementPlacements: 0.04, haussePrixImmobilier: 0.005, hausseLoyers: 0.015, inflation: 0.025, tauxLivret: 0.03 },
       fraisRevente: 0.06,
       vacance: 0.08,
@@ -53,8 +54,8 @@ describe('changement de profil', () => {
 
   it('reconnaît le profil des taux et nomme les paramètres avancés modifiés, sans le dire Pessimiste', () => {
     const pessimiste = changerProfil(modifie, 'pessimiste');
-    expect(profilDesTaux(modifie)).toBeNull();
-    expect(profilDesTaux(pessimiste)).toBe('pessimiste');
+    expect(profilRespecte(modifie)).toBeNull();
+    expect(profilRespecte(pessimiste)).toBe('pessimiste');
     expect(avancesModifies(affiche(pessimiste))).toEqual(['tauxLivret', 'vacance', 'mobilier']);
     expect(profilDe(affiche(pessimiste))).toBeNull();
   });
@@ -76,20 +77,48 @@ describe('taux personnalisés', () => {
   });
 });
 
-describe('valeurs par défaut du marché', () => {
-  const prudent = marcheDuProfil('prudent');
+const PROFILS = ['pessimiste', 'prudent', 'favorable'] as const;
+const KRACH = [{ type: 'krach', annee: 2030, ...TAUX_KRACH }] as const;
 
-  it('sont le profil Prudent, les paramètres avancés d’origine et aucun événement de marché', () => {
-    expect(estParDefaut(affiche(prudent))).toBe(true);
+describe('rétablissement du marché', () => {
+  it.each(PROFILS)('n’est pas proposé quand %s est seulement choisi', (profil) => {
+    for (const depart of PROFILS) expect(estRetablissable(affiche(changerProfil(marcheDuProfil(depart), profil)))).toBe(false);
   });
 
-  it.each([
-    ['un autre profil', marcheDuProfil('pessimiste')],
-    ['un taux', { ...prudent, valeurs: { ...prudent.valeurs, inflation: null } }],
-    ['un paramètre avancé', { ...prudent, gestion: 0.07 }],
-    ['un événement de marché', { ...prudent, evenementsMarche: [{ type: 'krach', annee: 2030, ...TAUX_KRACH }] as const }],
-  ])('ne le sont plus avec %s', (_, marche) => {
-    expect(estParDefaut(affiche(marche))).toBe(false);
+  const MODIFICATIONS: readonly (readonly [string, (m: MarcheSaisi) => MarcheSaisi])[] = [
+    ['un taux', (m) => avecTaux(m, 'inflation', 0.031)],
+    ['un taux vidé', (m) => avecTaux(m, 'inflation', null)],
+    ['le taux du Livret A', (m) => avecTaux(m, 'tauxLivret', 0.03)],
+    ['un paramètre avancé', (m) => ({ ...m, gestion: 0.07 })],
+    ['un événement de marché', (m) => ({ ...m, evenementsMarche: KRACH })],
+    ['tout à la fois', (m) => ({ ...avecTaux(avecTaux(m, 'rendementPlacements', 0.09), 'hausseLoyers', 0), vacance: 0.2, evenementsMarche: KRACH })],
+  ];
+
+  it.each(PROFILS.flatMap((profil) => MODIFICATIONS.map(([nom, modifier]) => [profil, nom, modifier] as const)))('revient au profil %s après %s', (profil, _, modifier) => {
+    const modifie = modifier(changerProfil(marcheDuProfil('prudent'), profil));
+    expect(estRetablissable(affiche(modifie))).toBe(true);
+    expect(retablirMarche(affiche(modifie))).toEqual(marcheDuProfil(profil));
+  });
+
+  it.each(PROFILS)('n’est plus proposé quand la valeur du profil %s est remise à la main ou l’événement enlevé', (profil) => {
+    const depart = marcheDuProfil(profil);
+    const remis = avecTaux(avecTaux(depart, 'inflation', 0.031), 'inflation', depart.valeurs.inflation);
+    expect(remis).toEqual(depart);
+    expect(estRetablissable(affiche(remis))).toBe(false);
+    expect(estRetablissable(affiche({ ...depart, evenementsMarche: [] }))).toBe(false);
+  });
+
+  it('garde le profil choisi même quand tous les taux saisis sont ceux d’un autre, jusqu’au choix de cet autre', () => {
+    const { rendementPlacements, haussePrixImmobilier, hausseLoyers, inflation } = marcheDuProfil('favorable').valeurs;
+    const presque = avecTaux(avecTaux(avecTaux(marcheDuProfil('pessimiste'), 'rendementPlacements', rendementPlacements), 'haussePrixImmobilier', haussePrixImmobilier), 'hausseLoyers', hausseLoyers);
+    expect(profilDe(affiche(presque))).toBeNull();
+    expect(tauxPersonnalises(affiche(presque))).toEqual(['rendementPlacements', 'haussePrixImmobilier', 'hausseLoyers']);
+    expect(retablirMarche(affiche(presque))).toEqual(marcheDuProfil('pessimiste'));
+    const identique = avecTaux(presque, 'inflation', inflation);
+    expect(profilDe(affiche(identique))).toBeNull();
+    expect(estRetablissable(affiche(identique))).toBe(true);
+    expect(retablirMarche(affiche(identique))).toEqual(marcheDuProfil('pessimiste'));
+    expect(changerProfil(identique, 'favorable')).toEqual(marcheDuProfil('favorable'));
   });
 });
 

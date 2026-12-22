@@ -15,7 +15,7 @@ test('titre chaque section de la Synthèse et de la Retraite', async ({ page }) 
   await expect(nonProposes(page)).toBeVisible();
   expect(await titres(page)).toEqual([
     [1, 'Synthèse'],
-    [2, 'Meilleur scénario en 2059'],
+    [2, 'Meilleur scénario pour 2059'],
     [2, 'Classement en 2059'],
     [2, 'Scénarios non proposés'],
     [2, 'Patrimoine net liquidable en 2059'],

@@ -25,8 +25,13 @@ export async function repondre(page: Page, rang: number, [type, valeur]: Reponse
   await page.getByRole('button', { name: /^(Continuer|Voir la synthèse)$/ }).click();
 }
 
+export async function commencer(page: Page, adresse = '/') {
+  await page.goto(adresse);
+  await page.getByRole('button', { name: 'Commencer', exact: true }).click();
+}
+
 export async function remplirParcours(page: Page, reponses = PARCOURS) {
-  await page.goto('/');
+  await commencer(page);
   for (const [i, r] of reponses.entries()) await repondre(page, i + 1, r);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Synthèse');
 }

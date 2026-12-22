@@ -7,7 +7,7 @@ import { champsDe, champsLocatif, champsResidence, champsSuivante, valeurEffecti
 import { demenage } from '../src/saisie/effet';
 import { marcheDuProfil } from '../src/saisie/marche';
 import { questions } from '../src/saisie/parcours';
-import { ajouterLocatif, retirerLocatif, SAISIE_VIDE, type Menage, type Saisie, type Valeur } from '../src/saisie/saisie';
+import { ajouterLocatif, estVide, retirerLocatif, SAISIE_VIDE, type Menage, type Saisie, type Valeur } from '../src/saisie/saisie';
 import { calculer, type Simulation } from '../src/saisie/simulation';
 import { regimesAppliques } from '../src/saisie/regimes';
 import { limitesRetraite, verifier } from '../src/saisie/verifier';
@@ -489,5 +489,24 @@ describe('modèle de la saisie', () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(champsResidence(SAISIE_VIDE).map((c) => c.id)).toEqual(champsResidence(SAISIE_ESSENTIELLE).map((c) => c.id));
     expect(champsLocatif(SAISIE_VIDE, 2)[0]?.id).toBe('locatifs.2.nom');
+  });
+});
+
+describe('saisie vide', () => {
+  const pose = (age: Valeur): Saisie => ({ ...SAISIE_VIDE, menage: { ...SAISIE_VIDE.menage, age } });
+
+  it('l’est par son contenu, même relue dans un autre ordre', () => {
+    const relue = Object.fromEntries(Object.entries(JSON.parse(JSON.stringify(SAISIE_VIDE)) as Saisie).reverse()) as unknown as Saisie;
+    expect([SAISIE_VIDE, pose(null), relue].map(estVide)).toEqual([true, true, true]);
+  });
+
+  it.each([
+    ['une réponse', pose(41)],
+    ['une réponse illisible', pose('abc')],
+    ['un bien locatif sans réponse', ajouterLocatif(SAISIE_VIDE)],
+    ['un autre profil', { ...SAISIE_VIDE, marche: marcheDuProfil('pessimiste') }],
+    ['une hypothèse de marché modifiée', { ...SAISIE_VIDE, marche: { ...SAISIE_VIDE.marche, vacance: 0.08 } }],
+  ])('ne l’est plus avec %s', (_, s) => {
+    expect(estVide(s)).toBe(false);
   });
 });

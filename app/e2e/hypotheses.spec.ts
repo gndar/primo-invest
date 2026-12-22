@@ -6,13 +6,14 @@ import { onglet, ouvrirOnglet, remplirParcours, section } from './remplir';
 const ouvrir = async (page: Page) => {
   await ouvrirOnglet(page, 'Synthèse');
   await page.getByRole('button', { name: /^Hypothèses de marché/ }).click();
+  await animationsFinies(page);
   return page.getByRole('dialog', { name: 'Hypothèses de marché' });
 };
 
 const ligne = (page: Page) => page.getByRole('button', { name: /^Hypothèses de marché/ });
 const mot = (page: Page) => ligne(page).locator('[data-valeur-liste]');
 const etatMarche = (zone: Locator, nom: string | RegExp) => zone.getByRole('heading', { level: 3, name: nom, exact: true });
-const valeurCarte = (page: Page) => page.getByRole('region', { name: /^Meilleur scénario en/ }).locator('[data-valeur]');
+const valeurCarte = (page: Page) => page.getByRole('region', { name: /^Meilleur scénario pour/ }).locator('[data-valeur]');
 const classement = (page: Page) => page.getByRole('list', { name: 'Scénarios' }).locator('[data-valeur]');
 
 test('passe en Personnalisé et recalcule dès qu’une hypothèse change, sans quitter la feuille', async ({ page }) => {
@@ -146,6 +147,33 @@ test('résume les hypothèses de marché en un mot sur une ligne et garde le dé
   }
 });
 
+for (const [geste, agir, focus] of [
+  ['« Rétablir »', (f: Locator) => f.getByRole('button', { name: 'Rétablir les valeurs du profil' }).click(), (f: Locator) => f.getByRole('radio', { name: 'Prudent' })],
+  ['la frappe', (f: Locator) => f.getByRole('textbox', { name: 'Inflation' }).fill('2'), (f: Locator) => f.getByRole('textbox', { name: 'Inflation' })],
+  ['le choix d’un profil', (f: Locator) => f.getByRole('radio', { name: 'Prudent' }).check(), (f: Locator) => f.getByRole('radio', { name: 'Prudent' })],
+] as const) {
+  test(`garde la feuille ouverte quand ${geste} vide la saisie`, async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Quitter le parcours' }).click();
+    await section(page, 'Marché').check();
+    await page.getByRole('textbox', { name: 'Inflation' }).fill('3');
+    await onglet(page, 'Synthèse').click();
+    await ligne(page).click();
+    await animationsFinies(page);
+    const feuille = page.getByRole('dialog', { name: 'Hypothèses de marché' });
+    await agir(feuille);
+    await expect(feuille.getByRole('textbox', { name: 'Inflation' })).toHaveValue('2');
+    await expect(feuille.getByRole('heading', { level: 3, name: 'Prudent', exact: true })).toBeVisible();
+    await expect(focus(feuille)).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(feuille).toBeHidden();
+    await expect(ligne(page)).toBeFocused();
+    await onglet(page, 'Saisie').click();
+    await onglet(page, 'Synthèse').click();
+    await expect(page.getByRole('button', { name: 'Remplir ma saisie' })).toBeVisible();
+  });
+}
+
 const imposes = (zone: Locator, periode: string) => zone.getByRole('region', { name: `Taux imposés ${periode}`, exact: true }).locator('dl > div');
 const taux = (zone: Locator, nom: string) => zone.getByRole('textbox', { name: nom, exact: true });
 
@@ -242,7 +270,7 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
     }
     expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
 
-    await zone.getByRole('button', { name: 'Rétablir les valeurs par défaut' }).click();
+    await zone.getByRole('button', { name: 'Rétablir les valeurs du profil' }).click();
     await expect(evenementMarche).toHaveValue('aucun');
     await expect(taux(zone, 'Bourse')).toHaveCount(0);
     await evenementMarche.selectOption('Krach');
@@ -266,13 +294,15 @@ test('recalcule le classement avec les taux du krach et retire les résultats ta
 });
 
 for (const [ecran, afficher] of Object.entries(ECRANS)) {
-  test(`${ecran}\u202f: nomme les hypothèses personnalisées et rétablit toutes les valeurs par défaut`, async ({ page }) => {
+  test(`${ecran}\u202f: nomme les hypothèses personnalisées et rétablit toutes les valeurs du profil choisi`, async ({ page }) => {
     const zone = await afficher(page);
     const etat = (nom: string) => zone.getByRole('heading', { level: 3, name: nom, exact: true });
-    const retablir = zone.getByRole('button', { name: 'Rétablir les valeurs par défaut' });
+    const retablir = zone.getByRole('button', { name: 'Rétablir les valeurs du profil' });
     const profil = (nom: string) => zone.getByRole('radio', { name: nom, exact: true });
     const avances = zone.getByRole('button', { name: /^Paramètres avancés/ });
-    const avant = await classement(page).allInnerTexts();
+    await profil('Pessimiste').check();
+    const pessimiste = await classement(page).allInnerTexts();
+    await profil('Prudent').check();
     await expect(etat('Prudent')).toBeVisible();
     await expect(retablir).toHaveCount(0);
 
@@ -303,17 +333,43 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
 
     await retablir.click();
     await expect(retablir).toHaveCount(0);
-    await expect(etat('Prudent')).toBeVisible();
-    await expect(profil('Prudent')).toBeChecked();
-    await expect(profil('Prudent')).toBeFocused();
+    await expect(etat('Pessimiste')).toBeVisible();
+    await expect(profil('Pessimiste')).toBeChecked();
+    await expect(profil('Pessimiste')).toBeFocused();
     await expect(avances).toHaveText('Paramètres avancés');
-    await expect(rendement).toHaveValue('6');
+    await expect(rendement).toHaveValue('4');
     await expect(taux(zone, 'Taux du Livret A')).toHaveValue('1,7');
     await expect(taux(zone, 'Vacance locative')).toHaveValue('5');
     await expect(zone.getByRole('combobox', { name: 'Type' })).toHaveValue('aucun');
     if (ecran === 'Synthèse') {
-      await expect(ligne(page)).toContainText('Prudent');
-      await expect.poll(() => classement(page).allInnerTexts()).toEqual(avant);
+      await expect(ligne(page)).toContainText('Pessimiste');
+      await expect.poll(() => classement(page).allInnerTexts()).toEqual(pessimiste);
+    }
+  });
+}
+
+for (const [ecran, afficher] of Object.entries(ECRANS)) {
+  test(`${ecran}\u202f: propose de rétablir après une modification ou un événement, jamais pour un profil seulement choisi`, async ({ page }) => {
+    const zone = await afficher(page);
+    const retablir = zone.getByRole('button', { name: /^Rétablir/ });
+    const evenement = zone.getByRole('combobox', { name: 'Type' });
+    const inflation = taux(zone, 'Inflation');
+    await zone.getByRole('button', { name: /^Paramètres avancés/ }).click();
+    const vacance = taux(zone, 'Vacance locative');
+    for (const [profil, valeur] of [['Pessimiste', '2,5'], ['Favorable', '1,5'], ['Prudent', '2']] as const) {
+      await zone.getByRole('radio', { name: profil }).check();
+      await expect(inflation).toHaveValue(valeur);
+      await expect(retablir).toHaveCount(0);
+      for (const [champ, autre, initiale] of [[inflation, '3', valeur], [vacance, '8', '5']] as const) {
+        await champ.fill(autre);
+        await expect(retablir).toHaveCount(1);
+        await champ.fill(initiale);
+        await expect(retablir).toHaveCount(0);
+      }
+      await evenement.selectOption('Stagnation');
+      await expect(retablir).toHaveCount(1);
+      await evenement.selectOption('Aucun');
+      await expect(retablir).toHaveCount(0);
     }
   });
 }
@@ -334,6 +390,31 @@ for (const [ecran, afficher] of Object.entries(ECRANS)) {
         await expect.poll(position).toBe(avant);
       }
     }
+  });
+}
+
+for (const [ecran, afficher] of Object.entries(ECRANS)) {
+  test(`${ecran}\u202f: revient au profil choisi même quand les taux saisis sont ceux d’un autre profil`, async ({ page }) => {
+    const zone = await afficher(page);
+    const personnalise = etatMarche(zone, 'Personnalisé');
+    const profil = (nom: string) => zone.getByRole('radio', { name: nom, exact: true });
+    await profil('Pessimiste').check();
+    for (const [nom, valeur] of [['Rendement de la bourse', '6'], ['Hausse des prix immobiliers', '2'], ['Hausse des loyers', '2'], ['Inflation', '2']] as const) {
+      await taux(zone, nom).fill(valeur);
+      await expect(personnalise).toBeVisible();
+      await expect(zone.locator('[data-personnalisee]').first()).toBeVisible();
+    }
+    await expect(profil('Prudent')).not.toBeChecked();
+    await taux(zone, 'Inflation').fill('2,1');
+    await zone.getByRole('button', { name: 'Rétablir les valeurs du profil' }).click();
+    await expect(profil('Pessimiste')).toBeChecked();
+    await expect(taux(zone, 'Rendement de la bourse')).toHaveValue('4');
+    await expect(taux(zone, 'Inflation')).toHaveValue('2,5');
+
+    for (const [nom, valeur] of [['Rendement de la bourse', '6'], ['Hausse des prix immobiliers', '2'], ['Hausse des loyers', '2'], ['Inflation', '2']] as const) await taux(zone, nom).fill(valeur);
+    await profil('Prudent').check();
+    await expect(etatMarche(zone, 'Prudent')).toBeVisible();
+    await expect(zone.getByRole('button', { name: /^Rétablir/ })).toHaveCount(0);
   });
 }
 
@@ -410,7 +491,7 @@ test('retire le mobilier quand aucun bien ne peut être meublé et le rend avec 
   await expect(valeurCarte(page)).toBeVisible();
   await expect(ligne(page)).toContainText('Prudent');
   await ligne(page).click();
-  await expect(feuille.getByRole('button', { name: 'Rétablir les valeurs par défaut' })).toHaveCount(0);
+  await expect(feuille.getByRole('button', { name: 'Rétablir les valeurs du profil' })).toHaveCount(0);
   await feuille.getByRole('button', { name: /^Paramètres avancés/ }).click();
   await expect(feuille.getByRole('textbox', { name: 'Vacance locative' })).toBeVisible();
   await expect(mobilier).toHaveCount(0);

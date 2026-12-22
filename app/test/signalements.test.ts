@@ -8,7 +8,7 @@ import { SAISIE_ESSENTIELLE } from './exemples';
 
 const rendre = (signalements: Signalements) =>
   renderToStaticMarkup(
-    createElement(OuvrirSynthese, { value: () => undefined }, createElement(Saisie, { saisie: SAISIE_ESSENTIELLE, erreurs: [], signalements, anneeDepart: 2027, ongletInitial: 'residence', cibleInitiale: null, onSaisie: () => undefined })),
+    createElement(OuvrirSynthese, { value: () => undefined }, createElement(Saisie, { saisie: SAISIE_ESSENTIELLE, erreurs: [], signalements, anneeDepart: 2027, ongletInitial: 'residence', cibleInitiale: null, onSaisie: () => undefined, onParcours: () => undefined })),
   );
 
 describe('chiffre signalé dans les paramètres avancés', () => {

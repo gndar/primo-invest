@@ -2,12 +2,14 @@ import { useId, useState } from 'react';
 import { valeurEffective, type Champ } from '../saisie/champs';
 import { valeurAffichee } from '../saisie/controle';
 import { derivesDuLogement, questions } from '../saisie/parcours';
-import type { Saisie } from '../saisie/saisie';
+import { estVide, type Saisie } from '../saisie/saisie';
 import type { Erreur } from '../saisie/verifier';
 import { Icon } from '../ui/Icon';
 import { PourLecteurEcran } from '../ui/PourLecteurEcran';
+import { FocusSurTitre, TitreEcran } from '../ui/TitreEcran';
 import styles from './Parcours.module.css';
 import { useBrouillon } from './useBrouillon';
+import { useVideDepuisLOuverture } from './useVideDepuisLOuverture';
 
 type Proprietes = {
   champ: Champ;
@@ -20,6 +22,30 @@ type Proprietes = {
   onRetour: (() => void) | null;
   onQuitter: () => void;
 };
+
+function Quitter({ onQuitter }: { onQuitter: () => void }) {
+  return (
+    <button type="button" className={styles.quitter} onClick={onQuitter}>
+      Quitter<PourLecteurEcran> le parcours</PourLecteurEcran>
+    </button>
+  );
+}
+
+function Bienvenue({ onCommencer, onQuitter }: { onCommencer: () => void; onQuitter: () => void }) {
+  return (
+    <div className={styles.question}>
+      <div className={styles.avancement}>
+        <Quitter onQuitter={onQuitter} />
+      </div>
+      <TitreEcran className={styles.titre}>Bienvenue</TitreEcran>
+      <p className={styles.presentation}>Primo Invest vous aide à faire les meilleurs choix pour vos premiers investissements immobiliers.</p>
+      <p className={styles.precision}>Vos données restent sur votre appareil.</p>
+      <button type="button" className={styles.continuer} onClick={onCommencer}>
+        Commencer
+      </button>
+    </div>
+  );
+}
 
 function Question({ champ, rang, total, saisie, erreur, onSaisie, onSuivant, onRetour, onQuitter }: Proprietes) {
   const id = useId();
@@ -46,11 +72,9 @@ function Question({ champ, rang, total, saisie, erreur, onSaisie, onSuivant, onR
         <span className={styles.meta}>
           {rang}/{total}
         </span>
-        <button type="button" className={styles.quitter} onClick={onQuitter}>
-          Quitter<PourLecteurEcran> le parcours</PourLecteurEcran>
-        </button>
+        <Quitter onQuitter={onQuitter} />
       </div>
-      <h1 className={styles.titre}>{champ.type === 'choix' ? <span id={id}>{champ.question}</span> : <label htmlFor={id}>{champ.question}</label>}</h1>
+      <TitreEcran className={styles.titre}>{champ.type === 'choix' ? <span id={id}>{champ.question}</span> : <label htmlFor={id}>{champ.question}</label>}</TitreEcran>
       {champ.aide.length > 0 && (
         <ul className={styles.aide}>
           {champ.aide.map((x) => (
@@ -111,7 +135,9 @@ function Question({ champ, rang, total, saisie, erreur, onSaisie, onSuivant, onR
   );
 }
 
-export function Parcours({ saisie, erreurs, onSaisie, onTerminer, onQuitter }: { saisie: Saisie; erreurs: readonly Erreur[]; onSaisie: (s: Saisie) => void; onTerminer: () => void; onQuitter: () => void }) {
+type Etapes = { saisie: Saisie; erreurs: readonly Erreur[]; onSaisie: (s: Saisie) => void; onTerminer: () => void; onQuitter: () => void };
+
+function Questions({ saisie, erreurs, onSaisie, onTerminer, onQuitter }: Etapes) {
   const suite = questions(saisie);
   const [rang, setRang] = useState(() => Math.max(0, suite.findIndex((c) => c.valeur(saisie) === null)));
   const i = Math.min(rang, suite.length - 1);
@@ -134,5 +160,16 @@ export function Parcours({ saisie, erreurs, onSaisie, onTerminer, onQuitter }: {
       onRetour={i === 0 ? null : () => aller(i - 1)}
       onQuitter={onQuitter}
     />
+  );
+}
+
+export function Parcours(etapes: Etapes) {
+  const accueil = useVideDepuisLOuverture(estVide(etapes.saisie));
+  const [commence, setCommence] = useState(false);
+  if (accueil && !commence) return <Bienvenue onCommencer={() => setCommence(true)} onQuitter={etapes.onQuitter} />;
+  return (
+    <FocusSurTitre value={true}>
+      <Questions {...etapes} />
+    </FocusSurTitre>
   );
 }

@@ -209,8 +209,8 @@ export function manifest(): string {
     {
       id: '/',
       lang: 'fr',
-      name: 'Primo-invest',
-      short_name: 'Primo-invest',
+      name: 'Primo Invest',
+      short_name: 'Primo Invest',
       start_url: '/',
       scope: '/',
       display: 'standalone',

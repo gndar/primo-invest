@@ -13,6 +13,13 @@ for (const tab of ['Synthèse', 'Retraite', 'Saisie']) {
   });
 }
 
+test('capture de la page de bienvenue @largeurs', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bienvenue');
+  await expect(page).toHaveScreenshot('Bienvenue.png');
+});
+
 test('capture de l’onglet Scénarios @largeurs', async ({ page }) => {
   await remplirParcours(page);
   await onglet(page, 'Scénarios').click();
@@ -79,8 +86,18 @@ test('capture de la feuille Hypothèses de marché personnalisée @largeurs', as
   const feuille = page.getByRole('dialog', { name: 'Hypothèses de marché' });
   await feuille.getByRole('textbox', { name: 'Rendement de la bourse' }).fill('9');
   await feuille.getByRole('combobox', { name: 'Type' }).selectOption('Krach');
-  await expect(feuille.getByRole('button', { name: 'Rétablir les valeurs par défaut' })).toBeVisible();
+  await expect(feuille.getByRole('button', { name: 'Rétablir les valeurs du profil' })).toBeVisible();
   await expect(page).toHaveScreenshot('Hypothèses-personnalisées.png');
+});
+
+test('capture de la feuille Hypothèses de marché avec un autre profil seulement choisi @largeurs', async ({ page }) => {
+  await ouvrirOnglet(page, 'Synthèse');
+  await page.getByRole('button', { name: /^Hypothèses de marché/ }).click();
+  const feuille = page.getByRole('dialog', { name: 'Hypothèses de marché' });
+  await animationsFinies(page);
+  await feuille.getByRole('radio', { name: 'Pessimiste' }).check();
+  await expect(feuille.getByRole('heading', { level: 3, name: 'Pessimiste', exact: true })).toBeVisible();
+  await expect(page).toHaveScreenshot('Hypothèses-Pessimiste.png');
 });
 
 test('capture des événements sur le graphique de la Synthèse @largeurs', async ({ page }) => {

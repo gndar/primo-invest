@@ -8,7 +8,7 @@ import { retablir } from '../src/saisie/propositions';
 import { ajouterLocatif, SAISIE_VIDE, type Locatif, type Saisie, type Valeur } from '../src/saisie/saisie';
 import { calculer } from '../src/saisie/simulation';
 import { verifier } from '../src/saisie/verifier';
-import { avancesModifies, changerProfil, estParDefaut, marcheDuProfil, profilDe, retablirMarche } from '../src/saisie/marche';
+import { avancesModifies, changerProfil, estRetablissable, marcheDuProfil, profilDe, retablirMarche } from '../src/saisie/marche';
 import { nonProposes } from '../src/synthese/donnees';
 import { SAISIE_COMPLETE, SAISIE_ESSENTIELLE } from './exemples';
 
@@ -27,7 +27,7 @@ const { valeurs } = SAISIE_VIDE.marche;
 const identifiants = (s: Saisie): readonly string[] => [
   ...(['menage', 'residence', 'suivante'] as const).flatMap((g) => Object.keys(s[g]).map((c) => `${g}.${c}`)),
   ...s.locatifs.flatMap((l, i) => Object.keys(l).map((c) => `locatifs.${i}.${c}`)),
-  ...[...Object.keys(valeurs), ...Object.keys(SAISIE_VIDE.marche).filter((c) => !['valeurs', 'evenementsMarche'].includes(c))].map((c) => `marche.${c}`),
+  ...[...Object.keys(valeurs), ...Object.keys(SAISIE_VIDE.marche).filter((c) => !['profil', 'valeurs', 'evenementsMarche'].includes(c))].map((c) => `marche.${c}`),
 ];
 
 const poser = (s: Saisie, id: string, v: Valeur): Saisie => {
@@ -133,13 +133,14 @@ describe('paramètres sans effet', () => {
     const affiche = marcheAffiche(poser(nu, 'marche.mobilier', 8000));
     expect(avancesModifies(affiche)).toEqual([]);
     expect(profilDe(affiche)).toBe('prudent');
-    expect(estParDefaut(affiche)).toBe(true);
+    expect(estRetablissable(affiche)).toBe(false);
     const pessimiste = changerProfil(affiche.marche, 'pessimiste');
     expect(profilDe({ ...affiche, marche: pessimiste })).toBe('pessimiste');
+    expect(estRetablissable({ ...affiche, marche: pessimiste })).toBe(false);
     expect(pessimiste.mobilier).toBe(8000);
     const modifiee = { ...affiche, marche: { ...pessimiste, vacance: 0.2, evenementsMarche: [{ type: 'krach' as const, annee: 2030, ...TAUX_KRACH }] } };
     expect(avancesModifies(modifiee)).toEqual(['vacance']);
-    expect(retablirMarche(modifiee)).toEqual({ ...marcheDuProfil('prudent'), mobilier: 8000 });
+    expect(retablirMarche(modifiee)).toEqual({ ...marcheDuProfil('pessimiste'), mobilier: 8000 });
   });
 
   it('compte le mobilier modifié dès qu’il est affiché', () => {
@@ -155,14 +156,14 @@ describe('paramètres sans effet', () => {
     const cles = identifiants(nu).filter((id) => id.startsWith('marche.'));
     const modifications = fc.uniqueArray(fc.tuple(fc.constantFrom(...cles), valeur), { selector: ([id]) => id });
     await fc.assert(
-      fc.property(fc.constantFrom(...CHOIX), modifications, evenements, (choix, modifiees, evenementsMarche) => {
-        const modele = saisieDe(choix, MONTANTS[0]!);
+      fc.property(fc.constantFrom(...CHOIX), fc.constantFrom('pessimiste', 'prudent', 'favorable'), modifications, evenements, (choix, profil, modifiees, evenementsMarche) => {
+        const modele: Saisie = { ...saisieDe(choix, MONTANTS[0]!), marche: marcheDuProfil(profil) };
         const s = modifiees.reduce((x, [id, v]) => poser(x, id, v), { ...modele, marche: { ...modele.marche, evenementsMarche } });
         const marche = retablirMarche(marcheAffiche(s));
         const retablie = { ...s, marche };
         const gardees = modifiees.filter(([id]) => !affiches(retablie).has(id));
         expect(retablie).toEqual(gardees.reduce((x, [id, v]) => poser(x, id, v), modele));
-        expect(estParDefaut(marcheAffiche(retablie))).toBe(true);
+        expect(estRetablissable(marcheAffiche(retablie))).toBe(false);
         expect(retablirMarche(marcheAffiche(retablie))).toEqual(marche);
       }),
     );

@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import type { BrowserContext, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { debordement, textesSous12px } from './outils';
-import { onglet, remplirParcours, remplirSaisie, repondre, section } from './remplir';
+import { commencer, onglet, remplirParcours, remplirSaisie, repondre, section } from './remplir';
 
 const CLE = 'primo-invest.saisie';
 
@@ -64,7 +64,7 @@ test('retrouve la saisie complète à l’ouverture suivante', async ({ page }) 
 });
 
 test('conserve une saisie incomplète et reprend le parcours où il s’est arrêté', async ({ page }) => {
-  await page.goto('/');
+  await commencer(page);
   await repondre(page, 1, ['choix', 'Une personne']);
   await repondre(page, 2, ['nombre', '41']);
   await page.reload();
@@ -95,7 +95,7 @@ test('partage par la feuille de partage quand elle existe', async ({ page }) => 
   await ouvrirPartage(page);
   await page.getByRole('button', { name: 'Partager le lien' }).click();
   const partage = await page.evaluate(() => (window as unknown as { partage: Partage }).partage);
-  expect(partage.title).toBe('Primo-invest');
+  expect(partage.title).toBe('Primo Invest');
   expect(partage.url).toMatch(/^http:\/\/localhost:\d+\/#simulation=[\w-]+$/);
   await expect(page.getByRole('status')).toHaveText('');
 });
@@ -138,6 +138,30 @@ test('demande l’accord avant de remplacer la saisie de l’appareil, applicati
   await expect(page.getByRole('button', { name: 'Garder ma saisie' })).toHaveCount(0);
 });
 
+test('garde le profil choisi pour « Rétablir » après un rechargement et dans un lien partagé', async ({ page, context }) => {
+  await remplirParcours(page);
+  await onglet(page, 'Saisie').click();
+  await section(page, 'Marché').check();
+  await page.getByRole('radio', { name: 'Favorable' }).check();
+  await page.getByRole('textbox', { name: 'Rendement de la bourse' }).fill('4');
+  await page.getByRole('textbox', { name: 'Inflation' }).fill('2,5');
+  await page.reload();
+  const lien = await copierLien(page);
+  await page.keyboard.press('Escape');
+  const { page: autre, fermer } = await nouvelAppareil(context);
+  await autre.goto(lien);
+  for (const p of [page, autre]) {
+    await onglet(p, 'Saisie').click();
+    await section(p, 'Marché').check();
+    await expect(p.getByRole('heading', { level: 3, name: 'Personnalisé', exact: true })).toBeVisible();
+    await p.getByRole('button', { name: 'Rétablir les valeurs du profil' }).click();
+    await expect(p.getByRole('radio', { name: 'Favorable' })).toBeChecked();
+    await expect(p.getByRole('textbox', { name: 'Rendement de la bourse' })).toHaveValue('7');
+    await expect(p.getByRole('textbox', { name: 'Inflation' })).toHaveValue('1,5');
+  }
+  await fermer();
+});
+
 test('refuse un lien abîmé sans toucher à la saisie', async ({ page }) => {
   await remplirParcours(page);
   const lien = await copierLien(page);
@@ -155,16 +179,16 @@ test('refuse un lien abîmé sans toucher à la saisie', async ({ page }) => {
 });
 
 test('refuse une saisie conservée illisible et ne l’efface que sur demande', async ({ page }) => {
-  const futur = '{"version":4,"saisie":{}}';
+  const futur = '{"version":5,"saisie":{}}';
   const stocke = () => page.evaluate((c) => localStorage.getItem(c), CLE);
   await page.goto('/');
   await page.evaluate(([c, v]) => localStorage.setItem(c!, v!), [CLE, futur]);
   await page.reload();
   await expect(titre(page)).toHaveText('Saisie conservée illisible');
-  await expect(page.getByRole('alert')).toHaveText('Version 4 inconnue, cette application lit la version 3.');
+  await expect(page.getByRole('alert')).toHaveText('Version 5 inconnue, cette application lit la version 4.');
   expect(await stocke()).toBe(futur);
   await page.getByRole('button', { name: 'Effacer et recommencer' }).click();
-  await expect(titre(page)).toHaveText(/^Combien êtes-vous/);
+  await expect(titre(page)).toHaveText('Bienvenue');
   expect(await stocke()).toBeNull();
 });
 
@@ -176,7 +200,8 @@ test('recommence à vide quand la saisie devient illisible application ouverte',
   }, CLE);
   await expect(titre(page)).toHaveText('Saisie conservée illisible');
   await page.getByRole('button', { name: 'Effacer et recommencer' }).click();
-  await expect(titre(page)).toHaveText(/^Combien êtes-vous/);
+  await expect(titre(page)).toHaveText('Bienvenue');
+  await page.getByRole('button', { name: 'Commencer' }).click();
   await expect(page.getByRole('button', { name: 'Deux personnes' })).toHaveAttribute('aria-pressed', 'false');
   await page.getByRole('button', { name: 'Quitter le parcours' }).click();
   await expect(page.locator('[data-valeur]')).toHaveCount(0);
@@ -220,7 +245,7 @@ test('garde une saisie illisible tant que le remplacement par un lien n’est pa
   await page.goto(`/${lien}`);
   await page.getByRole('button', { name: 'Remplacer ma saisie' }).click();
   await expect(page.getByRole('list', { name: 'À corriger' })).toContainText('Personnes');
-  expect(await stocke()).toContain('"version":3');
+  expect(await stocke()).toContain('"version":4');
 });
 
 test('signale que la saisie n’est pas conservée', async ({ page }) => {
@@ -244,7 +269,7 @@ test('signale un stockage interdit dès l’ouverture', async ({ page }) => {
   );
   await page.goto('/');
   await expect(page.getByRole('alert')).toHaveText('Votre saisie n’est pas conservée sur cet appareil\u202f: stockage indisponible dans ce navigateur.');
-  await expect(titre(page)).toHaveText(/^Combien êtes-vous/);
+  await expect(titre(page)).toHaveText('Bienvenue');
 });
 
 test('suit la saisie changée dans une autre fenêtre', async ({ page, context }) => {
@@ -253,6 +278,43 @@ test('suit la saisie changée dans une autre fenêtre', async ({ page, context }
   await autre.goto('/');
   await modifierEpargne(autre, '90000');
   await verifierEpargne(page, '90\u202f000');
+});
+
+test('quitte la page de bienvenue quand une autre fenêtre enregistre une réponse', async ({ page, context }) => {
+  await page.goto('/');
+  await expect(titre(page)).toHaveText('Bienvenue');
+  const autre = await context.newPage();
+  await commencer(autre);
+  await repondre(autre, 1, ['choix', 'Une personne']);
+  await expect(page.getByText('2/10')).toBeVisible();
+});
+
+test('ne revient pas à la page de bienvenue quand une autre fenêtre vide la saisie pendant le parcours', async ({ page, context }) => {
+  await page.goto('/');
+  const autre = await context.newPage();
+  await autre.goto('/');
+  await autre.getByRole('button', { name: 'Quitter le parcours' }).click();
+  const age = autre.getByRole('region', { name: 'Ménage' }).getByRole('textbox', { name: /^Âge/ });
+  await age.fill('41');
+  await expect(page.getByText('1/10')).toBeVisible();
+  const question = await titre(page).innerText();
+  await age.fill('');
+  await expect(titre(page)).toHaveText(question);
+  await page.getByRole('button', { name: 'Une personne' }).click();
+  await expect(page.getByRole('textbox')).toHaveValue('');
+});
+
+test('ouvre un lien sans demander d’accord quand la saisie conservée a été vidée', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Quitter le parcours' }).click();
+  const age = page.getByRole('region', { name: 'Ménage' }).getByRole('textbox', { name: /^Âge/ });
+  await age.fill('41');
+  await age.fill('');
+  expect(await page.evaluate((c) => localStorage.getItem(c), CLE)).not.toBeNull();
+  await page.goto('about:blank');
+  await page.goto(`/${readFileSync(new URL('../test/fixtures/partage/v4.txt', import.meta.url), 'utf8').trim()}`);
+  await expect(titre(page)).toHaveText('Synthèse');
+  await expect(page.getByRole('list', { name: 'À corriger' })).toContainText('Personnes');
 });
 
 test('ouvre un lien hors connexion', async ({ page, context }) => {
@@ -291,7 +353,7 @@ test('ne transmet la saisie dans aucune requête', async ({ page, context, baseU
   });
   page.on('websocket', (w) => ailleurs.push(w.url()));
 
-  await page.goto(origine);
+  await commencer(page, origine);
   for (const [i, r] of (['Une personne', '43', '4321', '30%', '612345', '12345', '2109', '1987', 'Lyon', '57'] as const).entries()) await repondre(page, i + 1, [/^\d+$/.test(r) ? 'nombre' : 'choix', r]);
   await expect(page.locator('svg.recharts-surface').first()).toBeVisible();
   const lien = await copierLien(page);
