@@ -62,20 +62,24 @@ const PREVUS = ETAPES.flatMap(({ nom, ecrans }) => ecrans.map((e) => ({ ...e, et
 
 export type Ecran = { readonly position: number; readonly etape: string; readonly questions: readonly Champ[]; readonly derives: readonly Champ[]; readonly decrit: readonly Condition[]; readonly projets: boolean };
 
-const estPosee = (s: Saisie, c: Champ) => c.essentiel || c.proposition(c.ecrire(s, null)) === null;
+type Suite = { readonly saisie: Saisie; readonly anneeDepart: number; readonly ouverte?: number };
 
-export function ecrans(s: Saisie): readonly Ecran[] {
+function suiteDesEcrans({ saisie: s, anneeDepart, ouverte }: Suite): readonly Ecran[] {
   const champs = new Map([...champsDe(s), LOCATIF_PREVU].map((c) => [c.id, c]));
+  let erreurs: readonly Erreur[] | null = null;
+  const estRefusee = (c: Champ) => c.valeur(s) !== null && refusDe((erreurs ??= verifier(s, anneeDepart)), c) !== null;
   const lire = (ids: readonly IdChamp[]) => ids.flatMap((id) => champs.get(id) ?? []);
   const estRemplie = (decrit: readonly Condition[]) => decrit.length === 0 || decrit.some((c) => champs.get(c)?.valeur(s) === OUI);
   const estConnue = (c: Champ) => {
     const v = c.valeur(s);
     return v !== null && refus(c, v) === null;
   };
+  const estADemander = (c: Champ) => c.essentiel || c.proposition(c.ecrire(s, null)) === null || estRefusee(c);
   const dejaPosees = new Set<IdChamp>();
   const suite: Ecran[] = [];
   for (const { position, etape, questions: prevues, derives = [], decrit = [], projets = false, requiert = [] } of PREVUS) {
-    const posees = estRemplie(decrit) && lire(requiert).every(estConnue) ? lire(prevues).filter((c) => !dejaPosees.has(c.id) && estPosee(s, c)) : [];
+    const possible = estRemplie(decrit) && lire(requiert).every(estConnue);
+    const posees = possible ? lire(prevues).filter((c) => !dejaPosees.has(c.id) && (position === ouverte || estADemander(c))) : [];
     if (posees.length === 0) continue;
     for (const c of posees) dejaPosees.add(c.id);
     suite.push({ position, etape, questions: posees, derives: lire(derives), decrit, projets });
@@ -83,28 +87,31 @@ export function ecrans(s: Saisie): readonly Ecran[] {
   return suite;
 }
 
-export const questions = (s: Saisie): readonly Champ[] => ecrans(s).flatMap((e) => e.questions);
+export const ecrans = (saisie: Saisie, anneeDepart: number) => suiteDesEcrans({ saisie, anneeDepart });
+
+export const questions = (s: Saisie, anneeDepart: number): readonly Champ[] => ecrans(s, anneeDepart).flatMap((e) => e.questions);
 
 const existant = (e: Ecran | undefined): Ecran => {
   if (!e) throw new Error('parcours sans question');
   return e;
 };
 
-export function premierIncomplet(s: Saisie): Ecran {
-  const suite = ecrans(s);
-  return existant(suite.find((e) => e.questions.some((c) => c.valeur(s) === null)) ?? suite[0]);
+export function premierIncomplet(s: Saisie, anneeDepart: number): Ecran {
+  const suite = ecrans(s, anneeDepart);
+  const erreurs = verifier(s, anneeDepart);
+  return existant(suite.find((e) => e.questions.some((c) => c.valeur(s) === null || refusDe(erreurs, c) !== null)) ?? suite[0]);
 }
 
 export type Etat = { readonly ecran: Ecran; readonly rang: number; readonly total: number; readonly precedent: Ecran | null };
 
-export function etatDuParcours(s: Saisie, position: number): Etat {
-  const suite = ecrans(s);
+export function etatDuParcours(saisie: Saisie, position: number, anneeDepart: number): Etat {
+  const suite = suiteDesEcrans({ saisie, anneeDepart, ouverte: position });
   const ecran = existant(suite.find((e) => e.position >= position) ?? suite.at(-1));
   const index = suite.indexOf(ecran);
   return { ecran, rang: index + 1, total: suite.length, precedent: suite[index - 1] ?? null };
 }
 
-export const ecranSuivant = (s: Saisie, position: number): Ecran | null => ecrans(s).find((e) => e.position > position) ?? null;
+export const ecranSuivant = (s: Saisie, position: number, anneeDepart: number): Ecran | null => ecrans(s, anneeDepart).find((e) => e.position > position) ?? null;
 
 export const refusDe = (erreurs: readonly Erreur[], c: Champ): string | null => erreurs.find((e) => e.id === c.id && !e.manquant)?.message ?? null;
 
@@ -125,7 +132,7 @@ export function repondre({ conservee }: Reponses, s: Saisie, anneeDepart: number
   const [bien = null] = biensLocatifs(s);
   if (bien === null || biensLocatifs(conservee).length > 0) return { conservee: s, bienEnAttente: null };
   const erreurs = verifier(s, anneeDepart);
-  const estDecrit = ecrans(s)
+  const estDecrit = ecrans(s, anneeDepart)
     .filter((e) => e.decrit.includes('locatifs.prevu'))
     .every((e) => estAccepte(s, e, erreurs));
   return estDecrit ? { conservee: s, bienEnAttente: null } : { conservee: { ...s, locatifs: null }, bienEnAttente: bien };

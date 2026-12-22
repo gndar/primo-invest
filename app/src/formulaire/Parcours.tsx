@@ -225,17 +225,17 @@ function EcranDeQuestions({ etat: { ecran, rang, total, precedent }, saisie, err
 function Questions({ saisie: conservee, anneeDepart, onSaisie, onTerminer, onQuitter }: Proprietes) {
   const [bienEnAttente, setBienEnAttente] = useState<Reponses['bienEnAttente']>(null);
   const [aConfirmer, setAConfirmer] = useState(false);
-  const [position, setPosition] = useState(() => premierIncomplet(conservee).position);
+  const [position, setPosition] = useState(() => premierIncomplet(conservee, anneeDepart).position);
   const saisie = useMemo(() => saisieDuParcours({ conservee, bienEnAttente }), [conservee, bienEnAttente]);
   const erreurs = useMemo(() => verifier(saisie, anneeDepart), [saisie, anneeDepart]);
-  const etat = etatDuParcours(saisie, position);
+  const etat = etatDuParcours(saisie, position, anneeDepart);
   const { ecran, precedent } = etat;
   const aller = (e: Ecran) => {
     setPosition(e.position);
     window.scrollTo({ top: 0 });
   };
   const avancer = (s: Saisie) => {
-    const suivant = ecranSuivant(s, ecran.position);
+    const suivant = ecranSuivant(s, ecran.position, anneeDepart);
     if (suivant) aller(suivant);
     else onTerminer();
   };

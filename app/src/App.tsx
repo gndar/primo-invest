@@ -119,7 +119,7 @@ export function App() {
       </div>
     );
   }
-  const guidees = new Set<IdErreur>(questions(saisie).map((c) => c.id));
+  const guidees = new Set<IdErreur>(questions(saisie, anneeDepart).map((c) => c.id));
   const vide = estVide(saisie);
   const aGuider = erreurs.some((e) => e.manquant && guidees.has(e.id));
   const remplir = () => (aGuider ? ouvrirParcours : ouvrirSaisie)(null);

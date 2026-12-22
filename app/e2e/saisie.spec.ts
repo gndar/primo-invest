@@ -273,7 +273,7 @@ test('propose une seule sortie à chaque écran du parcours @largeurs', async ({
 });
 
 for (const [etat, valeur, conservee] of [['vide', '', ''], ['refusée', '5', '5']] as const) {
-  test(`quitte au clavier avec une réponse ${etat}, garde les réponses et reprend au premier écran incomplet`, async ({ page }) => {
+  test(`quitte au clavier avec une réponse ${etat}, garde les réponses et reprend à cet écran`, async ({ page }) => {
     await commencer(page);
     await repondre(page, 1, ['Une personne', '41']);
     await page.getByRole('button', { name: 'Écran précédent' }).click();
@@ -289,7 +289,7 @@ for (const [etat, valeur, conservee] of [['vide', '', ''], ['refusée', '5', '5'
     await expect(page.locator('[data-valeur]')).toHaveCount(0);
     await expect(page.getByText(/^Il manque\u202f: .*Revenu/)).toBeVisible();
     await page.getByRole('button', { name: 'Compléter ma saisie' }).click();
-    await expect(page.getByText(etat === 'vide' ? '1/9' : '2/9')).toBeVisible();
+    await expect(page.getByText('1/9')).toBeVisible();
   });
 }
 
@@ -489,6 +489,36 @@ test('demande à 59 ans l’âge de départ et le placement avant l’âge au d�
   await expect(titre(page)).toHaveText('Synthèse');
   await expect(choixDuGroupe(page)).toBeVisible();
   await expect(page.getByRole('region', { name: 'Meilleur scénario pour 2032' })).toBeVisible();
+});
+
+test('redemande dans le parcours une retraite déjà saisie qu’un départ rend trop proche, et la laisse corriger dès 320px', async ({ page }) => {
+  await commencer(page);
+  await repondre(page, 1, ['Une personne', '54']);
+  await quitter(page).click();
+  await ouvrirSaisie(page, 'Ménage');
+  const menage = region(page, 'Ménage');
+  await menage.getByRole('button', { name: 'Paramètres avancés' }).click();
+  await menage.getByRole('textbox', { name: 'Départ à la retraite' }).fill('55');
+  await menage.getByRole('combobox', { name: 'Placement boursier' }).selectOption('Assurance vie');
+  await reprendre(page).click();
+  for (const [i, r] of [['4000'], ['30%'], ['60000', '10000'], ['1500'], ['Nantes', '50']].entries()) await repondre(page, i + 2, r);
+  await saisir(page, ['Pour vivre ailleurs']);
+  await continuer(page).click();
+  const retraite = question(page, /^À quel âge partirez-vous à la retraite/);
+  await expect(retraite).toBeVisible();
+  await expect(champ(page)).toHaveValue('55');
+  await expect(page.getByRole('alert')).toHaveText('Au moins 2\u00a0ans après votre âge actuel avec un déménagement');
+  await expect(continuer(page)).toBeDisabled();
+  await page.setViewportSize({ width: 320, height: 844 });
+  expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+  await champ(page).fill('');
+  await expect(retraite).toBeVisible();
+  await expect(page.getByText(/âge légal/)).toHaveCount(0);
+  await champ(page).fill('62');
+  await expect(retraite).toBeVisible();
+  await continuer(page).click();
+  await expect(question(page, /^À quel âge partirez-vous vivre ailleurs/)).toBeVisible();
+  await expect(champ(page)).toHaveValue('61');
 });
 
 test('refuse à 69 ans tout projet et dit quoi répondre', async ({ page }) => {

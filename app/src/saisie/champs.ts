@@ -178,7 +178,10 @@ export function champsMenage(s: Saisie): readonly Champ[] {
       essentiel: false,
       entier: true,
       question: q(deux ? 'À quel âge moyen partirez-vous à la retraite' : 'À quel âge partirez-vous à la retraite'),
-      aide: [`L’âge légal, ${REFERENCES.departALaRetraite}\u00a0ans, est trop proche de votre âge pour être proposé${demenage(s) ? ' avec un déménagement' : ''}.`, aidePea],
+      aide: [
+        ...(departALaRetraitePropose(s) === null ? [`L’âge légal, ${REFERENCES.departALaRetraite}\u00a0ans, est trop proche de votre âge pour être proposé${demenage(s) ? ' avec un déménagement' : ''}.`] : []),
+        aidePea,
+      ],
       proposition: departALaRetraitePropose,
     }),
     menage.nombre('duree', 'Durée de la retraite', 'ans', DUREES_RETRAITE.min, DUREES_RETRAITE.max, { essentiel: false, entier: true, proposition: toujours(REFERENCES.dureeRetraite) }),

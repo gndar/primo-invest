@@ -12,7 +12,7 @@ import { regimesAppliques } from '../src/saisie/regimes';
 import { basculer, raisonsChoisies, type Raison } from '../src/saisie/projets';
 import { limitesRetraite, verifier } from '../src/saisie/verifier';
 import { VILLES } from '../src/saisie/villes';
-import { ecrire, SAISIE_COMPLETE, SAISIE_ESSENTIELLE, simulationDe, simulations } from './exemples';
+import { ecrire, LOGEMENT_PLUS_GRAND, SAISIE_COMPLETE, SAISIE_ESSENTIELLE, simulationDe, simulations } from './exemples';
 
 const ANNEE = 2027;
 
@@ -25,26 +25,26 @@ describe('saisie vide', () => {
   const SANS_REPONSE: readonly string[] = ['depart.prevu', 'logementPlusGrand.prevu', 'locatifs.prevu'];
 
   it('ne propose aucune valeur que le parcours demande, sauf de ne pas déménager ni louer', () => {
-    for (const c of questions(SAISIE_VIDE)) expect(valeurEffective(SAISIE_VIDE, c), c.id).toBe(SANS_REPONSE.includes(c.id) ? 'non' : null);
+    for (const c of questions(SAISIE_VIDE, ANNEE)) expect(valeurEffective(SAISIE_VIDE, c), c.id).toBe(SANS_REPONSE.includes(c.id) ? 'non' : null);
   });
 
   it('signale chaque réponse manquante et ne donne aucun résultat', () => {
     const c = calculer(SAISIE_VIDE, ANNEE);
     if (!('erreurs' in c)) throw new Error('résultat inattendu');
     expect(c.erreurs.every((e) => e.manquant)).toBe(true);
-    expect(c.erreurs.map((e) => e.id).sort()).toEqual(questions(SAISIE_VIDE).map((q) => q.id).filter((id) => !SANS_REPONSE.includes(id)).sort());
+    expect(c.erreurs.map((e) => e.id).sort()).toEqual(questions(SAISIE_VIDE, ANNEE).map((q) => q.id).filter((id) => !SANS_REPONSE.includes(id)).sort());
   });
 });
 
 const ouvrir = (conservee: Saisie): Reponses => ({ conservee, bienEnAttente: null });
-const lue = (s: Saisie, id: string) => questions(s).find((c) => c.id === id)?.valeur(s);
+const lue = (s: Saisie, id: string) => questions(s, ANNEE).find((c) => c.id === id)?.valeur(s);
 const taper = (r: Reponses, id: string, v: Valeur) => {
   const s = saisieDuParcours(r);
-  return repondre(r, questions(s).find((c) => c.id === id)!.ecrire(s, v), ANNEE);
+  return repondre(r, questions(s, ANNEE).find((c) => c.id === id)!.ecrire(s, v), ANNEE);
 };
 
 describe('étapes du parcours guidé', () => {
-  const plan = (s: Saisie) => ecrans(s).map((e) => [e.etape, ...e.questions.map((c) => c.id)]);
+  const plan = (s: Saisie) => ecrans(s, ANNEE).map((e) => [e.etape, ...e.questions.map((c) => c.id)]);
 
   it('regroupe les questions en étapes, deux par écran au plus', () => {
     expect(plan(SAISIE_ESSENTIELLE)).toEqual([
@@ -95,27 +95,46 @@ describe('étapes du parcours guidé', () => {
     ['un second revenu manquant', menage({ revenu2: null }), 'menage.revenu1'],
     ['une surface manquante', { ...SAISIE_ESSENTIELLE, logementAAcquerir: { ...SAISIE_ESSENTIELLE.logementAAcquerir, surface: null } }, 'logementAAcquerir.ville'],
   ])('s’ouvre au bon écran avec %s', (_, s, id) => {
-    expect(premierIncomplet(s).questions[0]?.id).toBe(id);
+    expect(premierIncomplet(s, ANNEE).questions[0]?.id).toBe(id);
   });
 
   it('garde sa place quand des écrans apparaissent ou disparaissent', () => {
     const agee = menage({ age: 60, departALaRetraite: 64 });
-    const placement = ecrans(agee).at(-1)!.position;
-    expect(etatDuParcours(agee, placement)).toMatchObject({ rang: 11, total: 11 });
+    const placement = ecrans(agee, ANNEE).at(-1)!.position;
+    expect(etatDuParcours(agee, placement, ANNEE)).toMatchObject({ rang: 11, total: 11 });
     const repondu = menage({ age: 60, departALaRetraite: 64, enveloppe: 'compte-titres' });
-    expect(etatDuParcours(repondu, placement)).toMatchObject({ rang: 10, total: 10, precedent: { etape: 'Retraite' } });
-    expect(etatDuParcours(repondu, placement).precedent?.questions.map((c) => c.id)).toEqual(['menage.pension']);
-    expect(etatDuParcours(SAISIE_ESSENTIELLE, placement)).toMatchObject({ rang: 9, total: 9, ecran: { etape: 'Retraite' } });
+    expect(etatDuParcours(repondu, placement, ANNEE)).toMatchObject({ rang: 10, total: 10, precedent: { etape: 'Retraite' } });
+    expect(etatDuParcours(repondu, placement, ANNEE).precedent?.questions.map((c) => c.id)).toEqual(['menage.pension']);
+    const deuxProjets = { ...SAISIE_COMPLETE, logementPlusGrand: LOGEMENT_PLUS_GRAND };
+    const description = ecrans(deuxProjets, ANNEE).find((e) => e.questions[0]?.id === 'depart.ville')!.position;
+    expect(etatDuParcours(ecrire(deuxProjets, 'depart.prevu', 'non'), description, ANNEE).ecran.questions.map((c) => c.id)).toEqual(['logementPlusGrand.age']);
   });
 
   it('pose toujours la question de l’âge de départ pendant qu’il est tapé', () => {
-    for (const departALaRetraite of [null, 6, 64, 66]) expect(questions(menage({ age: 60, departALaRetraite })).map((c) => c.id), String(departALaRetraite)).toContain('menage.departALaRetraite');
+    for (const departALaRetraite of [null, 6, 64, 66]) expect(questions(menage({ age: 60, departALaRetraite }), ANNEE).map((c) => c.id), String(departALaRetraite)).toContain('menage.departALaRetraite');
+  });
+
+  const TROP_PROCHE = ecrire(menage({ age: 54, departALaRetraite: 55, enveloppe: 'assurance-vie' }), 'depart.prevu', 'oui');
+
+  it('redemande une réponse refusée et s’ouvre sur elle, sans prétendre que l’âge légal est trop proche', () => {
+    const { questions: posees } = premierIncomplet(TROP_PROCHE, ANNEE);
+    expect(posees.map((c) => c.id)).toEqual(['menage.departALaRetraite']);
+    expect(posees[0]!.aide.join(' ')).not.toContain('âge légal');
+    expect(questions(menage({ age: 60 }), ANNEE).find((c) => c.id === 'menage.departALaRetraite')!.aide.join(' ')).toContain('âge légal');
+  });
+
+  it('garde ouverte la question redemandée pendant qu’elle est corrigée, puis ne la pose plus', () => {
+    const { position } = premierIncomplet(TROP_PROCHE, ANNEE);
+    for (const v of [null, 6, 62]) expect(etatDuParcours(ecrire(TROP_PROCHE, 'menage.departALaRetraite', v), position, ANNEE).ecran.questions.map((c) => c.id), String(v)).toEqual(['menage.departALaRetraite']);
+    const corrigee = ecrire(TROP_PROCHE, 'menage.departALaRetraite', 62);
+    expect(ecranSuivant(corrigee, position, ANNEE)?.questions.map((c) => c.id)).toEqual(['depart.age']);
+    expect(questions(corrigee, ANNEE).map((c) => c.id)).not.toContain('menage.departALaRetraite');
   });
 
   it('enchaîne sur l’écran que la réponse vient d’ajouter', () => {
-    const pension = ecrans(SAISIE_ESSENTIELLE).at(-1)!.position;
-    expect(ecranSuivant(SAISIE_ESSENTIELLE, pension)).toBeNull();
-    expect(ecranSuivant(menage({ age: 60 }), pension)?.questions.map((c) => c.id)).toEqual(['menage.departALaRetraite']);
+    const pension = ecrans(SAISIE_ESSENTIELLE, ANNEE).at(-1)!.position;
+    expect(ecranSuivant(SAISIE_ESSENTIELLE, pension, ANNEE)).toBeNull();
+    expect(ecranSuivant(menage({ age: 60 }), pension, ANNEE)?.questions.map((c) => c.id)).toEqual(['menage.departALaRetraite']);
   });
 });
 
@@ -146,7 +165,7 @@ describe('bien locatif du parcours guidé', () => {
   it('garde dans la saisie le bien qu’il a créé, même quand sa surface est vidée, et demande l’accord avant de le retirer', () => {
     const videe = taper(cree, 'locatifs.0.surface', null);
     expect(videe.conservee).toEqual(ajouterLocatif(SANS_LOCATIF, { ville: 'Lyon' }));
-    expect(retireDesBiens(videe.conservee, questions(saisieDuParcours(videe)).find((c) => c.id === 'locatifs.prevu')!.ecrire(saisieDuParcours(videe), 'non'))).toBe(true);
+    expect(retireDesBiens(videe.conservee, questions(saisieDuParcours(videe), ANNEE).find((c) => c.id === 'locatifs.prevu')!.ecrire(saisieDuParcours(videe), 'non'))).toBe(true);
     expect(taper(videe, 'locatifs.0.surface', 40).conservee).toEqual(ajouterLocatif(SANS_LOCATIF, { ville: 'Lyon', surface: 40 }));
   });
 
@@ -174,7 +193,7 @@ describe('bien locatif du parcours guidé', () => {
   it('signale le retrait de biens enregistrés, pas celui d’un bien commencé', () => {
     const non = (r: Reponses) => {
       const s = saisieDuParcours(r);
-      return retireDesBiens(r.conservee, questions(s).find((c) => c.id === 'locatifs.prevu')!.ecrire(s, 'non'));
+      return retireDesBiens(r.conservee, questions(s, ANNEE).find((c) => c.id === 'locatifs.prevu')!.ecrire(s, 'non'));
     };
     expect([ouvrir(SAISIE_COMPLETE), cree, oui, ouvrir(SAISIE_ESSENTIELLE)].map(non)).toEqual([true, true, false, false]);
   });
@@ -182,7 +201,7 @@ describe('bien locatif du parcours guidé', () => {
 
 describe('cotisation foncière dans le parcours guidé', () => {
   const louer = (surface: number) => ['ville', 'surface'].reduce((r, cle) => taper(r, `locatifs.0.${cle}`, cle === 'ville' ? 'Paris' : surface), taper(ouvrir({ ...SAISIE_ESSENTIELLE, locatifs: null }), 'locatifs.prevu', 'oui'));
-  const demandee = (s: Saisie) => questions(s).some((c) => c.id === 'locatifs.0.cfe');
+  const demandee = (s: Saisie) => questions(s, ANNEE).some((c) => c.id === 'locatifs.0.cfe');
 
   it('n’est demandée que si aucune valeur n’est proposée, une fois la ville et la surface connues', () => {
     expect([louer(250), louer(300)].map((r) => demandee(saisieDuParcours(r)))).toEqual([false, true]);
@@ -203,8 +222,8 @@ describe('projets du parcours guidé', () => {
   const SANS_REPONSE: Saisie = { ...SAISIE_ESSENTIELLE, depart: SAISIE_VIDE.depart, logementPlusGrand: SAISIE_VIDE.logementPlusGrand };
   const cocher = (s: Saisie, ...raisons: readonly Raison[]) => raisons.reduce(basculer, s);
   const reponses = (s: Saisie) => PROJETS.map((p) => s[p].prevu);
-  const ouverture = (s: Saisie) => premierIncomplet(s).questions.map((c) => c.id);
-  const plan = (s: Saisie) => ecrans(s).slice(6).map((e) => e.questions.map((c) => c.id).join(' '));
+  const ouverture = (s: Saisie) => premierIncomplet(s, ANNEE).questions.map((c) => c.id);
+  const plan = (s: Saisie) => ecrans(s, ANNEE).slice(6).map((e) => e.questions.map((c) => c.id).join(' '));
   const PROJETS_PREVUS = 'depart.prevu logementPlusGrand.prevu';
 
   it.each<[readonly Raison[], readonly Valeur[], readonly Raison[]]>([
@@ -242,14 +261,14 @@ describe('projets du parcours guidé', () => {
 
   it.each(PROJETS)('accepte la date proposée sans rien taper, et l’enregistre\u202f: %s', (projet) => {
     const s = cocher(SANS_REPONSE, projet);
-    const { ecran } = etatDuParcours(s, ecrans(s).find((e) => e.questions[0]?.id === `${projet}.age`)!.position);
+    const { ecran } = etatDuParcours(s, ecrans(s, ANNEE).find((e) => e.questions[0]?.id === `${projet}.age`)!.position, ANNEE);
     expect(s[projet].age).toBeNull();
     expect(estAccepte(s, ecran, verifier(s, ANNEE))).toBe(true);
     expect(accepter(s, ecran)[projet].age).toBe(59);
   });
 
   it('n’accepte ni une question sans réponse ni un seul « Non » venu de la Saisie, et complète la réponse d’un projet prévu', () => {
-    const question = (s: Saisie) => etatDuParcours(s, ecrans(s).find((e) => e.questions[0]?.id === 'depart.prevu')!.position).ecran;
+    const question = (s: Saisie) => etatDuParcours(s, ecrans(s, ANNEE).find((e) => e.questions[0]?.id === 'depart.prevu')!.position, ANNEE).ecran;
     const acceptee = (s: Saisie) => estAccepte(s, question(s), verifier(s, ANNEE));
     const seul = (projet: Projet, v: Valeur) => ecrire(SANS_REPONSE, `${projet}.prevu`, v);
     expect([SANS_REPONSE, seul('depart', 'non'), seul('logementPlusGrand', 'non')].map(acceptee)).toEqual([false, false, false]);
@@ -320,12 +339,12 @@ describe('parcours guidé, de bout en bout', () => {
     'locatifs.0.cfe': [900],
   });
 
-  function parcourir(depart: Depart, ordonner: Ordonner): Saisie {
+  function parcourir(depart: Depart, ordonner: Ordonner, { reprise, debut }: { readonly reprise: Saisie; readonly debut: number } = { reprise: menage({ enveloppe: depart.enveloppe }, SAISIE_VIDE), debut: 0 }): Saisie {
     const valeurs = souhaits(depart);
-    let r = ouvrir({ ...SAISIE_VIDE, menage: { ...SAISIE_VIDE.menage, enveloppe: depart.enveloppe } });
-    for (let position: number | undefined = 0; position !== undefined; position = ecranSuivant(saisieDuParcours(r), position)?.position) {
+    let r = ouvrir(reprise);
+    for (let position: number | undefined = debut; position !== undefined; position = ecranSuivant(saisieDuParcours(r), position, ANNEE)?.position) {
       const ici = position;
-      const { ecran: ouvert } = etatDuParcours(saisieDuParcours(r), ici);
+      const { ecran: ouvert } = etatDuParcours(saisieDuParcours(r), ici, ANNEE);
       const ids = ouvert.questions.map((c) => c.id);
       const conserver = (s: Saisie) => repondre(r, s, ANNEE);
       const poserLesProjets = (raisons: readonly Raison[]) => conserver(raisons.reduce(basculer, saisieDuParcours(r)));
@@ -341,7 +360,7 @@ describe('parcours guidé, de bout en bout', () => {
       for (const tentative of ouvert.projets ? projets : proposee ? [() => proposee] : ordonner(essais).map(essayer)) {
         const x = tentative();
         const s = saisieDuParcours(x);
-        const { ecran } = etatDuParcours(s, ici);
+        const { ecran } = etatDuParcours(s, ici, ANNEE);
         if (ecran.position !== ici || !estAccepte(s, ecran, verifier(s, ANNEE))) continue;
         acceptee = x;
         break;
@@ -374,6 +393,22 @@ describe('parcours guidé, de bout en bout', () => {
               }
   });
 
+  it('redemande l’âge de départ à la retraite déjà saisi quand un projet le rend trop proche', { timeout: 120000 }, () => {
+    const debut = ecrans(SAISIE_ESSENTIELLE, ANNEE).find((e) => e.projets)!.position;
+    for (const age of AGES)
+      for (const departALaRetraite of entiers(55, 70))
+        for (const enveloppe of PLACEMENTS)
+          for (const projets of CHOIX.filter((c) => c.length > 0)) {
+            if (departALaRetraite < age + (enveloppe === 'pea' ? 5 : 1)) continue;
+            const depart = { age, personnes: '2', projets, locatif: 'non', enveloppe, villes: ['Lyon', 'Paris'], accepteDates: true };
+            const reprise = menage({ age, enveloppe, departALaRetraite });
+            const s = parcourir(depart, AU_PLUS_TOT, { reprise, debut });
+            const cas = JSON.stringify({ ...depart, departALaRetraite });
+            expect(verifier(s, ANNEE), cas).toEqual([]);
+            expect(PROJETS.filter((p) => s[p].prevu === 'oui'), cas).toEqual(age === 69 ? [] : projets);
+          }
+  });
+
   it('finit sans erreur quelles que soient les réponses acceptées', { timeout: 120000 }, async () => {
     const departs = fc.record({ age: fc.constantFrom(...AGES), personnes: fc.constantFrom('1', '2'), projets: fc.constantFrom(...CHOIX), accepteDates: fc.boolean(), locatif: fc.constantFrom('oui', 'non'), enveloppe: fc.constantFrom(...PLACEMENTS), villes: fc.uniqueArray(fc.constantFrom(...Object.keys(VILLES)), { minLength: 2, maxLength: 2 }) });
     await fc.assert(
@@ -393,8 +428,8 @@ describe('parcours guidé, de bout en bout', () => {
 
 describe('ménage', () => {
   it('demande le second revenu à un ménage de deux personnes seulement', () => {
-    expect(questions(menage({ personnes: '1' })).map((c) => c.id)).not.toContain('menage.revenu2');
-    expect(questions(menage({ personnes: '2' })).map((c) => c.id)).toContain('menage.revenu2');
+    expect(questions(menage({ personnes: '1' }), ANNEE).map((c) => c.id)).not.toContain('menage.revenu2');
+    expect(questions(menage({ personnes: '2' }), ANNEE).map((c) => c.id)).toContain('menage.revenu2');
     expect(refus(menage({ revenu2: null }))).toEqual([['menage.revenu2', 'À renseigner']]);
   });
 
@@ -475,7 +510,7 @@ describe('nombres tapés', () => {
 
 describe('valeurs proposées', () => {
   const repondre = (s: Saisie): Saisie => {
-    const question = questions(s).find((c) => c.valeur(s) === null);
+    const question = questions(s, ANNEE).find((c) => c.valeur(s) === null);
     if (!question) return s;
     const reponse = question.id === 'menage.departALaRetraite' ? 70 : question.id === 'menage.enveloppe' ? 'compte-titres' : null;
     if (reponse === null) throw new Error(question.id);
@@ -483,15 +518,15 @@ describe('valeurs proposées', () => {
   };
 
   it('garde 64 ans et le PEA tant qu’ils sont acceptables', () => {
-    expect(questions(menage({ age: 59 })).map((c) => c.id)).toEqual(questions(SAISIE_ESSENTIELLE).map((c) => c.id));
+    expect(questions(menage({ age: 59 }), ANNEE).map((c) => c.id)).toEqual(questions(SAISIE_ESSENTIELLE, ANNEE).map((c) => c.id));
     expect(refus(menage({ age: 59 }))).toEqual([]);
   });
 
   it('demande l’âge de départ à 60 ans, puis le placement si 64 ans est choisi', () => {
-    expect(questions(menage({ age: 60 })).map((c) => c.id)).toContain('menage.departALaRetraite');
+    expect(questions(menage({ age: 60 }), ANNEE).map((c) => c.id)).toContain('menage.departALaRetraite');
     expect(refus(menage({ age: 60 }))).toEqual([['menage.departALaRetraite', 'À renseigner']]);
     expect(refus(menage({ age: 60, departALaRetraite: 65 }))).toEqual([]);
-    expect(questions(menage({ age: 60, departALaRetraite: 64 })).map((c) => c.id)).toContain('menage.enveloppe');
+    expect(questions(menage({ age: 60, departALaRetraite: 64 }), ANNEE).map((c) => c.id)).toContain('menage.enveloppe');
     expect(refus(menage({ age: 60, departALaRetraite: 64 }))).toEqual([['menage.enveloppe', 'À renseigner']]);
   });
 
