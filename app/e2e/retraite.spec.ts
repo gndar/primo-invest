@@ -85,7 +85,7 @@ test('change le mode, l’âge de départ et la durée dans la feuille Mode', as
   await expect(carte(page).locator('[data-valeur]')).not.toHaveText(avant);
   await expect(legendeCapital(page)).toHaveText('Capital restant en 2062');
   await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('button', { name: 'Synthèse' }).click();
-  await expect(page.getByLabel('Horizon')).toHaveValue('2062');
+  await expect(page.getByLabel('Horizon')).toHaveValue('2061');
 });
 
 test('aligne au pixel près les colonnes de la carte, du classement et de la légende @largeurs', async ({ page }) => {

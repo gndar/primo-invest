@@ -17,7 +17,12 @@ export function fenetre(simulation: Simulation) {
   return { debut: anneeDepart, fin: anneeDepart + hypotheses.length - 1 };
 }
 
-export const horizonParDefaut = (simulation: Simulation) => anneeRetraite(simulation) ?? fenetre(simulation).fin;
+export const compteLaRetraite = (simulation: Simulation, annee: number) => annee >= (anneeRetraite(simulation) ?? Infinity);
+
+export function horizonParDefaut(simulation: Simulation): number {
+  const retraite = anneeRetraite(simulation);
+  return retraite === null ? fenetre(simulation).fin : retraite - 1;
+}
 
 export function enAnnee<T extends { readonly annee: number }>(valeurs: readonly T[], annee: number, quoi: string): T {
   const v = valeurs.find((x) => x.annee === annee);
