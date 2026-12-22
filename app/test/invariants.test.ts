@@ -95,3 +95,69 @@ describe('invariants de la simulation', () => {
     );
   });
 });
+
+const reventePuisLocation = fc
+  .record({
+    enveloppe: fc.constantFrom('pea' as const, 'assurance-vie' as const, 'compte-titres' as const),
+    prix: fc.integer({ min: 80_000, max: 600_000 }),
+    partApport: fc.integer({ min: 10, max: 100 }),
+    fraisRevente: taux(0, 1_000),
+    hausses: fc.array(taux(-1_500, 800), { minLength: 10, maxLength: 10 }),
+    inflation: taux(0, 400),
+    rang: fc.integer({ min: 1, max: 9 }),
+    loyerMensuel: fc.integer({ min: 0, max: 2_000 }),
+  })
+  .map(({ enveloppe, prix, partApport, fraisRevente, hausses, inflation, rang, loyerMensuel }) => {
+    const anneeDepart = 2027;
+    const annee = anneeDepart + rang;
+    const bien = { nom: 'T3', prix, taxeFonciere: 1_000, copropriete: 1_200, entretien: 800, assuranceHabitation: 250, fraisRevente, grosTravaux: 0 };
+    const achat = { type: 'acheter' as const, annee: anneeDepart, bien: 'T3', apport: (prix * partApport) / 100, fraisGarantie: 2_000, fraisFormalites: 0, tauxAnnuel: 0.034, dureeMois: 300, assurances: [{ taux: 0.003, quotite: 1 }] };
+    const logement = { loyerMensuel, chargesMensuelles: 80 };
+    const entree = (evenements: Entree['scenarios'][number]['evenements']): Entree => ({
+      anneeDepart,
+      menage: { personnes: 1, trancheMarginale: 0.3, budgetMensuel: 6_000, epargne: 700_000, epargnePrecaution: 0, revenusMensuels: [20_000] },
+      logement,
+      biens: [bien],
+      hypotheses: hausses.map((haussePrixImmobilier) => ({ rendementPlacements: 0, inflation, hausseLoyers: 0, tauxLivret: 0, haussePrixImmobilier })),
+      baremes: BAREMES,
+      scenarios: [{ nom: 'Acheter', enveloppe, evenements }],
+    });
+    return { annee, indice: (1 + inflation) ** rang, garder: entree([achat]), revendre: entree([achat, { type: 'revendre', annee, bien: 'T3' }, { type: 'demenager', annee, logement }]) };
+  });
+
+describe('invariants d’une revente suivie d’une location', () => {
+  const premier = (entree: Entree) => simuler(entree).scenarios[0]!;
+
+  it('sans rendement, le patrimoine ne change l’année de la revente que des versements du ménage', async () => {
+    let faisables = 0;
+    await fc.assert(
+      fc.property(reventePuisLocation, ({ annee, revendre }) => {
+        const s = premier(revendre);
+        if (!s.faisable) return;
+        faisables++;
+        const [avant, apres] = [annee - 1, annee].map((a) => s.trajectoire.find((p) => p.annee === a)!);
+        expect(apres!.courants.immobilier).toBe(0);
+        expect(apres!.courants.netLiquidable).toBeCloseTo(avant!.courants.netLiquidable + apres!.versements, 5);
+      }),
+    );
+    expect(faisables).toBeGreaterThan(20);
+  });
+
+  it('n’est infaisable que si la vente ne rembourse pas le prêt, du montant qui manque', async () => {
+    let manques = 0;
+    await fc.assert(
+      fc.property(reventePuisLocation, ({ annee, indice, garder, revendre }) => {
+        const proprietaire = premier(garder);
+        if (!proprietaire.faisable) return;
+        const net = proprietaire.trajectoire.find((p) => p.annee === annee - 1)!.courants.immobilier;
+        if (Math.abs(net) < 0.01) return;
+        const s = premier(revendre);
+        expect(s.faisable).toBe(net > 0);
+        if (s.faisable) return;
+        manques++;
+        expect(s.raison).toEqual({ code: 'vente-inferieure-au-pret', annee, bien: 'T3', montant: expect.closeTo(-net / indice, 5) });
+      }),
+    );
+    expect(manques).toBeGreaterThan(5);
+  });
+});

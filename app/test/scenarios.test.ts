@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { simuler } from '../src/moteur/simuler';
+import { proposer, type SaisieModeles } from '../src/saisie/modeles';
 import { EXPLICATIONS } from '../src/scenarios/explications';
 import { simulerExemple } from './exemples';
 
@@ -7,6 +8,7 @@ describe('scénarios d’une saisie complète', () => {
   const MODELES_PROPOSES = [
     'Rester locataire',
     'Acheter la résidence principale',
+    'Acheter puis redevenir locataire',
     'Acheter puis louer la résidence principale',
     'Locataire + bien locatif',
     'Louer puis acheter',
@@ -14,7 +16,7 @@ describe('scénarios d’une saisie complète', () => {
     'Résidence principale puis locatif',
   ];
 
-  it.each(['pessimiste', 'prudent', 'favorable'] as const)('donne sept scénarios faisables avec le profil %s', (profil) => {
+  it.each(['pessimiste', 'prudent', 'favorable'] as const)('donne tous les scénarios faisables avec le profil %s', (profil) => {
     const { resultat } = simulerExemple(2027, profil);
     expect(resultat.scenarios.map((s) => [s.nom, s.faisable])).toEqual(MODELES_PROPOSES.map((nom) => [nom, true]));
   });
@@ -36,7 +38,7 @@ describe('scénarios d’une saisie complète', () => {
   });
 
   it('revend la résidence principale et rachète le logement à la retraite au déménagement', () => {
-    for (const s of simulerExemple(2027, 'prudent').resultat.scenarios.filter((x) => !['Rester locataire', 'Locataire + bien locatif', 'Acheter puis louer la résidence principale'].includes(x.nom))) {
+    for (const s of simulerExemple(2027, 'prudent').resultat.scenarios.filter((x) => !['Rester locataire', 'Locataire + bien locatif', 'Acheter puis redevenir locataire', 'Acheter puis louer la résidence principale'].includes(x.nom))) {
       if (!s.faisable) throw new Error(s.nom);
       expect(s.faits.chronologie.filter((e) => e.type === 'revendre' || (e.type === 'acheter' && e.bien !== 'Studio')).map((e) => [e.type, e.annee]).slice(-2), s.nom).toEqual([
         ['revendre', 2035],
@@ -44,6 +46,21 @@ describe('scénarios d’une saisie complète', () => {
       ]);
       expect(s.faits.biens.find((b) => b.bien === 'Logement à la retraite')?.achat.prix, s.nom).toBeGreaterThan(320000);
     }
+  });
+
+  it('fait revendre la résidence principale puis louer le logement à la retraite à « Acheter puis redevenir locataire »', () => {
+    const { resultat } = simulerExemple(2027, 'prudent');
+    const [redevenu, locataire] = ['Acheter puis redevenir locataire', 'Rester locataire'].map((nom) => {
+      const s = resultat.scenarios.find((x) => x.nom === nom);
+      if (!s?.faisable) throw new Error(nom);
+      return s;
+    });
+    expect(redevenu!.faits.chronologie.map((e) => [e.type, e.annee])).toEqual([
+      ['acheter', 2027],
+      ['revendre', 2035],
+      ['demenager', 2035],
+    ]);
+    expect(redevenu!.retraite!.resteAVivre.coutLogement).toBe(locataire!.retraite!.resteAVivre.coutLogement);
   });
 
   it('fait quitter le logement de départ à tous les scénarios l’année du déménagement', () => {
@@ -91,5 +108,46 @@ describe('scénarios d’une saisie complète', () => {
     if (!locataire?.faisable) throw new Error('Rester locataire');
     expect(locataire.retraite?.annee).toBe(2062);
     expect(locataire.retraite?.trajectoire).toHaveLength(20);
+  });
+});
+
+describe('modèle « Acheter puis redevenir locataire »', () => {
+  const NOM = 'Acheter puis redevenir locataire';
+  const { entree } = simulerExemple(2027, 'prudent');
+  const evenementsDe = (nom: string) => entree.scenarios.find((s) => s.nom === nom)!.evenements;
+  const [achat] = evenementsDe(NOM);
+  const depart = evenementsDe('Rester locataire')[0]!;
+  const location = evenementsDe('Acheter puis louer la résidence principale').find((e) => e.type === 'mettre-en-location')!;
+  if (achat?.type !== 'acheter' || depart.type !== 'demenager' || !('logement' in depart)) throw new Error(NOM);
+  const saisie: SaisieModeles = {
+    anneeDepart: 2027,
+    enveloppe: 'pea',
+    residence: { bien: achat.bien, apport: achat.apport!, financement: achat, tauxFutur: achat.tauxAnnuel, anneesAvantAchat: 3 },
+    locatifs: [],
+    demenagement: { annee: depart.annee, logement: depart.logement, location },
+  };
+
+  it('est proposé sans prix d’achat pour le logement à la retraite', () => {
+    const { scenarios, nonProposes } = proposer(saisie, entree);
+    expect(scenarios.map((s) => s.nom)).toContain(NOM);
+    expect(nonProposes).toContainEqual({ nom: 'Acheter la résidence principale', raison: 'sans-bien-equivalent' });
+  });
+
+  it('reste locataire après un retour dans un logement équivalent au départ', () => {
+    const retour = { annee: 2059, logement: entree.logement };
+    const { scenarios } = proposer({ ...saisie, retour }, entree);
+    expect(scenarios.find((s) => s.nom === NOM)?.evenements.slice(1)).toEqual([
+      { type: 'revendre', annee: 2035, bien: achat.bien },
+      { type: 'demenager', annee: 2035, logement: depart.logement },
+      { type: 'demenager', annee: 2059, logement: entree.logement },
+    ]);
+    expect(() => simuler({ ...entree, scenarios })).not.toThrow();
+  });
+
+  it('demande une résidence principale et un déménagement', () => {
+    const raison = ({ residence, demenagement, ...reste }: SaisieModeles, garder: 'residence' | 'demenagement') =>
+      proposer({ ...reste, ...(garder === 'residence' ? { residence: residence! } : { demenagement: demenagement! }) }, entree).nonProposes.find((n) => n.nom === NOM)?.raison;
+    expect(raison(saisie, 'residence')).toBe('sans-demenagement');
+    expect(raison(saisie, 'demenagement')).toBe('sans-residence');
   });
 });

@@ -111,6 +111,18 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
     expect(signalements(simulation).get('menage.budget')).toEqual(textes(simulation));
   });
 
+  it('explique une vente qui ne rembourse pas le prêt et mène au prix du logement à acquérir', () => {
+    const krach: Saisie = { ...SAISIE_COMPLETE, marche: { ...SAISIE_COMPLETE.marche, evenementsMarche: [{ type: 'krach', annee: 2034, rendementPlacements: -0.35, haussePrixImmobilier: -0.4 }] } };
+    const raison = expect.stringMatching(/^En 2035, la revente de votre logement ne remboursera pas le prêt\u202f: il manquera \d+k€$/);
+    expect(lignes(krach)).toContainEqual([raison, 'logementAAcquerir.prix']);
+    expect(signalements(simuler(krach)).get('logementAAcquerir.prix')).toContainEqual(raison);
+  });
+
+  it('ne garde que le plus grand manque d’une vente la même année', () => {
+    const vente = (montant: number): RaisonInfaisabilite => ({ code: 'vente-inferieure-au-pret', annee: 2035, bien: 'Résidence principale', montant });
+    expect(textes(bloquer(vente(1200.1), vente(24_010)))).toEqual(['En 2035, la revente de votre logement ne remboursera pas le prêt\u202f: il manquera 25k€']);
+  });
+
   it('distingue la revente dans l’achat, où la phrase la cite, pas dans le budget', () => {
     const noms = ['Acheter la résidence principale', 'Louer puis acheter', 'Rester locataire'];
     const base = simuler(SAISIE_COMPLETE);

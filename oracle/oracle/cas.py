@@ -225,6 +225,10 @@ ANCIEN = {"nom": "Appartement ancien", "prix": 210000, "taxeFonciere": 1400, "co
 T4 = {"nom": "Appartement T4", "prix": 320000, "taxeFonciere": 1500, "copropriete": 1800, "entretien": 1200, "assuranceHabitation": 300, "fraisRevente": 0.05, "grosTravaux": 0}
 
 
+T3_A_REVENDRE = {**T3, "nom": "Appartement à revendre", "fraisRevente": 0.06, "grosTravaux": 800}
+APPORT_JUSTE = 43250
+
+
 def revendre(annee: int, bien: dict) -> dict:
     return {"type": "revendre", "annee": annee, "bien": bien["nom"]}
 
@@ -1221,6 +1225,64 @@ def tous() -> dict[str, dict]:
                             acheter_plus_tard(T4, 2031, garantie=3000, formalites=1300, assurances=ASSURANCES_COUPLE["assurances"]),
                         ],
                     },
+                ],
+            },
+        ),
+        "chaines/revendre-puis-louer-retraite.json": cas_simulation(
+            "Personne seule de 50 ans : résidence principale en 2027, revente en 2036 avec le prêt en cours, location d'un autre logement et produit net placé, retraite de 2041 à 2052",
+            {
+                "anneeDepart": 2027,
+                "menage": {**menage(budget=2300, epargne=70000, precaution=12000), "revenusMensuels": [4600]},
+                "logement": LOGEMENT,
+                "biens": [T3_A_REVENDRE],
+                "hypotheses": hypotheses_achat(26, immobilier=0.05, baisse={3: -0.04, 8: 0.035}, loyers=0.017),
+                "retraite": retraite(50, 64, 12, "rente", 1900),
+                "scenarios": [
+                    {"nom": "Rester locataire", "enveloppe": "pea", "evenements": [demenager(2036, 1150, 120)]},
+                    *[
+                        {"nom": nom, "enveloppe": enveloppe, "evenements": [acheter(T3_A_REVENDRE, 45000, duree=240), revendre(2036, T3_A_REVENDRE), demenager(2036, 1150, 120)]}
+                        for nom, enveloppe in (
+                            ("Acheter puis redevenir locataire en PEA", "pea"),
+                            ("Acheter puis redevenir locataire en assurance vie", "assurance-vie"),
+                            ("Acheter puis redevenir locataire en compte-titres", "compte-titres"),
+                        )
+                    ],
+                ],
+            },
+        ),
+        "chaines/revendre-puis-louer-capital-preserve.json": cas_simulation(
+            "Couple de 48 ans : résidence principale occupée de 2027 à 2032, revente en 2033 avant 8 ans d'ancienneté, location, capital préservé à la retraite de 2038 à 2049",
+            {
+                "anneeDepart": 2027,
+                "menage": {**MENAGE_CHAINE, "trancheMarginale": 0.11},
+                "logement": {"loyerMensuel": 1100, "chargesMensuelles": 90},
+                "biens": [T3_A_REVENDRE],
+                "hypotheses": hypotheses_achat(23, immobilier=0.03, loyers=0.022, krach={13: 0.01}),
+                "retraite": retraite(48, 59, 12, "capital-preserve", 2700),
+                "scenarios": [
+                    {"nom": "Rester locataire", "enveloppe": "assurance-vie", "evenements": [demenager(2033, 900, 100)]},
+                    *[
+                        {
+                            "nom": f"Acheter puis redevenir locataire en {libelle}",
+                            "enveloppe": enveloppe,
+                            "evenements": [{**acheter(T3_A_REVENDRE, 50000), **ASSURANCES_COUPLE}, revendre(2033, T3_A_REVENDRE), demenager(2033, 900, 100)],
+                        }
+                        for libelle, enveloppe in (("assurance vie", "assurance-vie"), ("PEA", "pea"))
+                    ],
+                ],
+            },
+        ),
+        "chaines/vente-inferieure-au-pret.json": cas_simulation(
+            "Prix en baisse de 2027 à 2029, revente en 2030 puis location : vente inférieure au prêt malgré des placements suffisants, et vente qui couvre tout juste le prêt",
+            {
+                "anneeDepart": 2027,
+                "menage": {**menage(budget=2300, epargne=90000), "revenusMensuels": [4600]},
+                "logement": LOGEMENT,
+                "biens": [T3_A_REVENDRE],
+                "hypotheses": hypotheses_achat(8, baisse={0: -0.05, 1: -0.04, 2: -0.02}),
+                "scenarios": [
+                    {"nom": nom, "enveloppe": "pea", "evenements": [acheter(T3_A_REVENDRE, apport), revendre(2030, T3_A_REVENDRE), demenager(2030, 1050, 90)]}
+                    for nom, apport in (("Vente inférieure au prêt", 30000), ("Vente à peine inférieure au prêt", APPORT_JUSTE - 100), ("Vente à peine supérieure au prêt", APPORT_JUSTE))
                 ],
             },
         ),

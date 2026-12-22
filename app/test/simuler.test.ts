@@ -377,6 +377,7 @@ describe('scénarios chaînés', () => {
   const cinqAns = { ...acheteur, biens: [bien, grand], hypotheses: [0, 1, 2, 3, 4].map(() => acheteur.hypotheses[0]!) };
   const revendre = { type: 'revendre' as const, annee: 2030, bien: 'T3' };
   const racheter = { ...acheterPlusTard(2030), bien: 'T4' };
+  const redevenirLocataire = { type: 'demenager' as const, annee: 2030, logement: valide.logement };
   const scenario = (evenements: Entree['scenarios'][number]['evenements']): Entree => ({ ...cinqAns, scenarios: [{ nom: 'Monter en gamme', enveloppe: 'pea', evenements }] });
 
   it('revend la résidence principale et rachète un bien plus cher la même année', () => {
@@ -386,8 +387,24 @@ describe('scénarios chaînés', () => {
     expect(resultat.trajectoire.at(-1)?.courants.immobilier).toBeGreaterThan(0);
   });
 
-  it('refuse une revente sans rachat la même année', () => {
-    expect(() => simuler(scenario([acheter, revendre]))).toThrow(/revente de « T3 » en 2030 sans rachat d’une résidence principale la même année/);
+  it('refuse une revente sans rachat ni déménagement la même année', () => {
+    const refus = /revente de « T3 » en 2030 sans rachat d’une résidence principale ni déménagement vers un logement loué la même année/;
+    expect(() => simuler(scenario([acheter, revendre]))).toThrow(refus);
+    expect(() => simuler(scenario([acheter, revendre, { ...redevenirLocataire, annee: 2031 }]))).toThrow(refus);
+  });
+
+  it('revend la résidence principale et loue un logement la même année', () => {
+    const [resultat] = simuler(scenario([acheter, revendre, redevenirLocataire])).scenarios;
+    if (!resultat?.faisable) throw new Error('infaisable');
+    expect(resultat.trajectoire.map((p) => p.courants.immobilier > 0)).toEqual([true, true, true, false, false]);
+  });
+
+  it('refuse un rachat de résidence une année qui suit une revente sans rachat', () => {
+    expect(() => simuler(scenario([acheter, revendre, redevenirLocataire, { ...racheter, annee: 2031 }]))).toThrow(/achat de « T4 » en 2031, après une revente sans rachat/);
+  });
+
+  it('refuse un achat locatif l’année d’une revente sans rachat', () => {
+    expect(() => simuler(scenario([acheter, revendre, redevenirLocataire, racheter, { ...louer, bien: 'T4', annee: 2030 }]))).toThrow(/achat de « T4 » en 2030, l’année d’une revente sans rachat/);
   });
 
   it('refuse la revente d’un bien loué', () => {

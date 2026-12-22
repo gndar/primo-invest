@@ -12,6 +12,7 @@ const SCENARIOS = [
   'Investir avant d’habiter',
   'Résidence principale puis locatif',
   'Acheter puis louer la résidence principale',
+  'Acheter puis redevenir locataire',
 ];
 const COURBES_MAX = 3;
 const MONTANT = /^−?\d+(,\d+)?[kM]?€$/;
@@ -236,6 +237,16 @@ test('propose et classe tous les modèles de scénario d’une saisie complète'
   await ouvrir(page);
   await expect(page.getByText(/non proposés|non valides/)).toHaveCount(0);
   await expect(classement(page).getByRole('listitem')).toHaveCount(SCENARIOS.length);
+});
+
+test('détaille la revente et la location de la résidence suivante d’un ménage redevenu locataire', async ({ page }) => {
+  await ouvrir(page);
+  await page.getByRole('button', { name: 'Détail\u202f: Acheter puis redevenir locataire' }).click();
+  const feuille = page.getByRole('dialog', { name: 'Acheter puis redevenir locataire' });
+  for (const texte of ['Achat\u202f: Résidence principale', 'Revente\u202f: Résidence principale', 'Déménagement']) {
+    await expect(feuille.getByText(texte, { exact: true })).toBeVisible();
+  }
+  await expect(feuille.getByRole('heading', { level: 3, name: /^Achat en 2035/ })).toHaveCount(0);
 });
 
 test('détaille la revente de la résidence principale et le rachat d’un bien plus grand', async ({ page }) => {

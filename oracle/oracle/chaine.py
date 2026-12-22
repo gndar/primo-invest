@@ -148,8 +148,11 @@ def valider_chaine(entree: dict, scenario: dict) -> dict:
                 continue
             if loue(nom, y - 1):
                 raise SaisieInvalide("revente d'un bien loué l'année précédente")
-            if not any(a["annee"] == y and a["bien"] in residences and a["bien"] != nom for a in achats):
-                raise SaisieInvalide("revente non suivie d'un achat de résidence la même année")
+            rachat = any(a["annee"] == y and a["bien"] in residences and a["bien"] != nom for a in achats)
+            if not rachat and not any(e["annee"] == y for e in demenagements):
+                raise SaisieInvalide("revente non suivie d'un achat de résidence ou d'un déménagement la même année")
+            if not rachat and any(a["annee"] > y and a["bien"] in residences for a in achats):
+                raise SaisieInvalide("achat de résidence des années après une revente")
             if occupe == nom:
                 occupe = None
         for achat in achats:
@@ -543,6 +546,11 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
                 placements.annee_plafond = plafond
                 placements.verser(epargne - nouveau.faits["apport"], annee)
                 ouverture = i
+            elif produit_revente < 0:
+                vendu = next(d for d in detenus if d.revente == annee)
+                return infaisable(nom, "vente-inferieure-au-pret", annee, vendu.nom, montant=-produit_revente / inflation_passee)
+            else:
+                placements.verser(produit_revente, annee)
 
         occupe = plan["occupants"][annee]
         budget = menage["budgetMensuel"] * inflation_passee
