@@ -16,7 +16,7 @@ Un paramètre que les choix en cours rendent sans effet, quelle que soit la vale
 
 La règle a été désactivée, puis chaque paramètre a été modifié en croisant le nombre de personnes, le déménagement, les régimes fiscaux, l'enveloppe, le mode de la retraite et les événements de marché, chaque fois avec trois jeux de montants et dix valeurs par paramètre. Le résultat comparé est celui des scénarios, sans les paramètres que la chronologie recopie. La liste mesurée est exactement celle du tableau ; enveloppe, mode et événements n'y ajoutent rien.
 
-`app/test/effet.test.ts` refait la mesure à chaque vérification, dans les deux sens : un paramètre masqué ne change aucun résultat, un paramètre affiché peut en changer un. Un paramètre ajouté sans sa condition fait donc échouer le test. Une exception y est écrite pour les paramètres qui attendent leur groupe de scénarios, prévu pour plus tard (ADR 0029). Ils restent affichés sans changer les résultats : tous ceux du logement plus grand et, quand seul un logement plus grand est prévu, ceux de la mise en location du logement à acquérir. La liste est exacte : le test échoue dès qu'un groupe en utilise un, et l'exception est alors à retirer.
+`app/test/effet.test.ts` refait la mesure à chaque vérification, dans les deux sens : un paramètre masqué ne change aucun résultat, un paramètre affiché peut en changer un. Un paramètre ajouté sans sa condition fait donc échouer le test.
 
 ## Conséquences
 

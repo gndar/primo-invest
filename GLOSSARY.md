@@ -123,7 +123,7 @@ Une suite d'événements prête à l'emploi, proposée à l'utilisateur pour con
 _À éviter_ : template, preset
 
 **Groupe de scénarios** :
-Des scénarios comparables entre eux, parce que le ménage y occupe un logement équivalent à chaque date. Un seul est affiché à la fois et deux groupes ne se comparent pas : « Je reste », toujours proposé, « Je pars, je reviens à la retraite » et « Je pars pour de bon », proposés si un départ est prévu.
+Des scénarios comparables entre eux, parce que le ménage y occupe un logement équivalent à chaque date. Un seul est affiché à la fois et deux groupes ne se comparent pas : « Je reste », toujours proposé, « Je pars, je reviens à la retraite » et « Je pars pour de bon », proposés si un départ est prévu, et « Plus-value », proposé si un logement plus grand est prévu.
 _À éviter_ : catégorie, famille, onglet
 
 **Acheter et y vivre** :
@@ -141,6 +141,18 @@ _À éviter_ : acheter puis revendre
 **Acheter, garder et louer mon logement, acheter là-bas** :
 Le scénario où le ménage met son logement en location l'année du départ et en achète un autre là-bas, où il vit jusqu'à la fin de la retraite. Le premier devient le logement gardé.
 _À éviter_ : garder et racheter dans l'interface
+
+**Acheter, revendre, racheter plus grand** :
+Le scénario où le ménage revend son logement l'année où il en achète un plus grand, et y vit jusqu'à la fin de la retraite.
+_À éviter_ : revendre pour monter en gamme
+
+**Acheter, garder et louer mon logement, acheter plus grand** :
+Le scénario où le ménage met son logement en location l'année où il en achète un plus grand, et y vit jusqu'à la fin de la retraite. Le premier devient le logement gardé.
+_À éviter_ : garder et racheter dans l'interface
+
+**Produit net de la revente** :
+Ce qui reste d'une revente après les frais, le prêt remboursé et ses indemnités ; négatif si la vente ne rembourse pas le prêt. Il sert d'apport au logement suivant, avec les placements vendus.
+_À éviter_ : plus-value, gain de la vente
 
 **Retour** :
 Le déménagement qui ramène le ménage, l'année de la retraite, dans son logement ou dans un logement loué équivalent.

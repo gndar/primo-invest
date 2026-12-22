@@ -95,14 +95,6 @@ const essais = ({ type, options, bornes: { min, max }, entier }: Champ | ChampMa
 
 const VALEURS_MASQUEES: readonly Valeur[] = [null, 'illisible', -5, 0, 1, 25, 60000];
 
-const MISE_EN_LOCATION: readonly string[] = ['recuperables', 'assuranceBailleur', 'relocation', 'bail'].map((cle) => `logementAAcquerir.${cle}`);
-const LOCATION: readonly string[] = ['marche.vacance', 'marche.gestion'];
-
-function attendUnGroupe({ projet, regimes }: Choix, id: string): boolean {
-  if (id.startsWith('logementPlusGrand.')) return true;
-  return projet === 'logementPlusGrand' && (MISE_EN_LOCATION.includes(id) || (regimes.length === 0 && LOCATION.includes(id)));
-}
-
 describe('paramètres sans effet', () => {
   it('affiche le mobilier seulement si un bien locatif peut être meublé', () => {
     const presente = (regimes: readonly string[]) => affiches(saisieDe({ nom: '', personnes: '2', projet: 'depart', regimes }, MONTANTS[0]!)).has('marche.mobilier');
@@ -119,7 +111,7 @@ describe('paramètres sans effet', () => {
     }
   });
 
-  it.each(CHOIX)('n’affiche que des paramètres qui peuvent changer un résultat ou qui attendent leur groupe de scénarios\u202f: $nom', (choix) => {
+  it.each(CHOIX)('n’affiche que des paramètres qui peuvent changer un résultat\u202f: $nom', (choix) => {
     const saisies = MONTANTS.map((m) => saisieDe(choix, m));
     const sansEffet = [...affiches(saisies[0]!)].filter(([id]) =>
       saisies.every((s) => {
@@ -128,7 +120,7 @@ describe('paramètres sans effet', () => {
         return essais(c).every((v) => [avant, null].includes(resultats('onglet' in c ? c.ecrire(s, v) : { ...s, marche: c.ecrire(s.marche, v) })));
       }),
     );
-    expect(sansEffet.map(([id]) => id)).toEqual([...affiches(saisies[0]!).keys()].filter((id) => attendUnGroupe(choix, id)));
+    expect(sansEffet.map(([id]) => id)).toEqual([]);
   });
 
   const nu = saisieDe({ nom: '', personnes: '1', projet: null, regimes: ['reel-foncier'] }, MONTANTS[0]!);

@@ -112,6 +112,8 @@ Notations : `I(a)` indice des prix et `L(a)` indice des loyers de l'année `a`, 
 9. **Revente à l'horizon.** Au point de l'année `a`, chaque bien détenu est revendu selon `locatif-nu.md` B.9 et B.10 s'il est loué au 31 décembre de `a`, exonéré sinon. La reprise des imputations des années `a − 2` à `a` est comptée une seule fois pour le foyer, si au moins un bien est loué au 31 décembre de `a`.
 
 10. **Faits.** `faits.biens` décrit chaque bien acheté, revendu compris, dans l'ordre des achats (ceux de l'année de départ dans l'ordre des événements, puis les achats différés par année), avec les faits de location de sa première année louée, ou aucun s'il n'a jamais été loué. Il n'y a pas de `faits.achat` ni de `faits.location` : tout scénario, même sans location, décrit ses achats dans `faits.biens`.
+    - `revente`, pour un bien revendu avant l'horizon (B.2), aucune sinon : l'année `R` ; `prix`, la valeur du bien ; `frais` = valeur × frais de revente ; `capitalRembourse`, le capital restant dû après l'échéance de décembre de `R − 1` ; `indemnites` de remboursement anticipé ; `produitNet` = `prix` − `frais` − `capitalRembourse` − `indemnites`.
+    - `origineApport`, pour un achat différé, aucune pour un achat de l'année de départ dont l'apport est saisi : `placementsVendus`, la valeur liquidative de tous les placements, impôt déduit ; `produitRevente`, le `produitNet` du bien revendu la même année, 0 sans revente ; `replace`, ce que l'achat laisse et qui ouvre des placements neufs. `placementsVendus` + `produitRevente` = `apport` + `replace`.
 
 11. **Suites refusées à la saisie.** Cette note lève les refus de `demenagement.md` B.3 et `lmnp.md` B.1 qui limitent un scénario à un seul achat ou laissent un bien loué nu seul dans son scénario ; les autres restent. S'y ajoutent :
     - une revente sans achat de résidence d'un autre bien ni déménagement vers un logement loué la même année ; un achat de résidence une année qui suit une revente sans rachat ; la revente d'un bien non acheté, loué en `R − 1`, acheté en `R`, déjà revendu ; une revente pendant la retraite ;
@@ -143,6 +145,11 @@ Notations : `I(a)` indice des prix et `L(a)` indice des loyers de l'année `a`, 
     - « Acheter, revendre, racheter là-bas » : achat de la résidence principale l'année de départ ; revente et achat du logement après le départ l'année du départ.
     - « Acheter, garder et louer mon logement, acheter là-bas » : achat de la résidence principale l'année de départ ; mise en location et achat du logement après le départ l'année du départ (B.13).
 
+    Groupe « Plus-value », avec un logement plus grand prévu, avec ou sans départ (suites en B.14) :
+    - « Rester locataire » : déménagement l'année du logement plus grand.
+    - « Acheter, revendre, racheter plus grand » : achat de la résidence principale l'année de départ ; revente et achat du logement plus grand la même année.
+    - « Acheter, garder et louer mon logement, acheter plus grand » : achat de la résidence principale l'année de départ ; mise en location et achat du logement plus grand la même année (B.13).
+
     Si aucune année ne convient, le scénario est simulé à la première année possible et signalé infaisable avec sa raison. Un modèle que la saisie ne permet pas de construire (bien manquant, retraite trop proche) n'est pas simulé et porte sa raison.
 
     Suites sans modèle : revendre au déménagement puis louer le logement d'arrivée (B.3), ou garder la résidence louée pendant la retraite (`demenagement.md` B.10). Le moteur les calcule et l'oracle les couvre ; aucun groupe ne les propose.
@@ -173,8 +180,8 @@ Notations : `I(a)` indice des prix et `L(a)` indice des loyers de l'année `a`, 
 
 1. **Fin de location en foyer (B.8)** : le droit vise le bien qui a produit le déficit ; le simulateur raisonne au niveau du foyer, faute de répartir le déficit entre biens. L'écart n'existe que si un bien cesse d'être loué dans les trois ans d'une imputation pendant qu'un autre reste loué.
 2. **Reprise à l'horizon (B.9)** : une seule fois pour le foyer, pour la même raison.
-3. **Logement équivalent après un rachat** : un ménage qui a revendu puis racheté garde le bien racheté jusqu'à la fin de la retraite. Le moteur refuse un ensemble de scénarios où les autres reviennent au logement de départ (ADR 0004) ; le modèle n'est alors pas proposé. Le rachat pendant la retraite n'est pas modélisé. Le modèle « Revendre pour monter en gamme » est retiré de la v1 : le choix de l'année de revente et la recherche d'une plus-value sont prévus pour plus tard.
-4. **Monter en gamme sans déménagement commun** : une revente suivie d'un rachat plus grand à une date où les autres scénarios ne déménagent pas logerait mieux ce scénario (ADR 0004) ; elle n'est proposée que si le locataire déménage la même année vers un logement équivalent (B.14). Le modèle « Revendre pour monter en gamme » qui l'aurait portée est retiré de la v1 et prévu pour plus tard.
+3. **Logement équivalent après un rachat** : un ménage qui a revendu puis racheté garde le bien racheté jusqu'à la fin de la retraite. Le moteur refuse un ensemble de scénarios où les autres reviennent au logement de départ (ADR 0004) ; le modèle n'est alors pas proposé. Le rachat pendant la retraite n'est pas modélisé. La recherche de l'année de revente la plus intéressante est prévue pour plus tard.
+4. **Monter en gamme sans déménagement commun** : une revente suivie d'un rachat plus grand à une date où les autres scénarios ne déménagent pas logerait mieux ce scénario (ADR 0004) ; elle n'est proposée que si le locataire déménage la même année vers un logement équivalent (B.14). C'est ce que fait le groupe « Plus-value ».
 5. **Vente inférieure au prêt (B.3)** : tous les placements sont liquidés même quand une partie suffirait, comme pour un achat différé (`demenagement.md`, point ouvert 1). Hypothèse prudente.
 6. **Apport d'un achat locatif différé** : toute l'épargne liquidée sert d'apport, comme pour la résidence principale (`demenagement.md` B.8) ; un investisseur garderait souvent une partie placée.
 7. **Majoration après le 31/03/2028** : achats datés au 1er janvier, l'acte de 2028 est réputé majoré.

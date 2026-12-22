@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { animationsFinies, contrastesInsuffisants, debordement, nombreDeLignes } from './outils';
-import { choixDuGroupe, DEFINITIF, onglet, ouvrirOnglet, permettreDeuxPrets, remplirParcours, remplirSaisie, RETOUR, section } from './remplir';
+import { choixDuGroupe, DEFINITIF, onglet, ouvrirOnglet, permettreDeuxPrets, PLUS_VALUE, prevoirPlusGrand, remplirParcours, remplirSaisie, RETOUR, section } from './remplir';
 
 const RESTE = 'Je reste';
 const NOMS_DU_RETOUR = ['Acheter, louer mon logement, puis y revenir', 'Locataire + bien locatif', 'Rester locataire'];
@@ -89,6 +89,48 @@ test('décrit les deux logements et leurs prêts dans le détail', async ({ page
   }
 });
 
+const REVENDRE_PLUS_GRAND = 'Acheter, revendre, racheter plus grand';
+const GARDER_PLUS_GRAND = 'Acheter, garder et louer mon logement, acheter plus grand';
+
+test('propose « Plus-value » dès qu’un logement plus grand est prévu, sans la comparer aux autres groupes', async ({ page }) => {
+  await remplirSaisie(page);
+  await permettreDeuxPrets(page);
+  await prevoirPlusGrand(page);
+  await onglet(page, 'Synthèse').click();
+  await expect(choixDuGroupe(page).getByRole('option')).toHaveText([RESTE, RETOUR, DEFINITIF, PLUS_VALUE]);
+  await choixDuGroupe(page).selectOption(PLUS_VALUE);
+  expect(await noms(page)).toEqual([GARDER_PLUS_GRAND, REVENDRE_PLUS_GRAND, 'Rester locataire']);
+  await onglet(page, 'Saisie').click();
+  await section(page, 'Logement').check();
+  await page.getByRole('combobox', { name: 'Départ prévu' }).selectOption('Non');
+  await onglet(page, 'Synthèse').click();
+  await expect(choixDuGroupe(page).getByRole('option')).toHaveText([RESTE, PLUS_VALUE]);
+  await expect(choixDuGroupe(page)).toHaveValue(PLUS_VALUE);
+});
+
+test('montre dans le détail ce que rapporte la revente et ce qui sert d’apport au logement suivant', async ({ page }) => {
+  await remplirSaisie(page);
+  await prevoirPlusGrand(page);
+  await onglet(page, 'Synthèse').click();
+  await choixDuGroupe(page).selectOption(PLUS_VALUE);
+  await page.getByRole('button', { name: `Détail\u202f: ${REVENDRE_PLUS_GRAND}` }).click();
+  const feuille = page.getByRole('dialog');
+  await expect(feuille.getByRole('heading', { name: /^(Achat|Revente) en/ })).toHaveText(['Achat en 2027\u202f: Résidence principale', 'Revente en 2040\u202f: Résidence principale', 'Achat en 2040\u202f: Logement plus grand']);
+  const lire = async (titre: string) => {
+    const faits = feuille.getByRole('region', { name: titre });
+    const [libelles, valeurs] = await Promise.all([faits.locator('dt').allInnerTexts(), faits.locator('dd').allInnerTexts()]);
+    return new Map(libelles.map((l, i) => [l, Number(valeurs[i]!.replace('\u2212', '-').replace(/[^\d-]/g, ''))]));
+  };
+  const revente = await lire('Revente en 2040\u202f: Résidence principale');
+  expect([...revente.keys()]).toEqual(['Prix de revente', 'Frais de revente', 'Prêt remboursé', 'Indemnités de remboursement anticipé', 'Produit net de la revente']);
+  const [prix, frais, pret, indemnites, produit] = [...revente.values()] as [number, number, number, number, number];
+  expect(Math.abs(prix - frais - pret - indemnites - produit)).toBeLessThanOrEqual(2);
+  const achat = await lire('Achat en 2040\u202f: Logement plus grand');
+  expect(achat.get('Produit net de la revente')).toBe(produit);
+  expect(Math.abs(achat.get('Placements vendus, après impôt')! + produit - achat.get('Apport')! - (achat.get('Épargne replacée') ?? 0))).toBeLessThanOrEqual(2);
+  expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+});
+
 test('se choisit au clavier, avec un focus visible', async ({ page }) => {
   await ouvrirOnglet(page, 'Synthèse');
   const choix = choixDuGroupe(page);
@@ -104,10 +146,12 @@ test('se choisit au clavier, avec un focus visible', async ({ page }) => {
 
 for (const tab of ['Synthèse', 'Retraite']) {
   test(`tient dès 320px dans l’onglet ${tab} @largeurs`, async ({ page }) => {
-    await ouvrirOnglet(page, tab);
+    await remplirSaisie(page);
+    await prevoirPlusGrand(page);
+    await onglet(page, tab).click();
     for (const largeur of [320, page.viewportSize()!.width]) {
       await page.setViewportSize({ width: largeur, height: 844 });
-      for (const groupe of [RETOUR, DEFINITIF, RESTE]) {
+      for (const groupe of [RETOUR, DEFINITIF, PLUS_VALUE, RESTE]) {
         await choixDuGroupe(page).selectOption(groupe);
         await animationsFinies(page);
         expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });

@@ -85,6 +85,13 @@ export async function permettreDeuxPrets(page: Page) {
   await remplir(page.getByRole('region', { name: 'Ménage' }), { 'Premier revenu avant impôt': '4500', 'Budget logement et épargne': '3000' });
 }
 
+export async function prevoirPlusGrand(page: Page) {
+  await section(page, 'Logement').check();
+  const plusGrand = page.getByRole('region', { name: 'Logement plus grand' });
+  await plusGrand.getByRole('combobox', { name: 'Logement plus grand prévu' }).selectOption('Oui');
+  await remplir(plusGrand, { Surface: '90', 'Âge au déménagement': '45', 'Prix d’achat': '350000', 'Loyer du même logement': '1400' });
+}
+
 export async function ouvrirOnglet(page: Page, nom: string) {
   await remplirSaisie(page);
   await onglet(page, nom).click();
@@ -103,5 +110,6 @@ export async function imposerStagnation(page: Page, debut: number, duree: number
 
 export const RETOUR = 'Je pars, je reviens à la retraite';
 export const DEFINITIF = 'Je pars pour de bon';
+export const PLUS_VALUE = 'Plus-value';
 
 export const choixDuGroupe = (page: Page) => page.getByRole('combobox', { name: 'Groupe', exact: true });

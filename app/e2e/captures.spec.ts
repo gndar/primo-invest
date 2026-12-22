@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 import { animationsFinies, positionDeLAnnee } from './outils';
-import { avancer, choixDuGroupe, commencer, DEFINITIF, GROS_MONTANTS, imposerStagnation, onglet, ouvrirOnglet, PARCOURS_SEUL, remplirParcours, repondreAuxEcrans, RETOUR, saisir, section } from './remplir';
+import { avancer, choixDuGroupe, commencer, DEFINITIF, GROS_MONTANTS, imposerStagnation, onglet, ouvrirOnglet, PARCOURS_SEUL, permettreDeuxPrets, PLUS_VALUE, prevoirPlusGrand, remplirParcours, remplirSaisie, repondreAuxEcrans, RETOUR, saisir, section } from './remplir';
 
 test.skip(process.env.PRIMO_CAPTURES !== '1', 'captures comparées seulement dans le conteneur Linux (ADR 0012)');
 
@@ -125,6 +125,30 @@ for (const tab of ['Synthèse', 'Retraite']) {
     await expect(page).toHaveScreenshot(`${tab}-départ-définitif.png`, { fullPage: true });
   });
 }
+
+for (const tab of ['Synthèse', 'Retraite']) {
+  test(`capture du groupe « Plus-value » de l’onglet ${tab} @largeurs`, async ({ page }) => {
+    await remplirSaisie(page);
+    await permettreDeuxPrets(page);
+    await prevoirPlusGrand(page);
+    await onglet(page, tab).click();
+    await choixDuGroupe(page).selectOption(PLUS_VALUE);
+    await animationsFinies(page);
+    await expect(page.locator('svg.recharts-surface').first()).toBeVisible();
+    await expect(page).toHaveScreenshot(`${tab}-plus-value.png`, { fullPage: true });
+  });
+}
+
+test('capture de la revente et de l’apport suivant dans le détail @largeurs', async ({ page }) => {
+  await remplirSaisie(page);
+  await prevoirPlusGrand(page);
+  await onglet(page, 'Synthèse').click();
+  await choixDuGroupe(page).selectOption(PLUS_VALUE);
+  await page.getByRole('button', { name: 'Détail\u202f: Acheter, revendre, racheter plus grand' }).click();
+  const feuille = page.getByRole('dialog');
+  await animationsFinies(page);
+  for (const [nom, titre] of [['revente', /^Revente en 2040/], ['apport', /^Achat en 2040/]] as const) await expect(feuille.getByRole('region', { name: titre })).toHaveScreenshot(`Synthèse-détail-${nom}.png`);
+});
 
 test('capture d’un chiffre signalé dans la Saisie @largeurs', async ({ page }) => {
   await remplirParcours(page);

@@ -114,6 +114,10 @@ export const REVENDRE_ET_RACHETER_LA_BAS = revendreEtRacheter('Acheter, revendre
 
 export const GARDER_ET_RACHETER_LA_BAS = garderEtRacheter('Acheter, garder et louer mon logement, acheter là-bas');
 
+export const REVENDRE_ET_RACHETER_PLUS_GRAND = revendreEtRacheter('Acheter, revendre, racheter plus grand');
+
+export const GARDER_ET_RACHETER_PLUS_GRAND = garderEtRacheter('Acheter, garder et louer mon logement, acheter plus grand');
+
 export const LOCATAIRE_ET_BIEN_LOCATIF = {
   nom: 'Locataire + bien locatif',
   suites: ({ saisie, demenagementsDuLocataire }, nom) => {

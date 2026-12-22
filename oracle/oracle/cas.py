@@ -52,6 +52,9 @@ def a_plat(resultats: list[dict]) -> dict[str, str]:
                 else:
                     attendu[f"{prefixe}.achat.{champ}"] = euros(Decimal(valeur))
             attendu[f"{prefixe}.grosTravaux"] = euros(detenu["grosTravaux"])
+            for groupe in ("revente", "origineApport"):
+                for champ, valeur in (detenu.get(groupe) or {}).items():
+                    attendu[f"{prefixe}.{groupe}.{champ}"] = str(valeur) if champ == "annee" else euros(valeur)
             if detenu.get("location"):
                 attendu[f"{prefixe}.location.regime"] = detenu["location"]["regime"]
                 attendu[f"{prefixe}.location.loyersAnnuels"] = euros(detenu["location"]["loyersAnnuels"])

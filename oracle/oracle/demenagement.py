@@ -134,6 +134,7 @@ def simuler_demenagement(entree: dict, scenario: dict) -> dict:
     disponible = menage["epargne"] - livrets
     ouverture = 0
     financement = None
+    origine_apport = None
     prix_paye = bien["prix"]
     if rang_achat == 0:
         financement = financer(menage, achat, prix_paye, UN, disponible)
@@ -173,6 +174,7 @@ def simuler_demenagement(entree: dict, scenario: dict) -> dict:
             placements = Placements(scenario["enveloppe"], personnes)
             placements.annee_plafond = plafond
             placements.verser(liquidation - financement["faits"]["apport"], annee)
+            origine_apport = {"placementsVendus": liquidation, "produitRevente": ZERO, "replace": liquidation - financement["faits"]["apport"]}
             ouverture = i
             occupe = True
         if annee in plan["logements"]:
@@ -239,4 +241,4 @@ def simuler_demenagement(entree: dict, scenario: dict) -> dict:
 
         retraite, patrimoine = vivre_retraite(entree, placements, livrets, cout_logement, immobilier_retraite, ouverture=ouverture, gros_travaux=lambda i: bien["grosTravaux"] * produit([x["inflation"] for x in hypotheses[:i]]))
         trajectoire.extend(patrimoine)
-    return {"nom": nom, "faisable": True, "retraite": retraite, "trajectoire": trajectoire, "faits": {"anneePlafondPea": placements.annee_plafond, "biens": [{"bien": bien["nom"], "achat": financement["faits"], "location": None, "grosTravaux": bien["grosTravaux"] * produit([x["inflation"] for x in hypotheses[:rang_achat]])}]}}
+    return {"nom": nom, "faisable": True, "retraite": retraite, "trajectoire": trajectoire, "faits": {"anneePlafondPea": placements.annee_plafond, "biens": [{"bien": bien["nom"], "achat": financement["faits"], "location": None, "origineApport": origine_apport, "grosTravaux": bien["grosTravaux"] * produit([x["inflation"] for x in hypotheses[:rang_achat]])}]}}

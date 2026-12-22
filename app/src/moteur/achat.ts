@@ -135,9 +135,14 @@ export class Credit {
     return frais;
   }
 
-  soldeALaVente(bareme: Bareme): number {
+  remboursementALaVente(bareme: Bareme): { readonly capitalRembourse: number; readonly indemnites: number } {
     const crd = this.capitalRestantDu;
     const indemnites = Math.min((crd * this.tauxAnnuel * bareme.moisInteretsIndemnites.valeur) / 12, bareme.plafondIndemnitesCapital.valeur * crd);
-    return crd + indemnites;
+    return { capitalRembourse: crd, indemnites };
+  }
+
+  soldeALaVente(bareme: Bareme): number {
+    const { capitalRembourse, indemnites } = this.remboursementALaVente(bareme);
+    return capitalRembourse + indemnites;
   }
 }

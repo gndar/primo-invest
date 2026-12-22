@@ -36,7 +36,7 @@ describe('projets', () => {
     expect(refus(DEUX_PROJETS)).toEqual([]);
     const sansDepart = ecrire(DEUX_PROJETS, 'depart.prevu', 'non');
     const sansPlusGrand = ecrire(DEUX_PROJETS, 'logementPlusGrand.prevu', 'non');
-    expect([annees(sansDepart), annees(sansPlusGrand)]).toEqual([new Set(), new Set([2040, 2059])]);
+    expect([annees(sansDepart), annees(sansPlusGrand)]).toEqual([new Set([2045]), new Set([2040, 2059])]);
     expect(ecrire(sansDepart, 'depart.prevu', 'oui')).toEqual(DEUX_PROJETS);
     expect(champsLogementPlusGrand(sansDepart).length).toBeGreaterThan(1);
     expect(champsDepart(sansDepart)).toHaveLength(1);

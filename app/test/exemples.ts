@@ -25,6 +25,10 @@ export const SAISIE_COMPLETE: Saisie = ajouterLocatif(
   { nom: 'Studio', ville: 'Moyenne nationale', surface: 25, prix: 150000, loyer: 700, apport: 20000, taxe: 800 },
 );
 
+export const LOGEMENT_PLUS_GRAND: Saisie['logementPlusGrand'] = { ...SAISIE_VIDE.logementPlusGrand, prevu: 'oui', surface: 90, age: 45 };
+
+const avecLogementPlusGrand = (s: Saisie): Saisie => ({ ...s, logementPlusGrand: LOGEMENT_PLUS_GRAND });
+
 export const SAISIE_DEUX_PRETS: Saisie = { ...SAISIE_COMPLETE, menage: { ...SAISIE_COMPLETE.menage, revenu1: 4500, budget: 3000 } };
 
 export const avecTaux = (m: MarcheSaisi, cle: keyof HypothesesMarcheAnnee, v: Valeur): MarcheSaisi => ({ ...m, valeurs: { ...m.valeurs, [cle]: v } });
@@ -50,7 +54,7 @@ export function simulationDe(s: Saisie, anneeDepart: number, groupe: NomGroupe =
 export function simulerExemple(anneeDepart: number, choix: NomProfil | Marche, { retraite, groupe, base = SAISIE_COMPLETE }: { readonly retraite?: ChoixRetraite; readonly groupe?: NomGroupe; readonly base?: Saisie } = {}): Simulation {
   const { menage: m } = base;
   const saisie = {
-    ...base,
+    ...(groupe === 'Plus-value' ? avecLogementPlusGrand(base) : base),
     menage: retraite ? { ...m, mode: retraite.mode, depart: retraite.ageDepart, duree: retraite.duree } : m,
     marche: typeof choix === 'string' ? marcheDuProfil(choix) : choix,
   };

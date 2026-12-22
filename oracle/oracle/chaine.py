@@ -265,6 +265,8 @@ class Detenu:
         self.assurance_annee = ZERO
         self.faits: dict | None = None
         self.faits_location: dict | None = None
+        self.faits_revente: dict | None = None
+        self.origine_apport: dict | None = None
 
     def detenu(self, annee: int) -> bool:
         return self.annee <= annee and (self.revente is None or annee < self.revente)
@@ -531,7 +533,12 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
             produit_revente = ZERO
             for d in detenus:
                 if d.revente == annee:
-                    produit_revente += d.valeur(hypotheses, i - 1) * (UN - d.bien["fraisRevente"]) - d.crd - indemnites(d.crd, d.taux)
+                    valeur_vente = d.valeur(hypotheses, i - 1)
+                    frais_vente = valeur_vente * d.bien["fraisRevente"]
+                    penalites = indemnites(d.crd, d.taux)
+                    net_vendeur = valeur_vente - frais_vente - d.crd - penalites
+                    d.faits_revente = {"annee": annee, "prix": valeur_vente, "frais": frais_vente, "capitalRembourse": d.crd, "indemnites": penalites, "produitNet": net_vendeur}
+                    produit_revente += net_vendeur
             achetes = [d for d in detenus if d.annee == annee]
             if achetes:
                 nouveau = achetes[0]
@@ -549,6 +556,7 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
                 placements = Placements(scenario["enveloppe"], personnes)
                 placements.annee_plafond = plafond
                 placements.verser(epargne - nouveau.faits["apport"], annee)
+                nouveau.origine_apport = {"placementsVendus": liquidation, "produitRevente": produit_revente, "replace": epargne - nouveau.faits["apport"]}
                 ouverture = i
             elif produit_revente < 0:
                 impot_placements_vendus = impot_liquidation(placements, i - ouverture, tranche)
@@ -654,5 +662,5 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
         retraite, patrimoine = vivre_retraite(entree, placements, livrets, cout_logement, lambda i: immobilier_retraite[i], louer_retraite, ouverture, lambda i: sum((d.gros_travaux(depart + i, hypotheses, depart) for d in detenus), ZERO))
         trajectoire.extend(patrimoine)
 
-    faits = {"anneePlafondPea": placements.annee_plafond, "biens": [{"bien": d.nom, "achat": d.faits, "location": d.faits_location, "grosTravaux": d.gros_travaux(d.annee, hypotheses, depart)} for d in detenus]}
+    faits = {"anneePlafondPea": placements.annee_plafond, "biens": [{"bien": d.nom, "achat": d.faits, "location": d.faits_location, "revente": d.faits_revente, "origineApport": d.origine_apport, "grosTravaux": d.gros_travaux(d.annee, hypotheses, depart)} for d in detenus]}
     return {"nom": nom, "faisable": True, "retraite": retraite, "trajectoire": trajectoire, "faits": faits}
