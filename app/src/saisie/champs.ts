@@ -148,7 +148,7 @@ const avecEffet = (s: Saisie, champs: readonly Champ[]) => champs.filter((c) => 
 export function champsMenage(s: Saisie): readonly Champ[] {
   const deux = aDeux(s);
   return avecEffet(s, [
-    menage.choix('personnes', 'Personnes', [{ value: '1', label: 'Une personne' }, { value: '2', label: 'Deux personnes' }], { question: q('Combien êtes-vous à acheter') }),
+    menage.choix('personnes', 'Acheteurs', [{ value: '1', label: 'Une personne' }, { value: '2', label: 'Deux personnes' }], { question: q('Combien êtes-vous à acheter') }),
     menage.nombre('age', deux ? 'Âge moyen' : 'Âge', 'ans', 18, 69, { entier: true, question: deux ? q('Quel âge avez-vous en moyenne') : q('Quel âge avez-vous') }),
     menage.nombre('revenu1', deux ? 'Premier revenu avant impôt' : 'Revenu avant impôt', '€/mois', 0, 50000, {
       question: q('Combien gagnez-vous par mois, net avant impôt'),

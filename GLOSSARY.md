@@ -115,7 +115,7 @@ Une suite d'événements prête à l'emploi, proposée à l'utilisateur pour con
 _À éviter_ : template, preset
 
 **Ménage** :
-La ou les personnes (une ou deux) qui empruntent, occupent la résidence principale et partagent le budget mensuel.
+La ou les personnes (une ou deux) qui achètent et empruntent ensemble, occupent la résidence principale et partagent le budget mensuel ; le champ « Acheteurs » de la Saisie les compte.
 _À éviter_ : foyer, utilisateur, emprunteur
 
 **Résidence principale** :
