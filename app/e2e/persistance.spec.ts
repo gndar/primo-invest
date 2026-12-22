@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import type { BrowserContext, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { debordement, textesSous12px } from './outils';
-import { commencer, onglet, remplirParcours, remplirSaisie, repondre, section } from './remplir';
+import { commencer, onglet, remplirParcours, remplirSaisie, repondre, repondreAuxEcrans, saisir, section } from './remplir';
 
 const CLE = 'primo-invest.saisie';
 
@@ -65,12 +65,11 @@ test('retrouve la saisie complète à l’ouverture suivante', async ({ page }) 
 
 test('conserve une saisie incomplète et reprend le parcours où il s’est arrêté', async ({ page }) => {
   await commencer(page);
-  await repondre(page, 1, ['choix', 'Une personne']);
-  await repondre(page, 2, ['nombre', '41']);
+  await repondre(page, 1, ['Une personne', '41']);
   await page.reload();
   await expect(page.getByText(/^Il manque.*Revenu avant impôt/)).toBeVisible();
   await page.getByRole('button', { name: 'Compléter ma saisie' }).click();
-  await expect(page.getByText('3/10')).toBeVisible();
+  await expect(page.getByText('2/7')).toBeVisible();
 });
 
 test('partage un lien qui redonne les mêmes résultats sur un autre appareil', async ({ page, context }) => {
@@ -285,8 +284,9 @@ test('quitte la page de bienvenue quand une autre fenêtre enregistre une répon
   await expect(titre(page)).toHaveText('Bienvenue');
   const autre = await context.newPage();
   await commencer(autre);
-  await repondre(autre, 1, ['choix', 'Une personne']);
-  await expect(page.getByText('2/10')).toBeVisible();
+  await saisir(autre, ['Une personne']);
+  await expect(page.getByText('1/7')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Une personne' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('ne revient pas à la page de bienvenue quand une autre fenêtre vide la saisie pendant le parcours', async ({ page, context }) => {
@@ -296,12 +296,13 @@ test('ne revient pas à la page de bienvenue quand une autre fenêtre vide la sa
   await autre.getByRole('button', { name: 'Quitter le parcours' }).click();
   const age = autre.getByRole('region', { name: 'Ménage' }).getByRole('textbox', { name: /^Âge/ });
   await age.fill('41');
-  await expect(page.getByText('1/10')).toBeVisible();
-  const question = await titre(page).innerText();
+  await expect(page.getByText('1/7')).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveValue('41');
   await age.fill('');
-  await expect(titre(page)).toHaveText(question);
-  await page.getByRole('button', { name: 'Une personne' }).click();
   await expect(page.getByRole('textbox')).toHaveValue('');
+  await expect(titre(page)).toHaveText(/^Vous/);
+  await page.getByRole('button', { name: 'Une personne' }).click();
+  await expect(page.getByText('1/7')).toBeVisible();
 });
 
 test('ouvre un lien sans demander d’accord quand la saisie conservée a été vidée', async ({ page }) => {
@@ -354,7 +355,7 @@ test('ne transmet la saisie dans aucune requête', async ({ page, context, baseU
   page.on('websocket', (w) => ailleurs.push(w.url()));
 
   await commencer(page, origine);
-  for (const [i, r] of (['Une personne', '43', '4321', '30%', '612345', '12345', '2109', '1987', 'Lyon', '57'] as const).entries()) await repondre(page, i + 1, [/^\d+$/.test(r) ? 'nombre' : 'choix', r]);
+  await repondreAuxEcrans(page, [['Une personne', '43'], ['4321'], ['30%'], ['612345', '12345'], ['2109'], ['Lyon', '57'], ['1987']]);
   await expect(page.locator('svg.recharts-surface').first()).toBeVisible();
   const lien = await copierLien(page);
   await page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state);

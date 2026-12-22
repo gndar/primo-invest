@@ -1,42 +1,37 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-type Reponse = readonly ['nombre', string] | readonly ['choix', string];
+type Ecran = readonly string[];
 
-const PARCOURS: readonly Reponse[] = [
-  ['choix', 'Deux personnes'],
-  ['nombre', '32'],
-  ['nombre', '3000'],
-  ['nombre', '2800'],
-  ['choix', '30%'],
-  ['nombre', '60000'],
-  ['nombre', '15000'],
-  ['nombre', '2400'],
-  ['nombre', '2800'],
-  ['choix', 'Moyenne nationale'],
-  ['nombre', '60'],
-];
+const PARCOURS: readonly Ecran[] = [['Deux personnes', '32'], ['3000', '2800'], ['30%'], ['60000', '15000'], ['2400'], ['Moyenne nationale', '60'], ['2800']];
 
-export const GROS_MONTANTS: readonly Reponse[] = [
-  ['choix', 'Deux personnes'],
-  ['nombre', '32'],
-  ['nombre', '40000'],
-  ['nombre', '30000'],
-  ['choix', '30%'],
-  ['nombre', '3000000'],
-  ['nombre', '15000'],
-  ['nombre', '25000'],
-  ['nombre', '2800'],
-  ['choix', 'Moyenne nationale'],
-  ['nombre', '60'],
-];
+export const PARCOURS_SEUL: readonly Ecran[] = [['Une personne', '32'], ['3000'], ['30%'], ['60000', '15000'], ['2400'], ['Lyon', '60'], ['2800']];
+
+export const GROS_MONTANTS: readonly Ecran[] = [['Deux personnes', '32'], ['40000', '30000'], ['30%'], ['3000000', '15000'], ['25000'], ['Moyenne nationale', '60'], ['2800']];
 
 export const onglet = (page: Page, nom: string) => page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('button', { name: nom });
 
-export async function repondre(page: Page, rang: number, [type, valeur]: Reponse) {
-  await expect(page.getByText(`${rang}/11`).or(page.getByText(`${rang}/10`))).toBeVisible();
-  if (type === 'choix') return page.getByRole('button', { name: valeur, exact: true }).click();
-  await page.getByRole('main').getByRole('textbox').fill(valeur);
-  await page.getByRole('button', { name: /^(Continuer|Voir la synthèse)$/ }).click();
+export const avancer = (page: Page) => page.getByRole('main').getByRole('button', { name: /^(Continuer|Voir la synthèse)$/ });
+
+export async function saisir(page: Page, reponses: Ecran) {
+  const form = page.getByRole('form');
+  let nombres = 0;
+  for (const r of reponses) {
+    if (/^\d+$/.test(r)) await form.getByRole('textbox').nth(nombres++).fill(r);
+    else if ((await form.getByRole('combobox').count()) > 0) await form.getByRole('combobox').selectOption(r);
+    else await form.getByRole('button', { name: r, exact: true }).click();
+  }
+}
+
+export const estAuRang = (page: Page, rang: number) => expect(page.getByText(new RegExp(`^${rang}/\\d+$`))).toBeVisible();
+
+export async function repondre(page: Page, rang: number, reponses: Ecran) {
+  await estAuRang(page, rang);
+  await saisir(page, reponses);
+  if (reponses.length > 1 || /^\d+$/.test(reponses[0]!)) await avancer(page).click();
+}
+
+export async function repondreAuxEcrans(page: Page, reponses: readonly Ecran[]) {
+  for (const [i, r] of reponses.entries()) await repondre(page, i + 1, r);
 }
 
 export async function commencer(page: Page, adresse = '/') {
@@ -46,7 +41,7 @@ export async function commencer(page: Page, adresse = '/') {
 
 export async function remplirParcours(page: Page, reponses = PARCOURS) {
   await commencer(page);
-  for (const [i, r] of reponses.entries()) await repondre(page, i + 1, r);
+  await repondreAuxEcrans(page, reponses);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Synthèse');
 }
 

@@ -1,11 +1,69 @@
-import { champsLogementAAcquerir, champsMenage, type Champ, type IdChamp } from './champs';
+import { champsDe, type Champ, type IdChamp } from './champs';
 import type { Saisie } from './saisie';
 
-const LOGEMENT: readonly IdChamp[] = ['logementAAcquerir.ville', 'logementAAcquerir.surface'];
-const DERIVES: readonly IdChamp[] = ['logementAAcquerir.prix', 'logementAAcquerir.loyer', 'logementAAcquerir.taxe'];
+type EcranPrevu = { readonly questions: readonly [IdChamp] | readonly [IdChamp, IdChamp]; readonly derives?: readonly IdChamp[] };
+type EtapePrevue = { readonly nom: string; readonly ecrans: readonly EcranPrevu[] };
 
-const parmi = (s: Saisie, ids: readonly IdChamp[]) => champsLogementAAcquerir(s).filter((c) => ids.includes(c.id));
+const ETAPES: readonly EtapePrevue[] = [
+  {
+    nom: 'Vous',
+    ecrans: [{ questions: ['menage.personnes', 'menage.age'] }, { questions: ['menage.revenu1', 'menage.revenu2'] }, { questions: ['menage.tranche'] }],
+  },
+  {
+    nom: 'Budget',
+    ecrans: [{ questions: ['menage.epargne', 'menage.precaution'] }, { questions: ['menage.budget'] }],
+  },
+  {
+    nom: 'Logement',
+    ecrans: [
+      {
+        questions: ['logementAAcquerir.ville', 'logementAAcquerir.surface'],
+        derives: ['logementAAcquerir.prix', 'logementAAcquerir.loyer', 'logementAAcquerir.taxe'],
+      },
+    ],
+  },
+  {
+    nom: 'Retraite',
+    ecrans: [{ questions: ['menage.pension'] }, { questions: ['menage.depart'] }, { questions: ['menage.enveloppe'] }],
+  },
+];
 
-export const questions = (s: Saisie): readonly Champ[] => [...champsMenage(s).filter((c) => c.essentiel || c.proposition(s) === null), ...parmi(s, LOGEMENT)];
+const PREVUS = ETAPES.flatMap(({ nom, ecrans }) => ecrans.map((e) => ({ ...e, etape: nom }))).map((e, position) => ({ ...e, position }));
 
-export const derivesDuLogement = (s: Saisie): readonly Champ[] => parmi(s, DERIVES);
+export type Ecran = { readonly position: number; readonly etape: string; readonly questions: readonly Champ[]; readonly derives: readonly Champ[] };
+
+const estPosee = (s: Saisie, c: Champ) => c.essentiel || c.proposition(c.ecrire(s, null)) === null;
+
+export function ecrans(s: Saisie): readonly Ecran[] {
+  const champs = new Map(champsDe(s).map((c) => [c.id, c]));
+  const lire = (ids: readonly IdChamp[]) => ids.flatMap((id) => champs.get(id) ?? []);
+  return PREVUS.map(({ position, etape, questions: posees, derives = [] }) => ({
+    position,
+    etape,
+    questions: lire(posees).filter((c) => estPosee(s, c)),
+    derives: lire(derives),
+  })).filter((e) => e.questions.length > 0);
+}
+
+export const questions = (s: Saisie): readonly Champ[] => ecrans(s).flatMap((e) => e.questions);
+
+const existant = (e: Ecran | undefined): Ecran => {
+  if (!e) throw new Error('parcours sans question');
+  return e;
+};
+
+export function premierIncomplet(s: Saisie): Ecran {
+  const suite = ecrans(s);
+  return existant(suite.find((e) => e.questions.some((c) => c.valeur(s) === null)) ?? suite[0]);
+}
+
+export type Etat = { readonly ecran: Ecran; readonly rang: number; readonly total: number; readonly precedent: Ecran | null };
+
+export function etatDuParcours(s: Saisie, position: number): Etat {
+  const suite = ecrans(s);
+  const ecran = existant(suite.find((e) => e.position >= position) ?? suite.at(-1));
+  const index = suite.indexOf(ecran);
+  return { ecran, rang: index + 1, total: suite.length, precedent: suite[index - 1] ?? null };
+}
+
+export const ecranSuivant = (s: Saisie, position: number): Ecran | null => ecrans(s).find((e) => e.position > position) ?? null;

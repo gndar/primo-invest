@@ -6,7 +6,7 @@ import { lireNombre } from '../src/saisie/controle';
 import { champsDe, champsLocatif, champsLogementAAcquerir, champsSuivante, valeurEffective } from '../src/saisie/champs';
 import { demenage } from '../src/saisie/effet';
 import { marcheDuProfil } from '../src/saisie/marche';
-import { questions } from '../src/saisie/parcours';
+import { ecrans, ecranSuivant, etatDuParcours, premierIncomplet, questions } from '../src/saisie/parcours';
 import { ajouterLocatif, estVide, retirerLocatif, SAISIE_VIDE, type Menage, type Saisie, type Valeur } from '../src/saisie/saisie';
 import { calculer, type Simulation } from '../src/saisie/simulation';
 import { regimesAppliques } from '../src/saisie/regimes';
@@ -34,7 +34,66 @@ describe('saisie vide', () => {
     const c = calculer(SAISIE_VIDE, ANNEE);
     if (!('erreurs' in c)) throw new Error('résultat inattendu');
     expect(c.erreurs.every((e) => e.manquant)).toBe(true);
-    expect(c.erreurs.map((e) => e.id)).toEqual(questions(SAISIE_VIDE).map((q) => q.id));
+    expect(c.erreurs.map((e) => e.id).sort()).toEqual(questions(SAISIE_VIDE).map((q) => q.id).sort());
+  });
+});
+
+describe('étapes du parcours guidé', () => {
+  const plan = (s: Saisie) => ecrans(s).map((e) => [e.etape, ...e.questions.map((c) => c.id)]);
+
+  it('regroupe les questions en étapes, deux par écran au plus', () => {
+    expect(plan(SAISIE_ESSENTIELLE)).toEqual([
+      ['Vous', 'menage.personnes', 'menage.age'],
+      ['Vous', 'menage.revenu1', 'menage.revenu2'],
+      ['Vous', 'menage.tranche'],
+      ['Budget', 'menage.epargne', 'menage.precaution'],
+      ['Budget', 'menage.budget'],
+      ['Logement', 'logementAAcquerir.ville', 'logementAAcquerir.surface'],
+      ['Retraite', 'menage.pension'],
+    ]);
+  });
+
+  it('ne demande qu’un revenu à une personne seule, sans changer le nombre d’écrans', () => {
+    const seul = plan(menage({ personnes: '1' }));
+    expect(seul[1]).toEqual(['Vous', 'menage.revenu1']);
+    expect(seul).toHaveLength(7);
+  });
+
+  it('ajoute à l’étape Retraite l’âge de départ, puis le placement, quand ils sont demandés', () => {
+    expect(plan(menage({ age: 60, depart: 64 })).slice(6)).toEqual([
+      ['Retraite', 'menage.pension'],
+      ['Retraite', 'menage.depart'],
+      ['Retraite', 'menage.enveloppe'],
+    ]);
+  });
+
+  it.each<[string, Saisie, string]>([
+    ['une saisie vide', SAISIE_VIDE, 'menage.personnes'],
+    ['une saisie complète', SAISIE_ESSENTIELLE, 'menage.personnes'],
+    ['un second revenu manquant', menage({ revenu2: null }), 'menage.revenu1'],
+    ['une surface manquante', { ...SAISIE_ESSENTIELLE, logementAAcquerir: { ...SAISIE_ESSENTIELLE.logementAAcquerir, surface: null } }, 'logementAAcquerir.ville'],
+  ])('s’ouvre au bon écran avec %s', (_, s, id) => {
+    expect(premierIncomplet(s).questions[0]?.id).toBe(id);
+  });
+
+  it('garde sa place quand des écrans apparaissent ou disparaissent', () => {
+    const agee = menage({ age: 60, depart: 64 });
+    const placement = ecrans(agee).at(-1)!.position;
+    expect(etatDuParcours(agee, placement)).toMatchObject({ rang: 9, total: 9 });
+    const repondu = menage({ age: 60, depart: 64, enveloppe: 'compte-titres' });
+    expect(etatDuParcours(repondu, placement)).toMatchObject({ rang: 8, total: 8, precedent: { etape: 'Retraite' } });
+    expect(etatDuParcours(repondu, placement).precedent?.questions.map((c) => c.id)).toEqual(['menage.pension']);
+    expect(etatDuParcours(SAISIE_ESSENTIELLE, placement)).toMatchObject({ rang: 7, total: 7, ecran: { etape: 'Retraite' } });
+  });
+
+  it('pose toujours la question de l’âge de départ pendant qu’il est tapé', () => {
+    for (const depart of [null, 6, 64, 66]) expect(questions(menage({ age: 60, depart })).map((c) => c.id), String(depart)).toContain('menage.depart');
+  });
+
+  it('enchaîne sur l’écran que la réponse vient d’ajouter', () => {
+    const pension = ecrans(SAISIE_ESSENTIELLE).at(-1)!.position;
+    expect(ecranSuivant(SAISIE_ESSENTIELLE, pension)).toBeNull();
+    expect(ecranSuivant(menage({ age: 60 }), pension)?.questions.map((c) => c.id)).toEqual(['menage.depart']);
   });
 });
 

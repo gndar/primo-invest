@@ -65,8 +65,12 @@ Les réponses du ménage sur sa situation, ses biens et le marché ; incomplète
 _À éviter_ : formulaire, données, profil utilisateur
 
 **Parcours guidé** :
-La suite de questions, une par écran, qui remplit l'essentiel de la saisie ; il s'ouvre au premier lancement et peut être repris depuis la Saisie.
+La suite de questions, une ou deux par écran, qui remplit l'essentiel de la saisie ; il s'ouvre au premier lancement et peut être repris depuis la Saisie.
 _À éviter_ : assistant, tutoriel, questionnaire
+
+**Étape** :
+Un groupe d'écrans du parcours guidé sur un même sujet, dont le nom est affiché avec l'avancement : Vous, Budget, Logement, Retraite.
+_À éviter_ : section, page, phase
 
 **Logement à acquérir** :
 Le logement que le ménage veut acheter pour l'habiter, décrit dans la Saisie. Il devient la résidence principale dans les scénarios qui l'achètent ; dans les autres, le ménage loue le même : c'est le logement équivalent jusqu'au déménagement.
