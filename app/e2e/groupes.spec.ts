@@ -72,7 +72,7 @@ test('reste lisible quand garder le logement dépasse le taux d’endettement', 
   await ouvrirOnglet(page, 'Synthèse');
   await choixDuGroupe(page).selectOption(DEFINITIF);
   expect(await noms(page)).toEqual([REVENDRE_LA_BAS, 'Rester locataire']);
-  await page.getByRole('button', { name: /^Modifier la saisie.*Taux d’endettement trop élevé si vous gardez votre logement/ }).click();
+  await page.getByRole('button', { name: /^Modifier la saisie.*En \d{4}, taux d’endettement trop élevé si vous gardez votre logement/ }).click();
   await expect(page.getByRole('region', { name: 'Départ' }).getByRole('textbox', { name: 'Prix d’achat' })).toBeFocused();
 });
 
