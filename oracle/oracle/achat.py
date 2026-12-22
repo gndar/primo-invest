@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from oracle.locataire import Placements, SaisieInvalide, UN, ZERO, impot_liquidation, produit
+from oracle.precaution import EpargnePrecaution
 from oracle.pret import mensualite
 from oracle.retraite import annees_activite, vivre_retraite
 
@@ -112,8 +113,10 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
     if apport > prix + frais:
         raise SaisieInvalide("apport supérieur au coût de l'achat")
     disponible = menage["epargne"] - menage["epargnePrecaution"]
-    if apport > disponible:
-        return infaisable(nom, "apport-superieur-a-l-epargne", depart, bien["nom"], montant=apport - disponible)
+    precaution = EpargnePrecaution(menage)
+    manque = max(ZERO, apport - disponible)
+    if manque > precaution.mobilisable:
+        return infaisable(nom, "apport-superieur-a-l-epargne", depart, bien["nom"], montant=manque - precaution.mobilisable)
     if apport < frais:
         return infaisable(nom, "apport-inferieur-aux-frais", depart, bien["nom"], montant=frais - apport)
     emprunt = prix + frais - apport
@@ -134,8 +137,8 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
 
     charges_annuelles = bien["taxeFonciere"] + bien["copropriete"] + bien["entretien"] + bien["assuranceHabitation"]
     placements = Placements(scenario["enveloppe"], menage["personnes"])
-    livrets = menage["epargnePrecaution"]
-    capital_depart = disponible - apport
+    precaution.prelever(bien["nom"], manque, 0)
+    capital_depart = disponible + manque - apport
     placements.verser(capital_depart, depart)
     crd = emprunt
     echeances = 0
@@ -147,8 +150,8 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
         gros_travaux = bien["grosTravaux"] * inflation_passee
         charges = (charges_annuelles + bien["grosTravaux"]) * inflation_passee / DOUZE
         facteur = (UN + h["rendementPlacements"]) ** (UN / 12)
-        verse = ZERO
-        for _ in range(12):
+        verse = reconstitution = ZERO
+        for mois in range(1, 13):
             credit = ZERO
             if echeances < duree:
                 credit = m + assurance
@@ -157,12 +160,13 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
             versement = budget - credit - charges
             if versement < 0:
                 return infaisable(nom, "cout-logement-superieur-au-budget", annee, None, montant=-versement / inflation_passee)
-            placements.verser(versement, annee)
+            reconstitue = precaution.placer_versement(placements, versement, annee, i, mois)
             placements.croitre(facteur)
-            verse += versement
-        livrets *= UN + h["tauxLivret"]
+            verse += versement - reconstitue
+            reconstitution += reconstitue
+        precaution.capitaliser(h["tauxLivret"])
         impots = impot_liquidation(placements, i + 1, menage["trancheMarginale"])
-        liquide = placements.valeur - impots + livrets
+        liquide = placements.valeur - impots + precaution.solde
         valeur = prix * produit([x["haussePrixImmobilier"] for x in hypotheses[: i + 1]])
         immobilier = valeur * (UN - bien["fraisRevente"]) - crd - indemnites(crd, taux)
         net = liquide + immobilier
@@ -172,6 +176,7 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
                 "annee": annee,
                 "versements": verse + (capital_depart if i == 0 else ZERO),
                 "versementsMensuels": verse,
+                "reconstitution": reconstitution,
                 "grosTravaux": gros_travaux,
                 "impots": impots,
                 "impotsAnnee": ZERO,
@@ -195,7 +200,7 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
 
     retraite = None
     if "retraite" in entree:
-        retraite, patrimoine = vivre_retraite(entree, placements, livrets, cout_logement, immobilier_retraite, gros_travaux=lambda i: bien["grosTravaux"] * produit([x["inflation"] for x in hypotheses[:i]]))
+        retraite, patrimoine = vivre_retraite(entree, placements, precaution.solde, cout_logement, immobilier_retraite, gros_travaux=lambda i: bien["grosTravaux"] * produit([x["inflation"] for x in hypotheses[:i]]))
         trajectoire.extend(patrimoine)
     return {
         "nom": nom,
@@ -217,6 +222,7 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
                         "assuranceMensuelle": assurance,
                         "tauxEndettement": taux_endettement,
                     },
+                    "epargnePrecaution": precaution.faits(bien["nom"]),
                     "location": None,
                     "grosTravaux": bien["grosTravaux"],
                 }

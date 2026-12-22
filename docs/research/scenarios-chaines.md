@@ -70,15 +70,15 @@ Notations : `I(a)` indice des prix et `L(a)` indice des loyers de l'année `a`, 
 
    **Racheter.** L'achat suit `demenagement.md` B.8 (achat différé), sauf :
    - épargne disponible = valeur liquidative des placements (`demenagement.md` B.8) + produit net de la revente ;
-   - si l'épargne disponible est négative, l'apport est nul et l'achat infaisable (`apport-inferieur-aux-frais`, année `R`) ;
+   - si l'épargne disponible est négative, l'apport est nul et l'achat infaisable (`apport-inferieur-aux-frais`, année `R`) ; avec l'option de `acheter-residence-principale.md` B.14, le montant manquant est frais − épargne disponible, solde du prêt compris, et l'achat n'est infaisable que s'il dépasse le solde des livrets ;
    - taux d'effort selon B.5.
 
    **Louer.** Le ménage est locataire dès le 1er janvier de `R` : loyer et charges du logement du déménagement (`rester-locataire.md` B.5), pendant la retraite aussi (`retraite.md` B.13). Selon le signe du produit net de B.2 :
 
-   *Produit net positif ou nul.* Il est versé le 1er janvier de `R`, avant le premier versement mensuel, dans les placements existants. Ceux-ci ne sont pas vendus : aucun impôt n'est dû à cette date et l'ancienneté de l'enveloppe est conservée. Il compte dans le plafond du PEA, l'excédent va sur le compte-titres (`rester-locataire.md` B.6).
+   *Produit net positif ou nul.* Il est versé le 1er janvier de `R`, avant le premier versement mensuel, dans les placements existants, après avoir reconstitué l'épargne de précaution prélevée (`acheter-residence-principale.md` B.14). Ceux-ci ne sont pas vendus : aucun impôt n'est dû à cette date et l'ancienneté de l'enveloppe est conservée. Il compte dans le plafond du PEA, l'excédent va sur le compte-titres (`rester-locataire.md` B.6).
 
    *Produit net négatif.* Le ménage solde le prêt avec ses placements, comme pour un rachat :
-   - tous les placements sont liquidés le 1er janvier de `R` (`demenagement.md` B.8) : impôt à la liquidation avec l'ancienneté de l'enveloppe, `R − année de départ` ou `R − A` après un achat différé de l'année `A` ; l'épargne de précaution reste sur les livrets ;
+   - tous les placements sont liquidés le 1er janvier de `R` (`demenagement.md` B.8) : impôt à la liquidation avec l'ancienneté de l'enveloppe, `R − année de départ` ou `R − A` après un achat différé de l'année `A` ; l'épargne de précaution reste sur les livrets, même si le ménage peut l'utiliser pour un achat : solder un prêt n'est pas un apport ;
    - épargne disponible = valeur liquidative + produit net ;
    - positive ou nulle, elle est placée le 1er janvier de `R` dans des placements neufs de la même enveloppe, ouverts ce jour-là : ancienneté comptée depuis `R`, plafond du PEA de nouveau disponible. L'année du plafond du PEA reste la première atteinte ;
    - négative, le scénario est infaisable : `vente-inferieure-au-pret`, année `R`, bien revendu, montant = ce qui manque après la liquidation, en euros de l'année de départ (opposé de l'épargne disponible / `I(R)`, `acheter-residence-principale.md` B.13).
@@ -88,6 +88,7 @@ Notations : `I(a)` indice des prix et `L(a)` indice des loyers de l'année `a`, 
 4. **Achat locatif différé.** Un bien acheté et mis en location nue la même année `A` > année de départ suit `demenagement.md` B.8 (prix indexé, liquidation de tous les placements, achat comptant ou emprunt avec toute l'épargne disponible pour apport, frais de formalités et de garantie × `I(A)`, taux futur, placements neufs pour le reste), avec :
    - frais de notaire au taux départemental de 5% si `A` ≤ 2028, 4,50% ensuite (`locatif-nu.md` B.3) ;
    - taux d'effort selon B.5 ;
+   - épargne de précaution utilisable pour les frais non couverts, comme pour une résidence (`acheter-residence-principale.md` B.14) ;
    - location nue dès `A` : loyer, charges récupérables, assurance propriétaire non occupant et frais de relocation saisis en euros de l'année de départ et indexés depuis l'année de départ (`demenagement.md` B.5) ; relocation les années `a` telles que `(a − A + 1)` est un multiple de la durée du bail ; frais de garantie de l'achat déduits l'année `A` ;
    - durée de détention à la revente `d = a − A + 1`, prix d'acquisition = prix payé, frais de notaire = ceux payés.
    Un achat différé meublé est refusé.
@@ -113,7 +114,7 @@ Notations : `I(a)` indice des prix et `L(a)` indice des loyers de l'année `a`, 
 
 10. **Faits.** `faits.biens` décrit chaque bien acheté, revendu compris, dans l'ordre des achats (ceux de l'année de départ dans l'ordre des événements, puis les achats différés par année), avec les faits de location de sa première année louée, ou aucun s'il n'a jamais été loué. Il n'y a pas de `faits.achat` ni de `faits.location` : tout scénario, même sans location, décrit ses achats dans `faits.biens`.
     - `revente`, pour un bien revendu avant l'horizon (B.2), aucune sinon : l'année `R` ; `prix`, la valeur du bien ; `frais` = valeur × frais de revente ; `capitalRembourse`, le capital restant dû après l'échéance de décembre de `R − 1` ; `indemnites` de remboursement anticipé ; `produitNet` = `prix` − `frais` − `capitalRembourse` − `indemnites`.
-    - `origineApport`, pour un achat différé, aucune pour un achat de l'année de départ dont l'apport est saisi : `placementsVendus`, la valeur liquidative de tous les placements, impôt déduit ; `produitRevente`, le `produitNet` du bien revendu la même année, 0 sans revente ; `replace`, ce que l'achat laisse et qui ouvre des placements neufs. `placementsVendus` + `produitRevente` = `apport` + `replace`.
+    - `origineApport`, pour un achat différé, aucune pour un achat de l'année de départ dont l'apport est saisi : `placementsVendus`, la valeur liquidative de tous les placements, impôt déduit ; `produitRevente`, le `produitNet` du bien revendu la même année, 0 sans revente ; `replace`, ce que l'achat laisse : il reconstitue l'épargne de précaution s'il le faut, puis ouvre des placements neufs. `placementsVendus` + `produitRevente` + `epargnePrecaution.montantPreleve` (0 sans l'option) = `apport` + `replace`.
 
 11. **Suites refusées à la saisie.** Cette note lève les refus de `demenagement.md` B.3 et `lmnp.md` B.1 qui limitent un scénario à un seul achat ou laissent un bien loué nu seul dans son scénario ; les autres restent. S'y ajoutent :
     - une revente sans achat de résidence d'un autre bien ni déménagement vers un logement loué la même année ; un achat de résidence une année qui suit une revente sans rachat ; la revente d'un bien non acheté, loué en `R − 1`, acheté en `R`, déjà revendu ; une revente pendant la retraite ;
@@ -149,6 +150,8 @@ Notations : `I(a)` indice des prix et `L(a)` indice des loyers de l'année `a`, 
     - « Rester locataire » : déménagement l'année du logement plus grand.
     - « Acheter, revendre, racheter plus grand » : achat de la résidence principale l'année de départ ; revente et achat du logement plus grand la même année.
     - « Acheter, garder et louer mon logement, acheter plus grand » : achat de la résidence principale l'année de départ ; mise en location et achat du logement plus grand la même année (B.13).
+
+    L'épargne de précaution utilisable (`acheter-residence-principale.md` B.14) compte dans cette faisabilité : elle peut avancer l'année d'achat des modèles qui cherchent la première année faisable.
 
     Si aucune année ne convient, le scénario est simulé à la première année possible et signalé infaisable avec sa raison. Un modèle que la saisie ne permet pas de construire (bien manquant, retraite trop proche) n'est pas simulé et porte sa raison.
 

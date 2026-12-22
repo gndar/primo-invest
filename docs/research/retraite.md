@@ -63,7 +63,7 @@ Pour un portefeuille diversifié vendu en proportion, le prix moyen pondéré re
    Le dernier retrait prend toute la valeur restante.
 10. **Mode Capital préservé.** Retrait brut de l'année `a` = `max(0, C(a) × (1 − (1 + inflation(a)) / g(a)))` où `C(a)` est la valeur des placements au 1er janvier de `a` : le capital restant suit l'inflation de l'année. Une année où le rendement est inférieur à l'inflation, rien n'est retiré et la perte n'est pas rattrapée.
 11. **PEA de moins de 5 ans.** Une retraite qui commence moins de 5 ans après l'ouverture du PEA (`ageDepart − age < 5`) est refusée pour un scénario en PEA : le premier retrait clôturerait le plan.
-12. **Épargne de précaution.** Elle reste placée sur les livrets et continue de produire des intérêts ; elle n'entre pas dans le revenu du patrimoine.
+12. **Épargne de précaution.** Elle reste placée sur les livrets et continue de produire des intérêts ; elle n'entre pas dans le revenu du patrimoine. Prélevée pour un achat et non reconstituée avant la retraite (`acheter-residence-principale.md` B.14), elle garde son solde : plus rien ne la reconstitue.
 13. **Coût du logement.** Mensuel, en euros courants de l'année `a` :
     - locataire : loyer × produit des `(1 + hausseLoyers)` des années `anneeDepart` à `a − 1` + charges × `I(a)` ; un déménagement daté pendant la retraite s'applique ;
     - propriétaire de la résidence principale : (taxe foncière + copropriété + entretien + assurance habitation) × `I(a)` / 12, plus la moyenne mensuelle des échéances de crédit (mensualité et assurance) payées dans l'année si le prêt court encore. Une résidence principale payée ne coûte plus que ses charges.

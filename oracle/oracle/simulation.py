@@ -12,7 +12,21 @@ def simuler(entree: dict) -> list[dict]:
         ctx.prec = 50
         valider(entree)
         valider_retraite(entree)
-        return [decrire_placements(entree, cumuler_impots(entree, simuler_un(entree, s))) for s in entree["scenarios"]]
+        return [decrire_precaution(entree, decrire_placements(entree, cumuler_impots(entree, simuler_un(entree, s)))) for s in entree["scenarios"]]
+
+
+def decrire_precaution(entree: dict, resultat: dict) -> dict:
+    if not resultat["faisable"]:
+        return resultat
+    utilisable = entree["menage"].get("epargnePrecautionUtilisable", False)
+    for point in resultat["trajectoire"]:
+        reconstitution = point.pop("reconstitution", ZERO)
+        if utilisable:
+            point["reconstitution"] = reconstitution
+    if not utilisable:
+        for bien in resultat["faits"].get("biens", []):
+            del bien["epargnePrecaution"]
+    return resultat
 
 
 def decrire_placements(entree: dict, resultat: dict) -> dict:

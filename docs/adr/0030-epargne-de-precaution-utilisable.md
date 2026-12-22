@@ -1,0 +1,18 @@
+# Épargne de précaution utilisable pour un apport insuffisant
+
+Le simulateur écartait un achat dès que l'apport dépassait l'épargne diminuée de l'épargne de précaution, parfois pour quelques milliers d'euros. Le ménage peut désormais choisir d'utiliser cette épargne. L'option est désactivée par défaut : la règle stricte reste celle de tout ménage qui n'a rien choisi.
+
+Le principe est de prélever le moins possible et de rendre d'abord :
+
+- seul le montant manquant est prélevé : l'apport saisi ou le mobilier au départ, les frais de notaire et de garantie pour un achat différé ;
+- le montant prélevé revient sur les livrets avant tout nouveau placement ;
+- une reconstitution inachevée à la retraite n'écarte pas le scénario : le résultat le dit.
+
+Règles complètes : `docs/research/acheter-residence-principale.md` B.14.
+
+## Options écartées
+
+- **Réduire l'emprunt pour passer sous 35% d'endettement** : viderait l'épargne de précaution pour un achat que le ménage peut à peine payer.
+- **Indexer la cible sur l'inflation** : l'épargne de précaution laissée sur les livrets ne l'est pas non plus.
+- **Écarter un scénario dont la reconstitution n'aboutit pas** : le calcul reste juste et le patrimoine liquide montre déjà le manque ; un refus dépendrait surtout de la durée simulée.
+- **Reconstituer en gardant une partie des placements** : demanderait une répartition que rien ne fixe.

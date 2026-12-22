@@ -1,0 +1,209 @@
+{
+  "format": 1,
+  "nom": "Option activée, apport de 35000€ égal à l'épargne disponible : rien n'est prélevé sur l'épargne de précaution",
+  "fonction": "simuler",
+  "entree": {
+    "anneeDepart": 2027,
+    "menage": {
+      "personnes": 1,
+      "trancheMarginale": 0.3,
+      "budgetMensuel": 2000,
+      "epargne": 50000,
+      "epargnePrecaution": 15000,
+      "epargnePrecautionUtilisable": true,
+      "revenusMensuels": [
+        4500
+      ]
+    },
+    "logement": {
+      "loyerMensuel": 950,
+      "chargesMensuelles": 80
+    },
+    "biens": [
+      {
+        "nom": "Appartement T3",
+        "prix": 230000,
+        "taxeFonciere": 1100,
+        "copropriete": 1200,
+        "entretien": 900,
+        "assuranceHabitation": 250,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      }
+    ],
+    "hypotheses": [
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      }
+    ],
+    "scenarios": [
+      {
+        "nom": "Rester locataire",
+        "enveloppe": "pea",
+        "evenements": []
+      },
+      {
+        "nom": "Acheter et y vivre",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement T3",
+            "apport": 35000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "attendu": {
+    "Rester locataire.faits.anneePlafondPea": "aucune",
+    "Rester locataire.faits.placements.versementMensuelMoyen": "1006.78",
+    "Rester locataire.faits.placements.rendementAnnuelMoyenPourcent": "5.00",
+    "Rester locataire.2027.versements": "46640.00",
+    "Rester locataire.2027.reconstitution": "0.00",
+    "Rester locataire.2027.grosTravaux": "0.00",
+    "Rester locataire.2027.impots": "647.75",
+    "Rester locataire.2027.impotsPayes.courants": "0.00",
+    "Rester locataire.2027.impotsPayes.constants": "0.00",
+    "Rester locataire.2027.courants.liquide": "63310.15",
+    "Rester locataire.2027.courants.immobilier": "0.00",
+    "Rester locataire.2027.courants.netLiquidable": "63310.15",
+    "Rester locataire.2027.constants.liquide": "62068.77",
+    "Rester locataire.2027.constants.immobilier": "0.00",
+    "Rester locataire.2027.constants.netLiquidable": "62068.77",
+    "Rester locataire.2028.versements": "11929.80",
+    "Rester locataire.2028.reconstitution": "0.00",
+    "Rester locataire.2028.grosTravaux": "0.00",
+    "Rester locataire.2028.impots": "1513.08",
+    "Rester locataire.2028.impotsPayes.courants": "0.00",
+    "Rester locataire.2028.impotsPayes.constants": "0.00",
+    "Rester locataire.2028.courants.liquide": "77389.79",
+    "Rester locataire.2028.courants.immobilier": "0.00",
+    "Rester locataire.2028.courants.netLiquidable": "77389.79",
+    "Rester locataire.2028.constants.liquide": "74384.65",
+    "Rester locataire.2028.constants.immobilier": "0.00",
+    "Rester locataire.2028.constants.netLiquidable": "74384.65",
+    "Rester locataire.2029.versements": "12226.25",
+    "Rester locataire.2029.reconstitution": "0.00",
+    "Rester locataire.2029.grosTravaux": "0.00",
+    "Rester locataire.2029.impots": "2611.48",
+    "Rester locataire.2029.impotsPayes.courants": "0.00",
+    "Rester locataire.2029.impotsPayes.constants": "0.00",
+    "Rester locataire.2029.courants.liquide": "92279.47",
+    "Rester locataire.2029.courants.immobilier": "0.00",
+    "Rester locataire.2029.courants.netLiquidable": "92279.47",
+    "Rester locataire.2029.constants.liquide": "86957.01",
+    "Rester locataire.2029.constants.immobilier": "0.00",
+    "Rester locataire.2029.constants.netLiquidable": "86957.01",
+    "Rester locataire.2030.versements": "12529.50",
+    "Rester locataire.2030.reconstitution": "0.00",
+    "Rester locataire.2030.grosTravaux": "0.00",
+    "Rester locataire.2030.impots": "3959.31",
+    "Rester locataire.2030.impotsPayes.courants": "0.00",
+    "Rester locataire.2030.impotsPayes.constants": "0.00",
+    "Rester locataire.2030.courants.liquide": "108021.82",
+    "Rester locataire.2030.courants.immobilier": "0.00",
+    "Rester locataire.2030.courants.netLiquidable": "108021.82",
+    "Rester locataire.2030.constants.liquide": "99795.46",
+    "Rester locataire.2030.constants.immobilier": "0.00",
+    "Rester locataire.2030.constants.netLiquidable": "99795.46",
+    "Acheter et y vivre.faits.anneePlafondPea": "aucune",
+    "Acheter et y vivre.faits.placements.versementMensuelMoyen": "647.18",
+    "Acheter et y vivre.faits.placements.rendementAnnuelMoyenPourcent": "5.00",
+    "Acheter et y vivre.faits.biens.Appartement T3.achat.prix": "230000.00",
+    "Acheter et y vivre.faits.biens.Appartement T3.achat.fraisNotaire": "17467.24",
+    "Acheter et y vivre.faits.biens.Appartement T3.achat.fraisGarantie": "2300.00",
+    "Acheter et y vivre.faits.biens.Appartement T3.achat.apport": "35000.00",
+    "Acheter et y vivre.faits.biens.Appartement T3.achat.emprunt": "214767.24",
+    "Acheter et y vivre.faits.biens.Appartement T3.achat.mensualite": "1063.69",
+    "Acheter et y vivre.faits.biens.Appartement T3.achat.assuranceMensuelle": "53.69",
+    "Acheter et y vivre.faits.biens.Appartement T3.achat.tauxEndettementPourcent": "24.83",
+    "Acheter et y vivre.faits.biens.Appartement T3.grosTravaux": "0.00",
+    "Acheter et y vivre.faits.biens.Appartement T3.epargnePrecaution.montantPreleve": "0.00",
+    "Acheter et y vivre.faits.biens.Appartement T3.epargnePrecaution.moisReconstitution": "0",
+    "Acheter et y vivre.2027.versements": "7141.40",
+    "Acheter et y vivre.2027.reconstitution": "0.00",
+    "Acheter et y vivre.2027.grosTravaux": "0.00",
+    "Acheter et y vivre.2027.impots": "60.28",
+    "Acheter et y vivre.2027.impotsPayes.courants": "0.00",
+    "Acheter et y vivre.2027.impotsPayes.constants": "0.00",
+    "Acheter et y vivre.2027.courants.liquide": "22528.09",
+    "Acheter et y vivre.2027.courants.immobilier": "10094.18",
+    "Acheter et y vivre.2027.courants.netLiquidable": "32622.27",
+    "Acheter et y vivre.2027.constants.liquide": "22086.36",
+    "Acheter et y vivre.2027.constants.immobilier": "9896.26",
+    "Acheter et y vivre.2027.constants.netLiquidable": "31982.62",
+    "Acheter et y vivre.2028.versements": "7552.40",
+    "Acheter et y vivre.2028.reconstitution": "0.00",
+    "Acheter et y vivre.2028.grosTravaux": "0.00",
+    "Acheter et y vivre.2028.impots": "239.16",
+    "Acheter et y vivre.2028.impotsPayes.courants": "0.00",
+    "Acheter et y vivre.2028.impotsPayes.constants": "0.00",
+    "Acheter et y vivre.2028.courants.liquide": "30730.63",
+    "Acheter et y vivre.2028.courants.immobilier": "20388.90",
+    "Acheter et y vivre.2028.courants.netLiquidable": "51119.54",
+    "Acheter et y vivre.2028.constants.liquide": "29537.32",
+    "Acheter et y vivre.2028.constants.immobilier": "19597.18",
+    "Acheter et y vivre.2028.constants.netLiquidable": "49134.50",
+    "Acheter et y vivre.2029.versements": "7971.62",
+    "Acheter et y vivre.2029.reconstitution": "0.00",
+    "Acheter et y vivre.2029.grosTravaux": "0.00",
+    "Acheter et y vivre.2029.impots": "549.10",
+    "Acheter et y vivre.2029.impotsPayes.courants": "0.00",
+    "Acheter et y vivre.2029.impotsPayes.constants": "0.00",
+    "Acheter et y vivre.2029.courants.liquide": "39643.12",
+    "Acheter et y vivre.2029.courants.immobilier": "30974.36",
+    "Acheter et y vivre.2029.courants.netLiquidable": "70617.48",
+    "Acheter et y vivre.2029.constants.liquide": "37356.60",
+    "Acheter et y vivre.2029.constants.immobilier": "29187.84",
+    "Acheter et y vivre.2029.constants.netLiquidable": "66544.43",
+    "Acheter et y vivre.2030.versements": "8399.22",
+    "Acheter et y vivre.2030.reconstitution": "0.00",
+    "Acheter et y vivre.2030.grosTravaux": "0.00",
+    "Acheter et y vivre.2030.impots": "1003.30",
+    "Acheter et y vivre.2030.impotsPayes.courants": "0.00",
+    "Acheter et y vivre.2030.impotsPayes.constants": "0.00",
+    "Acheter et y vivre.2030.courants.liquide": "49302.86",
+    "Acheter et y vivre.2030.courants.immobilier": "41859.31",
+    "Acheter et y vivre.2030.courants.netLiquidable": "91162.17",
+    "Acheter et y vivre.2030.constants.liquide": "45548.22",
+    "Acheter et y vivre.2030.constants.immobilier": "38671.53",
+    "Acheter et y vivre.2030.constants.netLiquidable": "84219.76"
+  }
+}

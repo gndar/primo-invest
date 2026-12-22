@@ -26,6 +26,14 @@ _À éviter_ : durée, échéance
 Le scénario où le ménage ne devient jamais propriétaire et place tout son surplus.
 _À éviter_ : référence, scénario de référence, scénario bourse
 
+**Épargne de précaution** :
+La part de l'épargne que le ménage garde sur ses livrets pour les imprévus. Elle n'est ni placée ni comptée dans l'épargne disponible pour un achat ; le ménage peut choisir qu'elle complète un apport insuffisant, du seul montant manquant.
+_À éviter_ : matelas, réserve, fonds d'urgence
+
+**Reconstitution** :
+Le retour sur les livrets de l'épargne de précaution prélevée pour un achat, avant tout nouveau placement.
+_À éviter_ : remboursement, recharge
+
 **Patrimoine liquide** :
 La part du patrimoine net liquidable disponible sans vendre de bien immobilier.
 _À éviter_ : épargne, cash
