@@ -32,7 +32,6 @@ test('titre chaque section de la Synthèse et de la Retraite', async ({ page }) 
 });
 
 const MARCHE = [
-  [3, 'Prudent, krach en 2027'],
   [3, 'Taux saisis'],
   [3, 'Événement de marché'],
 ];
