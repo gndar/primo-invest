@@ -435,8 +435,29 @@ describe('ménage', () => {
 
   it('transmet au moteur la situation saisie', () => {
     const { entree } = simulation(SAISIE_ESSENTIELLE);
-    expect(entree.menage).toEqual({ personnes: 2, trancheMarginale: 0.3, budgetMensuel: 2400, epargne: 60000, epargnePrecaution: 15000, revenusMensuels: [3000, 2800] });
+    expect(entree.menage).toEqual({ personnes: 2, trancheMarginale: 0.3, budgetMensuel: 2400, epargne: 60000, epargnePrecaution: 15000, epargnePrecautionUtilisable: false, revenusMensuels: [3000, 2800] });
     expect(entree.retraite).toEqual({ mode: 'rente', age: 32, ageDepart: 64, duree: 25, pensionMensuelle: 2800 });
+  });
+
+  it('n’utilise l’épargne de précaution comme apport que si le ménage le choisit', () => {
+    const utilisable = (s: Saisie) => simulation(s).entree.menage.epargnePrecautionUtilisable;
+    expect(proposee(SAISIE_ESSENTIELLE, 'menage.precautionUtilisable')).toBe('non');
+    expect(utilisable(ecrire(SAISIE_ESSENTIELLE, 'menage.precautionUtilisable', 'non'))).toBe(false);
+    expect(utilisable(ecrire(SAISIE_ESSENTIELLE, 'menage.precautionUtilisable', 'oui'))).toBe(true);
+  });
+
+  it('explique l’épargne de précaution selon la règle choisie, dans la Saisie et dans le parcours', () => {
+    const textes = (reponse: Valeur) => {
+      const { aide, precision } = questions(menage({ precautionUtilisable: reponse }), ANNEE).find((c) => c.id === 'menage.precaution')!;
+      return [precision, aide.join(' ')];
+    };
+    const strict = ['Jamais utilisée comme apport', expect.stringContaining('ni utilisée comme apport')];
+    expect(textes(null)).toEqual(strict);
+    expect(textes('non')).toEqual(strict);
+    const [precision, aide] = textes('oui');
+    expect(precision).toBe('Complète un apport insuffisant, puis se reconstitue');
+    expect(aide).toContain('avant tout nouveau placement');
+    expect(aide).not.toContain('ni utilisée comme apport');
   });
 
   it('ignore le second revenu d’un ménage redevenu une personne', () => {

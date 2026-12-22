@@ -22,6 +22,11 @@ describe('saisie refusée par le moteur', () => {
     expect(() => simuler({ ...valide, menage: { ...valide.menage, epargne: 5000 } })).toThrow(/supérieure à l’épargne/);
   });
 
+  it('refuse une réponse autre que oui ou non sur l’épargne de précaution utilisable', () => {
+    const menage = { ...valide.menage, epargnePrecautionUtilisable: 'oui' as unknown as boolean };
+    expect(() => simuler({ ...valide, menage })).toThrow(/épargne de précaution utilisable/);
+  });
+
   it('refuse un événement hors de la période simulée', () => {
     const demenager = { type: 'demenager' as const, annee: 2030, logement: valide.logement };
     expect(() => simuler({ ...valide, scenarios: [{ ...valide.scenarios[0]!, evenements: [demenager] }] })).toThrow(/événement en 2030/);

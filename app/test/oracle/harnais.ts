@@ -67,6 +67,7 @@ function aPlat(resultat: Resultat): Obtenu {
         for (const [champ, valeur] of Object.entries(detenu[groupe] ?? {})) obtenu[`${prefixe}.${groupe}.${champ}`] = valeur;
       }
       for (const [champ, valeur] of Object.entries(detenu.location ?? {})) obtenu[`${prefixe}.location.${champ}`] = valeur;
+      for (const [champ, valeur] of Object.entries(detenu.epargnePrecaution ?? {})) obtenu[`${prefixe}.epargnePrecaution.${champ}`] = valeur ?? 'aucun';
     }
     const retraite = scenario.retraite;
     if (retraite) {
@@ -82,6 +83,7 @@ function aPlat(resultat: Resultat): Obtenu {
     for (const point of scenario.trajectoire) {
       const prefixe = `${nom}.${point.annee}`;
       obtenu[`${prefixe}.versements`] = point.versements;
+      if (point.reconstitution !== undefined) obtenu[`${prefixe}.reconstitution`] = point.reconstitution;
       obtenu[`${prefixe}.impots`] = point.impots;
       obtenu[`${prefixe}.grosTravaux`] = point.grosTravaux;
       obtenu[`${prefixe}.impotsPayes.courants`] = point.impotsPayes.courants;

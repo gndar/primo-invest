@@ -59,6 +59,15 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
     expect(signalements(tout(SAISIE_DEUX_PRETS)).size).toBe(0);
   });
 
+  it.each<[RegExp, Readonly<Record<string, Valeur>>, Cible['champ']]>([
+    [/^En 2030, votre épargne totale ne couvrira pas les frais d’achat\u202f: il manquera \d+k€$/, { 'logementAAcquerir.prix': 2000000 }, 'logementAAcquerir.prix'],
+    [/^Votre apport dépasse votre épargne totale de 5k€$/, { 'logementAAcquerir.apport': 65000 }, 'logementAAcquerir.apport'],
+    [/^Votre apport et le mobilier dépassent votre épargne totale de \d+€$|^Votre apport et le mobilier dépassent votre épargne totale de \d+k€$/, { 'locatifs.0.regime': 'lmnp-reel', 'locatifs.0.apport': 59500 }, 'locatifs.0.apport'],
+  ])('compte l’épargne de précaution utilisable dans le montant à corriger\u202f: %s', (raison, valeurs, champ) => {
+    const saisie = modifier(SAISIE_DEUX_PRETS, { 'menage.precautionUtilisable': 'oui', ...valeurs });
+    expect(lignes(saisie)).toContainEqual([expect.stringMatching(raison), champ]);
+  });
+
   it('dit que garder le logement porte l’endettement au-delà de la limite et mène au prix du second', () => {
     expect(hypothesesNonValides(simulationDe(SAISIE_COMPLETE, 2027, 'Je pars pour de bon'))).toEqual([
       { raison: expect.stringMatching(/^En 2035, taux d’endettement trop élevé si vous gardez votre logement\u202f: \d+(,\d)?% pour 35% au plus$/), cible: { onglet: 'logement', champ: 'depart.prix' } },

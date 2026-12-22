@@ -2,6 +2,7 @@ import { financer, fraisDeNotaire, majorationApplicable, type Acheter, type Bien
 import { centimes } from './arrondi';
 import type { Bareme } from './baremes';
 import { Placements, type Enveloppe } from './enveloppes';
+import { Livrets, type FaitsEpargnePrecaution } from './livrets';
 import {
   Foncier,
   impotPlusValue,
@@ -27,6 +28,7 @@ export { BAREMES } from './baremes';
 export { DUREE_CRISE_JAPONAISE, FRAIS_REVENTE, GESTION, GROS_TRAVAUX_M2, MOBILIER, TAUX_KRACH, VACANCE, periodeEvenementMarche, serieHypotheses, tauxImposes, valeursDuProfil, type HypothesesMarcheAnnee, type NomProfil, type EvenementMarche, type Periode, type TauxKrach } from './hypotheses';
 export type { Demenager, Evenement, Logement, Revendre } from './parcours';
 export type { Enveloppe } from './enveloppes';
+export type { FaitsEpargnePrecaution } from './livrets';
 export type { ModeRetraite, PointRetraite, ResteAVivre, ResultatRetraite, Retraite } from './retraite';
 
 export type Menage = {
@@ -35,6 +37,7 @@ export type Menage = {
   readonly budgetMensuel: number;
   readonly epargne: number;
   readonly epargnePrecaution: number;
+  readonly epargnePrecautionUtilisable?: boolean;
   readonly revenusMensuels?: readonly number[];
 };
 
@@ -67,6 +70,7 @@ export type PointTrajectoire = {
   readonly annee: number;
   readonly grosTravaux: number;
   readonly versements: number;
+  readonly reconstitution?: number;
   readonly impots: number;
   readonly impotsPayes: Monnaies;
   readonly courants: Patrimoine;
@@ -89,6 +93,7 @@ export type FaitsBien = {
   readonly bien: string;
   readonly achat: FaitsAchat;
   readonly origineApport: OrigineApport | null;
+  readonly epargnePrecaution?: FaitsEpargnePrecaution;
   readonly grosTravaux: number;
   readonly location: FaitsLocation | null;
   readonly revente: FaitsRevente | null;
@@ -176,6 +181,7 @@ function valider(entree: Entree, bareme: Bareme): void {
   const montants = { budgetMensuel: menage.budgetMensuel, epargne: menage.epargne, epargnePrecaution: menage.epargnePrecaution, ...logement };
   for (const [nom, valeur] of Object.entries(montants)) if (!(valeur >= 0)) erreurs.push(`${nom} ${valeur} : doit être positif ou nul`);
   if (!(menage.trancheMarginale >= 0 && menage.trancheMarginale < 1)) erreurs.push(`tranche marginale ${menage.trancheMarginale} : hors de [0, 1[`);
+  if (!['boolean', 'undefined'].includes(typeof menage.epargnePrecautionUtilisable)) erreurs.push(`épargne de précaution utilisable « ${String(menage.epargnePrecautionUtilisable)} »\u202f: oui ou non`);
   if (menage.epargne < menage.epargnePrecaution) erreurs.push('épargne de précaution supérieure à l’épargne');
   const plafondLivrets = (bareme.plafondLivretA.valeur + bareme.plafondLdds.valeur) * menage.personnes;
   if (menage.epargnePrecaution > plafondLivrets) erreurs.push(`épargne de précaution au-delà de ${plafondLivrets}€, plafond du Livret A et du LDDS`);
@@ -309,8 +315,7 @@ type Propriete = {
 
 type Regimes = { readonly foncier: RegimeFiscal; readonly bic: RegimeFiscal; readonly meubles: ReadonlySet<string> };
 
-const mobilierDe = (proprietes: readonly Propriete[], regimes: Regimes | undefined) =>
-  proprietes.reduce((s, p) => s + (p.location && regimes?.meubles.has(p.bien.nom) ? (p.location.meublee?.mobilier ?? 0) : 0), 0);
+const mobilierDe = (p: Propriete, regimes: Regimes | undefined) => (p.location && regimes?.meubles.has(p.bien.nom) ? (p.location.meublee?.mobilier ?? 0) : 0);
 
 function loyersEnCours(evenements: readonly Evenement[], proprietes: readonly Propriete[], annee: number, indice: number): number {
   return proprietes.reduce((s, p) => {
@@ -321,33 +326,39 @@ function loyersEnCours(evenements: readonly Evenement[], proprietes: readonly Pr
   }, 0);
 }
 
-function acquerir({ anneeDepart, menage, biens }: Entree, bareme: Bareme, scenario: Scenario, regimes: Regimes | undefined): readonly Propriete[] | EchecDuBien {
+type AchatsAuDepart = { readonly proprietes: readonly Propriete[]; readonly capitalDepart: number };
+
+function acquerir({ anneeDepart, menage, biens }: Entree, bareme: Bareme, scenario: Scenario, regimes: Regimes | undefined, livrets: Livrets): AchatsAuDepart | EchecDuBien {
   const achats = scenario.evenements.filter((e): e is Acheter & { readonly apport: number } => e.type === 'acheter' && e.annee === anneeDepart && e.apport !== undefined);
   const locations = scenario.evenements.filter((e): e is MettreEnLocation => e.type === 'mettre-en-location' && e.annee === anneeDepart);
   const revenus = (menage.revenusMensuels ?? []).reduce((s, r) => s + r, 0);
-  const disponible = menage.epargne - menage.epargnePrecaution;
   const proprietes: Propriete[] = [];
-  let apports = 0;
+  let disponible = menage.epargne - menage.epargnePrecaution;
+  const payer = (nom: string, montant: number) => {
+    livrets.prelever(nom, montant - disponible, 0);
+    disponible = Math.max(0, disponible - montant);
+  };
   let encours = { credits: 0, loyers: 0 };
   for (const achat of achats) {
     const bien = biens?.find((b) => b.nom === achat.bien);
     if (!bien) throw new Error(`Bien « ${achat.bien} » inconnu.`);
     const location = locations.find((l) => l.bien === achat.bien);
-    const financement = financer(achat, bien, disponible - apports, revenus, bareme, location, encours);
+    const financement = financer(achat, bien, disponible + livrets.mobilisable, revenus, bareme, location, encours);
     if ('raison' in financement) return { ...financement, bien: bien.nom };
-    apports += achat.apport;
+    payer(bien.nom, achat.apport);
     encours = {
       credits: encours.credits + (financement.faits.mensualite + financement.faits.assuranceMensuelle),
       loyers: encours.loyers + (location?.loyerMensuel ?? 0),
     };
     proprietes.push({ bien, ...financement, location, achat: 0, residence: !location, origineApport: null });
   }
-  let mobilier = 0;
   for (const p of proprietes) {
-    mobilier += mobilierDe([p], regimes);
-    if (mobilier > disponible - apports) return { raison: 'apport-superieur-a-l-epargne', montant: mobilier - (disponible - apports), bien: p.bien.nom };
+    const mobilier = mobilierDe(p, regimes);
+    const manque = mobilier - (disponible + livrets.mobilisable);
+    if (manque > 0) return { raison: 'apport-superieur-a-l-epargne', montant: manque, bien: p.bien.nom };
+    payer(p.bien.nom, mobilier);
   }
-  return proprietes;
+  return { proprietes, capitalDepart: disponible };
 }
 
 function combinaisons(scenario: Scenario): readonly (Regimes | undefined)[] {
@@ -674,6 +685,7 @@ type AchatDiffere = {
   readonly entree: Entree;
   readonly bareme: Bareme;
   readonly placements: Placements;
+  readonly livrets: Livrets;
   readonly periode: Annee;
   readonly haussePrix: number;
   readonly produitRevente: number;
@@ -691,7 +703,7 @@ function liquiderAvec(produitRevente: number, { placements, periode, trancheMarg
 }
 
 function acheterPlusTard(achat: Acheter, d: AchatDiffere): (Propriete & { readonly impotLiquidation: number }) | EchecDuBien {
-  const { entree, bareme, placements, periode, haussePrix, produitRevente, encours, location, dejaProprietaire } = d;
+  const { entree, bareme, placements, livrets, periode, haussePrix, produitRevente, encours, location, dejaProprietaire } = d;
   const { menage, biens } = entree;
   const bien = biens?.find((b) => b.nom === achat.bien);
   if (!bien) throw new Error(`Bien « ${achat.bien} » inconnu.`);
@@ -701,13 +713,15 @@ function acheterPlusTard(achat: Acheter, d: AchatDiffere): (Propriete & { readon
   const investissement = location ? { loyerMensuel: location.loyerMensuel * periode.loyers } : undefined;
   const notaire = fraisDeNotaire(prix, fraisFormalites, bareme, majorationApplicable(achat, bareme, investissement !== undefined, dejaProprietaire));
   const comptant = disponible >= prix + notaire;
-  const apport = comptant ? prix + notaire : disponible;
   const fraisGarantie = comptant ? 0 : achat.fraisGarantie * periode.inflation;
+  const frais = notaire + fraisGarantie;
+  const apport = comptant ? prix + notaire : Math.max(disponible, Math.min(frais, disponible + livrets.mobilisable));
   const revenus = (menage.revenusMensuels ?? []).reduce((s, r) => s + r, 0) * periode.inflation;
-  const financement = financer({ ...achat, apport, fraisGarantie, fraisFormalites }, { ...bien, prix }, disponible, revenus, bareme, investissement, encours, dejaProprietaire);
+  const financement = financer({ ...achat, apport, fraisGarantie, fraisFormalites }, { ...bien, prix }, apport, revenus, bareme, investissement, encours, dejaProprietaire);
   if ('raison' in financement) return { ...financement, bien: bien.nom };
-  const replace = disponible - apport;
-  placements.verser(replace, periode.annee);
+  livrets.prelever(bien.nom, apport - disponible, periode.i);
+  const replace = Math.max(0, disponible - apport);
+  placements.verser(livrets.reconstituerAuPremierJanvier(replace, periode.i), periode.annee);
   const origineApport = { placementsVendus: disponible - produitRevente, produitRevente, replace };
   return { bien, ...financement, location: undefined, achat: periode.i, residence: !location, origineApport, impotLiquidation };
 }
@@ -716,20 +730,19 @@ function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regi
   const { anneeDepart, menage, hypotheses } = entree;
   const nom = scenario.nom;
   const infaisable = (raison: RaisonInfaisabilite): ResultatScenario => ({ nom, faisable: false, raison });
-  const acquisition = acquerir(entree, bareme, scenario, regimes);
+  const livrets = new Livrets(menage.epargnePrecaution, menage.epargnePrecautionUtilisable ?? false);
+  const acquisition = acquerir(entree, bareme, scenario, regimes, livrets);
   if ('raison' in acquisition) return infaisable(raisonDeLAchat(acquisition, anneeDepart, 1));
-  const proprietes = [...acquisition];
+  const { capitalDepart } = acquisition;
+  const proprietes = [...acquisition.proprietes];
   const nuPrevu = scenario.evenements.some((e) => e.type === 'mettre-en-location' && !regimes?.meubles.has(e.bien));
   const loues = regimes ? new Locations(proprietes, nuPrevu, regimes, menage.trancheMarginale, bareme) : null;
   let occupe = proprietes.find((p) => !p.location);
   const acquis = [...proprietes];
   const placements = new Placements(scenario.enveloppe, menage.personnes, bareme);
-  const apports = proprietes.reduce((s, p) => s + p.faits.apport, 0);
-  const capitalDepart = menage.epargne - menage.epargnePrecaution - apports - mobilierDe(proprietes, regimes);
   placements.verser(capitalDepart, anneeDepart);
   const revenusActivite = salairesRetenus((menage.revenusMensuels ?? []).map((r) => 12 * r), bareme);
   const pension = pensionRetenue(12 * (entree.retraite?.pensionMensuelle ?? 0), bareme);
-  let livrets = menage.epargnePrecaution;
   let logement = entree.logement;
   let haussePrix = 1;
   let inflationPassee = 1;
@@ -805,7 +818,7 @@ function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regi
       const location = scenario.evenements.find((e): e is MettreEnLocation => e.type === 'mettre-en-location' && e.annee === annee && e.bien === achat.bien);
       const encours = { credits: proprietes.reduce((s, p) => s + p.credit.chargeMensuelle(), 0), loyers: loyersEnCours(scenario.evenements, proprietes, annee, loyersPasses) };
       const dejaProprietaire = acquis.some((p) => p.residence);
-      const achete = acheterPlusTard(achat, { entree, bareme, placements, periode, haussePrix, produitRevente: revente?.produit ?? 0, encours, location, dejaProprietaire });
+      const achete = acheterPlusTard(achat, { entree, bareme, placements, livrets, periode, haussePrix, produitRevente: revente?.produit ?? 0, encours, location, dejaProprietaire });
       if ('raison' in achete) return infaisable(raisonDeLAchat(achete, annee, periode.inflation));
       impotLiquidation = achete.impotLiquidation;
       proprietes.push(achete);
@@ -815,7 +828,7 @@ function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regi
       const reste = aPlacer(revente.produit, periode);
       if (centimes(reste.disponible) < 0) return infaisable({ code: 'vente-inferieure-au-pret', annee, bien: revente.bien, montant: -reste.disponible / periode.inflation });
       impotLiquidation = reste.impotLiquidation;
-      placements.verser(reste.disponible, annee);
+      placements.verser(livrets.reconstituerAuPremierJanvier(reste.disponible, i), annee);
     }
     emmenager(annee, i);
     const location = i > 0 ? scenario.evenements.find((e): e is MettreEnLocation => e.type === 'mettre-en-location' && e.annee === annee) : undefined;
@@ -827,26 +840,29 @@ function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regi
       (occupe
         ? budget - (chargesOccupant(occupe) * inflationPassee) / 12
         : budget - logement.loyerMensuel * loyersPasses - logement.chargesMensuelles * inflationPassee) + (loues?.fluxMensuel(periode) ?? 0);
-    let credits = 0;
-    for (let mois = 0; mois < 12; mois++) {
+    let verse = 0;
+    let reconstitution = 0;
+    for (let mois = 1; mois <= 12; mois++) {
       const credit = proprietes.reduce((s, p) => s + p.credit.payerMois(), 0);
       const versement = horsCredit - credit;
       if (versement < 0) return infaisable({ code: 'cout-logement-superieur-au-budget', annee, bien: null, montant: -versement / inflationPassee });
-      placements.verser(versement, annee);
+      const place = livrets.reconstituer(versement, i, mois);
+      placements.verser(place, annee);
       placements.croitre(facteur);
-      credits += credit;
+      verse += place;
+      reconstitution += versement - place;
     }
-    const verse = horsCredit * 12 - credits;
     versementsMensuels += verse;
-    livrets *= 1 + h.tauxLivret;
+    livrets.cloreAnnee(h.tauxLivret);
     const { impotRevente, immobilier, impotLocatif, cfe, location: fiscalite, grosTravaux } = cloreAnnee(periode, h, true);
     if (lmp !== null) return infaisable(lmp);
     const impotPlacements = placements.impotALaLiquidation(i + 1, menage.trancheMarginale);
-    const courants = patrimoine(placements.valeur - impotPlacements - impotLocatif + livrets, immobilier);
+    const courants = patrimoine(placements.valeur - impotPlacements - impotLocatif + livrets.solde, immobilier);
     trajectoire.push({
       annee,
       grosTravaux,
       versements: verse + (i === 0 ? capitalDepart : 0),
+      ...(livrets.utilisable ? { reconstitution } : {}),
       impots: impotPlacements + impotLocatif + impotRevente,
       impotsPayes: payer(impotLiquidation + impotLocatif + cfe, inflationPassee),
       courants,
@@ -875,7 +891,7 @@ function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regi
     return { coutLogement, loyersNets: loyers - credits, impotLocatif, cfe, impotRevente, immobilier };
   };
   const retraitee = entree.retraite
-    ? vivreLaRetraite({ retraite: entree.retraite, anneeDepart, trancheMarginale: menage.trancheMarginale, hypotheses, placements, livrets, vivreAnnee })
+    ? vivreLaRetraite({ retraite: entree.retraite, anneeDepart, trancheMarginale: menage.trancheMarginale, hypotheses, placements, livrets: livrets.solde, vivreAnnee })
     : null;
   if (lmp !== null) return infaisable(lmp);
   for (const [k, { annee, impots, impotsAnnee, liquide, immobilier, indice }] of (retraitee?.patrimoine ?? []).entries()) {
@@ -885,6 +901,7 @@ function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regi
       annee,
       grosTravaux,
       versements: 0,
+      ...(livrets.utilisable ? { reconstitution: 0 } : {}),
       impots,
       impotsPayes: payer(impotsAnnee, indice),
       courants,
@@ -908,6 +925,7 @@ function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regi
         bien: p.bien.nom,
         achat: p.faits,
         origineApport: p.origineApport,
+        ...(livrets.utilisable ? { epargnePrecaution: livrets.faits(p.bien.nom) } : {}),
         grosTravaux: p.bien.grosTravaux * indices[p.achat]!,
         location: faitsLocations.get(p.bien.nom) ?? null,
         revente: reventes.get(p.bien.nom) ?? null,

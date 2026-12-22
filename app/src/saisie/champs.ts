@@ -1,6 +1,6 @@
 import { anneesAvantRetraite as delaiAvantRetraite, BAREMES, coutAchat, dernierBareme, REGIMES_FISCAUX, type Enveloppe, type ModeRetraite, type RegimeFiscal } from '../moteur/simuler';
 import { refus } from './controle';
-import { aDeux, aUnEffet, demenage, NON, OUI, peutEtreMeuble, REGIME_AUTOMATIQUE } from './effet';
+import { aDeux, aUnEffet, demenage, NON, OUI, peutEtreMeuble, precautionUtilisable, REGIME_AUTOMATIQUE } from './effet';
 import { DUREE_BAIL, REFERENCES } from './references';
 import { ajouterLocatif, biensLocatifs, type Locatif, type Depart, type LogementAAcquerir, type LogementPlusGrand, type Menage, type Projet, type Saisie, type Valeur } from './saisie';
 import { RECETTES_CFE, VILLES } from './villes';
@@ -145,6 +145,16 @@ const logementPlusGrand = lentille('logementPlusGrand', 'logement');
 
 export const conditionPea = (avecDemenagement: boolean) => `Un PEA demande au moins ${BAREME.anneesExonerationPea.valeur}\u00a0ans ${avecDemenagement ? 'entre le déménagement et' : 'avant'} la retraite`;
 
+const PRECAUTION_RECOMMANDEE = 'Il est recommandé d’avoir 3 à 6 mois de dépenses courantes de côté.';
+
+const textesPrecaution = (utilisable: boolean): Required<Pick<Reglages, 'aide' | 'precision'>> =>
+  utilisable
+    ? {
+        aide: [PRECAUTION_RECOMMANDEE, 'Cette somme reste sur un livret\u202f: elle n’est pas investie.', 'Si votre épargne ne suffit pas pour un achat, elle complète l’apport du seul montant manquant. Elle est ensuite reconstituée avant tout nouveau placement.'],
+        precision: 'Complète un apport insuffisant, puis se reconstitue',
+      }
+    : { aide: [PRECAUTION_RECOMMANDEE, 'Cette somme reste sur un livret\u202f: elle n’est ni investie, ni utilisée comme apport.'], precision: 'Jamais utilisée comme apport' };
+
 const avecEffet = (s: Saisie, champs: readonly Champ[]) => champs.filter((c) => aUnEffet(s, c.id));
 
 export function champsMenage(s: Saisie): readonly Champ[] {
@@ -162,8 +172,9 @@ export function champsMenage(s: Saisie): readonly Champ[] {
     menage.nombre('epargne', 'Épargne', '€', 0, 5000000, { question: q('Combien avez-vous d’épargne'), aide: ['Tous vos livrets et placements, épargne de précaution comprise.'] }),
     menage.nombre('precaution', 'Épargne de précaution', '€', 0, 1000000, {
       question: q('Quelle épargne de précaution gardez-vous'),
-      aide: ['Il est recommandé d’avoir 3 à 6 mois de dépenses courantes de côté.', 'Cette somme reste sur un livret\u202f: elle n’est ni investie, ni utilisée comme apport.'],
+      ...textesPrecaution(precautionUtilisable(s)),
     }),
+    menage.ouiNon('precautionUtilisable', 'Utiliser l’épargne de précaution si l’apport ne suffit pas'),
     menage.nombre('budget', 'Budget logement et épargne', '€/mois', 0, 100000, { question: q('Combien pouvez-vous consacrer chaque mois au logement et à l’épargne'), aide: ['Loyer ou mensualité, charges et épargne compris.'] }),
     menage.nombre('pension', 'Pension de retraite', '€/mois', 0, 30000, {
       question: deux ? q('Quelles pensions de retraite toucherez-vous par mois, à deux') : q('Quelle pension de retraite toucherez-vous par mois'),

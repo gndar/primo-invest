@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import { Empile } from '../charts/differes';
 import { euros, eurosCompacts, eurosParAn, eurosParMois, pourcentage, taux } from '../format';
-import { REGIMES_MEUBLES, type Enveloppe, type OrigineApport } from '../moteur/simuler';
+import { REGIMES_MEUBLES, type Enveloppe, type FaitsEpargnePrecaution, type OrigineApport } from '../moteur/simuler';
 import { ENVELOPPES, REGIMES } from '../saisie/champs';
 import { regimesAppliques } from '../saisie/regimes';
 import type { Simulation } from '../saisie/simulation';
@@ -28,6 +28,14 @@ const faitsOrigineApport = ({ placementsVendus, produitRevente, replace }: Origi
   ...(replace > 0 ? [['Épargne replacée', euros(replace)] as Fait] : []),
 ];
 
+const faitsEpargnePrecaution = ({ montantPreleve, moisReconstitution }: FaitsEpargnePrecaution): readonly Fait[] =>
+  montantPreleve === 0
+    ? []
+    : [
+        ['Épargne de précaution prélevée', euros(montantPreleve)],
+        ['Reconstitution', moisReconstitution === null ? 'Inachevée à la retraite' : `En ${moisReconstitution}\u00a0mois`],
+      ];
+
 export function Detail({ simulation, scenario, horizon, unite }: { simulation: Simulation; scenario: Faisable; horizon: number; unite: Unite }) {
   const [lue, setLue] = useState<number | null>(null);
   const annee = lue ?? horizon;
@@ -43,13 +51,13 @@ export function Detail({ simulation, scenario, horizon, unite }: { simulation: S
     ...(scenario.faits.anneePlafondPea === null ? [] : [['Plafond du PEA atteint', scenario.faits.anneePlafondPea] as const]),
     ...(retraite === null ? [] : [['Retraite', retraite] as const]),
   ].sort((a, b) => a[1] - b[1]);
-  const achats = scenario.faits.biens.flatMap(({ bien: nom, achat: faitsAchat, origineApport, location, grosTravaux, revente }) => {
+  const achats = scenario.faits.biens.flatMap(({ bien: nom, achat: faitsAchat, origineApport, epargnePrecaution, location, grosTravaux, revente }) => {
     const achat = scenario.faits.chronologie.find((e) => e.type === 'acheter' && e.bien === nom);
     const bien = entree.biens?.find((b) => b.nom === nom);
     const mise = scenario.faits.chronologie.find((e) => e.type === 'mettre-en-location' && e.bien === nom);
     const cfe = mise && scenario.trajectoire.find((x) => x.annee === mise.annee + 1)?.location?.meublee?.cfe;
     const nuSeulement = mise?.type === 'mettre-en-location' && !mise.regime && !mise.meublee;
-    return achat?.type === 'acheter' && bien ? [{ achat, bien, faitsAchat, origineApport, location, grosTravaux, revente, cfe, nuSeulement, regimes: regimesAppliques(scenario, nom) }] : [];
+    return achat?.type === 'acheter' && bien ? [{ achat, bien, faitsAchat, origineApport, epargnePrecaution, location, grosTravaux, revente, cfe, nuSeulement, regimes: regimesAppliques(scenario, nom) }] : [];
   });
   const sc = entree.scenarios.find((s) => s.nom === scenario.nom);
   const { versementMensuelMoyen, rendementAnnuelMoyen } = scenario.faits.placements;
@@ -92,7 +100,7 @@ export function Detail({ simulation, scenario, horizon, unite }: { simulation: S
         ]}
       />
       <Faits titre="Chronologie" faits={chronologie.map(([libelle, a]) => [libelle, String(a)] as Fait)} />
-      {achats.map(({ achat, bien, faitsAchat, origineApport, location, grosTravaux, revente, cfe, nuSeulement, regimes }) => (
+      {achats.map(({ achat, bien, faitsAchat, origineApport, epargnePrecaution, location, grosTravaux, revente, cfe, nuSeulement, regimes }) => (
         <Fragment key={bien.nom}>
           <Faits
             titre={`Achat en ${achat.annee}\u202f: ${bien.nom}`}
@@ -101,6 +109,7 @@ export function Detail({ simulation, scenario, horizon, unite }: { simulation: S
               ['Frais de notaire', euros(faitsAchat.fraisNotaire)],
               ['Frais de garantie', euros(faitsAchat.fraisGarantie)],
               ...(origineApport ? faitsOrigineApport(origineApport) : []),
+              ...(epargnePrecaution ? faitsEpargnePrecaution(epargnePrecaution) : []),
               ['Apport', euros(faitsAchat.apport)],
               ['Emprunt', euros(faitsAchat.emprunt)],
               ['Taux', taux(achat.tauxAnnuel)],

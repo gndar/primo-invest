@@ -3,7 +3,7 @@ import { NOMS_PROFILS, PROFIL_PAR_DEFAUT, TAUX_DU_PROFIL, type EvenementMarcheSa
 import { NON, OUI } from '../saisie/effet';
 import { LOCATIF_VIDE, SAISIE_VIDE, type Projet, type Saisie } from '../saisie/saisie';
 
-const VERSION = 6;
+const VERSION = 7;
 
 export const TAILLE_MAX = 64 * 1024;
 
@@ -134,12 +134,16 @@ const depuisVersion5 = (contenu: Contenu) =>
     return { ...saisie, menage: estObjet(menage) ? menageDepuisVersion5(menage) : menage, ...(estObjet(logementALaRetraite) && !dejaConvertie ? projetsDepuisVersion5(saisie.logementAAcquerir, logementALaRetraite) : { depart: undefined }) };
   });
 
+const depuisVersion6 = (contenu: Contenu) =>
+  convertir(contenu, 7, ({ menage, ...saisie }) => ({ ...saisie, menage: estObjet(menage) ? { ...menage, precautionUtilisable: Object.hasOwn(menage, 'precautionUtilisable') ? undefined : null } : menage }));
+
 const CONVERSIONS: ReadonlyMap<unknown, (contenu: Contenu) => Contenu> = new Map([
   [1, depuisVersion1],
   [2, depuisVersion2],
   [3, depuisVersion3],
   [4, depuisVersion4],
   [5, depuisVersion5],
+  [6, depuisVersion6],
 ]);
 
 function versionCourante(contenu: Contenu): Contenu {

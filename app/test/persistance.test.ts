@@ -11,7 +11,7 @@ import { changerProfil, marcheDuProfil, profilRespecte, retablirMarche } from '.
 import { ajouterLocatif, LOCATIF_VIDE, SAISIE_VIDE, type Projet, type Saisie, type Valeur } from '../src/saisie/saisie';
 import { calculer } from '../src/saisie/simulation';
 import { verifier } from '../src/saisie/verifier';
-import { avecTaux, SAISIE_COMPLETE, SAISIE_ESSENTIELLE } from './exemples';
+import { avecTaux, SAISIE_COMPLETE, SAISIE_ESSENTIELLE, simulationDe } from './exemples';
 
 const EPARGNE = champsDe(SAISIE_VIDE).find((c) => c.id === 'menage.epargne')!;
 const ORIGINE = 'https://exemple.test';
@@ -71,7 +71,7 @@ const refusDe = (l: object) => ('refus' in l ? String(l.refus) : null);
 
 type Brut = Record<string, unknown>;
 const contenuModifie = (chemin: readonly (string | number)[], modifier: (parent: Brut, cle: string) => void) => {
-  const contenu = JSON.parse(JSON.stringify({ version: 6, saisie: { ...SAISIE_COMPLETE, marche: { ...SAISIE_COMPLETE.marche, evenementsMarche: [{ type: 'krach', annee: 2040, rendementPlacements: -0.6, haussePrixImmobilier: null }] } } })) as Brut;
+  const contenu = JSON.parse(JSON.stringify({ version: 7, saisie: { ...SAISIE_COMPLETE, marche: { ...SAISIE_COMPLETE.marche, evenementsMarche: [{ type: 'krach', annee: 2040, rendementPlacements: -0.6, haussePrixImmobilier: null }] } } })) as Brut;
   const parent = chemin.slice(0, -1).reduce((o, c) => o[c] as Brut, contenu);
   modifier(parent, String(chemin.at(-1)));
   return contenu;
@@ -80,7 +80,7 @@ const poser = (v: unknown) => (parent: Brut, cle: string) => void Object.defineP
 const oter = (parent: Brut, cle: string) => void delete parent[cle];
 
 const REFUS: readonly [string, unknown, string][] = [
-  ['une version ultérieure', contenuModifie(['version'], poser(7)), 'Version 7 inconnue, cette application lit la version 6'],
+  ['une version ultérieure', contenuModifie(['version'], poser(8)), 'Version 8 inconnue, cette application lit la version 7'],
   ['une version illisible', contenuModifie(['version'], poser('1')), 'Format inconnu'],
   ['un contenu sans version', contenuModifie(['version'], oter), 'Format inconnu'],
   ['un contenu qui n’est pas un objet', 'null', 'Format inconnu'],
@@ -155,7 +155,12 @@ describe('refus d’un lien', () => {
 
 const CONVERTIE: Saisie = { ...SAISIE_COMPLETE, logementPlusGrand: SAISIE_VIDE.logementPlusGrand };
 
-const enVersion5 = ({ depart, logementPlusGrand, menage, ...saisie }: Saisie, projet: Projet = 'depart'): Brut => {
+const sans = <T extends object, C extends keyof T>(o: T, cle: C) => Object.fromEntries(Object.entries(o).filter(([c]) => c !== cle)) as Omit<T, C>;
+
+const enVersion6 = ({ menage, ...saisie }: Saisie) => ({ ...saisie, menage: sans(menage, 'precautionUtilisable') });
+
+const enVersion5 = (s: Saisie, projet: Projet = 'depart'): Brut => {
+  const { depart, logementPlusGrand, menage, ...saisie } = enVersion6(s);
   const { departALaRetraite, ...reponses } = menage;
   const { prevu, ...logement } = { ville: null, ...(projet === 'depart' ? depart : logementPlusGrand) };
   return { ...saisie, menage: { ...reponses, depart: departALaRetraite }, logementALaRetraite: { ...logement, demenagement: prevu } };
@@ -178,7 +183,7 @@ const enVersion1 = (modifier: (marche: Brut) => void) => {
 const enVersion3 = (marche: Brut) => ({ version: 3, saisie: { ...avantVersion5(SAISIE_COMPLETE), marche: { ...MARCHE_SANS_PROFIL, ...marche } } });
 
 describe('format', () => {
-  it.each(['v1', 'v2', 'v3', 'v4', 'v5', 'v6'])('lit un lien figé en %s', async (version) => {
+  it.each(['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7'])('lit un lien figé en %s', async (version) => {
     const lire = (nom: string) => readFileSync(new URL(`fixtures/partage/${nom}`, import.meta.url), 'utf8').trim();
     expect(await lireLien(lire(`${version}.txt`))).toEqual({ saisie: JSON.parse(lire(`${version}.json`)) });
   });
@@ -204,7 +209,7 @@ describe('format', () => {
     expect(refusDe(await lireLien(fragment(avecTaux)))).toBe('Valeur inattendue : saisie.marche.evenementsMarche.0');
   });
 
-  it('retrouve une saisie conservée en version 1 et la réécrit en version 6', () => {
+  it('retrouve une saisie conservée en version 1 et la réécrit en version 7', () => {
     const { memoire, ouvrir } = appareil();
     ouvrir().enregistrer(SAISIE_COMPLETE);
     const [courant] = memoire.contenu();
@@ -353,8 +358,24 @@ describe('format', () => {
     for (const source of [await lireLien(await fragmentDe(s)), ouvrir().lire()]) expect(source).toEqual({ saisie: s });
   });
 
-  it('refuse un contenu de version 6 qui porte encore une résidence', async () => {
-    expect(refusDe(await lireLien(fragment({ version: 6, saisie: { ...SAISIE_COMPLETE, residence: SAISIE_COMPLETE.logementAAcquerir } })))).toBe('Champ inconnu dans saisie');
+  it('garde désactivée l’épargne de précaution utilisable d’une version 6, partagée ou conservée, sans changer un résultat', async () => {
+    const contenu = { version: 6, saisie: enVersion6(SAISIE_COMPLETE) };
+    const { memoire, ouvrir } = appareil();
+    ouvrir().enregistrer(SAISIE_VIDE);
+    memoire.setItem(memoire.key(0)!, JSON.stringify(contenu));
+    for (const lu of [await lireLien(fragment(contenu)), ouvrir().lire()]) {
+      if (!('saisie' in lu)) throw new Error('saisie illisible');
+      expect(lu.saisie).toEqual(SAISIE_COMPLETE);
+      expect(simulationDe(lu.saisie, 2027).entree.menage.epargnePrecautionUtilisable).toBe(false);
+    }
+  });
+
+  it('refuse un contenu de version 6 qui dit déjà si l’épargne de précaution est utilisable', async () => {
+    expect(refusDe(await lireLien(fragment({ version: 6, saisie: SAISIE_COMPLETE })))).toBe('Valeur inattendue\u202f: saisie.menage.precautionUtilisable');
+  });
+
+  it('refuse un contenu de version 7 qui porte encore une résidence', async () => {
+    expect(refusDe(await lireLien(fragment({ version: 7, saisie: { ...SAISIE_COMPLETE, residence: SAISIE_COMPLETE.logementAAcquerir } })))).toBe('Champ inconnu dans saisie');
   });
 
   it.each(['pessimiste', 'favorable'] as const)('revient au profil %s choisi avant le partage ou le rechargement', async (profil) => {

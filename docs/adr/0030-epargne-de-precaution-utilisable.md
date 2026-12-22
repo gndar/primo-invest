@@ -10,6 +10,10 @@ Le principe est de prélever le moins possible et de rendre d'abord :
 
 Règles complètes : `docs/research/acheter-residence-principale.md` B.14.
 
+Dans la Saisie, la réponse suit l'épargne de précaution. Le parcours guidé ne la demande pas : la règle stricte convient à qui ne la connaît pas, et une raison d'écarter l'achat mène à la Saisie. Son texte d'aide suit pourtant la règle choisie. Le détail d'un scénario ne parle de prélèvement que s'il y en a un.
+
+L'apport proposé ne compte jamais l'épargne de précaution : au départ, elle ne sert que si le ménage saisit un apport plus grand que son épargne disponible.
+
 ## Options écartées
 
 - **Réduire l'emprunt pour passer sous 35% d'endettement** : viderait l'épargne de précaution pour un achat que le ménage peut à peine payer.

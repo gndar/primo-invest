@@ -43,6 +43,7 @@ Chaque champ qui propose une valeur, sous son libellé dans la saisie. Les monta
 | Durée de la retraite | 26 ans | Calculée | B.11 |
 | Revenu du patrimoine | Rente | Convention | — |
 | Placement boursier | PEA, si la retraite commence au moins 5 ans après l'âge actuel | Convention ; délai de 5 ans lu | `rester-locataire.md` B.9, `retraite.md` B.11 |
+| Utiliser l'épargne de précaution si l'apport ne suffit pas | Non, tant que le ménage n'a pas répondu | Convention (ADR 0030) | — |
 | Départ prévu | Non, tant que le ménage n'a pas répondu | Convention | — |
 | Logement plus grand prévu | Non, tant que le ménage n'a pas répondu | Convention | — |
 | Surface | Surface du logement à acquérir, si la ville du départ est différente, ou si le prix saisi du logement plus grand est différent | Reprise de la saisie | — |
