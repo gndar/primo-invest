@@ -547,7 +547,8 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
                 placements.verser(epargne - nouveau.faits["apport"], annee)
                 ouverture = i
             elif produit_revente < 0:
-                raise SaisieInvalide("revente qui ne couvre pas le prêt, sans rachat")
+                vendu = next(d for d in detenus if d.revente == annee)
+                return infaisable(nom, "vente-inferieure-au-pret", annee, vendu.nom, montant=-produit_revente / inflation_passee)
             else:
                 placements.verser(produit_revente, annee)
 
