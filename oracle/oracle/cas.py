@@ -225,6 +225,9 @@ ANCIEN = {"nom": "Appartement ancien", "prix": 210000, "taxeFonciere": 1400, "co
 T4 = {"nom": "Appartement T4", "prix": 320000, "taxeFonciere": 1500, "copropriete": 1800, "entretien": 1200, "assuranceHabitation": 300, "fraisRevente": 0.05, "grosTravaux": 0}
 
 
+T3_A_REVENDRE = {**T3, "nom": "Appartement à revendre", "fraisRevente": 0.06, "grosTravaux": 800}
+
+
 def revendre(annee: int, bien: dict) -> dict:
     return {"type": "revendre", "annee": annee, "bien": bien["nom"]}
 
@@ -1221,6 +1224,28 @@ def tous() -> dict[str, dict]:
                             acheter_plus_tard(T4, 2031, garantie=3000, formalites=1300, assurances=ASSURANCES_COUPLE["assurances"]),
                         ],
                     },
+                ],
+            },
+        ),
+        "chaines/revendre-puis-louer-retraite.json": cas_simulation(
+            "Personne seule de 50 ans : résidence principale en 2027, revente en 2036 avec le prêt en cours, location d'un autre logement et produit net placé, retraite de 2041 à 2052",
+            {
+                "anneeDepart": 2027,
+                "menage": {**menage(budget=2300, epargne=70000, precaution=12000), "revenusMensuels": [4600]},
+                "logement": LOGEMENT,
+                "biens": [T3_A_REVENDRE],
+                "hypotheses": hypotheses_achat(26, immobilier=0.05, baisse={3: -0.04, 8: 0.035}, loyers=0.017),
+                "retraite": retraite(50, 64, 12, "rente", 1900),
+                "scenarios": [
+                    {"nom": "Rester locataire", "enveloppe": "pea", "evenements": [demenager(2036, 1150, 120)]},
+                    *[
+                        {"nom": nom, "enveloppe": enveloppe, "evenements": [acheter(T3_A_REVENDRE, 45000, duree=240), revendre(2036, T3_A_REVENDRE), demenager(2036, 1150, 120)]}
+                        for nom, enveloppe in (
+                            ("Acheter puis redevenir locataire en PEA", "pea"),
+                            ("Acheter puis redevenir locataire en assurance vie", "assurance-vie"),
+                            ("Acheter puis redevenir locataire en compte-titres", "compte-titres"),
+                        )
+                    ],
                 ],
             },
         ),
