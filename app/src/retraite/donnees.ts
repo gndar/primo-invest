@@ -2,6 +2,8 @@ import type { ResteAVivre, ResultatRetraite } from '../moteur/simuler';
 import type { Simulation } from '../saisie/simulation';
 import { enAnnee, faisables, type Faisable, type Unite } from '../synthese/donnees';
 
+export const MOYENNE_MENSUELLE = 'Moyenne mensuelle en euros constants';
+
 export type ScenarioRetraite = { readonly scenario: Faisable; readonly retraite: ResultatRetraite };
 
 export const scenariosRetraite = (simulation: Simulation): ScenarioRetraite[] =>
@@ -9,7 +11,7 @@ export const scenariosRetraite = (simulation: Simulation): ScenarioRetraite[] =>
 
 export const sources = (r: ResteAVivre) => [r.pension, r.revenuPatrimoine, r.loyersNets] as const;
 
-export const legende = (r: ResteAVivre) => [...sources(r), r.coutLogement] as const;
+export const legende = (r: ResteAVivre) => [...sources(r), -r.coutLogement] as const;
 
 export function periode(r: ResultatRetraite) {
   const fin = r.trajectoire.at(-1)?.annee;

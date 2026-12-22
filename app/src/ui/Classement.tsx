@@ -65,14 +65,18 @@ function useReclassement(liste: RefObject<HTMLOListElement | null>, ordre: strin
   }, [ordre, liste]);
 }
 
-export function Parts({ parts, valeurs }: { parts: readonly Part[]; valeurs: readonly string[] | null }) {
+export function Parts({ parts, valeurs, className = '' }: { parts: readonly Part[]; valeurs: readonly string[] | null; className?: string | undefined }) {
   return (
-    <p className={styles.parts} data-parts="" aria-live="polite">
+    <p className={`${styles.parts} ${className}`} data-parts="" aria-live="polite">
       {parts.map((p, i) => (
         <span key={p.libelle} className={styles.part}>
           <Pastille couleur={p.couleur} />
-          {p.libelle}
-          {valeurs && <span className={styles.partValeur}>{valeurs[i]}</span>}
+          <span>{p.libelle}</span>
+          {valeurs && (
+            <span className={styles.partValeur} data-montant="">
+              {valeurs[i]}
+            </span>
+          )}
         </span>
       ))}
     </p>
