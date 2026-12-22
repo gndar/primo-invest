@@ -43,22 +43,15 @@ const RAISONS: Record<RaisonModele, string> = {
   'meme-suite': 'mêmes événements qu’un autre scénario',
 };
 
-export type ScenariosEcartes<C extends Cible | null = Cible | null> = { readonly raison: string; readonly cible: C; readonly noms: readonly string[] };
+export type Raison<C extends Cible | null = Cible | null> = { readonly raison: string; readonly cible: C };
 
 const enTete = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1);
 
-type Ecarte<C extends Cible | null> = { readonly nom: string; readonly raison: string; readonly cible: C };
+export const cleRaison = ({ raison, cible }: Raison) => `${raison}/${cible?.champ}`;
 
-function regrouper<C extends Cible | null>(ecartes: readonly Ecarte<C>[]): readonly ScenariosEcartes<C>[] {
-  const parRaison = new Map<string, ScenariosEcartes<C>>();
-  for (const { nom, raison, cible } of ecartes) {
-    const cle = `${raison}/${cible?.champ}`;
-    parRaison.set(cle, { raison, cible, noms: [...(parRaison.get(cle)?.noms ?? []), nom] });
-  }
-  return [...parRaison.values()];
-}
+const sansDoublon = <C extends Cible | null>(raisons: readonly Raison<C>[]): readonly Raison<C>[] => [...new Map(raisons.map(({ raison, cible }) => [cleRaison({ raison, cible }), { raison, cible }])).values()];
 
-export const nonProposes = ({ nonProposes: n }: Simulation) => regrouper(n.map(({ nom, raison }) => ({ nom, raison: enTete(RAISONS[raison]), cible: CIBLES[raison] })));
+export const nonProposes = ({ nonProposes: n }: Simulation) => sansDoublon(n.map(({ raison }) => ({ raison: enTete(RAISONS[raison]), cible: CIBLES[raison] })));
 
 function raisonDuDepassement(bienLoue: string | null, annee: number, montant: number): string {
   const depassement = `votre budget de ${eurosAuDessus(montant)} par mois`;
@@ -93,16 +86,16 @@ function raisonNonValide({ anneeDepart, menage }: Entree, evenements: readonly E
   }
 }
 
-function expliquer(entree: Entree, nom: string, raison: RaisonInfaisabilite): { readonly raison: string; readonly cible: Cible } {
+function expliquer(entree: Entree, nom: string, raison: RaisonInfaisabilite): Raison<Cible> {
   const cible = cibleACorriger(entree, raison);
   if (raison.code === 'cout-logement-superieur-au-budget') return { raison: raisonDuDepassement(raison.bien, raison.annee, raison.montant), cible };
   const evenements = entree.scenarios.find((s) => s.nom === nom)?.evenements ?? [];
   return { raison: raisonNonValide(entree, evenements, raison), cible };
 }
 
-const nonCalculables = ({ entree, resultat }: Simulation) => resultat.scenarios.flatMap((s) => (s.faisable ? [] : [{ nom: s.nom, ...s.raison, ...expliquer(entree, s.nom, s.raison) }]));
+const nonCalculables = ({ entree, resultat }: Simulation) => resultat.scenarios.flatMap((s) => (s.faisable ? [] : [{ ...s.raison, ...expliquer(entree, s.nom, s.raison) }]));
 
-export const hypothesesNonValides = (simulation: Simulation) => regrouper(nonCalculables(simulation).map(({ nom, raison, cible }) => ({ nom, raison, cible })));
+export const hypothesesNonValides = (simulation: Simulation) => sansDoublon(nonCalculables(simulation));
 
 type NonCalculable = ReturnType<typeof nonCalculables>[number];
 
