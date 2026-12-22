@@ -148,7 +148,7 @@ describe('bien locatif en location nue', () => {
 
   it('refuse la mise en location de la résidence principale sans déménagement', () => {
     const entree = { ...avecLocation({ annee: 2028 }), hypotheses: [acheteur.hypotheses[0]!, acheteur.hypotheses[0]!] };
-    expect(() => simuler(entree)).toThrow(/mise en location de la résidence principale sans déménagement la même année/);
+    expect(() => simuler(entree)).toThrow(/mise en location de la résidence principale sans déménagement ni achat d’une autre résidence principale la même année/);
   });
 
   it('refuse une vacance ou une gestion hors de [0, 1[', () => {
@@ -453,6 +453,31 @@ describe('scénarios chaînés', () => {
 
   it('refuse l’achat d’une seconde résidence pendant l’occupation de la première', () => {
     expect(() => simuler(scenario([acheter, racheter]))).toThrow(/achat de « T4 » en 2030 pendant l’occupation de « T3 »/);
+  });
+
+  describe('qui gardent la résidence principale en location et en achètent une autre', () => {
+    const garder = { ...louer, annee: 2030 };
+    const partir = { type: 'demenager' as const, annee: 2031, logement: valide.logement };
+    const revenir = { type: 'demenager' as const, annee: 2031, bien: 'T3' };
+
+    it('accepte les deux événements la même année, dans n’importe quel ordre', () => {
+      const aise = (evenements: Entree['scenarios'][number]['evenements']): Entree => ({ ...scenario(evenements), menage: { ...cinqAns.menage, budgetMensuel: 3500, revenusMensuels: [8000] } });
+      const [resultat] = simuler(aise([acheter, garder, racheter])).scenarios;
+      if (!resultat?.faisable) throw new Error('infaisable');
+      expect(resultat.faits.biens.map((b) => [b.bien, b.location !== null])).toEqual([['T3', true], ['T4', false]]);
+      expect(simuler(aise([racheter, garder, acheter])).scenarios[0]).toMatchObject({ faits: { biens: resultat.faits.biens }, trajectoire: resultat.trajectoire });
+    });
+
+    it.each([
+      ['une mise en location un an avant l’achat', [acheter, { ...garder, annee: 2029 }, racheter], /mise en location de la résidence principale sans déménagement ni achat d’une autre résidence principale la même année/],
+      ['une mise en location un an après l’achat', [acheter, racheter, { ...garder, annee: 2031 }], /achat de « T4 » en 2030 pendant l’occupation de « T3 »/],
+      ['l’achat d’un bien locatif au lieu d’une résidence', [acheter, garder, racheter, { ...garder, bien: 'T4' }], /mise en location de la résidence principale sans déménagement ni achat d’une autre résidence principale la même année/],
+      ['un déménagement la même année', [acheter, garder, racheter, { ...partir, annee: 2030 }], /déménagement l’année de l’achat de la résidence principale/],
+      ['un retour dans le logement gardé pendant l’occupation du second', [acheter, garder, racheter, revenir], /déménagement en 2031 sans mise en location de la résidence principale/],
+      ['la revente du logement gardé', [acheter, garder, racheter, { ...revendre, annee: 2031 }], /revente de « T3 » en 2031, bien qui n’est pas la résidence occupée/],
+    ])('refuse %s', (_, evenements, message) => {
+      expect(() => simuler(scenario(evenements))).toThrow(message);
+    });
   });
 
   it('refuse un achat différé loué meublé', () => {

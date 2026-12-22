@@ -1,0 +1,750 @@
+{
+  "format": 1,
+  "nom": "Garder son logement en location et en acheter un autre la même année : écarté par les deux prêts alors que la revente passe, faisable ou écarté selon le loyer retenu à 70%, apport insuffisant, budget dépassé",
+  "fonction": "simuler",
+  "entree": {
+    "anneeDepart": 2027,
+    "menage": {
+      "personnes": 1,
+      "trancheMarginale": 0.3,
+      "budgetMensuel": 2300,
+      "epargne": 60000,
+      "epargnePrecaution": 10000,
+      "revenusMensuels": [
+        4900
+      ]
+    },
+    "logement": {
+      "loyerMensuel": 950,
+      "chargesMensuelles": 80
+    },
+    "biens": [
+      {
+        "nom": "Appartement T3",
+        "prix": 230000,
+        "taxeFonciere": 1100,
+        "copropriete": 1200,
+        "entretien": 900,
+        "assuranceHabitation": 250,
+        "fraisRevente": 0.05,
+        "grosTravaux": 0
+      },
+      {
+        "nom": "T3 dans une autre ville",
+        "prix": 210000,
+        "taxeFonciere": 1300,
+        "copropriete": 1000,
+        "entretien": 800,
+        "assuranceHabitation": 240,
+        "fraisRevente": 0.05,
+        "grosTravaux": 1500
+      },
+      {
+        "nom": "T4 de 85 m²",
+        "prix": 320000,
+        "taxeFonciere": 1500,
+        "copropriete": 1800,
+        "entretien": 1200,
+        "assuranceHabitation": 300,
+        "fraisRevente": 0.05,
+        "grosTravaux": 2125
+      }
+    ],
+    "hypotheses": [
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      },
+      {
+        "rendementPlacements": 0.05,
+        "inflation": 0.02,
+        "hausseLoyers": 0.015,
+        "tauxLivret": 0.017,
+        "haussePrixImmobilier": 0.02
+      }
+    ],
+    "scenarios": [
+      {
+        "nom": "Deux prêts au-delà de 35%",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement T3",
+            "apport": 40000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2032,
+            "bien": "Appartement T3",
+            "loyerMensuel": 950,
+            "chargesRecuperables": 600,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            }
+          },
+          {
+            "type": "acheter",
+            "annee": 2032,
+            "bien": "T4 de 85 m²",
+            "fraisGarantie": 3000,
+            "fraisFormalites": 1300,
+            "tauxAnnuel": 0.036,
+            "dureeMois": 240,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "nom": "Un seul prêt après la revente",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement T3",
+            "apport": 40000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "revendre",
+            "annee": 2032,
+            "bien": "Appartement T3"
+          },
+          {
+            "type": "acheter",
+            "annee": 2032,
+            "bien": "T4 de 85 m²",
+            "fraisGarantie": 3000,
+            "fraisFormalites": 1300,
+            "tauxAnnuel": 0.036,
+            "dureeMois": 240,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "nom": "Loyer à peine insuffisant",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement T3",
+            "apport": 40000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2032,
+            "bien": "Appartement T3",
+            "loyerMensuel": 980,
+            "chargesRecuperables": 600,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            }
+          },
+          {
+            "type": "acheter",
+            "annee": 2032,
+            "bien": "T3 dans une autre ville",
+            "fraisGarantie": 3000,
+            "fraisFormalites": 1300,
+            "tauxAnnuel": 0.036,
+            "dureeMois": 240,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "nom": "Loyer à peine suffisant",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement T3",
+            "apport": 40000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2032,
+            "bien": "Appartement T3",
+            "loyerMensuel": 990,
+            "chargesRecuperables": 600,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            }
+          },
+          {
+            "type": "acheter",
+            "annee": 2032,
+            "bien": "T3 dans une autre ville",
+            "fraisGarantie": 3000,
+            "fraisFormalites": 1300,
+            "tauxAnnuel": 0.036,
+            "dureeMois": 240,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "nom": "Épargne inférieure aux frais du second achat",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement T3",
+            "apport": 48000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2028,
+            "bien": "Appartement T3",
+            "loyerMensuel": 950,
+            "chargesRecuperables": 600,
+            "vacance": 0.04,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            }
+          },
+          {
+            "type": "acheter",
+            "annee": 2028,
+            "bien": "T4 de 85 m²",
+            "fraisGarantie": 3000,
+            "fraisFormalites": 1300,
+            "tauxAnnuel": 0.036,
+            "dureeMois": 240,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "nom": "Budget dépassé par le logement gardé",
+        "enveloppe": "pea",
+        "evenements": [
+          {
+            "type": "acheter",
+            "annee": 2027,
+            "bien": "Appartement T3",
+            "apport": 40000,
+            "fraisGarantie": 2300,
+            "fraisFormalites": 1200,
+            "tauxAnnuel": 0.034,
+            "dureeMois": 300,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          },
+          {
+            "type": "mettre-en-location",
+            "annee": 2032,
+            "bien": "Appartement T3",
+            "loyerMensuel": 1500,
+            "chargesRecuperables": 600,
+            "vacance": 0.95,
+            "gestion": 0.07,
+            "assuranceProprietaire": 150,
+            "rotation": {
+              "annees": 3,
+              "frais": 600
+            }
+          },
+          {
+            "type": "acheter",
+            "annee": 2032,
+            "bien": "T3 dans une autre ville",
+            "fraisGarantie": 3000,
+            "fraisFormalites": 1300,
+            "tauxAnnuel": 0.036,
+            "dureeMois": 240,
+            "assurances": [
+              {
+                "taux": 0.003,
+                "quotite": 1
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "attendu": {
+    "Deux prêts au-delà de 35%.raison.code": "taux-endettement-hcsf",
+    "Deux prêts au-delà de 35%.raison.annee": "2032",
+    "Deux prêts au-delà de 35%.raison.bien": "T4 de 85 m²",
+    "Deux prêts au-delà de 35%.raison.tauxEndettementPourcent": "48.08",
+    "Deux prêts au-delà de 35%.raison.tauxMaxPourcent": "35.00",
+    "Un seul prêt après la revente.faits.anneePlafondPea": "aucune",
+    "Un seul prêt après la revente.faits.placements.versementMensuelMoyen": "739.52",
+    "Un seul prêt après la revente.faits.placements.rendementAnnuelMoyenPourcent": "5.00",
+    "Un seul prêt après la revente.faits.biens.Appartement T3.achat.prix": "230000.00",
+    "Un seul prêt après la revente.faits.biens.Appartement T3.achat.fraisNotaire": "17467.24",
+    "Un seul prêt après la revente.faits.biens.Appartement T3.achat.fraisGarantie": "2300.00",
+    "Un seul prêt après la revente.faits.biens.Appartement T3.achat.apport": "40000.00",
+    "Un seul prêt après la revente.faits.biens.Appartement T3.achat.emprunt": "209767.24",
+    "Un seul prêt après la revente.faits.biens.Appartement T3.achat.mensualite": "1038.93",
+    "Un seul prêt après la revente.faits.biens.Appartement T3.achat.assuranceMensuelle": "52.44",
+    "Un seul prêt après la revente.faits.biens.Appartement T3.achat.tauxEndettementPourcent": "22.27",
+    "Un seul prêt après la revente.faits.biens.Appartement T3.grosTravaux": "0.00",
+    "Un seul prêt après la revente.faits.biens.T4 de 85 m².achat.prix": "353305.86",
+    "Un seul prêt après la revente.faits.biens.T4 de 85 m².achat.fraisNotaire": "26168.04",
+    "Un seul prêt après la revente.faits.biens.T4 de 85 m².achat.fraisGarantie": "3312.24",
+    "Un seul prêt après la revente.faits.biens.T4 de 85 m².achat.apport": "136261.05",
+    "Un seul prêt après la revente.faits.biens.T4 de 85 m².achat.emprunt": "246525.10",
+    "Un seul prêt après la revente.faits.biens.T4 de 85 m².achat.mensualite": "1442.45",
+    "Un seul prêt après la revente.faits.biens.T4 de 85 m².achat.assuranceMensuelle": "61.63",
+    "Un seul prêt après la revente.faits.biens.T4 de 85 m².achat.tauxEndettementPourcent": "27.80",
+    "Un seul prêt après la revente.faits.biens.T4 de 85 m².grosTravaux": "2346.17",
+    "Un seul prêt après la revente.2027.versements": "21053.57",
+    "Un seul prêt après la revente.2027.grosTravaux": "0.00",
+    "Un seul prêt après la revente.2027.impots": "250.30",
+    "Un seul prêt après la revente.2027.impotsPayes.courants": "0.00",
+    "Un seul prêt après la revente.2027.impotsPayes.constants": "0.00",
+    "Un seul prêt après la revente.2027.courants.liquide": "31770.40",
+    "Un seul prêt après la revente.2027.courants.immobilier": "15047.82",
+    "Un seul prêt après la revente.2027.courants.netLiquidable": "46818.22",
+    "Un seul prêt après la revente.2027.constants.liquide": "31147.45",
+    "Un seul prêt après la revente.2027.constants.immobilier": "14752.76",
+    "Un seul prêt après la revente.2027.constants.netLiquidable": "45900.22",
+    "Un seul prêt après la revente.2028.versements": "11536.57",
+    "Un seul prêt après la revente.2028.grosTravaux": "0.00",
+    "Un seul prêt après la revente.2028.impots": "690.73",
+    "Un seul prêt après la revente.2028.impotsPayes.courants": "0.00",
+    "Un seul prêt après la revente.2028.impotsPayes.constants": "0.00",
+    "Un seul prêt après la revente.2028.courants.liquide": "44442.08",
+    "Un seul prêt après la revente.2028.courants.immobilier": "25206.64",
+    "Un seul prêt après la revente.2028.courants.netLiquidable": "69648.72",
+    "Un seul prêt après la revente.2028.constants.liquide": "42716.34",
+    "Un seul prêt après la revente.2028.constants.immobilier": "24227.84",
+    "Un seul prêt après la revente.2028.constants.netLiquidable": "66944.17",
+    "Un seul prêt après la revente.2029.versements": "12029.23",
+    "Un seul prêt après la revente.2029.grosTravaux": "0.00",
+    "Un seul prêt après la revente.2029.impots": "1338.47",
+    "Un seul prêt après la revente.2029.impotsPayes.courants": "0.00",
+    "Un seul prêt après la revente.2029.impotsPayes.constants": "0.00",
+    "Un seul prêt après la revente.2029.courants.liquide": "58062.25",
+    "Un seul prêt après la revente.2029.courants.immobilier": "35651.51",
+    "Un seul prêt après la revente.2029.courants.netLiquidable": "93713.76",
+    "Un seul prêt après la revente.2029.constants.liquide": "54713.36",
+    "Un seul prêt après la revente.2029.constants.immobilier": "33595.22",
+    "Un seul prêt après la revente.2029.constants.netLiquidable": "88308.57",
+    "Un seul prêt après la revente.2030.versements": "12531.74",
+    "Un seul prêt après la revente.2030.grosTravaux": "0.00",
+    "Un seul prêt après la revente.2030.impots": "2211.70",
+    "Un seul prêt après la revente.2030.impotsPayes.courants": "0.00",
+    "Un seul prêt après la revente.2030.impotsPayes.constants": "0.00",
+    "Un seul prêt après la revente.2030.courants.liquide": "72680.56",
+    "Un seul prêt après la revente.2030.courants.immobilier": "46391.01",
+    "Un seul prêt après la revente.2030.courants.netLiquidable": "119071.56",
+    "Un seul prêt après la revente.2030.constants.liquide": "67145.60",
+    "Un seul prêt après la revente.2030.constants.immobilier": "42858.12",
+    "Un seul prêt après la revente.2030.constants.netLiquidable": "110003.72",
+    "Un seul prêt après la revente.2031.versements": "13044.30",
+    "Un seul prêt après la revente.2031.grosTravaux": "0.00",
+    "Un seul prêt après la revente.2031.impots": "1972.35",
+    "Un seul prêt après la revente.2031.impotsPayes.courants": "0.00",
+    "Un seul prêt après la revente.2031.impotsPayes.constants": "0.00",
+    "Un seul prêt après la revente.2031.courants.liquide": "89706.45",
+    "Un seul prêt après la revente.2031.courants.immobilier": "57433.99",
+    "Un seul prêt après la revente.2031.courants.netLiquidable": "147140.44",
+    "Un seul prêt après la revente.2031.constants.liquide": "81249.90",
+    "Un seul prêt après la revente.2031.constants.immobilier": "52019.73",
+    "Un seul prêt après la revente.2031.constants.netLiquidable": "133269.63",
+    "Un seul prêt après la revente.2032.versements": "4777.94",
+    "Un seul prêt après la revente.2032.grosTravaux": "2346.17",
+    "Un seul prêt après la revente.2032.impots": "40.33",
+    "Un seul prêt après la revente.2032.impotsPayes.courants": "1972.35",
+    "Un seul prêt après la revente.2032.impotsPayes.constants": "1751.39",
+    "Un seul prêt après la revente.2032.courants.liquide": "15930.39",
+    "Un seul prêt après la revente.2032.courants.immobilier": "100120.20",
+    "Un seul prêt après la revente.2032.courants.netLiquidable": "116050.59",
+    "Un seul prêt après la revente.2032.constants.liquide": "14145.73",
+    "Un seul prêt après la revente.2032.constants.immobilier": "88903.88",
+    "Un seul prêt après la revente.2032.constants.netLiquidable": "103049.61",
+    "Un seul prêt après la revente.2033.versements": "5234.47",
+    "Un seul prêt après la revente.2033.grosTravaux": "2393.10",
+    "Un seul prêt après la revente.2033.impots": "161.54",
+    "Un seul prêt après la revente.2033.impotsPayes.courants": "1972.35",
+    "Un seul prêt après la revente.2033.impotsPayes.constants": "1751.39",
+    "Un seul prêt après la revente.2033.courants.liquide": "21617.77",
+    "Un seul prêt après la revente.2033.courants.immobilier": "116016.14",
+    "Un seul prêt après la revente.2033.courants.netLiquidable": "137633.92",
+    "Un seul prêt après la revente.2033.constants.liquide": "18819.57",
+    "Un seul prêt après la revente.2033.constants.immobilier": "100999.03",
+    "Un seul prêt après la revente.2033.constants.netLiquidable": "119818.61",
+    "Un seul prêt après la revente.2034.versements": "5700.14",
+    "Un seul prêt après la revente.2034.grosTravaux": "2440.96",
+    "Un seul prêt après la revente.2034.impots": "374.93",
+    "Un seul prêt après la revente.2034.impotsPayes.courants": "1972.35",
+    "Un seul prêt après la revente.2034.impotsPayes.constants": "1751.39",
+    "Un seul prêt après la revente.2034.courants.liquide": "27975.39",
+    "Un seul prêt après la revente.2034.courants.immobilier": "132380.21",
+    "Un seul prêt après la revente.2034.courants.netLiquidable": "160355.60",
+    "Un seul prêt après la revente.2034.constants.liquide": "23876.73",
+    "Un seul prêt après la revente.2034.constants.immobilier": "112985.23",
+    "Un seul prêt après la revente.2034.constants.netLiquidable": "136861.96",
+    "Un seul prêt après la revente.2035.versements": "6175.12",
+    "Un seul prêt après la revente.2035.grosTravaux": "2489.78",
+    "Un seul prêt après la revente.2035.impots": "692.48",
+    "Un seul prêt après la revente.2035.impotsPayes.courants": "1972.35",
+    "Un seul prêt après la revente.2035.impotsPayes.constants": "1751.39",
+    "Un seul prêt après la revente.2035.courants.liquide": "35038.83",
+    "Un seul prêt après la revente.2035.courants.immobilier": "149227.27",
+    "Un seul prêt après la revente.2035.courants.netLiquidable": "184266.10",
+    "Un seul prêt après la revente.2035.constants.liquide": "29318.92",
+    "Un seul prêt après la revente.2035.constants.immobilier": "124866.70",
+    "Un seul prêt après la revente.2035.constants.netLiquidable": "154185.63",
+    "Un seul prêt après la revente.2036.versements": "6659.60",
+    "Un seul prêt après la revente.2036.grosTravaux": "2539.57",
+    "Un seul prêt après la revente.2036.impots": "667.56",
+    "Un seul prêt après la revente.2036.impotsPayes.courants": "1972.35",
+    "Un seul prêt après la revente.2036.impotsPayes.constants": "1751.39",
+    "Un seul prêt après la revente.2036.courants.liquide": "43304.88",
+    "Un seul prêt après la revente.2036.courants.immobilier": "166572.68",
+    "Un seul prêt après la revente.2036.courants.netLiquidable": "209877.56",
+    "Un seul prêt après la revente.2036.constants.liquide": "35525.08",
+    "Un seul prêt après la revente.2036.constants.immobilier": "136647.61",
+    "Un seul prêt après la revente.2036.constants.netLiquidable": "172172.70",
+    "Loyer à peine insuffisant.raison.code": "taux-endettement-hcsf",
+    "Loyer à peine insuffisant.raison.annee": "2032",
+    "Loyer à peine insuffisant.raison.bien": "T3 dans une autre ville",
+    "Loyer à peine insuffisant.raison.tauxEndettementPourcent": "35.03",
+    "Loyer à peine insuffisant.raison.tauxMaxPourcent": "35.00",
+    "Loyer à peine suffisant.faits.anneePlafondPea": "aucune",
+    "Loyer à peine suffisant.faits.placements.versementMensuelMoyen": "836.25",
+    "Loyer à peine suffisant.faits.placements.rendementAnnuelMoyenPourcent": "5.00",
+    "Loyer à peine suffisant.faits.biens.Appartement T3.achat.prix": "230000.00",
+    "Loyer à peine suffisant.faits.biens.Appartement T3.achat.fraisNotaire": "17467.24",
+    "Loyer à peine suffisant.faits.biens.Appartement T3.achat.fraisGarantie": "2300.00",
+    "Loyer à peine suffisant.faits.biens.Appartement T3.achat.apport": "40000.00",
+    "Loyer à peine suffisant.faits.biens.Appartement T3.achat.emprunt": "209767.24",
+    "Loyer à peine suffisant.faits.biens.Appartement T3.achat.mensualite": "1038.93",
+    "Loyer à peine suffisant.faits.biens.Appartement T3.achat.assuranceMensuelle": "52.44",
+    "Loyer à peine suffisant.faits.biens.Appartement T3.achat.tauxEndettementPourcent": "22.27",
+    "Loyer à peine suffisant.faits.biens.Appartement T3.grosTravaux": "0.00",
+    "Loyer à peine suffisant.faits.biens.Appartement T3.location.regime": "reel-foncier",
+    "Loyer à peine suffisant.faits.biens.Appartement T3.location.loyersAnnuels": "12286.21",
+    "Loyer à peine suffisant.faits.biens.Appartement T3.location.chargesAnnuelles": "3922.75",
+    "Loyer à peine suffisant.faits.biens.T3 dans une autre ville.achat.prix": "231856.97",
+    "Loyer à peine suffisant.faits.biens.T3 dans une autre ville.achat.fraisNotaire": "17830.03",
+    "Loyer à peine suffisant.faits.biens.T3 dans une autre ville.achat.fraisGarantie": "3312.24",
+    "Loyer à peine suffisant.faits.biens.T3 dans une autre ville.achat.apport": "78827.06",
+    "Loyer à peine suffisant.faits.biens.T3 dans une autre ville.achat.emprunt": "174172.18",
+    "Loyer à peine suffisant.faits.biens.T3 dans une autre ville.achat.mensualite": "1019.10",
+    "Loyer à peine suffisant.faits.biens.T3 dans une autre ville.achat.assuranceMensuelle": "43.54",
+    "Loyer à peine suffisant.faits.biens.T3 dans une autre ville.achat.tauxEndettementPourcent": "34.99",
+    "Loyer à peine suffisant.faits.biens.T3 dans une autre ville.grosTravaux": "1656.12",
+    "Loyer à peine suffisant.2027.versements": "21053.57",
+    "Loyer à peine suffisant.2027.grosTravaux": "0.00",
+    "Loyer à peine suffisant.2027.impots": "250.30",
+    "Loyer à peine suffisant.2027.impotsPayes.courants": "0.00",
+    "Loyer à peine suffisant.2027.impotsPayes.constants": "0.00",
+    "Loyer à peine suffisant.2027.courants.liquide": "31770.40",
+    "Loyer à peine suffisant.2027.courants.immobilier": "15047.82",
+    "Loyer à peine suffisant.2027.courants.netLiquidable": "46818.22",
+    "Loyer à peine suffisant.2027.constants.liquide": "31147.45",
+    "Loyer à peine suffisant.2027.constants.immobilier": "14752.76",
+    "Loyer à peine suffisant.2027.constants.netLiquidable": "45900.22",
+    "Loyer à peine suffisant.2027.location.impotRevente": "0.00",
+    "Loyer à peine suffisant.2027.location.nue.regime": "aucun",
+    "Loyer à peine suffisant.2027.location.nue.impotRevenusFonciers": "0.00",
+    "Loyer à peine suffisant.2027.location.nue.deficitReportable": "0.00",
+    "Loyer à peine suffisant.2028.versements": "11536.57",
+    "Loyer à peine suffisant.2028.grosTravaux": "0.00",
+    "Loyer à peine suffisant.2028.impots": "690.73",
+    "Loyer à peine suffisant.2028.impotsPayes.courants": "0.00",
+    "Loyer à peine suffisant.2028.impotsPayes.constants": "0.00",
+    "Loyer à peine suffisant.2028.courants.liquide": "44442.08",
+    "Loyer à peine suffisant.2028.courants.immobilier": "25206.64",
+    "Loyer à peine suffisant.2028.courants.netLiquidable": "69648.72",
+    "Loyer à peine suffisant.2028.constants.liquide": "42716.34",
+    "Loyer à peine suffisant.2028.constants.immobilier": "24227.84",
+    "Loyer à peine suffisant.2028.constants.netLiquidable": "66944.17",
+    "Loyer à peine suffisant.2028.location.impotRevente": "0.00",
+    "Loyer à peine suffisant.2028.location.nue.regime": "aucun",
+    "Loyer à peine suffisant.2028.location.nue.impotRevenusFonciers": "0.00",
+    "Loyer à peine suffisant.2028.location.nue.deficitReportable": "0.00",
+    "Loyer à peine suffisant.2029.versements": "12029.23",
+    "Loyer à peine suffisant.2029.grosTravaux": "0.00",
+    "Loyer à peine suffisant.2029.impots": "1338.47",
+    "Loyer à peine suffisant.2029.impotsPayes.courants": "0.00",
+    "Loyer à peine suffisant.2029.impotsPayes.constants": "0.00",
+    "Loyer à peine suffisant.2029.courants.liquide": "58062.25",
+    "Loyer à peine suffisant.2029.courants.immobilier": "35651.51",
+    "Loyer à peine suffisant.2029.courants.netLiquidable": "93713.76",
+    "Loyer à peine suffisant.2029.constants.liquide": "54713.36",
+    "Loyer à peine suffisant.2029.constants.immobilier": "33595.22",
+    "Loyer à peine suffisant.2029.constants.netLiquidable": "88308.57",
+    "Loyer à peine suffisant.2029.location.impotRevente": "0.00",
+    "Loyer à peine suffisant.2029.location.nue.regime": "aucun",
+    "Loyer à peine suffisant.2029.location.nue.impotRevenusFonciers": "0.00",
+    "Loyer à peine suffisant.2029.location.nue.deficitReportable": "0.00",
+    "Loyer à peine suffisant.2030.versements": "12531.74",
+    "Loyer à peine suffisant.2030.grosTravaux": "0.00",
+    "Loyer à peine suffisant.2030.impots": "2211.70",
+    "Loyer à peine suffisant.2030.impotsPayes.courants": "0.00",
+    "Loyer à peine suffisant.2030.impotsPayes.constants": "0.00",
+    "Loyer à peine suffisant.2030.courants.liquide": "72680.56",
+    "Loyer à peine suffisant.2030.courants.immobilier": "46391.01",
+    "Loyer à peine suffisant.2030.courants.netLiquidable": "119071.56",
+    "Loyer à peine suffisant.2030.constants.liquide": "67145.60",
+    "Loyer à peine suffisant.2030.constants.immobilier": "42858.12",
+    "Loyer à peine suffisant.2030.constants.netLiquidable": "110003.72",
+    "Loyer à peine suffisant.2030.location.impotRevente": "0.00",
+    "Loyer à peine suffisant.2030.location.nue.regime": "aucun",
+    "Loyer à peine suffisant.2030.location.nue.impotRevenusFonciers": "0.00",
+    "Loyer à peine suffisant.2030.location.nue.deficitReportable": "0.00",
+    "Loyer à peine suffisant.2031.versements": "13044.30",
+    "Loyer à peine suffisant.2031.grosTravaux": "0.00",
+    "Loyer à peine suffisant.2031.impots": "1972.35",
+    "Loyer à peine suffisant.2031.impotsPayes.courants": "0.00",
+    "Loyer à peine suffisant.2031.impotsPayes.constants": "0.00",
+    "Loyer à peine suffisant.2031.courants.liquide": "89706.45",
+    "Loyer à peine suffisant.2031.courants.immobilier": "57433.99",
+    "Loyer à peine suffisant.2031.courants.netLiquidable": "147140.44",
+    "Loyer à peine suffisant.2031.constants.liquide": "81249.90",
+    "Loyer à peine suffisant.2031.constants.immobilier": "52019.73",
+    "Loyer à peine suffisant.2031.constants.netLiquidable": "133269.63",
+    "Loyer à peine suffisant.2031.location.impotRevente": "0.00",
+    "Loyer à peine suffisant.2031.location.nue.regime": "aucun",
+    "Loyer à peine suffisant.2031.location.nue.impotRevenusFonciers": "0.00",
+    "Loyer à peine suffisant.2031.location.nue.deficitReportable": "0.00",
+    "Loyer à peine suffisant.2032.versements": "7644.16",
+    "Loyer à peine suffisant.2032.grosTravaux": "1656.12",
+    "Loyer à peine suffisant.2032.impots": "818.07",
+    "Loyer à peine suffisant.2032.impotsPayes.courants": "2725.89",
+    "Loyer à peine suffisant.2032.impotsPayes.constants": "2420.51",
+    "Loyer à peine suffisant.2032.courants.liquide": "18095.93",
+    "Loyer à peine suffisant.2032.courants.immobilier": "122319.08",
+    "Loyer à peine suffisant.2032.courants.netLiquidable": "140415.01",
+    "Loyer à peine suffisant.2032.constants.liquide": "16068.67",
+    "Loyer à peine suffisant.2032.constants.immobilier": "108615.85",
+    "Loyer à peine suffisant.2032.constants.netLiquidable": "124684.51",
+    "Loyer à peine suffisant.2032.location.impotRevente": "0.00",
+    "Loyer à peine suffisant.2032.location.nue.regime": "reel-foncier",
+    "Loyer à peine suffisant.2032.location.nue.impotRevenusFonciers": "753.55",
+    "Loyer à peine suffisant.2032.location.nue.deficitReportable": "0.00",
+    "Loyer à peine suffisant.2033.versements": "7503.33",
+    "Loyer à peine suffisant.2033.grosTravaux": "1689.24",
+    "Loyer à peine suffisant.2033.impots": "1154.53",
+    "Loyer à peine suffisant.2033.impotsPayes.courants": "3629.33",
+    "Loyer à peine suffisant.2033.impotsPayes.constants": "3207.01",
+    "Loyer à peine suffisant.2033.courants.liquide": "26045.08",
+    "Loyer à peine suffisant.2033.courants.immobilier": "144883.21",
+    "Loyer à peine suffisant.2033.courants.netLiquidable": "170928.29",
+    "Loyer à peine suffisant.2033.constants.liquide": "22673.81",
+    "Loyer à peine suffisant.2033.constants.immobilier": "126129.55",
+    "Loyer à peine suffisant.2033.constants.netLiquidable": "148803.36",
+    "Loyer à peine suffisant.2033.location.impotRevente": "0.00",
+    "Loyer à peine suffisant.2033.location.nue.regime": "reel-foncier",
+    "Loyer à peine suffisant.2033.location.nue.impotRevenusFonciers": "903.43",
+    "Loyer à peine suffisant.2033.location.nue.deficitReportable": "0.00",
+    "Loyer à peine suffisant.2034.versements": "7288.35",
+    "Loyer à peine suffisant.2034.grosTravaux": "1723.03",
+    "Loyer à peine suffisant.2034.impots": "1309.13",
+    "Loyer à peine suffisant.2034.impotsPayes.courants": "4375.47",
+    "Loyer à peine suffisant.2034.impotsPayes.constants": "3843.83",
+    "Loyer à peine suffisant.2034.courants.liquide": "34363.40",
+    "Loyer à peine suffisant.2034.courants.immobilier": "168102.95",
+    "Loyer à peine suffisant.2034.courants.netLiquidable": "202466.34",
+    "Loyer à peine suffisant.2034.constants.liquide": "29328.83",
+    "Loyer à peine suffisant.2034.constants.immobilier": "143474.25",
+    "Loyer à peine suffisant.2034.constants.netLiquidable": "172803.08",
+    "Loyer à peine suffisant.2034.location.impotRevente": "0.00",
+    "Loyer à peine suffisant.2034.location.nue.regime": "reel-foncier",
+    "Loyer à peine suffisant.2034.location.nue.impotRevenusFonciers": "746.14",
+    "Loyer à peine suffisant.2034.location.nue.deficitReportable": "0.00",
+    "Loyer à peine suffisant.2035.versements": "8770.58",
+    "Loyer à peine suffisant.2035.grosTravaux": "1757.49",
+    "Loyer à peine suffisant.2035.impots": "2232.95",
+    "Loyer à peine suffisant.2035.impotsPayes.courants": "5591.01",
+    "Loyer à peine suffisant.2035.impotsPayes.constants": "4860.94",
+    "Loyer à peine suffisant.2035.courants.liquide": "43851.90",
+    "Loyer à peine suffisant.2035.courants.immobilier": "191998.68",
+    "Loyer à peine suffisant.2035.courants.netLiquidable": "235850.58",
+    "Loyer à peine suffisant.2035.constants.liquide": "36693.31",
+    "Loyer à peine suffisant.2035.constants.immobilier": "160655.91",
+    "Loyer à peine suffisant.2035.constants.netLiquidable": "197349.22",
+    "Loyer à peine suffisant.2035.location.impotRevente": "0.00",
+    "Loyer à peine suffisant.2035.location.nue.regime": "reel-foncier",
+    "Loyer à peine suffisant.2035.location.nue.impotRevenusFonciers": "1215.54",
+    "Loyer à peine suffisant.2035.location.nue.deficitReportable": "0.00",
+    "Loyer à peine suffisant.2036.versements": "8948.74",
+    "Loyer à peine suffisant.2036.grosTravaux": "1792.64",
+    "Loyer à peine suffisant.2036.impots": "2345.77",
+    "Loyer à peine suffisant.2036.impotsPayes.courants": "6969.02",
+    "Loyer à peine suffisant.2036.impotsPayes.constants": "5991.39",
+    "Loyer à peine suffisant.2036.courants.liquide": "54848.55",
+    "Loyer à peine suffisant.2036.courants.immobilier": "216591.47",
+    "Loyer à peine suffisant.2036.courants.netLiquidable": "271440.02",
+    "Loyer à peine suffisant.2036.constants.liquide": "44994.92",
+    "Loyer à peine suffisant.2036.constants.immobilier": "177680.44",
+    "Loyer à peine suffisant.2036.constants.netLiquidable": "222675.36",
+    "Loyer à peine suffisant.2036.location.impotRevente": "0.00",
+    "Loyer à peine suffisant.2036.location.nue.regime": "reel-foncier",
+    "Loyer à peine suffisant.2036.location.nue.impotRevenusFonciers": "1378.01",
+    "Loyer à peine suffisant.2036.location.nue.deficitReportable": "0.00",
+    "Épargne inférieure aux frais du second achat.raison.code": "apport-inferieur-aux-frais",
+    "Épargne inférieure aux frais du second achat.raison.annee": "2028",
+    "Épargne inférieure aux frais du second achat.raison.bien": "T4 de 85 m²",
+    "Épargne inférieure aux frais du second achat.raison.montant": "14811.30",
+    "Budget dépassé par le logement gardé.raison.code": "cout-logement-superieur-au-budget",
+    "Budget dépassé par le logement gardé.raison.annee": "2032",
+    "Budget dépassé par le logement gardé.raison.bien": "Appartement T3",
+    "Budget dépassé par le logement gardé.raison.montant": "262.90"
+  }
+}
