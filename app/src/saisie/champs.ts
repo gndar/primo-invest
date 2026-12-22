@@ -314,7 +314,7 @@ export function champsLogementAAcquerir(s: Saisie): readonly Champ[] {
       question: q('Dans quelle ville voulez-vous acheter'),
       aide: ['Le logement à acquérir est comparé à la location du même logement.', 'La ville de votre retraite se choisit plus tard, dans la Saisie.'],
     }),
-    logementAAcquerir.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max, { question: q('Quelle surface voulez-vous acheter') }),
+    logementAAcquerir.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max, { question: q('Quelle surface vous faut-il') }),
     prix,
     champLoyer(logementAAcquerir, logementAAcquerirDe, 'Loyer du même logement'),
     apport,

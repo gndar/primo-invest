@@ -195,7 +195,7 @@ test('interroge dans le parcours sur le logement à acquérir', async ({ page })
   const acquisition = region(page, 'Logement à acquérir');
   await acquisition.getByRole('textbox', { name: 'Surface' }).fill('');
   await reprendre(page).click();
-  await expect(titre(page)).toHaveText('Quelle surface voulez-vous acheter\u202f?');
+  await expect(titre(page)).toHaveText('Quelle surface vous faut-il\u202f?');
   await page.getByRole('button', { name: 'Question précédente' }).click();
   await expect(titre(page)).toHaveText('Dans quelle ville voulez-vous acheter\u202f?');
   await expect(page.getByRole('main').getByRole('listitem')).toHaveText(['Le logement à acquérir est comparé à la location du même logement.', 'La ville de votre retraite se choisit plus tard, dans la Saisie.']);
