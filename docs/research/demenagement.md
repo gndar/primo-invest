@@ -45,7 +45,7 @@ La partie A rassemble les règles de droit, la partie B les conventions de modè
 3. **Suites refusées à la saisie.**
    - Un achat différé dans un scénario qui achète plusieurs biens, ou un bien mis en location l'année de son achat différé.
    - Un achat pendant la retraite (`anneeRetraite` ou après).
-   - Un propriétaire occupant qui déménage vers un logement loué sans mettre sa résidence principale en location la même année (la revente relève d'un autre modèle), ou qui la met en location sans déménager.
+   - Un propriétaire occupant qui déménage vers un logement loué sans la même année mettre sa résidence principale en location ou la revendre (`scenarios-chaines.md` B.3), ou qui la met en location sans déménager.
    - Un déménagement l'année d'un achat différé.
    - La mise en location meublée d'une résidence principale (valeur de l'immeuble à amortir au jour de l'affectation, non modélisée).
    - Un retour l'année `R` vers un bien qui n'était pas loué l'année `R − 1`, ou vers un bien non acheté ; plus d'un retour, plus d'une mise en location ou plus d'un achat dans un scénario qui loue sa résidence principale ; deux déménagements la même année.
@@ -80,7 +80,7 @@ La partie A rassemble les règles de droit, la partie B les conventions de modè
 ## Points ouverts
 
 1. **Rachat partiel** : l'achat différé liquide tous les placements, même quand un rachat partiel d'assurance vie aurait suffi et conservé l'ancienneté du contrat. Hypothèse prudente.
-2. **Délai normal de vente** : un bien vendu peu après le départ du ménage, sans avoir été loué, reste exonéré. Le simulateur ne propose pas ce cas : tout déménagement d'un propriétaire passe par la mise en location.
+2. **Délai normal de vente** : un bien vendu peu après le départ du ménage, sans avoir été loué, reste exonéré. Le simulateur ne modélise pas ce délai : au déménagement, le propriétaire met sa résidence principale en location ou la revend le jour même (`scenarios-chaines.md` B.3).
 3. **Location meublée de l'ancienne résidence principale** : refusée (B.3).
 4. **Revenus futurs** : les revenus du ménage pour le taux d'endettement d'un achat différé suivent l'inflation, convention qui ignore la progression de carrière.
 5. **Reprise à la fin de la location** : comme `locatif-nu.md` (point ouvert 2), seule l'économie d'impôt est réintégrée.
