@@ -175,8 +175,8 @@ test('explique les hypothèses non valides et mène au champ à corriger @largeu
     const lignes = region(page, 'Hypothèses non valides').getByRole('listitem');
     await expect(lignes.first()).toHaveText(/^En 2027, votre logement dépasse votre budget de [\d\u202f]+€ par mois$/);
     await expect(lignes.first().getByRole('button')).toHaveAccessibleDescription('');
-    const raisons = await lignes.allTextContents();
-    expect(new Set(raisons).size).toBe(raisons.length);
+    const sansMontant = (await lignes.allTextContents()).map((raison) => raison.replace(/[\d\u202f]+€/, ''));
+    expect(new Set(sansMontant).size).toBe(sansMontant.length);
     await expect(lignes.getByRole('button')).toHaveCount(await lignes.count());
     await expect(page.getByText(/HCSF|impossible/i)).toHaveCount(0);
     expect(await textesHorsColonne(page)).toEqual([]);
