@@ -24,7 +24,7 @@ Un événement de marché ne modifie pas les taux saisis : ses taux imposés s'a
 
 Un profil ne porte que les taux qui distinguent Pessimiste, Prudent et Favorable. En choisir un remplace ces taux et garde les paramètres avancés, Livret A compris, ainsi que l'événement de marché. Avec un paramètre avancé modifié, le profil choisi reste donc coché alors que la Synthèse affiche « Personnalisé » : le nombre de paramètres modifiés, sur le titre « Paramètres avancés », explique l'écart même quand la section est repliée.
 
-Aucun titre ne répète le profil ni l'événement sous le sélecteur : le profil coché et la section Événement de marché les montrent déjà. Quand un taux du profil est modifié, aucun profil n'est coché. Les lecteurs d'écran annoncent « Valeurs personnalisées » dès qu'un taux ou un paramètre avancé est modifié.
+Aucun titre ne répète le profil ni l'événement sous le sélecteur : le profil coché et la section Événement de marché les montrent déjà. Quand un taux du profil est modifié, aucun profil n'est coché. Les lecteurs d'écran annoncent « Valeurs personnalisées » dès qu'un taux du profil ou un paramètre avancé est modifié.
 
 « Rétablir les valeurs du profil » est un bouton, pas un quatrième profil. Comme dans les autres sections, il est sur la ligne du titre, seul « Rétablir » est visible et le nom complet est lu par les lecteurs d'écran. Sa place est réservée même quand il est masqué : son apparition pendant la frappe ne déplace pas les champs. À 320px, le titre de la feuille tient donc toujours sur deux lignes. Le bouton remet les taux du profil choisi, les paramètres avancés par défaut et l'absence d'événement de marché.
 
