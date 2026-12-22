@@ -16,9 +16,9 @@ import { Section } from '../ui/Section';
 import { Sheet } from '../ui/Sheet';
 import { useSelection } from '../ui/useSelection';
 import { DetailRetraite } from './Detail';
-import { capital, classer, legende, MOYENNE_MENSUELLE, periode, puiseDansLEpargne, scenariosRetraite, sources } from './donnees';
+import { capital, classer, composantes, MOYENNE_MENSUELLE, periode, scenariosRetraite, sources } from './donnees';
 import { FeuilleMode } from './Mode';
-import { COUT_DU_LOGEMENT, PARTS_RETRAITE, PRIS_SUR_L_EPARGNE } from './parts';
+import { COUT_DU_LOGEMENT } from './parts';
 
 export function Retraite({
   simulation,
@@ -46,13 +46,14 @@ export function Retraite({
   const choix = simulation.entree.retraite;
   const depart = anneeRetraite(simulation);
   const scenarios = scenariosRetraite(simulation);
-  const avecPrelevement = scenarios.some((s) => puiseDansLEpargne(s.retraite.resteAVivre));
-  const parts = avecPrelevement ? [...PARTS_RETRAITE, PRIS_SUR_L_EPARGNE] : PARTS_RETRAITE;
+  const restes = scenarios.map((s) => s.retraite.resteAVivre);
+  const parts = sources(restes);
+  const legende = composantes(restes);
   const lignes = classer(scenarios.map((s) => ({ ...s, resteAVivre: s.retraite.resteAVivre }))).map(({ scenario: { nom }, retraite, resteAVivre }) => ({
     id: nom,
     nom,
     total: resteAVivre.total,
-    parts: sources(resteAVivre, avecPrelevement),
+    parts: parts.map((p) => p.montant(resteAVivre)),
     deduction: resteAVivre.coutLogement,
     retraite,
   }));
@@ -76,7 +77,7 @@ export function Retraite({
 
       <Section titre="Reste à vivre à la retraite" precision={MOYENNE_MENSUELLE} className={grille.grille}>
         {choixGroupe}
-        <Parts parts={[...parts, COUT_DU_LOGEMENT]} valeurs={enSurvol ? legende(enSurvol.retraite.resteAVivre, avecPrelevement).map(eurosParMois) : null} />
+        <Parts parts={legende} valeurs={enSurvol ? legende.map((p) => eurosParMois(p.montant(enSurvol.retraite.resteAVivre))) : null} />
         <Classement
           label="Scénarios"
           lignes={lignes}

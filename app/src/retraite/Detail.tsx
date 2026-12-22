@@ -1,8 +1,7 @@
 import { euros, eurosParMois } from '../format';
 import type { Unite } from '../synthese/donnees';
 import { Faits } from '../ui/Faits';
-import { capital, MOYENNE_MENSUELLE, periode, puiseDansLEpargne, type ScenarioRetraite } from './donnees';
-import { COUT_DU_LOGEMENT, PRIS_SUR_L_EPARGNE } from './parts';
+import { capital, composantes, MOYENNE_MENSUELLE, periode, type ScenarioRetraite } from './donnees';
 
 export function DetailRetraite({ retraite, unite }: ScenarioRetraite & { unite: Unite }) {
   const { debut, fin } = periode(retraite);
@@ -12,11 +11,7 @@ export function DetailRetraite({ retraite, unite }: ScenarioRetraite & { unite: 
       <Faits
         titre={MOYENNE_MENSUELLE}
         faits={[
-          ['Pension', eurosParMois(resteAVivre.pension)],
-          ['Revenu du patrimoine', eurosParMois(resteAVivre.revenuPatrimoine)],
-          ['Loyers nets', eurosParMois(resteAVivre.loyersNets)],
-          ...(puiseDansLEpargne(resteAVivre) ? [[PRIS_SUR_L_EPARGNE.libelle, eurosParMois(resteAVivre.prelevementDeficitRetraite)] as const] : []),
-          [COUT_DU_LOGEMENT.libelle, eurosParMois(-resteAVivre.coutLogement)],
+          ...composantes([resteAVivre]).map(({ libelle, montant }) => [libelle, eurosParMois(montant(resteAVivre))] as const),
           ['Reste à vivre à la retraite', eurosParMois(resteAVivre.total)],
         ]}
       />
