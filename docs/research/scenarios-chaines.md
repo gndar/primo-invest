@@ -60,11 +60,17 @@ Notations : `I(a)` indice des prix et `L(a)` indice des loyers de l'année `a`, 
    - si l'épargne disponible est négative, l'apport est nul et l'achat infaisable (`apport-inferieur-aux-frais`, année `R`) ;
    - taux d'effort selon B.5.
 
-   **Louer.** Le ménage est locataire dès le 1er janvier de `R` : loyer et charges du logement du déménagement (`rester-locataire.md` B.5), pendant la retraite aussi (`retraite.md` B.13). Le produit net de B.2 est placé :
-   - il est versé le 1er janvier de `R`, avant le premier versement mensuel, dans les placements existants. Ceux-ci ne sont pas vendus : aucun impôt n'est dû à cette date et l'ancienneté de l'enveloppe est conservée. Un achat différé liquide les placements pour former l'apport (`demenagement.md` B.8) ; une revente suivie d'une location n'a rien à financer ;
-   - il compte dans le plafond du PEA, l'excédent va sur le compte-titres (`rester-locataire.md` B.6) ;
-   - il n'entre ni dans les versements de l'année `R`, ni dans le versement mensuel moyen (`impots-payes.md`), comme le reste replacé d'un achat différé (`demenagement.md` B.8) ;
-   - s'il est négatif, le scénario est infaisable : `vente-inferieure-au-pret`, année `R`, bien revendu, montant = ce qui manque pour solder le prêt, indemnités comprises, en euros de l'année de départ (opposé du produit net / `I(R)`, `acheter-residence-principale.md` B.13). Convention prudente : le ménage pourrait compléter avec ses placements, le simulateur n'y puise pas. Un produit nul est faisable.
+   **Louer.** Le ménage est locataire dès le 1er janvier de `R` : loyer et charges du logement du déménagement (`rester-locataire.md` B.5), pendant la retraite aussi (`retraite.md` B.13). Selon le signe du produit net de B.2 :
+
+   *Produit net positif ou nul.* Il est versé le 1er janvier de `R`, avant le premier versement mensuel, dans les placements existants. Ceux-ci ne sont pas vendus : aucun impôt n'est dû à cette date et l'ancienneté de l'enveloppe est conservée. Il compte dans le plafond du PEA, l'excédent va sur le compte-titres (`rester-locataire.md` B.6).
+
+   *Produit net négatif.* Le ménage solde le prêt avec ses placements, comme pour un rachat :
+   - tous les placements sont liquidés le 1er janvier de `R` (`demenagement.md` B.8) : impôt à la liquidation avec l'ancienneté de l'enveloppe, `R − année de départ` ou `R − A` après un achat différé de l'année `A` ; l'épargne de précaution reste sur les livrets ;
+   - épargne disponible = valeur liquidative + produit net ;
+   - positive ou nulle, elle est placée le 1er janvier de `R` dans des placements neufs de la même enveloppe, ouverts ce jour-là : ancienneté comptée depuis `R`, plafond du PEA de nouveau disponible. L'année du plafond du PEA reste la première atteinte ;
+   - négative, le scénario est infaisable : `vente-inferieure-au-pret`, année `R`, bien revendu, montant = ce qui manque après la liquidation, en euros de l'année de départ (opposé de l'épargne disponible / `I(R)`, `acheter-residence-principale.md` B.13).
+
+   Dans les deux cas, la somme placée n'entre ni dans les versements de l'année `R`, ni dans le versement mensuel moyen (`impots-payes.md`).
 
 4. **Achat locatif différé.** Un bien acheté et mis en location nue la même année `A` > année de départ suit `demenagement.md` B.8 (prix indexé, liquidation de tous les placements, achat comptant ou emprunt avec toute l'épargne disponible pour apport, frais de formalités et de garantie × `I(A)`, taux futur, placements neufs pour le reste), avec :
    - frais de notaire au taux départemental de 5% si `A` ≤ 2028, 4,50% ensuite (`locatif-nu.md` B.3) ;
@@ -100,7 +106,8 @@ Notations : `I(a)` indice des prix et `L(a)` indice des loyers de l'année `a`, 
     - un achat de résidence pendant que le ménage occupe un autre bien qu'il ne revend pas la même année ;
     - un achat différé meublé ; deux régimes forcés différents dans la même catégorie, nue ou meublée (`lmnp.md` B.9) ;
     - un événement concernant un bien revendu après sa revente ;
-    - un scénario en PEA dont le dernier achat différé rouvre le PEA moins de 5 ans avant la retraite.
+    - un scénario en PEA dont le dernier achat différé rouvre le PEA moins de 5 ans avant la retraite ;
+    - un scénario en PEA dont une revente suivie d'une location (B.3) a lieu moins de 5 ans avant la retraite, quel que soit le produit net : la liquidation qui rouvrirait le PEA dépend du prix de vente, inconnu à la saisie.
     Les règles de `demenagement.md` B.3 sur la résidence principale louée (déménagement la même année, un seul retour, une seule mise en location, retour vers un bien loué l'année précédente) s'appliquent à chaque achat de résidence.
 
 12. **Modèles de scénario.** Les modèles produisent des suites d'événements à partir de la saisie (ADR 0005). Le déménagement commun s'applique à tous (ADR 0004) :
@@ -118,6 +125,7 @@ Notations : `I(a)` indice des prix et `L(a)` indice des loyers de l'année `a`, 
 2. **Reprise à l'horizon (B.9)** : une seule fois pour le foyer, pour la même raison.
 3. **Logement équivalent après un rachat** : un ménage qui a revendu puis racheté garde le bien racheté jusqu'à la fin de la retraite. Le moteur refuse un ensemble de scénarios où les autres reviennent au logement de départ (ADR 0004) ; le modèle n'est alors pas proposé. Le rachat pendant la retraite n'est pas modélisé. Le modèle « Revendre pour monter en gamme » est retiré de la v1 : le choix de l'année de revente et la recherche d'une plus-value sont prévus pour plus tard.
 4. **Monter en gamme sans déménagement commun** : une revente suivie d'un rachat plus grand à une date où les autres scénarios ne déménagent pas logerait mieux ce scénario (ADR 0004) ; elle n'est pas proposée. Le modèle « Revendre pour monter en gamme » qui l'aurait portée est retiré de la v1 et prévu pour plus tard.
-5. **Apport d'un achat locatif différé** : toute l'épargne liquidée sert d'apport, comme pour la résidence principale (`demenagement.md` B.8) ; un investisseur garderait souvent une partie placée.
-6. **Majoration après le 31/03/2028** : achats datés au 1er janvier, l'acte de 2028 est réputé majoré.
-7. Délai de deux ans du PTZ (A.2) : une revente suivie d'un rachat plus de deux ans plus tard rendrait l'acquéreur de nouveau primo-accédant ; le rachat a toujours lieu l'année de la revente, un rachat plus tardif est refusé (B.11).
+5. **Vente inférieure au prêt (B.3)** : tous les placements sont liquidés même quand une partie suffirait, comme pour un achat différé (`demenagement.md`, point ouvert 1). Hypothèse prudente.
+6. **Apport d'un achat locatif différé** : toute l'épargne liquidée sert d'apport, comme pour la résidence principale (`demenagement.md` B.8) ; un investisseur garderait souvent une partie placée.
+7. **Majoration après le 31/03/2028** : achats datés au 1er janvier, l'acte de 2028 est réputé majoré.
+8. Délai de deux ans du PTZ (A.2) : une revente suivie d'un rachat plus de deux ans plus tard rendrait l'acquéreur de nouveau primo-accédant ; le rachat a toujours lieu l'année de la revente, un rachat plus tardif est refusé (B.11).
