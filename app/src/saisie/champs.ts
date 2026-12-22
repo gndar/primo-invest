@@ -252,7 +252,7 @@ const coutSansGarantie = (s: Saisie, prix: Champ, formalites: Champ) => {
   return p === null || f === null ? null : Math.floor(coutAchat({ prix: p, fraisFormalites: f, fraisGarantie: 0, locatif: false, annee: SANS_MAJORATION }, BAREME));
 };
 
-const fraisNotaireAuDepart = (s: Saisie, prix: Champ, formalites: Champ, locatif: boolean) => {
+const fraisNotaireAchatImmediat = (s: Saisie, prix: Champ, formalites: Champ, locatif: boolean) => {
   const [p, f] = [nombreEffectif(s, prix), nombreEffectif(s, formalites)];
   return p === null || f === null ? null : coutAchat({ prix: p, fraisFormalites: f, fraisGarantie: 0, locatif, annee: BAREME.majorationDepartementale.derniereAnnee }, BAREME) - p;
 };
@@ -266,7 +266,7 @@ type Atelier<C extends Cles> = Pick<ReturnType<typeof fabrique<C>>, 'nombre'>;
 function champsPret(a: Atelier<'apport' | 'taux' | 'dureePret' | 'assurance' | 'garantie' | 'formalites'>, prix: Champ, { mobilier, locatif, secondAchat }: { readonly mobilier: (s: Saisie) => Valeur; readonly locatif: boolean; readonly secondAchat: boolean }) {
   const formalites = a.nombre('formalites', 'Formalités du notaire', '€', 0, 20000, { ...AVANCE, proposition: toujours(REFERENCES.formalites) });
   const apportCouvrantLesFrais = (s: Saisie, cout: number) => {
-    const [p, notaire] = [nombreEffectif(s, prix), fraisNotaireAuDepart(s, prix, formalites, locatif)];
+    const [p, notaire] = [nombreEffectif(s, prix), fraisNotaireAchatImmediat(s, prix, formalites, locatif)];
     if (p === null || notaire === null) return 0;
     const saisie = garantie.valeur(s);
     const couvrir = (somme: number) => notaire + (typeof saisie === 'number' ? saisie : garantiePour(cout - somme));

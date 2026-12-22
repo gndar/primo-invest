@@ -3,6 +3,7 @@ from decimal import Decimal
 
 ZERO = Decimal(0)
 UN = Decimal(1)
+DEMI_CENTIME = Decimal("0.005")
 
 PFU_IR = Decimal("0.128")
 AV_IR_REDUIT = Decimal("0.075")

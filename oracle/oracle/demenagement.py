@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from oracle.achat import DOUZE, DUREE_MAX_MOIS, EchecFinancement, apport_differe, endettement_excessif, endettement_refuse, frais_notaire, indemnites, infaisable, taux_endettement_de, valider_garantie
+from oracle.achat import DOUZE, DUREE_MAX_MOIS, EchecFinancement, apporter, endettement_excessif, endettement_refuse, frais_notaire, indemnites, infaisable, taux_endettement_de, valider_garantie
 from oracle.locataire import Placements, SaisieInvalide, UN, ZERO, impot_liquidation, produit
 from oracle.precaution import EpargnePrecaution
 from oracle.pret import mensualite
@@ -75,23 +75,10 @@ def valider_demenagement(entree: dict, scenario: dict) -> dict:
 
 def financer(menage: dict, achat: dict, prix: Decimal, indice_achat: Decimal, disponible: Decimal, mobilisable: Decimal) -> EchecFinancement | dict:
     notaire = frais_notaire(prix, achat["fraisFormalites"] * indice_achat)
-    garantie = achat.get("fraisGarantie", ZERO)
-    prelevement = ZERO
-    if "apport" in achat:
-        apport = achat["apport"]
-        if apport > prix + notaire + garantie:
-            raise SaisieInvalide("apport supérieur au coût de l'achat")
-        prelevement = max(ZERO, apport - disponible)
-        if prelevement > mobilisable:
-            return EchecFinancement("apport-superieur-a-l-epargne", {"montant": (prelevement - mobilisable) / indice_achat})
-        if apport < notaire + garantie:
-            return EchecFinancement("apport-inferieur-aux-frais", {"montant": (notaire + garantie - apport) / indice_achat})
-    else:
-        differe = apport_differe(achat["regleGarantie"], prix, notaire, indice_achat, disponible, mobilisable)
-        if isinstance(differe, EchecFinancement):
-            return differe
-        apport, garantie, prelevement = differe.apport, differe.garantie, differe.prelevement
-    emprunt = prix + notaire + garantie - apport
+    apport = apporter(achat, prix, notaire, indice_achat, disponible, mobilisable)
+    if isinstance(apport, EchecFinancement):
+        return apport
+    emprunt = prix + notaire + apport.garantie - apport.montant
     taux = achat["tauxAnnuel"]
     duree = achat["dureeMois"]
     if emprunt > 0:
@@ -107,13 +94,13 @@ def financer(menage: dict, achat: dict, prix: Decimal, indice_achat: Decimal, di
         duree, m, assurance, taux_endettement = 0, ZERO, ZERO, ZERO
     return {
         "duree": duree,
-        "prelevement": prelevement,
+        "prelevement": apport.prelevement,
         "taux": taux,
         "faits": {
             "prix": prix,
             "fraisNotaire": notaire,
-            "fraisGarantie": garantie,
-            "apport": apport,
+            "fraisGarantie": apport.garantie,
+            "apport": apport.montant,
             "emprunt": emprunt,
             "mensualite": m,
             "assuranceMensuelle": assurance,

@@ -17,7 +17,7 @@ export function fenetre(simulation: Simulation) {
   return { debut: anneeDepart, fin: anneeDepart + hypotheses.length - 1 };
 }
 
-export const compteLaRetraite = (simulation: Simulation, annee: number) => annee >= (anneeRetraite(simulation) ?? Infinity);
+export const estALaRetraite = (simulation: Simulation, annee: number) => annee >= (anneeRetraite(simulation) ?? Infinity);
 
 export function horizonParDefaut(simulation: Simulation): number {
   const retraite = anneeRetraite(simulation);

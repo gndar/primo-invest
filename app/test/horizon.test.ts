@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compteLaRetraite, horizonParDefaut } from '../src/synthese/donnees';
+import { estALaRetraite, horizonParDefaut } from '../src/synthese/donnees';
 import { ecrire, SAISIE_ESSENTIELLE, simulationDe } from './exemples';
 
 const retraiteA = (departALaRetraite: number, age: number) => {
@@ -18,6 +18,6 @@ describe('horizon proposé', () => {
 
   it('distingue la dernière année d’activité de la première année de retraite', () => {
     const simulation = retraiteA(64, 32);
-    expect([2027, 2058, 2059, 2083].map((annee) => compteLaRetraite(simulation, annee))).toEqual([false, false, true, true]);
+    expect([2027, 2058, 2059, 2083].map((annee) => estALaRetraite(simulation, annee))).toEqual([false, false, true, true]);
   });
 });

@@ -29,11 +29,11 @@ export class Livrets {
     this.prelevements.push({ bien, montant, debut: 12 * i, reste: montant, mois: null });
   }
 
-  reconstituerAuPremierJanvier(somme: number, i: number): number {
+  reconstituerAuPremierJanvierEtRendreLExcedent(somme: number, i: number): number {
     return this.deposer(somme, 1, 12 * i);
   }
 
-  reconstituer(versement: number, i: number, mois: number): number {
+  reconstituerEtRendreLExcedent(versement: number, i: number, mois: number): number {
     return this.deposer(versement, mois, 12 * i + mois);
   }
 

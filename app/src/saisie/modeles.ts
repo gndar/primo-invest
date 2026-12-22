@@ -1,7 +1,7 @@
-import { anneeDeRetraite, derniereAnneeDAchat, REGIMES_MEUBLES, simuler, type AcheterAuDepart, type AcheterPlusTard, type Entree, type Enveloppe, type Evenement, type Logement, type Meublee, type MettreEnLocation, type RegleGarantie, type Scenario } from '../moteur/simuler';
+import { anneeDeRetraite, derniereAnneeDAchat, REGIMES_MEUBLES, simuler, type AcheterImmediatement, type AcheterPlusTard, type Entree, type Enveloppe, type Evenement, type Logement, type Meublee, type MettreEnLocation, type RegleGarantie, type Scenario } from '../moteur/simuler';
 import type { Projet } from './saisie';
 
-export type Financement = Pick<AcheterAuDepart, 'fraisFormalites' | 'dureeMois' | 'assurances' | 'tauxAnnuel'>;
+export type Financement = Pick<AcheterImmediatement, 'fraisFormalites' | 'dureeMois' | 'assurances' | 'tauxAnnuel'>;
 
 export type Location = Omit<MettreEnLocation, 'type' | 'annee' | 'bien' | 'meublee'>;
 
@@ -55,7 +55,7 @@ export type Groupe = { readonly nom: string } & (
 
 type AchatSaisi = Pick<ResidenceSaisie, 'bien' | 'apport' | 'fraisGarantie' | 'financement'>;
 
-const acheterAuDepart = ({ anneeDepart }: SaisieModeles, { bien, apport, fraisGarantie, financement }: AchatSaisi): AcheterAuDepart => ({
+const acheterImmediatement = ({ anneeDepart }: SaisieModeles, { bien, apport, fraisGarantie, financement }: AchatSaisi): AcheterImmediatement => ({
   type: 'acheter',
   annee: anneeDepart,
   bien,
@@ -83,9 +83,9 @@ const louer = (annee: number, bien: string, location: Location, meublee?: Meuble
 
 const demenager = (annee: number, logement: Logement): Evenement => ({ type: 'demenager', annee, logement });
 
-const acheterDesLeDebut = (saisie: SaisieModeles) => acheterAuDepart(saisie, saisie.residence);
+const acheterDesLeDebut = (saisie: SaisieModeles) => acheterImmediatement(saisie, saisie.residence);
 
-const investirDesLeDebut = (saisie: SaisieModeles, l: LocatifSaisi) => [acheterAuDepart(saisie, l), louer(saisie.anneeDepart, l.bien, l.location, l.meublee)];
+const investirDesLeDebut = (saisie: SaisieModeles, l: LocatifSaisi) => [acheterImmediatement(saisie, l), louer(saisie.anneeDepart, l.bien, l.location, l.meublee)];
 
 const nommer = ({ locatifs }: SaisieModeles, nom: string, avecLeBien: string) => (locatifs.length === 1 ? nom : avecLeBien);
 

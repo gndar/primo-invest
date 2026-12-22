@@ -84,23 +84,42 @@ def valider_garantie(achat: dict, differe: bool) -> None:
 
 
 @dataclass(frozen=True)
-class ApportDiffere:
-    apport: Decimal
+class Apport:
+    montant: Decimal
     garantie: Decimal
     prelevement: Decimal
 
 
-def apport_differe(regle: dict, prix: Decimal, notaire: Decimal, indice: Decimal, disponible: Decimal, mobilisable: Decimal) -> ApportDiffere | EchecFinancement:
+def apport_immediat(achat: dict, prix: Decimal, notaire: Decimal, disponible: Decimal, mobilisable: Decimal) -> Apport | EchecFinancement:
+    montant, garantie = achat["apport"], achat["fraisGarantie"]
+    frais = notaire + garantie
+    if montant > prix + frais:
+        raise SaisieInvalide("apport supérieur au coût de l'achat")
+    prelevement = max(ZERO, montant - disponible)
+    if prelevement > mobilisable:
+        return EchecFinancement("apport-superieur-a-l-epargne", {"montant": prelevement - mobilisable})
+    if montant < frais:
+        return EchecFinancement("apport-inferieur-aux-frais", {"montant": frais - montant})
+    return Apport(montant, garantie, prelevement)
+
+
+def apport_differe(regle: dict, prix: Decimal, notaire: Decimal, indice: Decimal, disponible: Decimal, mobilisable: Decimal) -> Apport | EchecFinancement:
     if disponible >= prix + notaire:
-        return ApportDiffere(prix + notaire, ZERO, ZERO)
+        return Apport(prix + notaire, ZERO, ZERO)
     part_fixe = regle["partFixe"] * indice
     apport_minimal = notaire + part_fixe + regle["taux"] * prix
     prelevement = max(ZERO, apport_minimal - disponible)
     if prelevement > mobilisable:
         return EchecFinancement("apport-inferieur-aux-frais", {"montant": (prelevement - mobilisable) / indice})
-    apport = max(disponible, apport_minimal)
-    garantie = (part_fixe + regle["taux"] * (prix + notaire - apport)) / (UN - regle["taux"])
-    return ApportDiffere(apport, garantie, prelevement)
+    montant = max(disponible, apport_minimal)
+    garantie = (part_fixe + regle["taux"] * (prix + notaire - montant)) / (UN - regle["taux"])
+    return Apport(montant, garantie, prelevement)
+
+
+def apporter(achat: dict, prix: Decimal, notaire: Decimal, indice: Decimal, disponible: Decimal, mobilisable: Decimal) -> Apport | EchecFinancement:
+    if "regleGarantie" in achat:
+        return apport_differe(achat["regleGarantie"], prix, notaire, indice, disponible, mobilisable)
+    return apport_immediat(achat, prix, notaire, disponible, mobilisable)
 
 
 def valider_achat(entree: dict, scenario: dict) -> tuple[dict, dict]:
@@ -137,18 +156,12 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
     hypotheses = entree["hypotheses"]
     prix = bien["prix"]
     notaire = frais_notaire(prix, achat["fraisFormalites"])
-    frais = notaire + achat["fraisGarantie"]
-    apport = achat["apport"]
-    if apport > prix + frais:
-        raise SaisieInvalide("apport supérieur au coût de l'achat")
     disponible = menage["epargne"] - menage["epargnePrecaution"]
     precaution = EpargnePrecaution(menage)
-    manque = max(ZERO, apport - disponible)
-    if manque > precaution.mobilisable:
-        return infaisable(nom, "apport-superieur-a-l-epargne", depart, bien["nom"], montant=manque - precaution.mobilisable)
-    if apport < frais:
-        return infaisable(nom, "apport-inferieur-aux-frais", depart, bien["nom"], montant=frais - apport)
-    emprunt = prix + frais - apport
+    apport = apport_immediat(achat, prix, notaire, disponible, precaution.mobilisable)
+    if isinstance(apport, EchecFinancement):
+        return infaisable(nom, apport.code, depart, bien["nom"], **apport.ecart)
+    emprunt = prix + notaire + apport.garantie - apport.montant
     taux = achat["tauxAnnuel"]
     duree = achat["dureeMois"]
     if emprunt > 0:
@@ -166,8 +179,8 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
 
     charges_annuelles = bien["taxeFonciere"] + bien["copropriete"] + bien["entretien"] + bien["assuranceHabitation"]
     placements = Placements(scenario["enveloppe"], menage["personnes"])
-    precaution.prelever(bien["nom"], manque, 0)
-    capital_depart = disponible + manque - apport
+    precaution.prelever(bien["nom"], apport.prelevement, 0)
+    capital_depart = disponible + apport.prelevement - apport.montant
     placements.verser(capital_depart, depart)
     crd = emprunt
     echeances = 0
@@ -244,8 +257,8 @@ def simuler_achat(entree: dict, scenario: dict) -> dict:
                     "achat": {
                         "prix": prix,
                         "fraisNotaire": notaire,
-                        "fraisGarantie": achat["fraisGarantie"],
-                        "apport": apport,
+                        "fraisGarantie": apport.garantie,
+                        "apport": apport.montant,
                         "emprunt": emprunt,
                         "mensualite": m,
                         "assuranceMensuelle": assurance,

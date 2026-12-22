@@ -1,7 +1,7 @@
 from decimal import Decimal
 from itertools import product
 
-from oracle.achat import DOUZE, DUREE_MAX_MOIS, EchecFinancement, apport_differe, endettement_excessif, endettement_refuse, frais_notaire, indemnites, infaisable, taux_endettement_de, valider_garantie
+from oracle.achat import DOUZE, DUREE_MAX_MOIS, EchecFinancement, apporter, endettement_excessif, endettement_refuse, frais_notaire, indemnites, infaisable, taux_endettement_de, valider_garantie
 from oracle.demenagement import ANS_PEA_AVANT_RETRAITE, annee_retraite
 from oracle.locataire import Placements, SaisieInvalide, UN, ZERO, au_centime, impot_liquidation, produit
 from oracle.locatif import FORFAIT_LOCAL, PONDERATION_LOYERS, REGIMES, Foncier, frais_notaire_locatif, impot_plus_value
@@ -290,23 +290,10 @@ class Detenu:
     def financer(self, prix: Decimal, indice: Decimal, disponible: Decimal, mobilisable: Decimal, charges: Decimal, revenus: Decimal) -> EchecFinancement | None:
         achat = self.achat
         notaire = self.frais_notaire(prix, achat["fraisFormalites"] * indice)
-        garantie = achat.get("fraisGarantie", ZERO)
-        prelevement = ZERO
-        if "apport" in achat:
-            apport = achat["apport"]
-            if apport > prix + notaire + garantie:
-                raise SaisieInvalide("apport supérieur au coût de l'achat")
-            prelevement = max(ZERO, apport - disponible)
-            if prelevement > mobilisable:
-                return EchecFinancement("apport-superieur-a-l-epargne", {"montant": (prelevement - mobilisable) / indice})
-            if apport < notaire + garantie:
-                return EchecFinancement("apport-inferieur-aux-frais", {"montant": (notaire + garantie - apport) / indice})
-        else:
-            differe = apport_differe(achat["regleGarantie"], prix, notaire, indice, disponible, mobilisable)
-            if isinstance(differe, EchecFinancement):
-                return differe
-            apport, garantie, prelevement = differe.apport, differe.garantie, differe.prelevement
-        emprunt = prix + notaire + garantie - apport
+        apport = apporter(achat, prix, notaire, indice, disponible, mobilisable)
+        if isinstance(apport, EchecFinancement):
+            return apport
+        emprunt = prix + notaire + apport.garantie - apport.montant
         duree = achat["dureeMois"]
         if emprunt > 0:
             if duree > DUREE_MAX_MOIS:
@@ -318,14 +305,14 @@ class Detenu:
                 return endettement_excessif(taux_endettement)
         else:
             duree, m, assurance, taux_endettement = 0, ZERO, ZERO, ZERO
-        self.prelevement = prelevement
-        self.prix, self.notaire, self.garantie = prix, notaire, garantie
+        self.prelevement = apport.prelevement
+        self.prix, self.notaire, self.garantie = prix, notaire, apport.garantie
         self.duree, self.m, self.assurance, self.crd = duree, m, assurance, emprunt
         self.faits = {
             "prix": prix,
             "fraisNotaire": notaire,
-            "fraisGarantie": garantie,
-            "apport": apport,
+            "fraisGarantie": apport.garantie,
+            "apport": apport.montant,
             "emprunt": emprunt,
             "mensualite": m,
             "assuranceMensuelle": assurance,

@@ -1,9 +1,8 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
-from oracle.locataire import Placements, ZERO
+from oracle.locataire import DEMI_CENTIME, Placements, ZERO
 
-DEMI_CENTIME = Decimal("0.005")
 QUINZAINES = Decimal(24)
 
 

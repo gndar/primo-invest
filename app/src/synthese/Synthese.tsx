@@ -19,7 +19,7 @@ import { useSelection } from '../ui/useSelection';
 import { ChoixUnite } from './ChoixUnite';
 import { Detail } from './Detail';
 import { Ecartes } from './Ecartes';
-import { compteLaRetraite, faisables, fenetre, horizonParDefaut, patrimoine, type Unite } from './donnees';
+import { estALaRetraite, faisables, fenetre, horizonParDefaut, patrimoine, type Unite } from './donnees';
 import { evenementsCommuns, evenementsDuScenario, textesParAnnee } from './evenements';
 import { EvenementsLus } from './EvenementsLus';
 import { PARTS } from './parts';
@@ -64,7 +64,7 @@ export function Synthese({
   const [detail, setDetail] = useState<string | null>(null);
   const [hypotheses, setHypotheses] = useState(false);
   const [idHorizon, idAvertissement] = [useId(), useId()];
-  const retraiteComprise = simulation !== null && compteLaRetraite(simulation, horizon);
+  const retraiteComprise = simulation !== null && estALaRetraite(simulation, horizon);
   const scenarios = simulation ? faisables(simulation) : [];
   const lignes = scenarios
     .map((s) => {

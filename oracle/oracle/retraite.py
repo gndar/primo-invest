@@ -1,12 +1,11 @@
 from collections.abc import Callable
 from decimal import Decimal
 
-from oracle.locataire import Placements, SaisieInvalide, UN, ZERO, impot_liquidation, produit
+from oracle.locataire import DEMI_CENTIME, Placements, SaisieInvalide, UN, ZERO, impot_liquidation, produit
 
 DOUZE = Decimal(12)
 MODES = ("rente", "capital-preserve")
 ANS_PEA_RETRAITE = 5
-DEMI_CENTIME = Decimal("0.005")
 PRECISION_RETRAIT = Decimal("1e-40")
 
 
