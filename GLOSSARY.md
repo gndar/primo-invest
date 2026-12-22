@@ -77,7 +77,7 @@ Le logement que le ménage veut acheter pour l'habiter, décrit dans la Saisie. 
 _À éviter_ : logement actuel, résidence
 
 **Logement à la retraite** :
-Le logement que le ménage habitera après un déménagement prévu, dans une autre ville ou d'une autre surface que le logement à acquérir. Il n'existe que si le ménage a répondu « Oui » à « Déménagement prévu ».
+Le logement que le ménage habitera après un déménagement prévu, dans une autre ville ou d'une autre surface que le logement à acquérir. Selon le scénario, le ménage l'achète ou le loue. Il n'existe que si le ménage a répondu « Oui » à « Déménagement prévu ».
 _À éviter_ : logement futur, logement suivant
 
 **Ville type** :

@@ -113,6 +113,15 @@ export const MODELES = [
     },
   },
   {
+    nom: 'Acheter puis redevenir locataire',
+    suites: ({ saisie }, nom) => {
+      const r = saisie.residence;
+      if (!r) return seul(nom, 'sans-residence');
+      if (!saisie.demenagement) return seul(nom, 'sans-demenagement');
+      return seul(nom, [acheter(saisie.anneeDepart, r.bien, r.financement, r.apport), { type: 'revendre', annee: saisie.demenagement.annee, bien: r.bien }, ...deLocataire(saisie)]);
+    },
+  },
+  {
     nom: 'Acheter puis louer la résidence principale',
     suites: ({ saisie }, nom) => {
       const r = saisie.residence;

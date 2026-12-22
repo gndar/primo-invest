@@ -16,6 +16,7 @@ const SCENARIOS = [
   'Investir avant d’habiter',
   'Résidence principale puis locatif',
   'Acheter puis louer la résidence principale',
+  'Acheter puis redevenir locataire',
 ];
 const COURBES_MAX = 3;
 const resultatExemple = () => simulerExemple(FROZEN_NOW.getFullYear(), 'prudent').resultat;

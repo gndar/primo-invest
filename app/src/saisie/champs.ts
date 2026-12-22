@@ -333,7 +333,7 @@ export function champsLogementAAcquerir(s: Saisie): readonly Champ[] {
   ]);
 }
 
-export const DEMENAGEMENT_PREVU = logementALaRetraite.ouiNon('demenagement', 'Déménagement prévu', { question: q('Prévoyez-vous de changer de logement plus tard'), aide: ['Pour votre retraite, par exemple.'] });
+export const DEMENAGEMENT_PREVU = logementALaRetraite.ouiNon('demenagement', 'Déménagement prévu', { question: q('Prévoyez-vous de changer de logement plus tard'), aide: ['Pour votre retraite, par exemple. Les scénarios comparent l’achat et la location de ce nouveau logement.'] });
 
 export function champsLogementALaRetraite(s: Saisie): readonly Champ[] {
   const inchangeSiAutreChange = (c: Champ, cle: 'ville' | 'surface', autre: 'ville' | 'surface'): Champ => ({
