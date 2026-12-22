@@ -7,14 +7,11 @@ const TABS = ['Synthèse', 'Retraite', 'Saisie', 'Scénarios'] as const;
 const ACTIONS = { Synthèse: 1, Retraite: 0, Saisie: 1, Scénarios: 0 } as const;
 
 const TEXTE_SCENARIOS = [
-  'Tous les scénarios partent d’un point de départ commun\u202f: un budget mensuel, une épargne disponible et un logement occupé.',
-  'Dans tous les scénarios, un budget est alloué pour toutes les dépenses relatives au logement et à l’épargne.',
-  'Jusqu’à la retraite, le budget qui ne sert ni au logement ni aux biens loués est versé dans la partie épargne.',
-  'Les scénarios sont rangés en groupes. La Synthèse et la Retraite affichent un seul groupe à la fois.',
-  'Ne comparez pas les montants de deux groupes\u202f: d’un groupe à l’autre, vous ne vivez pas dans les mêmes logements.',
-  'Je reste',
+  'Les scénarios sont rangés en groupes, selon ce que vous prévoyez. Ouvrez celui qui vous ressemble.',
+  'Je reste toute ma vie là où je suis',
   'Si vous gardez le même logement toute votre vie, vaut-il mieux le louer ou l’acheter\u202f?',
   'Ce groupe est toujours proposé.',
+  'Dans la Synthèse et la Retraite, ce groupe s’appelle «\u202fJe reste\u202f».',
   'Rester locataire',
   'Vous louez votre logement toute votre vie et vous n’achetez rien. Votre épargne est placée en bourse, sauf votre épargne de précaution.',
   'Acheter et y vivre',
@@ -27,9 +24,10 @@ const TEXTE_SCENARIOS = [
   'Vous louez votre logement et vous achetez un autre bien, que vous mettez en location. Plus tard, vous achetez un logement équivalent au vôtre et vous y vivez toute votre vie. Si vous avez saisi plusieurs biens locatifs, seul le premier est acheté.',
   'Résidence principale puis locatif',
   'Vous achetez votre logement dès maintenant et vous y vivez toute votre vie. Plus tard, vous achetez un autre bien et vous le mettez en location. Si vous avez saisi plusieurs biens locatifs, seul le premier est acheté.',
-  'Je pars, je reviens à la retraite',
+  'Je pars de ma ville, je reviens à la retraite',
   'Si vous partez vivre ailleurs jusqu’à la retraite, faut-il acheter votre logement avant de partir\u202f?',
   'Pour l’afficher\u202f: dans l’onglet Saisie, section Logement, répondez «\u202fOui\u202f» à «\u202fDépart prévu\u202f», puis indiquez l’âge, la ville et la surface.',
+  'Dans la Synthèse et la Retraite, ce groupe s’appelle «\u202fJe pars, je reviens à la retraite\u202f».',
   'Rester locataire',
   'Vous n’achetez rien. Vous louez votre logement, puis un autre là-bas. À la retraite, vous revenez et vous louez un logement équivalent au premier.',
   'Acheter, louer mon logement, puis y revenir',
@@ -54,8 +52,14 @@ const TEXTE_SCENARIOS = [
   'Vous achetez votre logement et vous y vivez quelques années. Vous le revendez ensuite, sans impôt sur la plus-value, et vous en achetez un plus grand, où vous vivez toute votre vie.',
   'Acheter, garder et louer mon logement, acheter plus grand',
   'Vous achetez votre logement et vous y vivez quelques années. Vous le mettez ensuite en location et vous en achetez un plus grand, où vous vivez toute votre vie.',
-  'Un scénario n’apparaît dans les résultats que si votre saisie le permet.',
-  'La Synthèse indique pourquoi les autres sont écartés.',
+  'Ce que les scénarios ont en commun',
+  'Tous les scénarios partent d’un point de départ commun\u202f: un budget mensuel, une épargne disponible et un logement occupé.',
+  'Dans tous les scénarios, un budget est alloué pour toutes les dépenses relatives au logement et à l’épargne.',
+  'Jusqu’à la retraite, le budget qui ne sert ni au logement ni aux biens loués est versé dans la partie épargne.',
+  'Lire les résultats',
+  'La Synthèse et la Retraite affichent un seul groupe à la fois.',
+  'Ne comparez pas les montants de deux groupes\u202f: d’un groupe à l’autre, vous ne vivez pas dans les mêmes logements.',
+  'Un scénario n’apparaît dans les résultats que si votre saisie le permet. La Synthèse indique pourquoi les autres sont écartés.',
 ];
 
 test('ouvre la Synthèse après le parcours, avec la barre des quatre onglets', async ({ page }) => {
@@ -148,6 +152,14 @@ test('explique les scénarios sans dépendre de la saisie @largeurs', async ({ p
   await page.getByRole('button', { name: 'Quitter le parcours' }).click();
   await onglet(page, 'Scénarios').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Scénarios');
+  const groupes = page.getByRole('main').locator('details');
+  await expect(groupes).toHaveCount(4);
+  await expect(page.getByRole('main').locator('dl:visible')).toHaveCount(0);
+  for (const groupe of await groupes.all()) {
+    await expect(groupe.locator('summary p')).toBeVisible();
+    await groupe.locator('summary').click();
+    await expect(groupe.locator('dl')).toBeVisible();
+  }
   await expect(page.getByRole('main').locator('p, h2, dt, dd')).toHaveText(TEXTE_SCENARIOS);
   const tailles = (selecteur: string) => page.locator(`main ${selecteur}`).evaluateAll((els) => [...new Set(els.map((e) => parseFloat(getComputedStyle(e).fontSize)))]);
   const [[groupe, ...autresGroupes], [scenario, ...autresScenarios]] = [await tailles('h2'), await tailles('dt')];

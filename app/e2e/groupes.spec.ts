@@ -176,8 +176,11 @@ for (const tab of ['Synthèse', 'Retraite']) {
 test('affiche les autres groupes en suivant les indications de l’onglet Scénarios', async ({ page }) => {
   await remplirParcours(page);
   await onglet(page, 'Scénarios').click();
-  for (const [groupe, champ] of [[RETOUR, 'Départ prévu'], [DEFINITIF, 'Départ prévu'], [PLUS_VALUE, 'Logement plus grand prévu']] as const) {
-    await expect(page.getByRole('region', { name: groupe })).toContainText(`dans l’onglet Saisie, section Logement, répondez «\u202fOui\u202f» à «\u202f${champ}\u202f»`);
+  for (const [groupe, champ] of [['Je pars de ma ville, je reviens à la retraite', 'Départ prévu'], [DEFINITIF, 'Départ prévu'], [PLUS_VALUE, 'Logement plus grand prévu']] as const) {
+    const explication = page.locator('details', { has: page.getByRole('heading', { name: groupe, exact: true }) });
+    await explication.locator('summary').click();
+    await expect(explication.getByText(/^Pour l’afficher/)).toBeVisible();
+    await expect(explication).toContainText(`dans l’onglet Saisie, section Logement, répondez «\u202fOui\u202f» à «\u202f${champ}\u202f»`);
   }
   await onglet(page, 'Saisie').click();
   await section(page, 'Logement').check();
