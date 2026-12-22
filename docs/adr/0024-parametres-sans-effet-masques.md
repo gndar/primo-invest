@@ -5,17 +5,18 @@ Un paramètre que les choix en cours rendent sans effet, quelle que soit la vale
 | Paramètre | Affiché si |
 | --- | --- |
 | Ménage : second revenu | deux personnes |
-| Logement à acquérir : charges récupérables, assurance du bailleur, frais à chaque locataire, durée d'un bail | un déménagement est prévu |
-| Logement à la retraite : tous sauf « Déménagement prévu » | un déménagement est prévu |
+| Logement à acquérir : charges récupérables, assurance du bailleur, frais à chaque locataire, durée d'un bail | un départ ou un logement plus grand est prévu |
+| Départ : tous sauf « Départ prévu » | un départ est prévu |
+| Logement plus grand : tous sauf « Logement plus grand prévu » | un logement plus grand est prévu |
 | Bien locatif : cotisation foncière, part du terrain | son régime est automatique, micro-BIC ou LMNP réel |
-| Marché : vacance locative, gestion locative | un bien locatif est saisi ou un déménagement est prévu |
+| Marché : vacance locative, gestion locative | un bien locatif est saisi, ou un départ ou un logement plus grand est prévu |
 | Marché : mobilier d'un meublé | un bien locatif au moins a un régime automatique, micro-BIC ou LMNP réel |
 
 ## Comment la liste a été établie
 
 La règle a été désactivée, puis chaque paramètre a été modifié en croisant le nombre de personnes, le déménagement, les régimes fiscaux, l'enveloppe, le mode de la retraite et les événements de marché, chaque fois avec trois jeux de montants et dix valeurs par paramètre. Le résultat comparé est celui des scénarios, sans les paramètres que la chronologie recopie. La liste mesurée est exactement celle du tableau ; enveloppe, mode et événements n'y ajoutent rien.
 
-`app/test/effet.test.ts` refait la mesure à chaque vérification, dans les deux sens : un paramètre masqué ne change aucun résultat, un paramètre affiché peut en changer un. Un paramètre ajouté sans sa condition fait donc échouer le test.
+`app/test/effet.test.ts` refait la mesure à chaque vérification, dans les deux sens : un paramètre masqué ne change aucun résultat, un paramètre affiché peut en changer un. Un paramètre ajouté sans sa condition fait donc échouer le test. Une exception y est écrite : avec un départ prévu, « Logement plus grand prévu » reste affiché sans changer les résultats, tant que les scénarios ne sont calculés que pour un projet (ADR 0019).
 
 ## Conséquences
 

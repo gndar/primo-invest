@@ -43,9 +43,10 @@ Chaque champ qui propose une valeur, sous son libellé dans la saisie. Les monta
 | Durée de la retraite | 26 ans | Calculée | B.11 |
 | Revenu du patrimoine | Rente | Convention | — |
 | Placement boursier | PEA, si la retraite commence au moins 5 ans après l'âge actuel | Convention ; délai de 5 ans lu | `rester-locataire.md` B.9, `retraite.md` B.11 |
-| Déménagement prévu | Non, tant que le ménage n'a pas répondu | Convention | — |
-| Ville | Ville du logement à acquérir, si la surface du logement à la retraite est différente | Reprise de la saisie | — |
-| Surface | Surface du logement à acquérir, si la ville du logement à la retraite est différente | Reprise de la saisie | — |
+| Départ prévu | Non, tant que le ménage n'a pas répondu | Convention | — |
+| Logement plus grand prévu | Non, tant que le ménage n'a pas répondu | Convention | — |
+| Surface | Surface du logement à acquérir, si la ville du départ est différente, ou si le prix saisi du logement plus grand est différent | Reprise de la saisie | — |
+| Âge au départ | Même calcul que l'âge au déménagement | Convention ; délai de 5 ans lu | `retraite.md` B.11 |
 | Âge au déménagement | Âge de départ à la retraite, moins 5 ans avec un PEA, moins 1 an sinon | Convention ; délai de 5 ans lu | `retraite.md` B.11 |
 | Prix d'achat | Prix médian de la ville au m², arrondi à 1 000€ | Lue | `villes-types.md` B.2 et C.1 |
 | Loyer du même logement | Loyer hors charges de la ville au m², arrondi à 10€ | Calculée | `villes-types.md` B.3 et C.1 |

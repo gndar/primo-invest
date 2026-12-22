@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { TAUX_KRACH, type RegimeFiscal } from '../src/moteur/simuler';
 import { CHAMPS_MARCHE, portee } from '../src/saisie/champsMarche';
 import { lireNombre } from '../src/saisie/controle';
-import { champsDe, champsLocatif, champsLogementAAcquerir, champsLogementALaRetraite, valeurEffective } from '../src/saisie/champs';
+import { champsDe, champsLocatif, champsLogementAAcquerir, champsDepart, valeurEffective } from '../src/saisie/champs';
 import { marcheDuProfil } from '../src/saisie/marche';
 import { ecrans, ecranSuivant, estAccepte, etatDuParcours, premierIncomplet, questions, repondre, retireDesBiens, saisieDuParcours, type Reponses } from '../src/saisie/parcours';
 import { ajouterLocatif, biensLocatifs, estVide, retirerLocatif, SAISIE_VIDE, type Menage, type Saisie, type Valeur } from '../src/saisie/saisie';
@@ -25,7 +25,7 @@ const simulation = (s: Saisie): Simulation => {
 const proposee = (s: Saisie, id: string) => champsDe(s).find((c) => c.id === id)?.proposition(s);
 
 describe('saisie vide', () => {
-  const SANS_REPONSE: readonly string[] = ['logementALaRetraite.demenagement', 'locatifs.prevu'];
+  const SANS_REPONSE: readonly string[] = ['depart.prevu', 'locatifs.prevu'];
 
   it('ne propose aucune valeur que le parcours demande, sauf de ne pas déménager ni louer', () => {
     for (const c of questions(SAISIE_VIDE)) expect(valeurEffective(SAISIE_VIDE, c), c.id).toBe(SANS_REPONSE.includes(c.id) ? 'non' : null);
@@ -39,7 +39,7 @@ describe('saisie vide', () => {
   });
 });
 
-const ouvrir = (conservee: Saisie): Reponses => ({ conservee, demenagementEnAttente: false, bienEnAttente: null });
+const ouvrir = (conservee: Saisie): Reponses => ({ conservee, departEnAttente: false, bienEnAttente: null });
 const lue = (s: Saisie, id: string) => questions(s).find((c) => c.id === id)?.valeur(s);
 const taper = (r: Reponses, id: string, v: Valeur) => {
   const s = saisieDuParcours(r);
@@ -57,18 +57,18 @@ describe('étapes du parcours guidé', () => {
       ['Budget', 'menage.epargne', 'menage.precaution'],
       ['Budget', 'menage.budget'],
       ['Logement', 'logementAAcquerir.ville', 'logementAAcquerir.surface'],
-      ['Logement', 'logementALaRetraite.demenagement'],
+      ['Logement', 'depart.prevu'],
       ['Locatif', 'locatifs.prevu'],
       ['Retraite', 'menage.pension'],
     ]);
   });
 
-  it('ajoute deux écrans pour un déménagement prévu et un pour un bien locatif', () => {
+  it('ajoute deux écrans pour un départ prévu et un pour un bien locatif', () => {
     expect(plan(SAISIE_COMPLETE).slice(5)).toEqual([
       ['Logement', 'logementAAcquerir.ville', 'logementAAcquerir.surface'],
-      ['Logement', 'logementALaRetraite.demenagement'],
-      ['Logement', 'logementALaRetraite.age'],
-      ['Logement', 'logementALaRetraite.ville', 'logementALaRetraite.surface'],
+      ['Logement', 'depart.prevu'],
+      ['Logement', 'depart.age'],
+      ['Logement', 'depart.ville', 'depart.surface'],
       ['Locatif', 'locatifs.prevu'],
       ['Locatif', 'locatifs.0.ville', 'locatifs.0.surface'],
       ['Retraite', 'menage.pension'],
@@ -92,7 +92,7 @@ describe('étapes du parcours guidé', () => {
   it.each<[string, Saisie, string]>([
     ['une saisie vide', SAISIE_VIDE, 'menage.personnes'],
     ['une saisie complète', SAISIE_ESSENTIELLE, 'menage.personnes'],
-    ['une saisie complète sans réponse sur le déménagement', { ...SAISIE_ESSENTIELLE, logementALaRetraite: SAISIE_VIDE.logementALaRetraite }, 'logementALaRetraite.demenagement'],
+    ['une saisie complète sans réponse sur le départ', { ...SAISIE_ESSENTIELLE, depart: SAISIE_VIDE.depart }, 'depart.prevu'],
     ['une saisie complète sans réponse sur les biens locatifs', { ...SAISIE_ESSENTIELLE, locatifs: null }, 'locatifs.prevu'],
     ['une saisie complète dont le seul bien locatif est retiré', retirerLocatif(ajouterLocatif(SAISIE_ESSENTIELLE), 0), 'locatifs.prevu'],
     ['un second revenu manquant', menage({ revenu2: null }), 'menage.revenu1'],
@@ -202,10 +202,10 @@ describe('cotisation foncière dans le parcours guidé', () => {
   });
 });
 
-describe('déménagement du parcours guidé', () => {
-  const SANS_REPONSE: Saisie = { ...SAISIE_ESSENTIELLE, logementALaRetraite: SAISIE_VIDE.logementALaRetraite };
-  const prevoir = (s: Saisie) => taper(ouvrir(s), 'logementALaRetraite.demenagement', 'oui');
-  const decrire = (r: Reponses, valeurs: Readonly<Record<string, Valeur>>) => Object.entries(valeurs).reduce((x, [cle, v]) => taper(x, `logementALaRetraite.${cle}`, v), r);
+describe('départ du parcours guidé', () => {
+  const SANS_REPONSE: Saisie = { ...SAISIE_ESSENTIELLE, depart: SAISIE_VIDE.depart };
+  const prevoir = (s: Saisie) => taper(ouvrir(s), 'depart.prevu', 'oui');
+  const decrire = (r: Reponses, valeurs: Readonly<Record<string, Valeur>>) => Object.entries(valeurs).reduce((x, [cle, v]) => taper(x, `depart.${cle}`, v), r);
   const COMPLET = { age: 50, ville: 'Nice', surface: 80 };
 
   it('garde les résultats entre « Oui » et la dernière réponse acceptée', () => {
@@ -213,38 +213,38 @@ describe('déménagement du parcours guidé', () => {
     const oui = prevoir(SANS_REPONSE);
     for (const r of [oui, decrire(oui, { age: 50 }), decrire(oui, { age: 50, ville: 'Nice' }), decrire(oui, { ...COMPLET, surface: 5 }), decrire(oui, { ...COMPLET, age: 60 }), decrire(oui, { ...COMPLET, ville: 'Moyenne nationale', surface: 60 })]) {
       expect(simulation(r.conservee)).toEqual(resultats);
-      expect(lue(r.conservee, 'logementALaRetraite.demenagement')).toBeNull();
-      expect(champsLogementALaRetraite(r.conservee)).toHaveLength(1);
-      expect(lue(saisieDuParcours(r), 'logementALaRetraite.demenagement')).toBe('oui');
+      expect(lue(r.conservee, 'depart.prevu')).toBeNull();
+      expect(champsDepart(r.conservee)).toHaveLength(1);
+      expect(lue(saisieDuParcours(r), 'depart.prevu')).toBe('oui');
     }
   });
 
   it('l’enregistre avec sa dernière réponse acceptée', () => {
-    const { conservee, demenagementEnAttente } = decrire(prevoir(SANS_REPONSE), COMPLET);
-    expect(conservee.logementALaRetraite).toEqual({ ...SAISIE_VIDE.logementALaRetraite, demenagement: 'oui', ...COMPLET });
-    expect(demenagementEnAttente).toBe(false);
+    const { conservee, departEnAttente } = decrire(prevoir(SANS_REPONSE), COMPLET);
+    expect(conservee.depart).toEqual({ ...SAISIE_VIDE.depart, prevu: 'oui', ...COMPLET });
+    expect(departEnAttente).toBe(false);
     expect(simulation(conservee).nonProposes.map((n) => n.raison)).not.toContain('sans-demenagement');
   });
 
   it('retrouve au retour les réponses déjà données', () => {
     const quittee = decrire(prevoir(SANS_REPONSE), { age: 50, ville: 'Nice' }).conservee;
-    expect(taper(prevoir(quittee), 'logementALaRetraite.surface', 80).conservee.logementALaRetraite).toMatchObject({ demenagement: 'oui', ...COMPLET });
+    expect(taper(prevoir(quittee), 'depart.surface', 80).conservee.depart).toMatchObject({ prevu: 'oui', ...COMPLET });
   });
 
   it('modifie sur place un déménagement déjà enregistré, et le retire avec « Non »', () => {
-    const videe = taper(ouvrir(SAISIE_COMPLETE), 'logementALaRetraite.age', null);
-    expect(videe).toEqual(ouvrir(ecrire(SAISIE_COMPLETE, 'logementALaRetraite.age', null)));
-    expect(taper(videe, 'logementALaRetraite.demenagement', 'non').conservee.logementALaRetraite.demenagement).toBe('non');
+    const videe = taper(ouvrir(SAISIE_COMPLETE), 'depart.age', null);
+    expect(videe).toEqual(ouvrir(ecrire(SAISIE_COMPLETE, 'depart.age', null)));
+    expect(taper(videe, 'depart.prevu', 'non').conservee.depart.prevu).toBe('non');
   });
 
   it('demande l’âge de départ puis le placement avant l’âge au déménagement qu’ils bornent, et ne les demande qu’une fois', () => {
     const plan = (m: Partial<Menage>) => ecrans(menage(m, { ...SAISIE_COMPLETE, locatifs: [] })).slice(6).map((e) => `${e.etape} ${e.questions[0]?.id}`);
     expect(plan({ age: 59, depart: 64 })).toEqual([
-      'Logement logementALaRetraite.demenagement',
+      'Logement depart.prevu',
       'Logement menage.depart',
       'Logement menage.enveloppe',
-      'Logement logementALaRetraite.age',
-      'Logement logementALaRetraite.ville',
+      'Logement depart.age',
+      'Logement depart.ville',
       'Locatif locatifs.prevu',
       'Retraite menage.pension',
     ]);
@@ -271,10 +271,10 @@ describe('parcours guidé, de bout en bout', () => {
     'menage.enveloppe': ['pea', 'assurance-vie', 'compte-titres'],
     'logementAAcquerir.ville': villes,
     'logementAAcquerir.surface': [60, 400],
-    'logementALaRetraite.demenagement': demenagement === 'oui' ? ['oui', 'non'] : ['non'],
-    'logementALaRetraite.age': entiers(19, 69),
-    'logementALaRetraite.ville': villes,
-    'logementALaRetraite.surface': [60, 400],
+    'depart.prevu': demenagement === 'oui' ? ['oui', 'non'] : ['non'],
+    'depart.age': entiers(19, 69),
+    'depart.ville': villes,
+    'depart.surface': [60, 400],
     'locatifs.prevu': [locatif],
     'locatifs.0.ville': villes,
     'locatifs.0.surface': [60, 400],
@@ -289,7 +289,7 @@ describe('parcours guidé, de bout en bout', () => {
       const ids = etatDuParcours(saisieDuParcours(r), ici).ecran.questions.map((c) => c.id);
       const essais = ids.reduce<readonly (readonly Valeur[])[]>((suite, id) => suite.flatMap((debut) => (valeurs[id] ?? []).map((v) => [...debut, v])), [[]]);
       let acceptee: Reponses | null = null;
-      for (const essai of ids[0] === 'logementALaRetraite.demenagement' ? essais : ordonner(essais)) {
+      for (const essai of ids[0] === 'depart.prevu' ? essais : ordonner(essais)) {
         const x = essai.reduce((avant, v, i) => taper(avant, ids[i]!, v), r);
         const s = saisieDuParcours(x);
         const { ecran } = etatDuParcours(s, ici);
@@ -317,7 +317,7 @@ describe('parcours guidé, de bout en bout', () => {
                 const depart = { age, personnes, demenagement, locatif, enveloppe, villes: ['Lyon', 'Paris'] };
                 const s = parcourir(depart, ordonner);
                 expect(verifier(s, ANNEE), JSON.stringify(depart)).toEqual([]);
-                expect(s.logementALaRetraite.demenagement, `à ${age} ans`).toBe(age === 69 ? 'non' : demenagement);
+                expect(s.depart.prevu, `à ${age} ans`).toBe(age === 69 ? 'non' : demenagement);
               }
   });
 
@@ -456,7 +456,7 @@ describe('valeurs proposées', () => {
     await fc.assert(
       fc.property(fc.integer({ min: 18, max: 69 }), fc.option(fc.integer({ min: 55, max: 70 })), fc.constantFrom<Valeur>(null, 'pea', 'compte-titres'), fc.option(fc.integer({ min: 9, max: 400 })), fc.boolean(), (age, depart, enveloppe, surface, avecBien) => {
         const base = menage({ age, depart, enveloppe, duree: null }, avecBien ? ajouterLocatif(ajouterLocatif(SAISIE_ESSENTIELLE, { nom: 'Bien locatif 2', ville: 'Paris', surface: 20 }), { ville: 'Reims', surface: 9 }) : SAISIE_ESSENTIELLE);
-        const s = { ...base, logementALaRetraite: { ...base.logementALaRetraite, demenagement: surface === null ? 'non' : 'oui', surface } };
+        const s = { ...base, depart: { ...base.depart, prevu: surface === null ? 'non' : 'oui', ville: 'Nice', surface }, logementPlusGrand: { ...base.logementPlusGrand, prevu: surface === null ? 'non' : 'oui', surface } };
         fc.pre(surface !== 60);
         const proposes = new Set(champsDe(s).filter((c) => c.valeur(s) === null).map((c) => c.id as string));
         expect(verifier(s, ANNEE).filter((e) => !e.manquant && proposes.has(e.id))).toEqual([]);
@@ -506,62 +506,58 @@ describe('résidence principale', () => {
   });
 
   it('ne déménage que si le ménage le prévoit', () => {
-    for (const s of [SAISIE_ESSENTIELLE, { ...SAISIE_ESSENTIELLE, logementALaRetraite: SAISIE_VIDE.logementALaRetraite }, ecrire(SAISIE_COMPLETE, 'logementALaRetraite.demenagement', 'non')]) {
-      expect(champsLogementALaRetraite(s).map((c) => c.id)).toEqual(['logementALaRetraite.demenagement']);
+    for (const s of [SAISIE_ESSENTIELLE, { ...SAISIE_ESSENTIELLE, depart: SAISIE_VIDE.depart }, ecrire(SAISIE_COMPLETE, 'depart.prevu', 'non')]) {
+      expect(champsDepart(s).map((c) => c.id)).toEqual(['depart.prevu']);
       expect(simulation(s).nonProposes).toContainEqual({ nom: 'Acheter puis louer la résidence principale', raison: 'sans-demenagement' });
     }
     expect(simulation(SAISIE_COMPLETE).entree.scenarios.every((s) => s.evenements.some((e) => e.annee === ANNEE + 8))).toBe(true);
   });
 
-  it('retrouve le logement à la retraite quand la réponse redevient « Oui »', () => {
-    expect(ecrire(ecrire(SAISIE_COMPLETE, 'logementALaRetraite.demenagement', 'non'), 'logementALaRetraite.demenagement', 'oui')).toEqual(SAISIE_COMPLETE);
+  it('retrouve le logement après le départ quand la réponse redevient « Oui »', () => {
+    expect(ecrire(ecrire(SAISIE_COMPLETE, 'depart.prevu', 'non'), 'depart.prevu', 'oui')).toEqual(SAISIE_COMPLETE);
   });
 
-  const prevu = ecrire(SAISIE_ESSENTIELLE, 'logementALaRetraite.demenagement', 'oui');
-  const versLeLogement = (ville: Valeur, surface: Valeur) => ecrire(ecrire(prevu, 'logementALaRetraite.ville', ville), 'logementALaRetraite.surface', surface);
-  const IDENTIQUES = [['logementALaRetraite.surface', 'Changez la ville ou la surface\u202f: elles sont identiques à celles du logement à acquérir'.replace('\u202f', ' ')]];
+  const prevu = ecrire(SAISIE_ESSENTIELLE, 'depart.prevu', 'oui');
+  const versLeLogement = (ville: Valeur, surface: Valeur) => ecrire(ecrire(prevu, 'depart.ville', ville), 'depart.surface', surface);
+  const IDENTIQUES = [['depart.surface', 'Changez la ville ou la surface\u202f: elles sont identiques à celles du logement à acquérir'.replace('\u202f', ' ')]];
 
-  it('demande la ville et la surface d’un déménagement prévu', () => {
-    expect(refus(prevu)).toEqual([
-      ['logementALaRetraite.ville', 'À renseigner'],
-      ['logementALaRetraite.surface', 'À renseigner'],
-    ]);
-    expect(refus(versLeLogement('Moyenne nationale', null))).toEqual([['logementALaRetraite.surface', 'À renseigner']]);
-    expect(refus(versLeLogement(null, 60))).toEqual([['logementALaRetraite.ville', 'À renseigner']]);
+  it('demande la ville d’un départ prévu, et sa surface si la ville ne change pas', () => {
+    expect(refus(prevu)).toEqual([['depart.ville', 'À renseigner']]);
+    expect(refus(versLeLogement('Moyenne nationale', null))).toEqual([['depart.surface', 'À renseigner']]);
+    expect(refus(versLeLogement(null, 60))).toEqual([['depart.ville', 'À renseigner']]);
   });
 
-  it('propose la ville ou la surface du logement à acquérir quand l’autre change', () => {
-    expect(simulation(versLeLogement(null, 80)).entree.biens?.[1]).toEqual(simulation(versLeLogement('Moyenne nationale', 80)).entree.biens?.[1]);
+  it('propose la surface du logement à acquérir quand la ville change', () => {
     expect(simulation(versLeLogement('Nice', null)).entree.biens?.[1]).toEqual(simulation(versLeLogement('Nice', 60)).entree.biens?.[1]);
   });
 
-  it('ne propose pas une ville ou une surface refusée', () => {
+  it('ne propose pas une surface refusée', () => {
     expect(refus(ecrire(versLeLogement('Nice', null), 'logementAAcquerir.surface', 5)).map(([id]) => id)).toEqual(['logementAAcquerir.surface']);
   });
 
-  it('refuse un déménagement vers la même ville et la même surface, quel que soit l’endroit modifié', () => {
+  it('refuse un départ vers la même ville et la même surface, quel que soit l’endroit modifié', () => {
     expect(refus(versLeLogement('Moyenne nationale', 60))).toEqual(IDENTIQUES);
     expect(refus(ecrire(versLeLogement('Moyenne nationale', 80), 'logementAAcquerir.surface', 80))).toEqual(IDENTIQUES);
-    expect(refus(ecrire(versLeLogement('Moyenne nationale', 60), 'logementALaRetraite.demenagement', 'non'))).toEqual([]);
+    expect(refus(ecrire(versLeLogement('Moyenne nationale', 60), 'depart.prevu', 'non'))).toEqual([]);
   });
 
   it.each([
     [32, 'Après votre âge actuel, 32 ans'],
     [60, 'Au moins 5 ans avant la retraite avec un PEA'],
   ])('refuse un déménagement à %i ans', (age, message) => {
-    expect(refus(ecrire(SAISIE_COMPLETE, 'logementALaRetraite.age', age))).toEqual([['logementALaRetraite.age', message]]);
+    expect(refus(ecrire(SAISIE_COMPLETE, 'depart.age', age))).toEqual([['depart.age', message]]);
   });
 
   it('refuse un déménagement avant l’âge actuel sans attendre l’âge de départ', () => {
-    const s = ecrire(ecrire(menage({ age: 60 }, SAISIE_COMPLETE), 'logementALaRetraite.age', 19), 'menage.depart', null);
-    expect(refus(s)).toContainEqual(['logementALaRetraite.age', 'Après votre âge actuel, 60 ans']);
+    const s = ecrire(ecrire(menage({ age: 60 }, SAISIE_COMPLETE), 'depart.age', 19), 'menage.depart', null);
+    expect(refus(s)).toContainEqual(['depart.age', 'Après votre âge actuel, 60 ans']);
   });
 
-  const demenageant = (m: Partial<Menage>) => ecrire(ecrire(menage(m), 'logementALaRetraite.demenagement', 'oui'), 'logementALaRetraite.surface', 80);
+  const demenageant = (m: Partial<Menage>) => ecrire(ecrire(menage(m), 'depart.prevu', 'oui'), 'depart.ville', 'Nice');
 
   it('demande l’âge de départ dès 59 ans quand un déménagement est prévu, et laisse une année pour déménager', () => {
     expect(refus(demenageant({ age: 58 }))).toEqual([]);
-    expect(refus(demenageant({ age: 59 }))).toEqual([['menage.depart', 'À renseigner'], ['logementALaRetraite.age', 'À renseigner']]);
+    expect(refus(demenageant({ age: 59 }))).toEqual([['menage.depart', 'À renseigner'], ['depart.age', 'À renseigner']]);
     expect(refus(demenageant({ age: 59, depart: 60 }))).toEqual([['menage.depart', 'Au moins 2 ans après votre âge actuel avec un déménagement']]);
     expect(refus(demenageant({ age: 59, depart: 64 }))).toEqual([['menage.enveloppe', 'À renseigner']]);
     expect(refus(demenageant({ age: 59, depart: 64, enveloppe: 'pea' }))).toEqual([['menage.enveloppe', 'Un PEA demande au moins 5 ans entre le déménagement et la retraite']]);
@@ -570,7 +566,7 @@ describe('résidence principale', () => {
 
   it('refuse un déménagement qu’aucun âge de départ ne permet', () => {
     expect(refus(demenageant({ age: 68, depart: 70, enveloppe: 'compte-titres' }))).toEqual([]);
-    expect(refus(demenageant({ age: 69, depart: 70, enveloppe: 'compte-titres' }))).toEqual([['logementALaRetraite.demenagement', 'À 69 ans, répondez « Non »\u202f: un déménagement doit précéder la retraite, à 70 ans au plus'.replace('\u202f', ' ')]]);
+    expect(refus(demenageant({ age: 69, depart: 70, enveloppe: 'compte-titres' }))).toEqual([['depart.prevu', 'À 69 ans, répondez « Non »\u202f: un déménagement doit précéder la retraite, à 70 ans au plus'.replace('\u202f', ' ')]]);
   });
 
   it('écarte les achats différés trop proches de la retraite sans refuser la saisie', () => {
@@ -797,7 +793,7 @@ describe('modèle de la saisie', () => {
 
   it('propose une valeur à chaque champ laissé vide', () => {
     const s = ajouterLocatif(
-      { ...SAISIE_VIDE, menage: SAISIE_ESSENTIELLE.menage, logementAAcquerir: { ...SAISIE_VIDE.logementAAcquerir, ville: 'Moyenne nationale', surface: 60 }, logementALaRetraite: { ...SAISIE_VIDE.logementALaRetraite, demenagement: 'oui', surface: 80 } },
+      { ...SAISIE_VIDE, menage: SAISIE_ESSENTIELLE.menage, logementAAcquerir: { ...SAISIE_VIDE.logementAAcquerir, ville: 'Moyenne nationale', surface: 60 }, depart: { ...SAISIE_VIDE.depart, prevu: 'oui', ville: 'Nice' }, logementPlusGrand: { ...SAISIE_VIDE.logementPlusGrand, prevu: 'oui', prix: 300000 } },
       { ville: 'Moyenne nationale', surface: 30 },
     );
     for (const c of champsDe(s)) if (c.valeur(s) === null) expect(c.proposition(s), c.id).not.toBeNull();

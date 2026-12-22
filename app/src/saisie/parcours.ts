@@ -1,11 +1,11 @@
-import { champsDe, DEMENAGEMENT_PREVU, LOCATIF_PREVU, type Champ, type IdChamp } from './champs';
+import { champsDe, DEPART_PREVU, LOCATIF_PREVU, type Champ, type IdChamp } from './champs';
 import { refus } from './controle';
-import { demenage, OUI } from './effet';
+import { estPrevu, OUI } from './effet';
 import { biensLocatifs, type Locatif, type Saisie } from './saisie';
 import { verifier, type Erreur } from './verifier';
 
-type Projet = 'logementALaRetraite.demenagement' | 'locatifs.prevu';
-type EcranPrevu = { readonly questions: readonly [IdChamp] | readonly [IdChamp, IdChamp]; readonly derives?: readonly IdChamp[]; readonly decrit?: Projet; readonly requiert?: readonly IdChamp[] };
+type Condition = 'depart.prevu' | 'locatifs.prevu';
+type EcranPrevu = { readonly questions: readonly [IdChamp] | readonly [IdChamp, IdChamp]; readonly derives?: readonly IdChamp[]; readonly decrit?: Condition; readonly requiert?: readonly IdChamp[] };
 type EtapePrevue = { readonly nom: string; readonly ecrans: readonly EcranPrevu[] };
 
 const ETAPES: readonly EtapePrevue[] = [
@@ -24,14 +24,14 @@ const ETAPES: readonly EtapePrevue[] = [
         questions: ['logementAAcquerir.ville', 'logementAAcquerir.surface'],
         derives: ['logementAAcquerir.prix', 'logementAAcquerir.loyer', 'logementAAcquerir.taxe'],
       },
-      { questions: ['logementALaRetraite.demenagement'] },
-      { questions: ['menage.depart'], decrit: 'logementALaRetraite.demenagement' },
-      { questions: ['menage.enveloppe'], decrit: 'logementALaRetraite.demenagement' },
-      { questions: ['logementALaRetraite.age'], decrit: 'logementALaRetraite.demenagement' },
+      { questions: ['depart.prevu'] },
+      { questions: ['menage.depart'], decrit: 'depart.prevu' },
+      { questions: ['menage.enveloppe'], decrit: 'depart.prevu' },
+      { questions: ['depart.age'], decrit: 'depart.prevu' },
       {
-        questions: ['logementALaRetraite.ville', 'logementALaRetraite.surface'],
-        derives: ['logementALaRetraite.prix', 'logementALaRetraite.loyer', 'logementALaRetraite.taxe'],
-        decrit: 'logementALaRetraite.demenagement',
+        questions: ['depart.ville', 'depart.surface'],
+        derives: ['depart.prix', 'depart.loyer', 'depart.taxe'],
+        decrit: 'depart.prevu',
       },
     ],
   },
@@ -51,14 +51,14 @@ const ETAPES: readonly EtapePrevue[] = [
 
 const PREVUS = ETAPES.flatMap(({ nom, ecrans }) => ecrans.map((e) => ({ ...e, etape: nom }))).map((e, position) => ({ ...e, position }));
 
-export type Ecran = { readonly position: number; readonly etape: string; readonly questions: readonly Champ[]; readonly derives: readonly Champ[]; readonly decrit: Projet | null };
+export type Ecran = { readonly position: number; readonly etape: string; readonly questions: readonly Champ[]; readonly derives: readonly Champ[]; readonly decrit: Condition | null };
 
 const estPosee = (s: Saisie, c: Champ) => c.essentiel || c.proposition(c.ecrire(s, null)) === null;
 
 export function ecrans(s: Saisie): readonly Ecran[] {
   const champs = new Map([...champsDe(s), LOCATIF_PREVU].map((c) => [c.id, c]));
   const lire = (ids: readonly IdChamp[]) => ids.flatMap((id) => champs.get(id) ?? []);
-  const estPrevu = (projet: Projet | null) => projet === null || champs.get(projet)?.valeur(s) === OUI;
+  const estRemplie = (condition: Condition | null) => condition === null || champs.get(condition)?.valeur(s) === OUI;
   const estConnue = (c: Champ) => {
     const v = c.valeur(s);
     return v !== null && refus(c, v) === null;
@@ -66,7 +66,7 @@ export function ecrans(s: Saisie): readonly Ecran[] {
   const dejaPosees = new Set<IdChamp>();
   const suite: Ecran[] = [];
   for (const { position, etape, questions: prevues, derives = [], decrit = null, requiert = [] } of PREVUS) {
-    const posees = estPrevu(decrit) && lire(requiert).every(estConnue) ? lire(prevues).filter((c) => !dejaPosees.has(c.id) && estPosee(s, c)) : [];
+    const posees = estRemplie(decrit) && lire(requiert).every(estConnue) ? lire(prevues).filter((c) => !dejaPosees.has(c.id) && estPosee(s, c)) : [];
     if (posees.length === 0) continue;
     for (const c of posees) dejaPosees.add(c.id);
     suite.push({ position, etape, questions: posees, derives: lire(derives), decrit });
@@ -101,24 +101,24 @@ export const refusDe = (erreurs: readonly Erreur[], c: Champ): string | null => 
 
 export const estAccepte = (s: Saisie, { questions: posees }: Ecran, erreurs: readonly Erreur[]) => posees.every((c) => c.valeur(s) !== null && refusDe(erreurs, c) === null);
 
-export type Reponses = { readonly conservee: Saisie; readonly demenagementEnAttente: boolean; readonly bienEnAttente: Locatif | null };
+export type Reponses = { readonly conservee: Saisie; readonly departEnAttente: boolean; readonly bienEnAttente: Locatif | null };
 
-export function saisieDuParcours({ conservee, demenagementEnAttente, bienEnAttente }: Reponses): Saisie {
-  const s = demenagementEnAttente ? DEMENAGEMENT_PREVU.ecrire(conservee, OUI) : conservee;
+export function saisieDuParcours({ conservee, departEnAttente, bienEnAttente }: Reponses): Saisie {
+  const s = departEnAttente ? DEPART_PREVU.ecrire(conservee, OUI) : conservee;
   return bienEnAttente === null || biensLocatifs(conservee).length > 0 ? s : { ...s, locatifs: [bienEnAttente] };
 }
 
 export function repondre({ conservee }: Reponses, s: Saisie, anneeDepart: number): Reponses {
   const erreurs = verifier(s, anneeDepart);
-  const estDecrit = (projet: Projet) =>
+  const estDecrit = (condition: Condition) =>
     ecrans(s)
-      .filter((e) => e.decrit === projet || e.questions.some((c) => c.id === projet))
+      .filter((e) => e.decrit === condition || e.questions.some((c) => c.id === condition))
       .every((e) => estAccepte(s, e, erreurs));
-  const demenagementEnAttente = demenage(s) && !demenage(conservee) && !estDecrit('logementALaRetraite.demenagement');
+  const departEnAttente = estPrevu(s, 'depart') && !estPrevu(conservee, 'depart') && !estDecrit('depart.prevu');
   const [bien = null] = biensLocatifs(s);
   const bienEnAttente = biensLocatifs(conservee).length > 0 || estDecrit('locatifs.prevu') ? null : bien;
-  const sansDemenagement = demenagementEnAttente ? DEMENAGEMENT_PREVU.ecrire(s, null) : s;
-  return { conservee: bienEnAttente === null ? sansDemenagement : { ...sansDemenagement, locatifs: null }, demenagementEnAttente, bienEnAttente };
+  const sansDepart = departEnAttente ? DEPART_PREVU.ecrire(s, null) : s;
+  return { conservee: bienEnAttente === null ? sansDepart : { ...sansDepart, locatifs: null }, departEnAttente, bienEnAttente };
 }
 
 export const retireDesBiens = (avant: Saisie, apres: Saisie): boolean => biensLocatifs(avant).length > 0 && biensLocatifs(apres).length === 0;

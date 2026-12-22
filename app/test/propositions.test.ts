@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { champsDe, champsLocatif, champsLogementAAcquerir, champsMenage, champsLogementALaRetraite, valeurEffective, type Champ } from '../src/saisie/champs';
+import { champsDe, champsLocatif, champsLogementAAcquerir, champsMenage, champsDepart, champsLogementPlusGrand, valeurEffective, type Champ } from '../src/saisie/champs';
 import { estModifiee, retablir } from '../src/saisie/propositions';
 import { ajouterLocatif, biensLocatifs, SAISIE_VIDE, type Locatif, type Menage, type Saisie } from '../src/saisie/saisie';
 import { verifier } from '../src/saisie/verifier';
@@ -14,8 +14,8 @@ describe('rétablir une section', () => {
   it('remet ses valeurs proposées et garde les réponses sans valeur proposée', () => {
     const { logementAAcquerir, ...reste } = retablir(SAISIE_COMPLETE, champsLogementAAcquerir, 2027);
     expect(logementAAcquerir).toEqual({ ...SAISIE_VIDE.logementAAcquerir, ville: 'Moyenne nationale', surface: 60 });
-    const { menage, logementALaRetraite, locatifs, marche } = SAISIE_COMPLETE;
-    expect(reste).toEqual({ menage, logementALaRetraite, locatifs, marche });
+    const { menage, depart, logementPlusGrand, locatifs, marche } = SAISIE_COMPLETE;
+    expect(reste).toEqual({ menage, depart, logementPlusGrand, locatifs, marche });
   });
 
   it.each(['Studio', 'Studio '])('garde le nom « %s », la ville et la surface d’un bien locatif', (nom) => {
@@ -24,9 +24,9 @@ describe('rétablir une section', () => {
     expect(locatifs).toEqual(ajouterLocatif(SAISIE_VIDE, { nom, ville: 'Moyenne nationale', surface: 25 }).locatifs);
   });
 
-  it('garde le déménagement prévu, la ville et la surface du logement à la retraite', () => {
-    const s: Saisie = { ...SAISIE_COMPLETE, logementALaRetraite: { ...SAISIE_COMPLETE.logementALaRetraite, ville: 'Nice' } };
-    expect(retablir(s, champsLogementALaRetraite, 2027).logementALaRetraite).toEqual({ ...SAISIE_VIDE.logementALaRetraite, demenagement: 'oui', ville: 'Nice', surface: 75 });
+  it('garde le départ prévu, sa ville et sa surface', () => {
+    const s: Saisie = { ...SAISIE_COMPLETE, depart: { ...SAISIE_COMPLETE.depart, ville: 'Nice' } };
+    expect(retablir(s, champsDepart, 2027).depart).toEqual({ ...SAISIE_VIDE.depart, prevu: 'oui', ville: 'Nice', surface: 75 });
   });
 
   it('remplace aussi une valeur refusée', () => {
@@ -85,7 +85,7 @@ describe('rétablir une section', () => {
     let reapparus = 0;
     await fc.assert(
       fc.property(saisies, (s) => {
-        for (const section of [champsMenage, champsLogementAAcquerir, champsLogementALaRetraite, champsStudio]) {
+        for (const section of [champsMenage, champsLogementAAcquerir, champsDepart, champsLogementPlusGrand, champsStudio]) {
           const apres = retablir(s, section, 2027);
           const [avant, ensuite] = [section(s), section(apres)];
           const affiches = new Set([...avant, ...ensuite].map((c) => c.id));

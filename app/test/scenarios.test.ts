@@ -37,18 +37,18 @@ describe('scénarios d’une saisie complète', () => {
     expect(s.retraite?.resteAVivre.loyersNets).toBeGreaterThan(0);
   });
 
-  it('revend la résidence principale et rachète le logement à la retraite au déménagement', () => {
+  it('revend la résidence principale et rachète le logement après le départ au déménagement', () => {
     for (const s of simulerExemple(2027, 'prudent').resultat.scenarios.filter((x) => !['Rester locataire', 'Locataire + bien locatif', 'Acheter puis redevenir locataire', 'Acheter puis louer la résidence principale'].includes(x.nom))) {
       if (!s.faisable) throw new Error(s.nom);
       expect(s.faits.chronologie.filter((e) => e.type === 'revendre' || (e.type === 'acheter' && e.bien !== 'Studio')).map((e) => [e.type, e.annee]).slice(-2), s.nom).toEqual([
         ['revendre', 2035],
         ['acheter', 2035],
       ]);
-      expect(s.faits.biens.find((b) => b.bien === 'Logement à la retraite')?.achat.prix, s.nom).toBeGreaterThan(320000);
+      expect(s.faits.biens.find((b) => b.bien === 'Logement après le départ')?.achat.prix, s.nom).toBeGreaterThan(320000);
     }
   });
 
-  it('fait revendre la résidence principale puis louer le logement à la retraite à « Acheter puis redevenir locataire »', () => {
+  it('fait revendre la résidence principale puis louer le logement après le départ à « Acheter puis redevenir locataire »', () => {
     const { resultat } = simulerExemple(2027, 'prudent');
     const [redevenu, locataire] = ['Acheter puis redevenir locataire', 'Rester locataire'].map((nom) => {
       const s = resultat.scenarios.find((x) => x.nom === nom);
@@ -127,7 +127,7 @@ describe('modèle « Acheter puis redevenir locataire »', () => {
     demenagement: { annee: depart.annee, logement: depart.logement, location },
   };
 
-  it('est proposé sans prix d’achat pour le logement à la retraite', () => {
+  it('est proposé sans prix d’achat pour le logement après le départ', () => {
     const { scenarios, nonProposes } = proposer(saisie, entree);
     expect(scenarios.map((s) => s.nom)).toContain(NOM);
     expect(nonProposes).toContainEqual({ nom: 'Acheter la résidence principale', raison: 'sans-bien-equivalent' });

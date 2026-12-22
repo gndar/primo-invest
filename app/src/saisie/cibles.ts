@@ -1,20 +1,22 @@
 import type { Entree, RaisonInfaisabilite } from '../moteur/simuler';
 import type { IdChamp, Onglet } from './champs';
 import type { RaisonModele } from './modeles';
-import { estHabite, type Habite } from './saisie';
-import { NOM_RESIDENCE, NOM_LOGEMENT_A_LA_RETRAITE } from './verifier';
+import { estHabite, estProjet, PROJETS, type Habite, type Projet } from './saisie';
+import { NOM_RESIDENCE, NOMS_PROJETS } from './verifier';
 
 export type Cible = { readonly onglet: Onglet; readonly champ: IdChamp | 'locatifs.ajout' };
 
 export type Signalements = ReadonlyMap<Cible['champ'], readonly string[]>;
 
-export const CIBLES: Record<RaisonModele, Cible | null> = {
+type CibleDuModele = Cible | null | ((projet: Projet) => Cible);
+
+const CIBLES: Record<RaisonModele, CibleDuModele> = {
   'sans-residence': { onglet: 'logement', champ: 'logementAAcquerir.ville' },
   'sans-bien-locatif': { onglet: 'locatifs', champ: 'locatifs.ajout' },
-  'sans-demenagement': { onglet: 'logement', champ: 'logementALaRetraite.demenagement' },
-  'sans-bien-equivalent': { onglet: 'logement', champ: 'logementALaRetraite.prix' },
+  'sans-demenagement': { onglet: 'logement', champ: 'depart.prevu' },
+  'sans-bien-equivalent': (projet) => ({ onglet: 'logement', champ: `${projet}.prix` }),
   'achat-apres-demenagement': { onglet: 'logement', champ: 'logementAAcquerir.attente' },
-  'achat-l-annee-du-rachat': { onglet: 'logement', champ: 'logementALaRetraite.age' },
+  'achat-l-annee-du-rachat': (projet) => ({ onglet: 'logement', champ: `${projet}.age` }),
   'retraite-trop-proche': { onglet: 'menage', champ: 'menage.depart' },
   'plafond-micro-depasse': { onglet: 'locatifs', champ: 'locatifs.0.regime' },
   'locatif-meuble-differe': { onglet: 'locatifs', champ: 'locatifs.0.regime' },
@@ -22,12 +24,23 @@ export const CIBLES: Record<RaisonModele, Cible | null> = {
   'meme-suite': null,
 };
 
+const projetDuBien = (nom: string) => PROJETS.find((p) => NOMS_PROJETS[p] === nom);
+
+export function cibleDuModele({ biens = [] }: Entree, raison: RaisonModele): Cible | null {
+  const cible = CIBLES[raison];
+  if (typeof cible !== 'function') return cible;
+  const [projet] = biens.flatMap((b) => projetDuBien(b.nom) ?? []);
+  if (!projet) throw new Error(`aucun projet\u202f: ${raison}`);
+  return cible(projet);
+}
+
 type IdGroupe = Habite | `locatifs.${number}`;
 
 function groupeDuBien({ biens = [] }: Entree, nom: string): IdGroupe {
   if (nom === NOM_RESIDENCE) return 'logementAAcquerir';
-  if (nom === NOM_LOGEMENT_A_LA_RETRAITE) return 'logementALaRetraite';
-  const rang = biens.filter((b) => b.nom !== NOM_RESIDENCE && b.nom !== NOM_LOGEMENT_A_LA_RETRAITE).findIndex((b) => b.nom === nom);
+  const projet = projetDuBien(nom);
+  if (projet) return projet;
+  const rang = biens.filter((b) => b.nom !== NOM_RESIDENCE && !projetDuBien(b.nom)).findIndex((b) => b.nom === nom);
   if (rang < 0) throw new Error(`bien inconnu\u202f: ${nom}`);
   return `locatifs.${rang}`;
 }
@@ -41,7 +54,7 @@ export function cibleACorriger(entree: Entree, raison: RaisonInfaisabilite): Cib
 }
 
 function champDuBien(groupe: IdGroupe, { code, annee }: RaisonInfaisabilite, anneeDepart: number): IdChamp {
-  const finance = groupe === 'logementALaRetraite' ? 'logementAAcquerir' : groupe;
+  const finance = estProjet(groupe) ? 'logementAAcquerir' : groupe;
   switch (code) {
     case 'statut-lmp':
       return `${groupe}.loyer`;

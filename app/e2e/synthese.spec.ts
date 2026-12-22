@@ -253,7 +253,7 @@ test('détaille la revente de la résidence principale et le rachat d’un bien 
   await ouvrir(page);
   await page.getByRole('button', { name: 'Détail\u202f: Acheter la résidence principale' }).click();
   const feuille = page.getByRole('dialog', { name: 'Acheter la résidence principale' });
-  for (const titre of ['Achat en 2027\u202f: Résidence principale', 'Achat en 2035\u202f: Logement à la retraite']) {
+  for (const titre of ['Achat en 2027\u202f: Résidence principale', 'Achat en 2035\u202f: Logement après le départ']) {
     await expect(feuille.getByRole('heading', { level: 3, name: titre })).toBeVisible();
   }
   await expect(feuille.getByText('Revente\u202f: Résidence principale', { exact: true })).toBeVisible();

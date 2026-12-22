@@ -1,7 +1,7 @@
 import { eurosAuDessus, eurosCompactsAuDessus, pourcentage, pourcentageAuDessus } from '../format';
 import { anneeDeRetraite, type Entree, type Evenement, type Patrimoine, type PointTrajectoire, type RaisonInfaisabilite, type ResultatScenario } from '../moteur/simuler';
 import type { Simulation } from '../saisie/simulation';
-import { cibleACorriger, CIBLES, type Cible, type Signalements } from '../saisie/cibles';
+import { cibleACorriger, cibleDuModele, type Cible, type Signalements } from '../saisie/cibles';
 import type { RaisonModele } from '../saisie/modeles';
 import { NOM_RESIDENCE } from '../saisie/verifier';
 
@@ -51,7 +51,7 @@ export const cleRaison = ({ raison, cible }: Raison) => `${raison}/${cible?.cham
 
 const sansDoublon = <C extends Cible | null>(raisons: readonly Raison<C>[]): readonly Raison<C>[] => [...new Map(raisons.map(({ raison, cible }) => [cleRaison({ raison, cible }), { raison, cible }])).values()];
 
-export const nonProposes = ({ nonProposes: n }: Simulation) => sansDoublon(n.map(({ raison }) => ({ raison: enTete(RAISONS[raison]), cible: CIBLES[raison] })));
+export const nonProposes = ({ entree, nonProposes: n }: Simulation) => sansDoublon(n.map(({ raison }) => ({ raison: enTete(RAISONS[raison]), cible: cibleDuModele(entree, raison) })));
 
 function raisonDuDepassement(bienLoue: string | null, annee: number, montant: number): string {
   const depassement = `votre budget de ${eurosAuDessus(montant)} par mois`;

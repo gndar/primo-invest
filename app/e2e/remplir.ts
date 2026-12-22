@@ -64,11 +64,12 @@ export async function remplirSaisie(page: Page) {
   await remplir(acquisition, { 'Prix d’achat': '280000', 'Loyer du même logement': '1100', Apport: '40000' });
   await avances(acquisition);
   await remplir(acquisition, { 'Taxe foncière': '1300' });
-  const suivant = page.getByRole('region', { name: 'Logement à la retraite' });
-  await suivant.getByRole('combobox', { name: 'Déménagement prévu' }).selectOption('Oui');
-  await remplir(suivant, { Surface: '75', 'Âge au déménagement': '40', 'Prix d’achat': '320000', 'Loyer du même logement': '1250' });
-  await avances(suivant);
-  await remplir(suivant, { 'Taxe foncière': '1450' });
+  const depart = page.getByRole('region', { name: 'Départ' });
+  await depart.getByRole('combobox', { name: 'Départ prévu' }).selectOption('Oui');
+  await depart.getByRole('combobox', { name: 'Ville' }).selectOption('Rennes');
+  await remplir(depart, { Surface: '75', 'Âge au départ': '40', 'Prix d’achat': '320000', 'Loyer du même logement': '1250' });
+  await avances(depart);
+  await remplir(depart, { 'Taxe foncière': '1450' });
   await section(page, 'Locatifs').check();
   await page.getByRole('button', { name: 'Ajouter un bien locatif' }).click();
   await page.getByRole('textbox', { name: 'Nom' }).fill('Studio');

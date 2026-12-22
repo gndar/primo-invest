@@ -1,9 +1,9 @@
 import { TAUX_KRACH, valeursDuProfil, type NomProfil } from '../moteur/simuler';
 import { NOMS_PROFILS, PROFIL_PAR_DEFAUT, TAUX_DU_PROFIL, type EvenementMarcheSaisi } from '../saisie/marche';
-import { OUI } from '../saisie/effet';
-import { LOCATIF_VIDE, SAISIE_VIDE, type Saisie } from '../saisie/saisie';
+import { NON, OUI } from '../saisie/effet';
+import { LOCATIF_VIDE, SAISIE_VIDE, type Projet, type Saisie } from '../saisie/saisie';
 
-const VERSION = 5;
+const VERSION = 6;
 
 export const TAILLE_MAX = 64 * 1024;
 
@@ -112,11 +112,32 @@ const depuisVersion4 = (contenu: Contenu) =>
       estObjet(suivante) && !Object.hasOwn(saisie, 'logementALaRetraite') ? { ...suivante, demenagement: Object.hasOwn(suivante, 'demenagement') ? undefined : demenagementDeduit(residence, suivante) } : undefined,
   }));
 
+function projetDeduit(logementAAcquerir: unknown, { ville, surface }: Contenu): Projet {
+  const avant = estObjet(logementAAcquerir) ? logementAAcquerir : {};
+  const sansDestination = ville === null && surface === null;
+  return sansDestination || (ville !== null && ville !== avant.ville) ? 'depart' : 'logementPlusGrand';
+}
+
+function projetsDepuisVersion5(logementAAcquerir: unknown, ancien: Contenu): Contenu {
+  const { demenagement, ville, ...logement } = ancien;
+  const projet = projetDeduit(logementAAcquerir, ancien);
+  const autre = demenagement === NON ? NON : null;
+  const decrit = { ...logement, ...(projet === 'depart' && Object.hasOwn(ancien, 'ville') ? { ville } : {}), prevu: Object.hasOwn(ancien, 'prevu') ? undefined : demenagement };
+  return { depart: { ...SAISIE_VIDE.depart, prevu: autre }, logementPlusGrand: { ...SAISIE_VIDE.logementPlusGrand, prevu: autre }, [projet]: decrit };
+}
+
+const depuisVersion5 = (contenu: Contenu) =>
+  convertir(contenu, 6, ({ logementALaRetraite, ...saisie }) => {
+    const dejaConvertie = ['depart', 'logementPlusGrand'].some((projet) => Object.hasOwn(saisie, projet));
+    return { ...saisie, ...(estObjet(logementALaRetraite) && !dejaConvertie ? projetsDepuisVersion5(saisie.logementAAcquerir, logementALaRetraite) : { depart: undefined }) };
+  });
+
 const CONVERSIONS: ReadonlyMap<unknown, (contenu: Contenu) => Contenu> = new Map([
   [1, depuisVersion1],
   [2, depuisVersion2],
   [3, depuisVersion3],
   [4, depuisVersion4],
+  [5, depuisVersion5],
 ]);
 
 function versionCourante(contenu: Contenu): Contenu {

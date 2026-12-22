@@ -68,7 +68,7 @@ test('cite à la souris tous les événements de l’année lue, sans déplacer 
   const avant = await bords(page.locator('main *:not(svg *)'));
   const hauteur = await page.evaluate(() => document.documentElement.scrollHeight);
   await lire(page, 2035);
-  await expect(legende(page, ACHAT).locator('[data-evenements]')).toHaveText('Revente\u202f: Résidence principale, Achat\u202f: Logement à la retraite');
+  await expect(legende(page, ACHAT).locator('[data-evenements]')).toHaveText('Revente\u202f: Résidence principale, Achat\u202f: Logement après le départ');
   await expect(legende(page, LOCATIF).locator('[data-evenements]')).toHaveText('');
   await expect(communs(page)).toHaveText('Déménagement');
   for (const [annee, texte] of [[2040, 'Début de la stagnation'], [2049, 'Fin de la stagnation'], [2050, '']] as const) {
@@ -91,7 +91,7 @@ test('annonce les événements lus avec le nom de leur scénario', async ({ page
   const liste = graphique(page).getByRole('list', { name: 'Courbes affichées' });
   await expect(liste).toHaveAttribute('aria-live', 'polite');
   await expect(legende(page, ACHAT)).toHaveAttribute('aria-atomic', 'true');
-  await expect(legende(page, ACHAT)).toMatchAriaSnapshot(`- listitem: /Acheter la résidence principale .*€ Revente.*Résidence principale, Achat.*Logement à la retraite/`);
+  await expect(legende(page, ACHAT)).toMatchAriaSnapshot(`- listitem: /Acheter la résidence principale .*€ Revente.*Résidence principale, Achat.*Logement après le départ/`);
   await expect(graphique(page).getByRole('status')).toMatchAriaSnapshot(`- status: Déménagement`);
 });
 

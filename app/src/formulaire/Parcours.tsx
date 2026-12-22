@@ -192,7 +192,7 @@ function EcranDeQuestions({ etat: { ecran, rang, total, precedent }, saisie, err
 }
 
 function Questions({ saisie: conservee, anneeDepart, onSaisie, onTerminer, onQuitter }: Proprietes) {
-  const [enAttente, setEnAttente] = useState<Omit<Reponses, 'conservee'>>({ demenagementEnAttente: false, bienEnAttente: null });
+  const [enAttente, setEnAttente] = useState<Omit<Reponses, 'conservee'>>({ departEnAttente: false, bienEnAttente: null });
   const [aConfirmer, setAConfirmer] = useState(false);
   const [position, setPosition] = useState(() => premierIncomplet(conservee).position);
   const saisie = useMemo(() => saisieDuParcours({ conservee, ...enAttente }), [conservee, enAttente]);

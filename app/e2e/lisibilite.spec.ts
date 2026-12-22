@@ -46,7 +46,7 @@ test('titre chaque section de la Saisie et de la feuille Hypothèses, avec un co
   const main = page.getByRole('main');
   for (const [nom, attendus] of [
     ['Ménage', [[2, 'Ménage']]],
-    ['Logement', [[2, 'Logement à acquérir'], [2, 'Logement à la retraite']]],
+    ['Logement', [[2, 'Logement à acquérir'], [2, 'Départ'], [2, 'Logement plus grand']]],
     ['Locatifs', [[2, 'Studio']]],
     ['Marché', [[2, 'Hypothèses de marché'], ...MARCHE]],
   ] as const) {
@@ -79,7 +79,7 @@ test('titre chaque section de la feuille de détail', async ({ page }) => {
     [3, 'Résultats en 2059'],
     [3, 'Chronologie'],
     [3, 'Achat en 2027\u202f: Résidence principale'],
-    [3, 'Achat en 2035\u202f: Logement à la retraite'],
+    [3, 'Achat en 2035\u202f: Logement après le départ'],
     [3, 'Placements'],
   ]);
 });
@@ -140,10 +140,10 @@ test('mène de la raison au champ à remplir, à la souris comme au clavier', as
   await raison(page, 'Aucun déménagement saisi').focus();
   await page.keyboard.press('Enter');
   await expect(section(page, 'Logement')).toBeChecked();
-  const demenagement = region(page, 'Logement à la retraite').getByRole('combobox', { name: 'Déménagement prévu' });
-  await expect(demenagement).toBeFocused();
-  await expect(demenagement).toBeInViewport();
-  const sousLaBarre = await demenagement.evaluate((e) => e.getBoundingClientRect().bottom > document.querySelector('nav')!.getBoundingClientRect().top);
+  const depart = region(page, 'Départ').getByRole('combobox', { name: 'Départ prévu' });
+  await expect(depart).toBeFocused();
+  await expect(depart).toBeInViewport();
+  const sousLaBarre = await depart.evaluate((e) => e.getBoundingClientRect().bottom > document.querySelector('nav')!.getBoundingClientRect().top);
   expect(sousLaBarre).toBe(false);
 });
 
@@ -243,12 +243,12 @@ test('signale le chiffre du bon bien locatif jusqu’à sa correction @largeurs'
 test('affiche sans débordement le montant de la raison la plus longue @largeurs', async ({ page }) => {
   await remplirSaisie(page);
   await section(page, 'Logement').check();
-  const suivant = region(page, 'Logement à la retraite');
-  await suivant.getByRole('textbox', { name: 'Prix d’achat', exact: true }).fill('9000000');
+  const depart = region(page, 'Départ');
+  await depart.getByRole('textbox', { name: 'Prix d’achat', exact: true }).fill('9000000');
   const longue = /^En \d{4}, votre épargne disponible et la revente de votre logement ne couvriront pas les frais d’achat\u202f: il manquera [\d,\u202f]+(k|M)?€$/;
-  const pastille = suivant.getByRole('button', { name: 'Hypothèse non valide\u202f: Prix d’achat' });
+  const pastille = depart.getByRole('button', { name: 'Hypothèse non valide\u202f: Prix d’achat' });
   await pastille.click();
-  await expect(suivant.getByText(longue)).toBeVisible();
+  await expect(depart.getByText(longue)).toBeVisible();
   expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
   for (const nom of ['Synthèse', 'Retraite']) {
     await onglet(page, nom).click();

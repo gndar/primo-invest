@@ -8,7 +8,7 @@ import { champsDe } from '../src/saisie/champs';
 import { marcheAffiche } from '../src/saisie/champsMarche';
 import { lireNombre } from '../src/saisie/controle';
 import { changerProfil, marcheDuProfil, profilRespecte, retablirMarche } from '../src/saisie/marche';
-import { ajouterLocatif, LOCATIF_VIDE, SAISIE_VIDE, type Saisie, type Valeur } from '../src/saisie/saisie';
+import { ajouterLocatif, LOCATIF_VIDE, SAISIE_VIDE, type Projet, type Saisie, type Valeur } from '../src/saisie/saisie';
 import { calculer } from '../src/saisie/simulation';
 import { avecTaux, SAISIE_COMPLETE, SAISIE_ESSENTIELLE } from './exemples';
 
@@ -32,7 +32,8 @@ const evenementMarche = fc.oneof(fc.record({ type: fc.constant('krach' as const)
 const saisies: fc.Arbitrary<Saisie> = fc.record({
   menage: groupe(SAISIE_VIDE.menage, valeur),
   logementAAcquerir: groupe(SAISIE_VIDE.logementAAcquerir, valeur),
-  logementALaRetraite: groupe(SAISIE_VIDE.logementALaRetraite, valeur),
+  depart: groupe(SAISIE_VIDE.depart, valeur),
+  logementPlusGrand: groupe(SAISIE_VIDE.logementPlusGrand, valeur),
   locatifs: fc.option(fc.array(groupe(LOCATIF_VIDE, valeur), { maxLength: 3 })),
   marche: fc.tuple(fc.constantFrom(...PROFILS), groupe(avancees, valeur), groupe(valeurs, valeur), fc.array(evenementMarche, { maxLength: 2 })).map(([profil, a, v, evenementsMarche]) => ({ profil, ...a, valeurs: v, evenementsMarche })),
 });
@@ -69,7 +70,7 @@ const refusDe = (l: object) => ('refus' in l ? String(l.refus) : null);
 
 type Brut = Record<string, unknown>;
 const contenuModifie = (chemin: readonly (string | number)[], modifier: (parent: Brut, cle: string) => void) => {
-  const contenu = JSON.parse(JSON.stringify({ version: 5, saisie: { ...SAISIE_COMPLETE, marche: { ...SAISIE_COMPLETE.marche, evenementsMarche: [{ type: 'krach', annee: 2040, rendementPlacements: -0.6, haussePrixImmobilier: null }] } } })) as Brut;
+  const contenu = JSON.parse(JSON.stringify({ version: 6, saisie: { ...SAISIE_COMPLETE, marche: { ...SAISIE_COMPLETE.marche, evenementsMarche: [{ type: 'krach', annee: 2040, rendementPlacements: -0.6, haussePrixImmobilier: null }] } } })) as Brut;
   const parent = chemin.slice(0, -1).reduce((o, c) => o[c] as Brut, contenu);
   modifier(parent, String(chemin.at(-1)));
   return contenu;
@@ -78,7 +79,7 @@ const poser = (v: unknown) => (parent: Brut, cle: string) => void Object.defineP
 const oter = (parent: Brut, cle: string) => void delete parent[cle];
 
 const REFUS: readonly [string, unknown, string][] = [
-  ['une version ultérieure', contenuModifie(['version'], poser(6)), 'Version 6 inconnue, cette application lit la version 5'],
+  ['une version ultérieure', contenuModifie(['version'], poser(7)), 'Version 7 inconnue, cette application lit la version 6'],
   ['une version illisible', contenuModifie(['version'], poser('1')), 'Format inconnu'],
   ['un contenu sans version', contenuModifie(['version'], oter), 'Format inconnu'],
   ['un contenu qui n’est pas un objet', 'null', 'Format inconnu'],
@@ -151,7 +152,17 @@ describe('refus d’un lien', () => {
   });
 });
 
-const avantVersion5 = ({ logementAAcquerir, logementALaRetraite, locatifs, ...saisie }: Saisie): Brut => ({ ...saisie, locatifs: locatifs ?? [], suivante: Object.fromEntries(Object.entries(logementALaRetraite).filter(([cle]) => cle !== 'demenagement')), residence: logementAAcquerir });
+const CONVERTIE: Saisie = { ...SAISIE_COMPLETE, logementPlusGrand: SAISIE_VIDE.logementPlusGrand };
+
+const enVersion5 = ({ depart, logementPlusGrand, ...saisie }: Saisie, projet: Projet = 'depart'): Brut => {
+  const { prevu, ...logement } = { ville: null, ...(projet === 'depart' ? depart : logementPlusGrand) };
+  return { ...saisie, logementALaRetraite: { ...logement, demenagement: prevu } };
+};
+
+const avantVersion5 = (s: Saisie, projet?: Projet): Brut => {
+  const { logementAAcquerir, logementALaRetraite, locatifs, ...saisie } = enVersion5(s, projet);
+  return { ...saisie, locatifs: locatifs ?? [], suivante: Object.fromEntries(Object.entries(logementALaRetraite as Brut).filter(([cle]) => cle !== 'demenagement')), residence: logementAAcquerir };
+};
 
 const MARCHE_SANS_PROFIL = Object.fromEntries(Object.entries(SAISIE_COMPLETE.marche).filter(([cle]) => cle !== 'profil'));
 
@@ -165,7 +176,7 @@ const enVersion1 = (modifier: (marche: Brut) => void) => {
 const enVersion3 = (marche: Brut) => ({ version: 3, saisie: { ...avantVersion5(SAISIE_COMPLETE), marche: { ...MARCHE_SANS_PROFIL, ...marche } } });
 
 describe('format', () => {
-  it.each(['v1', 'v2', 'v3', 'v4', 'v5'])('lit un lien figé en %s', async (version) => {
+  it.each(['v1', 'v2', 'v3', 'v4', 'v5', 'v6'])('lit un lien figé en %s', async (version) => {
     const lire = (nom: string) => readFileSync(new URL(`fixtures/partage/${nom}`, import.meta.url), 'utf8').trim();
     expect(await lireLien(lire(`${version}.txt`))).toEqual({ saisie: JSON.parse(lire(`${version}.json`)) });
   });
@@ -191,13 +202,13 @@ describe('format', () => {
     expect(refusDe(await lireLien(fragment(avecTaux)))).toBe('Valeur inattendue : saisie.marche.evenementsMarche.0');
   });
 
-  it('retrouve une saisie conservée en version 1 et la réécrit en version 5', () => {
+  it('retrouve une saisie conservée en version 1 et la réécrit en version 6', () => {
     const { memoire, ouvrir } = appareil();
     ouvrir().enregistrer(SAISIE_COMPLETE);
     const [courant] = memoire.contenu();
     memoire.setItem(memoire.key(0)!, JSON.stringify(enVersion1(() => undefined)));
     const stockage = ouvrir();
-    expect(stockage.lire()).toEqual({ saisie: SAISIE_COMPLETE });
+    expect(stockage.lire()).toEqual({ saisie: CONVERTIE });
     expect(stockage.enregistrer(SAISIE_COMPLETE)).toBeNull();
     expect(memoire.contenu()).toEqual([courant]);
   });
@@ -223,7 +234,7 @@ describe('format', () => {
   ])('déduit le profil %s d’une ancienne saisie avec %s, sans changer ses autres valeurs', async (profil, _, taux) => {
     const marche = { valeurs: { ...taux, tauxLivret: 0.03 }, vacance: 0.08, evenementsMarche: [{ type: 'stagnation', debut: 2040, duree: 5 }] };
     const contenu = enVersion3(marche);
-    expect(await lireLien(fragment(contenu))).toEqual({ saisie: { ...SAISIE_COMPLETE, marche: { ...contenu.saisie.marche, profil } } });
+    expect(await lireLien(fragment(contenu))).toEqual({ saisie: { ...CONVERTIE, marche: { ...contenu.saisie.marche, profil } } });
   });
 
   it('refuse un contenu de version 3 qui porte déjà un profil', async () => {
@@ -234,7 +245,7 @@ describe('format', () => {
     const { memoire, ouvrir } = appareil();
     ouvrir().enregistrer(SAISIE_COMPLETE);
     memoire.setItem(memoire.key(0)!, JSON.stringify({ version: 4, saisie: avantVersion5(SAISIE_COMPLETE) }));
-    expect(ouvrir().lire()).toEqual({ saisie: SAISIE_COMPLETE });
+    expect(ouvrir().lire()).toEqual({ saisie: CONVERTIE });
   });
 
   it.each([
@@ -248,23 +259,60 @@ describe('format', () => {
 
   it.each([
     ['sans logement suivant', (saisie: Brut) => oter(saisie, 'suivante')],
-    ['avec le logement à la retraite de la version 5', (saisie: Brut) => poser(SAISIE_COMPLETE.logementALaRetraite)(saisie, 'logementALaRetraite')],
+    ['avec le logement à la retraite de la version 5', (saisie: Brut) => poser(SAISIE_COMPLETE.depart)(saisie, 'logementALaRetraite')],
   ])('refuse un contenu de version 4 %s', async (_, modifier) => {
     const saisie = avantVersion5(SAISIE_COMPLETE);
     modifier(saisie);
-    expect(refusDe(await lireLien(fragment({ version: 4, saisie })))).toBe('Valeur inattendue\u202f: saisie.logementALaRetraite');
+    expect(refusDe(await lireLien(fragment({ version: 4, saisie })))).toBe('Valeur inattendue\u202f: saisie.depart');
   });
 
-  it.each<[string, Partial<Saisie['logementAAcquerir']>, Partial<Saisie['logementALaRetraite']>, Valeur]>([
-    ['une autre surface', {}, { surface: 75 }, 'oui'],
-    ['une autre ville', {}, { ville: 'Nice' }, 'oui'],
-    ['une surface illisible', {}, { surface: '7 5x' }, 'oui'],
-    ['une surface avant celle du logement à acquérir', { surface: null }, { surface: 75 }, 'oui'],
-    ['la même ville et la même surface', {}, { ville: 'Moyenne nationale', surface: 60, prix: 300000 }, null],
-    ['ni ville ni surface', {}, { age: 40, prix: 300000 }, null],
-  ])('déduit la réponse sur le déménagement d’une version 4 avec %s, sans changer ses valeurs', async (_, logement, logementALaRetraite, demenagement) => {
-    const saisie: Saisie = { ...SAISIE_ESSENTIELLE, locatifs: null, logementAAcquerir: { ...SAISIE_ESSENTIELLE.logementAAcquerir, ...logement }, logementALaRetraite: { ...SAISIE_VIDE.logementALaRetraite, ...logementALaRetraite, demenagement } };
-    expect(await lireLien(fragment({ version: 4, saisie: avantVersion5(saisie) }))).toEqual({ saisie });
+  it.each<[string, Partial<Saisie['logementAAcquerir']>, Projet, Partial<Saisie['depart']>, Valeur]>([
+    ['une autre surface', {}, 'logementPlusGrand', { surface: 75 }, 'oui'],
+    ['une autre ville', {}, 'depart', { ville: 'Nice' }, 'oui'],
+    ['une surface illisible', {}, 'logementPlusGrand', { surface: '7 5x' }, 'oui'],
+    ['une surface avant celle du logement à acquérir', { surface: null }, 'logementPlusGrand', { surface: 75 }, 'oui'],
+    ['la même surface', {}, 'logementPlusGrand', { surface: 60, prix: 300000 }, null],
+    ['ni ville ni surface', {}, 'depart', { age: 40, prix: 300000 }, null],
+  ])('déduit le projet d’une version 4 avec %s, sans changer ses valeurs', async (_, logement, projet, valeurs, prevu) => {
+    const saisie: Saisie = { ...SAISIE_ESSENTIELLE, locatifs: null, logementAAcquerir: { ...SAISIE_ESSENTIELLE.logementAAcquerir, ...logement }, depart: SAISIE_VIDE.depart, logementPlusGrand: SAISIE_VIDE.logementPlusGrand, [projet]: { ...SAISIE_VIDE[projet], ...valeurs, prevu } };
+    expect(await lireLien(fragment({ version: 4, saisie: avantVersion5(saisie, projet) }))).toEqual({ saisie });
+  });
+
+  const DETAILS = { age: 45, prix: 310000, loyer: 1210, charges: 90, taxe: 1400, copropriete: 1500, entretien: 600, assuranceHabitation: 300 };
+  const ancienne = (logementALaRetraite: Brut) => ({ version: 5, saisie: { ...enVersion5(SAISIE_ESSENTIELLE), logementALaRetraite: { ...DETAILS, ...logementALaRetraite } } });
+  const projetsDe = async (contenu: unknown) => {
+    const lu = await lireLien(fragment(contenu));
+    if ('refus' in lu) throw new Error(lu.refus);
+    return { depart: lu.saisie.depart, logementPlusGrand: lu.saisie.logementPlusGrand };
+  };
+  const { depart, logementPlusGrand } = SAISIE_VIDE;
+
+  it.each<[string, Brut, Pick<Saisie, Projet>]>([
+    ['une autre ville', { demenagement: 'oui', ville: 'Nice', surface: 75 }, { depart: { ...DETAILS, prevu: 'oui', ville: 'Nice', surface: 75 }, logementPlusGrand }],
+    ['une autre ville et la même surface', { demenagement: 'oui', ville: 'Nice', surface: null }, { depart: { ...DETAILS, prevu: 'oui', ville: 'Nice', surface: null }, logementPlusGrand }],
+    ['la même ville et une autre surface', { demenagement: 'oui', ville: 'Moyenne nationale', surface: 75 }, { depart, logementPlusGrand: { ...DETAILS, prevu: 'oui', surface: 75 } }],
+    ['une autre surface seulement', { demenagement: 'oui', ville: null, surface: 75 }, { depart, logementPlusGrand: { ...DETAILS, prevu: 'oui', surface: 75 } }],
+    ['une destination pas encore donnée', { demenagement: 'oui', ville: null, surface: null }, { depart: { ...DETAILS, prevu: 'oui', ville: null, surface: null }, logementPlusGrand }],
+    ['« Non » et une autre ville', { demenagement: 'non', ville: 'Nice', surface: 75 }, { depart: { ...DETAILS, prevu: 'non', ville: 'Nice', surface: 75 }, logementPlusGrand: { ...logementPlusGrand, prevu: 'non' } }],
+    ['« Non » et une autre surface', { demenagement: 'non', ville: null, surface: 75 }, { depart: { ...depart, prevu: 'non' }, logementPlusGrand: { ...DETAILS, prevu: 'non', surface: 75 } }],
+    ['une question sans réponse et une autre ville', { demenagement: null, ville: 'Nice', surface: 75 }, { depart: { ...DETAILS, prevu: null, ville: 'Nice', surface: 75 }, logementPlusGrand }],
+  ])('range une version 5 avec %s dans le bon projet, sans changer ses valeurs', async (_, ancien, attendus) => {
+    expect(await projetsDe(ancienne(ancien))).toEqual(attendus);
+  });
+
+  it.each<[string, (saisie: Brut) => void, string]>([
+    ['sans logement à la retraite', (s) => oter(s, 'logementALaRetraite'), 'Valeur inattendue\u202f: saisie.depart'],
+    ['avec le départ de la version 6', (s) => poser(depart)(s, 'depart'), 'Valeur inattendue\u202f: saisie.depart'],
+    ['avec le logement plus grand de la version 6', (s) => poser(logementPlusGrand)(s, 'logementPlusGrand'), 'Valeur inattendue\u202f: saisie.depart'],
+    ['sans réponse sur le déménagement', (s) => oter(s.logementALaRetraite as Brut, 'demenagement'), 'Valeur inattendue\u202f: saisie.depart.prevu'],
+    ['avec déjà une réponse sur le projet', (s) => poser('oui')(s.logementALaRetraite as Brut, 'prevu'), 'Valeur inattendue\u202f: saisie.depart.prevu'],
+    ['sans ville', (s) => oter(s.logementALaRetraite as Brut, 'ville'), 'Champ manquant\u202f: saisie.depart.ville'],
+    ['sans loyer', (s) => oter(s.logementALaRetraite as Brut, 'loyer'), 'Champ manquant\u202f: saisie.depart.loyer'],
+    ['avec un champ inconnu', (s) => poser(1)(s.logementALaRetraite as Brut, 'autre'), 'Champ inconnu dans saisie.depart'],
+  ])('refuse un contenu de version 5 %s', async (_, modifier, message) => {
+    const saisie = JSON.parse(JSON.stringify(enVersion5(SAISIE_COMPLETE))) as Brut;
+    modifier(saisie);
+    expect(refusDe(await lireLien(fragment({ version: 5, saisie })))).toBe(message);
   });
 
   it('garde vide une saisie vide de version 4', async () => {
@@ -272,13 +320,13 @@ describe('format', () => {
   });
 
   it('refuse un contenu de version 4 qui porte déjà une réponse sur le déménagement', async () => {
-    const saisie = { ...avantVersion5(SAISIE_COMPLETE), suivante: SAISIE_COMPLETE.logementALaRetraite };
-    expect(refusDe(await lireLien(fragment({ version: 4, saisie })))).toBe('Valeur inattendue\u202f: saisie.logementALaRetraite.demenagement');
+    const saisie = { ...avantVersion5(SAISIE_COMPLETE), suivante: enVersion5(SAISIE_COMPLETE).logementALaRetraite };
+    expect(refusDe(await lireLien(fragment({ version: 4, saisie })))).toBe('Valeur inattendue\u202f: saisie.depart.prevu');
   });
 
   it('ne prête aucune réponse sur les biens locatifs à une version 4 qui n’en a pas', async () => {
     const contenu = { version: 4, saisie: { ...avantVersion5(SAISIE_COMPLETE), locatifs: [] } };
-    expect(await lireLien(fragment(contenu))).toEqual({ saisie: { ...SAISIE_COMPLETE, locatifs: null } });
+    expect(await lireLien(fragment(contenu))).toEqual({ saisie: { ...CONVERTIE, locatifs: null } });
   });
 
   it('refuse un contenu de version 4 sans liste de biens', async () => {
@@ -293,8 +341,8 @@ describe('format', () => {
     for (const source of [await lireLien(await fragmentDe(s)), ouvrir().lire()]) expect(source).toEqual({ saisie: s });
   });
 
-  it('refuse un contenu de version 5 qui porte encore une résidence', async () => {
-    expect(refusDe(await lireLien(fragment({ version: 5, saisie: { ...SAISIE_COMPLETE, residence: SAISIE_COMPLETE.logementAAcquerir } })))).toBe('Champ inconnu dans saisie');
+  it('refuse un contenu de version 6 qui porte encore une résidence', async () => {
+    expect(refusDe(await lireLien(fragment({ version: 6, saisie: { ...SAISIE_COMPLETE, residence: SAISIE_COMPLETE.logementAAcquerir } })))).toBe('Champ inconnu dans saisie');
   });
 
   it.each(['pessimiste', 'favorable'] as const)('revient au profil %s choisi avant le partage ou le rechargement', async (profil) => {

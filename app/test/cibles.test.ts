@@ -18,7 +18,7 @@ const ecartes = (s: Saisie) => nonProposes(simuler(s));
 
 describe('champ à remplir pour qu’un scénario soit proposé', () => {
   it.each([
-    ['Aucun déménagement saisi', SAISIE_ESSENTIELLE, 'logementALaRetraite.demenagement'],
+    ['Aucun déménagement saisi', SAISIE_ESSENTIELLE, 'depart.prevu'],
     ['Retraite trop proche pour un achat différé', ecrire(SAISIE_ESSENTIELLE, 'menage.age', 58), 'menage.depart'],
     ['Achat de la résidence principale après le déménagement', ecrire(SAISIE_COMPLETE, 'logementAAcquerir.attente', 9), 'logementAAcquerir.attente'],
     ['Loyers au-delà du plafond du micro-foncier', ecrire(ecrire(SAISIE_COMPLETE, 'locatifs.0.loyer', 1310), 'locatifs.0.regime', 'micro-foncier'), 'locatifs.0.regime'],
@@ -51,12 +51,12 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
     [/^En 2027, « Studio » vous fait dépasser votre budget de [\d\u202f]+€ par mois$/, { 'menage.budget': 1900, 'locatifs.0.loyer': 100 }, 'locatifs.0.prix'],
     [/^En 2035, votre résidence principale mise en location vous fait dépasser votre budget de [\d\u202f]+€ par mois$/, { 'menage.budget': 1900 }, 'logementAAcquerir.prix'],
     [/^En 2030, votre épargne disponible ne couvrira pas les frais d’achat\u202f: il manquera \d+k€$/, { 'logementAAcquerir.prix': 2000000 }, 'logementAAcquerir.prix'],
-    [/^En 2035, votre épargne disponible et la revente de votre logement ne couvriront pas les frais d’achat\u202f: il manquera \d+k€$/, { 'logementALaRetraite.prix': 9000000 }, 'logementALaRetraite.prix'],
+    [/^En 2035, votre épargne disponible et la revente de votre logement ne couvriront pas les frais d’achat\u202f: il manquera \d+k€$/, { 'depart.prix': 9000000 }, 'depart.prix'],
     [/^Votre apport dépasse votre épargne disponible de 5k€$/, { 'logementAAcquerir.apport': 50000 }, 'logementAAcquerir.apport'],
     [/^Votre apport ne couvre pas les frais d’achat\u202f: il manque \d+k€$/, { 'logementAAcquerir.apport': 5000 }, 'logementAAcquerir.apport'],
     [/^Votre apport et le mobilier dépassent votre épargne disponible de \d+k€$/, { 'locatifs.0.regime': 'lmnp-reel', 'locatifs.0.apport': 45000 }, 'locatifs.0.apport'],
     [/^Taux d’endettement trop élevé\u202f: \d+(,\d)?% pour 35% au plus$/, { 'logementAAcquerir.prix': 480000, 'logementAAcquerir.apport': 45000 }, 'logementAAcquerir.prix'],
-    [/^Taux d’endettement trop élevé\u202f: \d+(,\d)?% pour 35% au plus$/, { 'logementALaRetraite.prix': 1200000 }, 'logementALaRetraite.prix'],
+    [/^Taux d’endettement trop élevé\u202f: \d+(,\d)?% pour 35% au plus$/, { 'depart.prix': 1200000 }, 'depart.prix'],
     [/^Loyers meublés trop élevés\u202f: le statut de loueur professionnel n’est pas pris en charge$/, { 'locatifs.0.regime': 'lmnp-reel', 'locatifs.0.loyer': 4500 }, 'locatifs.0.loyer'],
   ])('%s, %o', (raison, valeurs, champ) => {
     const saisie = modifier(SAISIE_COMPLETE, valeurs);
@@ -121,11 +121,11 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
 
   it.each([-0.6, 0])('refuse dans la Saisie un déménagement que le moteur refuserait avec un PEA\u202f: baisse des prix de %d', (haussePrixImmobilier) => {
     const avant = (annees: number) => {
-      const s = modifier(SAISIE_COMPLETE, { 'menage.enveloppe': 'pea', 'menage.depart': 64, 'logementALaRetraite.age': 64 - annees });
+      const s = modifier(SAISIE_COMPLETE, { 'menage.enveloppe': 'pea', 'menage.depart': 64, 'depart.age': 64 - annees });
       const c = calculer({ ...s, marche: { ...s.marche, evenementsMarche: [{ type: 'krach', annee: 2034, rendementPlacements: 0, haussePrixImmobilier }] } }, 2027);
       return 'erreurs' in c ? c.erreurs.map((e) => e.id) : 'calculé';
     };
-    expect([1, 2, 3, 4].map(avant)).toEqual(Array.from({ length: 4 }, () => ['logementALaRetraite.age']));
+    expect([1, 2, 3, 4].map(avant)).toEqual(Array.from({ length: 4 }, () => ['depart.age']));
     expect(avant(5)).toBe('calculé');
   });
 
@@ -139,7 +139,7 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
     const base = simuler(SAISIE_COMPLETE);
     const enCause = (raison: (montant: number) => RaisonInfaisabilite): Simulation => ({ ...base, resultat: { scenarios: noms.map((nom, i) => ({ nom, faisable: false, raison: raison(1000 * (i + 1)) })) } });
     expect(textes(enCause((montant) => depassement(montant, 2035)))).toEqual(['En 2035, votre logement dépasse votre budget de 3\u202f000€ par mois']);
-    expect(textes(enCause((montant) => ({ code: 'apport-inferieur-aux-frais', annee: 2035, bien: 'Logement à la retraite', montant })))).toEqual([
+    expect(textes(enCause((montant) => ({ code: 'apport-inferieur-aux-frais', annee: 2035, bien: 'Logement après le départ', montant })))).toEqual([
       'En 2035, votre épargne disponible et la revente de votre logement ne couvriront pas les frais d’achat\u202f: il manquera 2k€',
       'En 2035, votre épargne disponible ne couvrira pas les frais d’achat\u202f: il manquera 3k€',
     ]);
@@ -172,7 +172,7 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
 
   it.each([
     ['Acheter la résidence principale', 2027, 'Résidence principale', 'logementAAcquerir.dureePret'],
-    ['Acheter la résidence principale', 2035, 'Logement à la retraite', 'logementAAcquerir.dureePret'],
+    ['Acheter la résidence principale', 2035, 'Logement après le départ', 'logementAAcquerir.dureePret'],
     ['Locataire + bien locatif', 2027, 'Studio', 'locatifs.0.dureePret'],
   ])('mène à la durée du prêt trop longue\u202f: %s en %i', (nom, annee, bien, champ) => {
     const simulation: Simulation = { ...simuler(SAISIE_COMPLETE), resultat: { scenarios: [{ nom, faisable: false, raison: { code: 'duree-hcsf', annee, bien } }] } };

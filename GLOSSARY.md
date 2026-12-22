@@ -73,12 +73,20 @@ Un groupe d'écrans du parcours guidé sur un même sujet, dont le nom est affic
 _À éviter_ : section, page, phase
 
 **Logement à acquérir** :
-Le logement que le ménage veut acheter pour l'habiter, décrit dans la Saisie. Il devient la résidence principale dans les scénarios qui l'achètent ; dans les autres, le ménage loue le même : c'est le logement équivalent jusqu'au déménagement.
+Le logement que le ménage veut acheter pour l'habiter, décrit dans la Saisie. Il devient la résidence principale dans les scénarios qui l'achètent ; dans les autres, le ménage loue le même : c'est le logement équivalent jusqu'au premier projet.
 _À éviter_ : logement actuel, résidence
 
-**Logement à la retraite** :
-Le logement que le ménage habitera après un déménagement prévu, dans une autre ville ou d'une autre surface que le logement à acquérir. Selon le scénario, le ménage l'achète ou le loue. Il n'existe que si le ménage a répondu « Oui » à « Déménagement prévu ».
-_À éviter_ : logement futur, logement suivant
+**Projet** :
+Un déménagement que le ménage prévoit et date dans la Saisie : un départ ou un logement plus grand. Chacun est facultatif et indépendant de l'autre ; sans projet prévu, rien n'est calculé pour lui.
+_À éviter_ : étape de vie, objectif
+
+**Départ** :
+Le projet de partir vivre ailleurs, à tout âge, dans un logement décrit par sa ville et sa surface. Ce logement s'appelle « Logement après le départ » ; selon le scénario, le ménage l'achète ou le loue. L'arrêt du travail se dit toujours « départ à la retraite ».
+_À éviter_ : logement à la retraite, expatriation, mutation
+
+**Logement plus grand** :
+Le projet de prendre un logement plus grand ou plus cher, dans la même ville que le logement à acquérir. Selon le scénario, le ménage l'achète ou le loue.
+_À éviter_ : logement à la retraite, logement suivant, montée en gamme
 
 **Ville type** :
 Une grande ville, ou la moyenne nationale, dont le prix, le loyer et la taxe foncière au m² servent à proposer des valeurs.
