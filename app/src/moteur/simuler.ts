@@ -87,7 +87,7 @@ export type Faits = {
 
 export type RaisonInfaisabilite = { readonly annee: number } & (
   | { readonly code: 'cout-logement-superieur-au-budget'; readonly bien: string | null; readonly montant: number }
-  | { readonly code: 'apport-superieur-a-l-epargne' | 'apport-inferieur-aux-frais'; readonly bien: string; readonly montant: number }
+  | { readonly code: 'apport-superieur-a-l-epargne' | 'apport-inferieur-aux-frais' | 'vente-inferieure-au-pret'; readonly bien: string; readonly montant: number }
   | { readonly code: 'taux-endettement-hcsf'; readonly bien: string; readonly tauxEndettement: number | 'aucun-revenu'; readonly tauxMax: number }
   | { readonly code: 'statut-lmp' | 'duree-hcsf'; readonly bien: string }
 );
@@ -753,12 +753,14 @@ function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regi
     const annee = anneeDepart + i;
     const periode: Annee = { i, annee, inflation: inflationPassee, loyers: loyersPasses };
     let produitRevente = 0;
+    let revendu: string | null = null;
     let impotLiquidation = 0;
     for (const vente of scenario.evenements) {
       if (vente.type !== 'revendre' || vente.annee !== annee) continue;
       const j = proprietes.findIndex((p) => p.bien.nom === vente.bien);
       const vendu = proprietes[j]!;
       produitRevente += vendu.bien.prix * haussePrix * (1 - vendu.bien.fraisRevente) - vendu.credit.soldeALaVente(bareme);
+      revendu = vente.bien;
       proprietes.splice(j, 1);
       if (occupe === vendu) occupe = undefined;
     }
@@ -773,6 +775,9 @@ function simulerRegimes(entree: Entree, bareme: Bareme, scenario: Scenario, regi
       proprietes.push(achete);
       acquis.push(achete);
       if (!location) occupe = achete;
+    } else if (revendu !== null) {
+      if (centimes(produitRevente) < 0) return infaisable({ code: 'vente-inferieure-au-pret', annee, bien: revendu, montant: -produitRevente / periode.inflation });
+      placements.verser(produitRevente, annee);
     }
     emmenager(annee, i);
     const location = i > 0 ? scenario.evenements.find((e): e is MettreEnLocation => e.type === 'mettre-en-location' && e.annee === annee) : undefined;
