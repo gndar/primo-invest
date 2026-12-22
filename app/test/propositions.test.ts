@@ -36,7 +36,7 @@ describe('rétablir une section', () => {
 
   it.each([
     ['rien n’est saisi à la place d’une valeur proposée', avecMenage({})],
-    ['la valeur saisie est égale à la valeur proposée', avecMenage({ depart: 64, mode: 'rente' })],
+    ['la valeur saisie est égale à la valeur proposée', avecMenage({ departALaRetraite: 64, mode: 'rente' })],
   ])('ne change rien quand %s', (_, s) => {
     expect(retablir(s, champsMenage, 2027)).toBe(s);
   });
@@ -47,12 +47,12 @@ describe('rétablir une section', () => {
   });
 
   it('garde l’âge de départ quand le PEA rétabli interdit d’en proposer un', () => {
-    const s = avecMenage({ age: 61, depart: 66, enveloppe: 'assurance-vie' });
-    expect(retablir(s, champsMenage, 2027)).toEqual(avecMenage({ age: 61, depart: 66 }));
+    const s = avecMenage({ age: 61, departALaRetraite: 66, enveloppe: 'assurance-vie' });
+    expect(retablir(s, champsMenage, 2027)).toEqual(avecMenage({ age: 61, departALaRetraite: 66 }));
   });
 
   it('rétablit l’âge de départ sans imposer un PEA qui interdirait d’en proposer un', () => {
-    const s = avecMenage({ age: 60, depart: 62, enveloppe: 'assurance-vie' });
+    const s = avecMenage({ age: 60, departALaRetraite: 62, enveloppe: 'assurance-vie' });
     const apres = avecMenage({ age: 60, enveloppe: 'assurance-vie' });
     expect(retablir(s, champsMenage, 2027)).toEqual(apres);
     expect(retablir(apres, champsMenage, 2027)).toBe(apres);

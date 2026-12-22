@@ -154,9 +154,10 @@ describe('refus d’un lien', () => {
 
 const CONVERTIE: Saisie = { ...SAISIE_COMPLETE, logementPlusGrand: SAISIE_VIDE.logementPlusGrand };
 
-const enVersion5 = ({ depart, logementPlusGrand, ...saisie }: Saisie, projet: Projet = 'depart'): Brut => {
+const enVersion5 = ({ depart, logementPlusGrand, menage, ...saisie }: Saisie, projet: Projet = 'depart'): Brut => {
+  const { departALaRetraite, ...reponses } = menage;
   const { prevu, ...logement } = { ville: null, ...(projet === 'depart' ? depart : logementPlusGrand) };
-  return { ...saisie, logementALaRetraite: { ...logement, demenagement: prevu } };
+  return { ...saisie, menage: { ...reponses, depart: departALaRetraite }, logementALaRetraite: { ...logement, demenagement: prevu } };
 };
 
 const avantVersion5 = (s: Saisie, projet?: Projet): Brut => {
@@ -304,6 +305,8 @@ describe('format', () => {
     ['sans logement à la retraite', (s) => oter(s, 'logementALaRetraite'), 'Valeur inattendue\u202f: saisie.depart'],
     ['avec le départ de la version 6', (s) => poser(depart)(s, 'depart'), 'Valeur inattendue\u202f: saisie.depart'],
     ['avec le logement plus grand de la version 6', (s) => poser(logementPlusGrand)(s, 'logementPlusGrand'), 'Valeur inattendue\u202f: saisie.depart'],
+    ['sans départ à la retraite', (s) => oter(s.menage as Brut, 'depart'), 'Valeur inattendue\u202f: saisie.menage.departALaRetraite'],
+    ['avec déjà le départ à la retraite de la version 6', (s) => poser(64)(s.menage as Brut, 'departALaRetraite'), 'Valeur inattendue\u202f: saisie.menage.departALaRetraite'],
     ['sans réponse sur le déménagement', (s) => oter(s.logementALaRetraite as Brut, 'demenagement'), 'Valeur inattendue\u202f: saisie.depart.prevu'],
     ['avec déjà une réponse sur le projet', (s) => poser('oui')(s.logementALaRetraite as Brut, 'prevu'), 'Valeur inattendue\u202f: saisie.depart.prevu'],
     ['sans ville', (s) => oter(s.logementALaRetraite as Brut, 'ville'), 'Champ manquant\u202f: saisie.depart.ville'],

@@ -28,7 +28,7 @@ const ETAPES: readonly EtapePrevue[] = [
         derives: ['logementAAcquerir.prix', 'logementAAcquerir.loyer', 'logementAAcquerir.taxe'],
       },
       { questions: PROJETS_PREVUS, projets: true },
-      { questions: ['menage.depart'], decrit: PROJETS_PREVUS },
+      { questions: ['menage.departALaRetraite'], decrit: PROJETS_PREVUS },
       { questions: ['menage.enveloppe'], decrit: PROJETS_PREVUS },
       { questions: ['depart.age'], decrit: ['depart.prevu'] },
       {
@@ -54,7 +54,7 @@ const ETAPES: readonly EtapePrevue[] = [
   },
   {
     nom: 'Retraite',
-    ecrans: [{ questions: ['menage.pension'] }, { questions: ['menage.depart'] }, { questions: ['menage.enveloppe'] }],
+    ecrans: [{ questions: ['menage.pension'] }, { questions: ['menage.departALaRetraite'] }, { questions: ['menage.enveloppe'] }],
   },
 ];
 

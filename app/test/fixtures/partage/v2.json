@@ -9,7 +9,7 @@
     "precaution": "texte é 7",
     "budget": null,
     "pension": 9.25,
-    "depart": 10.25,
+    "departALaRetraite": 10.25,
     "duree": 11.25,
     "mode": null,
     "enveloppe": 13.25

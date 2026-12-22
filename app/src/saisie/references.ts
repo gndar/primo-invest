@@ -14,7 +14,7 @@ export const REFERENCES = {
   assuranceBailleur: 191,
   relocationM2: 13,
   terrain: 20,
-  depart: 64,
+  departALaRetraite: 64,
   dureeRetraite: 26,
 } as const;
 

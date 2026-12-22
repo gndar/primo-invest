@@ -126,10 +126,12 @@ function projetsDepuisVersion5(logementAAcquerir: unknown, ancien: Contenu): Con
   return { depart: { ...SAISIE_VIDE.depart, prevu: autre }, logementPlusGrand: { ...SAISIE_VIDE.logementPlusGrand, prevu: autre }, [projet]: decrit };
 }
 
+const menageDepuisVersion5 = ({ depart, ...menage }: Contenu): Contenu => ({ ...menage, departALaRetraite: Object.hasOwn(menage, 'departALaRetraite') ? undefined : depart });
+
 const depuisVersion5 = (contenu: Contenu) =>
-  convertir(contenu, 6, ({ logementALaRetraite, ...saisie }) => {
+  convertir(contenu, 6, ({ menage, logementALaRetraite, ...saisie }) => {
     const dejaConvertie = ['depart', 'logementPlusGrand'].some((projet) => Object.hasOwn(saisie, projet));
-    return { ...saisie, ...(estObjet(logementALaRetraite) && !dejaConvertie ? projetsDepuisVersion5(saisie.logementAAcquerir, logementALaRetraite) : { depart: undefined }) };
+    return { ...saisie, menage: estObjet(menage) ? menageDepuisVersion5(menage) : menage, ...(estObjet(logementALaRetraite) && !dejaConvertie ? projetsDepuisVersion5(saisie.logementAAcquerir, logementALaRetraite) : { depart: undefined }) };
   });
 
 const CONVERSIONS: ReadonlyMap<unknown, (contenu: Contenu) => Contenu> = new Map([

@@ -79,9 +79,9 @@ describe('étapes du parcours guidé', () => {
   });
 
   it('ajoute à l’étape Retraite l’âge de départ, puis le placement, quand ils sont demandés', () => {
-    expect(plan(menage({ age: 60, depart: 64 })).slice(8)).toEqual([
+    expect(plan(menage({ age: 60, departALaRetraite: 64 })).slice(8)).toEqual([
       ['Retraite', 'menage.pension'],
-      ['Retraite', 'menage.depart'],
+      ['Retraite', 'menage.departALaRetraite'],
       ['Retraite', 'menage.enveloppe'],
     ]);
   });
@@ -99,23 +99,23 @@ describe('étapes du parcours guidé', () => {
   });
 
   it('garde sa place quand des écrans apparaissent ou disparaissent', () => {
-    const agee = menage({ age: 60, depart: 64 });
+    const agee = menage({ age: 60, departALaRetraite: 64 });
     const placement = ecrans(agee).at(-1)!.position;
     expect(etatDuParcours(agee, placement)).toMatchObject({ rang: 11, total: 11 });
-    const repondu = menage({ age: 60, depart: 64, enveloppe: 'compte-titres' });
+    const repondu = menage({ age: 60, departALaRetraite: 64, enveloppe: 'compte-titres' });
     expect(etatDuParcours(repondu, placement)).toMatchObject({ rang: 10, total: 10, precedent: { etape: 'Retraite' } });
     expect(etatDuParcours(repondu, placement).precedent?.questions.map((c) => c.id)).toEqual(['menage.pension']);
     expect(etatDuParcours(SAISIE_ESSENTIELLE, placement)).toMatchObject({ rang: 9, total: 9, ecran: { etape: 'Retraite' } });
   });
 
   it('pose toujours la question de l’âge de départ pendant qu’il est tapé', () => {
-    for (const depart of [null, 6, 64, 66]) expect(questions(menage({ age: 60, depart })).map((c) => c.id), String(depart)).toContain('menage.depart');
+    for (const departALaRetraite of [null, 6, 64, 66]) expect(questions(menage({ age: 60, departALaRetraite })).map((c) => c.id), String(departALaRetraite)).toContain('menage.departALaRetraite');
   });
 
   it('enchaîne sur l’écran que la réponse vient d’ajouter', () => {
     const pension = ecrans(SAISIE_ESSENTIELLE).at(-1)!.position;
     expect(ecranSuivant(SAISIE_ESSENTIELLE, pension)).toBeNull();
-    expect(ecranSuivant(menage({ age: 60 }), pension)?.questions.map((c) => c.id)).toEqual(['menage.depart']);
+    expect(ecranSuivant(menage({ age: 60 }), pension)?.questions.map((c) => c.id)).toEqual(['menage.departALaRetraite']);
   });
 });
 
@@ -234,10 +234,10 @@ describe('projets du parcours guidé', () => {
   });
 
   it.each<[Raison, number]>([['depart', 1], ['logementPlusGrand', 1]])('demande l’âge de départ à la retraite puis le placement avant la date qu’ils bornent, une seule fois\u202f: %s', (raison, rang) => {
-    const s = cocher(menage({ age: 59, depart: 64 }), raison);
-    expect(plan(s).slice(rang, rang + 3)).toEqual(['menage.depart', 'menage.enveloppe', `${raison}.age`]);
+    const s = cocher(menage({ age: 59, departALaRetraite: 64 }), raison);
+    expect(plan(s).slice(rang, rang + 3)).toEqual(['menage.departALaRetraite', 'menage.enveloppe', `${raison}.age`]);
     expect(plan(s).at(-1)).toBe('menage.pension');
-    expect(plan(cocher(menage({ age: 58 }), raison))).not.toContain('menage.depart');
+    expect(plan(cocher(menage({ age: 58 }), raison))).not.toContain('menage.departALaRetraite');
   });
 
   it.each(PROJETS)('accepte la date proposée sans rien taper, et l’enregistre\u202f: %s', (projet) => {
@@ -305,7 +305,7 @@ describe('parcours guidé, de bout en bout', () => {
     'menage.precaution': [10000],
     'menage.budget': [1500],
     'menage.pension': [1800],
-    'menage.depart': entiers(55, 70),
+    'menage.departALaRetraite': entiers(55, 70),
     'menage.enveloppe': ['pea', 'assurance-vie', 'compte-titres'],
     'logementAAcquerir.ville': villes,
     'logementAAcquerir.surface': [60, 400],
@@ -416,8 +416,8 @@ describe('ménage', () => {
     ['une précaution supérieure à l’épargne', { precaution: 60001 }, 'menage.precaution', 'Au plus votre épargne, 60 000€'],
     ['une précaution au-delà des livrets', { epargne: 90000, precaution: 69901 }, 'menage.precaution', 'Au plus 69 900€, plafond du Livret A et du LDDS'],
     ['un budget supérieur aux revenus', { budget: 5801 }, 'menage.budget', 'Au plus vos revenus, 5 800€ par mois'],
-    ['une retraite trop proche avec un PEA', { age: 60, depart: 64, enveloppe: 'pea' }, 'menage.enveloppe', 'Un PEA demande au moins 5 ans avant la retraite'],
-    ['une retraite l’année en cours', { age: 60, depart: 60, enveloppe: 'pea' }, 'menage.depart', 'Au moins 1 an après votre âge actuel'],
+    ['une retraite trop proche avec un PEA', { age: 60, departALaRetraite: 64, enveloppe: 'pea' }, 'menage.enveloppe', 'Un PEA demande au moins 5 ans avant la retraite'],
+    ['une retraite l’année en cours', { age: 60, departALaRetraite: 60, enveloppe: 'pea' }, 'menage.departALaRetraite', 'Au moins 1 an après votre âge actuel'],
   ])('refuse %s', (_, m, id, message) => {
     expect(refus(menage(m))).toEqual([[id, message]]);
     expect(calculer(menage(m), ANNEE)).toHaveProperty('erreurs');
@@ -477,7 +477,7 @@ describe('valeurs proposées', () => {
   const repondre = (s: Saisie): Saisie => {
     const question = questions(s).find((c) => c.valeur(s) === null);
     if (!question) return s;
-    const reponse = question.id === 'menage.depart' ? 70 : question.id === 'menage.enveloppe' ? 'compte-titres' : null;
+    const reponse = question.id === 'menage.departALaRetraite' ? 70 : question.id === 'menage.enveloppe' ? 'compte-titres' : null;
     if (reponse === null) throw new Error(question.id);
     return repondre(question.ecrire(s, reponse));
   };
@@ -488,17 +488,17 @@ describe('valeurs proposées', () => {
   });
 
   it('demande l’âge de départ à 60 ans, puis le placement si 64 ans est choisi', () => {
-    expect(questions(menage({ age: 60 })).map((c) => c.id)).toContain('menage.depart');
-    expect(refus(menage({ age: 60 }))).toEqual([['menage.depart', 'À renseigner']]);
-    expect(refus(menage({ age: 60, depart: 65 }))).toEqual([]);
-    expect(questions(menage({ age: 60, depart: 64 })).map((c) => c.id)).toContain('menage.enveloppe');
-    expect(refus(menage({ age: 60, depart: 64 }))).toEqual([['menage.enveloppe', 'À renseigner']]);
+    expect(questions(menage({ age: 60 })).map((c) => c.id)).toContain('menage.departALaRetraite');
+    expect(refus(menage({ age: 60 }))).toEqual([['menage.departALaRetraite', 'À renseigner']]);
+    expect(refus(menage({ age: 60, departALaRetraite: 65 }))).toEqual([]);
+    expect(questions(menage({ age: 60, departALaRetraite: 64 })).map((c) => c.id)).toContain('menage.enveloppe');
+    expect(refus(menage({ age: 60, departALaRetraite: 64 }))).toEqual([['menage.enveloppe', 'À renseigner']]);
   });
 
   it('donne un résultat à tout âge une fois le parcours rempli', async () => {
     await fc.assert(
       fc.property(fc.integer({ min: 18, max: 69 }), fc.constantFrom<Valeur>(null, 'pea', 'assurance-vie', 'compte-titres'), fc.option(fc.integer({ min: 55, max: 70 })), (age, enveloppe, depart) => {
-        const s = menage({ age, enveloppe, depart, duree: null });
+        const s = menage({ age, enveloppe, departALaRetraite: depart, duree: null });
         fc.pre(!(enveloppe === 'pea' && (depart ?? 70) < age + 5) && (depart ?? 70) > age);
         expect(refus(repondre(s))).toEqual([]);
       }),
@@ -508,7 +508,7 @@ describe('valeurs proposées', () => {
   it('ne refuse jamais une valeur proposée, à aucun âge', async () => {
     await fc.assert(
       fc.property(fc.integer({ min: 18, max: 69 }), fc.option(fc.integer({ min: 55, max: 70 })), fc.constantFrom<Valeur>(null, 'pea', 'compte-titres'), fc.option(fc.integer({ min: 9, max: 400 })), fc.boolean(), (age, depart, enveloppe, surface, avecBien) => {
-        const base = menage({ age, depart, enveloppe, duree: null }, avecBien ? ajouterLocatif(ajouterLocatif(SAISIE_ESSENTIELLE, { nom: 'Bien locatif 2', ville: 'Paris', surface: 20 }), { ville: 'Reims', surface: 9 }) : SAISIE_ESSENTIELLE);
+        const base = menage({ age, departALaRetraite: depart, enveloppe, duree: null }, avecBien ? ajouterLocatif(ajouterLocatif(SAISIE_ESSENTIELLE, { nom: 'Bien locatif 2', ville: 'Paris', surface: 20 }), { ville: 'Reims', surface: 9 }) : SAISIE_ESSENTIELLE);
         const s = { ...base, depart: { ...base.depart, prevu: surface === null ? 'non' : 'oui', ville: 'Nice', surface }, logementPlusGrand: { ...base.logementPlusGrand, prevu: surface === null ? 'non' : 'oui', surface } };
         fc.pre(surface !== 60);
         const proposes = new Set(champsDe(s).filter((c) => c.valeur(s) === null).map((c) => c.id as string));
@@ -602,7 +602,7 @@ describe('résidence principale', () => {
   });
 
   it('refuse un déménagement avant l’âge actuel sans attendre l’âge de départ', () => {
-    const s = ecrire(ecrire(menage({ age: 60 }, SAISIE_COMPLETE), 'depart.age', 19), 'menage.depart', null);
+    const s = ecrire(ecrire(menage({ age: 60 }, SAISIE_COMPLETE), 'depart.age', 19), 'menage.departALaRetraite', null);
     expect(refus(s)).toContainEqual(['depart.age', 'Après votre âge actuel, 60 ans']);
   });
 
@@ -610,16 +610,16 @@ describe('résidence principale', () => {
 
   it('demande l’âge de départ dès 59 ans quand un déménagement est prévu, et laisse une année pour déménager', () => {
     expect(refus(demenageant({ age: 58 }))).toEqual([]);
-    expect(refus(demenageant({ age: 59 }))).toEqual([['menage.depart', 'À renseigner'], ['depart.age', 'À renseigner']]);
-    expect(refus(demenageant({ age: 59, depart: 60 }))).toEqual([['menage.depart', 'Au moins 2 ans après votre âge actuel avec un déménagement']]);
-    expect(refus(demenageant({ age: 59, depart: 64 }))).toEqual([['menage.enveloppe', 'À renseigner']]);
-    expect(refus(demenageant({ age: 59, depart: 64, enveloppe: 'pea' }))).toEqual([['menage.enveloppe', 'Un PEA demande au moins 5 ans entre le déménagement et la retraite']]);
-    for (const m of [{ depart: 65 }, { depart: 64, enveloppe: 'compte-titres' }]) expect(refus(demenageant({ age: 59, ...m }))).toEqual([]);
+    expect(refus(demenageant({ age: 59 }))).toEqual([['menage.departALaRetraite', 'À renseigner'], ['depart.age', 'À renseigner']]);
+    expect(refus(demenageant({ age: 59, departALaRetraite: 60 }))).toEqual([['menage.departALaRetraite', 'Au moins 2 ans après votre âge actuel avec un déménagement']]);
+    expect(refus(demenageant({ age: 59, departALaRetraite: 64 }))).toEqual([['menage.enveloppe', 'À renseigner']]);
+    expect(refus(demenageant({ age: 59, departALaRetraite: 64, enveloppe: 'pea' }))).toEqual([['menage.enveloppe', 'Un PEA demande au moins 5 ans entre le déménagement et la retraite']]);
+    for (const m of [{ departALaRetraite: 65 }, { departALaRetraite: 64, enveloppe: 'compte-titres' }]) expect(refus(demenageant({ age: 59, ...m }))).toEqual([]);
   });
 
   it('refuse un déménagement qu’aucun âge de départ ne permet', () => {
-    expect(refus(demenageant({ age: 68, depart: 70, enveloppe: 'compte-titres' }))).toEqual([]);
-    expect(refus(demenageant({ age: 69, depart: 70, enveloppe: 'compte-titres' }))).toEqual([['depart.prevu', 'À 69 ans, répondez « Non »\u202f: un déménagement doit précéder la retraite, à 70 ans au plus'.replace('\u202f', ' ')]]);
+    expect(refus(demenageant({ age: 68, departALaRetraite: 70, enveloppe: 'compte-titres' }))).toEqual([]);
+    expect(refus(demenageant({ age: 69, departALaRetraite: 70, enveloppe: 'compte-titres' }))).toEqual([['depart.prevu', 'À 69 ans, répondez « Non »\u202f: un déménagement doit précéder la retraite, à 70 ans au plus'.replace('\u202f', ' ')]]);
   });
 
   it('écarte les achats différés trop proches de la retraite sans refuser la saisie', () => {
@@ -806,7 +806,7 @@ describe('taux saisis sous un événement de marché', () => {
   const PERIODE = { debut: 2027, fin: 2056 };
   const champ = (cle: string) => CHAMPS_MARCHE.find((c) => c.id === `marche.${cle}`)!;
   const stagnation = (duree: number): Saisie => {
-    const s = menage({ age: 59, depart: 64, duree: 25 });
+    const s = menage({ age: 59, departALaRetraite: 64, duree: 25 });
     return { ...s, marche: { ...s.marche, evenementsMarche: [{ type: 'stagnation', debut: 2027, duree }] } };
   };
   const avecRendement = (s: Saisie, v: Valeur): Saisie => ({ ...s, marche: { ...s.marche, valeurs: { ...s.marche.valeurs, rendementPlacements: v } } });
@@ -875,9 +875,9 @@ describe('modèle de la saisie', () => {
 
   it('borne l’âge de départ et la durée à des saisies valides', () => {
     const s: Saisie = { ...SAISIE_COMPLETE, marche: { ...SAISIE_COMPLETE.marche, evenementsMarche: [{ type: 'krach', annee: 2080, ...TAUX_KRACH }] } };
-    const { depart, duree } = limitesRetraite(s, ANNEE);
-    expect(refus(menage({ depart: depart.min }, s))).toEqual([]);
-    expect(refus(menage({ depart: depart.min - 1 }, s))).not.toEqual([]);
+    const { departALaRetraite, duree } = limitesRetraite(s, ANNEE);
+    expect(refus(menage({ departALaRetraite: departALaRetraite.min }, s))).toEqual([]);
+    expect(refus(menage({ departALaRetraite: departALaRetraite.min - 1 }, s))).not.toEqual([]);
     expect(refus(menage({ duree: duree.min }, s))).toEqual([]);
     expect(refus(menage({ duree: duree.min - 1 }, s))).not.toEqual([]);
   });

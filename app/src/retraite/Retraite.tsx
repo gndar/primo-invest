@@ -123,7 +123,7 @@ export function Retraite({
       <Sheet open={!!ouvert} title={ouvert?.scenario.nom ?? ''} onRequestClose={() => setDetail(null)}>
         {ouvert && <DetailRetraite {...ouvert} unite={unite} />}
       </Sheet>
-      <FeuilleMode open={mode} choix={choix} limites={limites} depart={depart} onChoix={onChoix} onFermer={() => setMode(false)} />
+      <FeuilleMode open={mode} choix={choix} limites={limites} anneeRetraite={depart} onChoix={onChoix} onFermer={() => setMode(false)} />
     </>
   );
 }

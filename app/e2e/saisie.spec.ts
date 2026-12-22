@@ -993,7 +993,7 @@ test('partage le marché et la retraite entre les feuilles et la saisie', async 
   await page.keyboard.press('Escape');
   await onglet(page, 'Retraite').click();
   await page.getByRole('button', { name: /^Mode/ }).click();
-  await page.getByRole('slider', { name: 'Âge de départ' }).fill('66');
+  await page.getByRole('slider', { name: 'Départ à la retraite' }).fill('66');
   await page.getByRole('radio', { name: 'Capital préservé' }).check();
   await page.keyboard.press('Escape');
   await ouvrirSaisie(page, 'Marché');
@@ -1008,7 +1008,7 @@ test('partage le marché et la retraite entre les feuilles et la saisie', async 
   await depart.fill('65');
   await onglet(page, 'Retraite').click();
   await page.getByRole('button', { name: /^Mode/ }).click();
-  await expect(page.getByRole('slider', { name: 'Âge de départ' })).toHaveValue('65');
+  await expect(page.getByRole('slider', { name: 'Départ à la retraite' })).toHaveValue('65');
   await page.keyboard.press('Escape');
   await onglet(page, 'Synthèse').click();
   await page.getByRole('button', { name: /^Hypothèses de marché/ }).click();

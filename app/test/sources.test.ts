@@ -42,7 +42,7 @@ describe('sources des valeurs proposées', () => {
     ['Assurance propriétaire non occupant', [REFERENCES.assuranceBailleur]],
     ['Frais de relocation du bailleur', [REFERENCES.relocationM2]],
     ['Part du terrain dans le prix', [REFERENCES.terrain]],
-    ['Âge de départ à la retraite', [REFERENCES.depart]],
+    ['Âge de départ à la retraite', [REFERENCES.departALaRetraite]],
     ['Durée de la retraite', [REFERENCES.dureeRetraite]],
   ])('retrouve « %s » dans valeurs-proposees.md', (nom, attendu) => {
     expect(nombres(ligne('valeurs-proposees', 'A. Valeurs retenues', nom)[1])).toEqual(attendu);

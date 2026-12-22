@@ -95,7 +95,7 @@ export const ENVELOPPES: Record<Enveloppe, string> = { pea: 'PEA', 'assurance-vi
 
 export const REGIMES: Record<RegimeFiscal, string> = { 'micro-foncier': 'Nu, micro-foncier', 'reel-foncier': 'Nu, réel', 'micro-bic': 'Meublé, micro-BIC', 'lmnp-reel': 'Meublé, LMNP réel' };
 
-export const AGES_DEPART = { min: 55, max: 70 } as const;
+export const AGES_DEPART_A_LA_RETRAITE = { min: 55, max: 70 } as const;
 export const DUREES_RETRAITE = { min: 10, max: 40 } as const;
 
 const TRANCHES = ['0', '11', '30', '41', '45'].map((v) => ({ value: v, label: `${v}%` }));
@@ -117,7 +117,7 @@ const estEnveloppe = (v: Valeur): v is Enveloppe => typeof v === 'string' && Obj
 
 export const anneesAvantRetraite = (enveloppe: Valeur) => (estEnveloppe(enveloppe) ? delaiAvantRetraite(enveloppe, BAREME) : 1);
 
-export const departMinimal = (age: number, enveloppe: Valeur, avecDemenagement: boolean) => age + (avecDemenagement ? 1 : 0) + anneesAvantRetraite(enveloppe);
+export const departALaRetraiteMinimal = (age: number, enveloppe: Valeur, avecDemenagement: boolean) => age + (avecDemenagement ? 1 : 0) + anneesAvantRetraite(enveloppe);
 
 const estMode = (v: Valeur): v is ModeRetraite => typeof v === 'string' && Object.hasOwn(MODES, v);
 
@@ -129,13 +129,13 @@ const precisionMode = ({ menage: { mode } }: Saisie) => {
 const ageSaisi = ({ menage: { age } }: Saisie) => (typeof age === 'number' ? age : null);
 
 const peaPropose = (s: Saisie): Valeur => {
-  const [age, depart] = [ageSaisi(s), typeof s.menage.depart === 'number' ? s.menage.depart : AGES_DEPART.max];
-  return age === null || depart >= departMinimal(age, 'pea', demenage(s)) ? 'pea' : null;
+  const [age, depart] = [ageSaisi(s), typeof s.menage.departALaRetraite === 'number' ? s.menage.departALaRetraite : AGES_DEPART_A_LA_RETRAITE.max];
+  return age === null || depart >= departALaRetraiteMinimal(age, 'pea', demenage(s)) ? 'pea' : null;
 };
 
-const departPropose = (s: Saisie): Valeur => {
-  const [age, { depart }] = [ageSaisi(s), REFERENCES];
-  return age === null || depart >= departMinimal(age, s.menage.enveloppe ?? peaPropose(s), demenage(s)) ? depart : null;
+const departALaRetraitePropose = (s: Saisie): Valeur => {
+  const [age, { departALaRetraite }] = [ageSaisi(s), REFERENCES];
+  return age === null || departALaRetraite >= departALaRetraiteMinimal(age, s.menage.enveloppe ?? peaPropose(s), demenage(s)) ? departALaRetraite : null;
 };
 
 const menage = lentille('menage', 'menage');
@@ -174,12 +174,12 @@ export function champsMenage(s: Saisie): readonly Champ[] {
         'Votre estimation est sur info-retraite.fr.',
       ],
     }),
-    menage.nombre('depart', 'Départ à la retraite', 'ans', AGES_DEPART.min, AGES_DEPART.max, {
+    menage.nombre('departALaRetraite', 'Départ à la retraite', 'ans', AGES_DEPART_A_LA_RETRAITE.min, AGES_DEPART_A_LA_RETRAITE.max, {
       essentiel: false,
       entier: true,
       question: q(deux ? 'À quel âge moyen partirez-vous à la retraite' : 'À quel âge partirez-vous à la retraite'),
-      aide: [`L’âge légal, ${REFERENCES.depart}\u00a0ans, est trop proche de votre âge pour être proposé${demenage(s) ? ' avec un déménagement' : ''}.`, aidePea],
-      proposition: departPropose,
+      aide: [`L’âge légal, ${REFERENCES.departALaRetraite}\u00a0ans, est trop proche de votre âge pour être proposé${demenage(s) ? ' avec un déménagement' : ''}.`, aidePea],
+      proposition: departALaRetraitePropose,
     }),
     menage.nombre('duree', 'Durée de la retraite', 'ans', DUREES_RETRAITE.min, DUREES_RETRAITE.max, { essentiel: false, entier: true, proposition: toujours(REFERENCES.dureeRetraite) }),
     menage.choix('mode', 'Revenu du patrimoine', enOptions(MODES), { essentiel: false, precision: precisionMode(s), proposition: toujours(MODE_PROPOSE) }),
@@ -348,7 +348,7 @@ const surfaceInchangee = (c: Champ, si: (s: Saisie) => boolean): Champ => ({
 });
 
 function champAge(s: Saisie, a: Atelier<'age'>, libelle: string, question: string) {
-  const [retraite, enveloppe] = [champMenage(s, 'depart'), champMenage(s, 'enveloppe')];
+  const [retraite, enveloppe] = [champMenage(s, 'departALaRetraite'), champMenage(s, 'enveloppe')];
   const ageMaximal = (x: Saisie) => {
     const d = nombreEffectif(x, retraite);
     const limite = d === null ? null : d - anneesAvantRetraite(valeurEffective(x, enveloppe));

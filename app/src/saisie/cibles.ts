@@ -10,7 +10,7 @@ export type Signalements = ReadonlyMap<Cible['champ'], readonly string[]>;
 
 const CIBLES: Record<RaisonModele, Cible> = {
   'sans-bien-locatif': { onglet: 'locatifs', champ: 'locatifs.ajout' },
-  'retraite-trop-proche': { onglet: 'menage', champ: 'menage.depart' },
+  'retraite-trop-proche': { onglet: 'menage', champ: 'menage.departALaRetraite' },
   'plafond-micro-depasse': { onglet: 'locatifs', champ: 'locatifs.0.regime' },
   'locatif-meuble-differe': { onglet: 'locatifs', champ: 'locatifs.0.regime' },
 };

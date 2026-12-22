@@ -72,12 +72,12 @@ test('change le mode, l’âge de départ et la durée dans la feuille Mode', as
   await ligneMode(page).click();
   const feuille = page.getByRole('dialog', { name: 'Mode' });
   await feuille.getByRole('radio', { name: 'Capital préservé' }).check();
-  await expect(feuille.getByText(`64\u00a0ans, départ en ${DEPART}`)).toBeVisible();
-  const age = feuille.getByRole('slider', { name: 'Âge de départ' });
+  await expect(feuille.getByText(`64\u00a0ans en ${DEPART}`)).toBeVisible();
+  const age = feuille.getByRole('slider', { name: 'Départ à la retraite' });
   await expect(age).toHaveAttribute('min', '55');
   await expect(age).toHaveAttribute('max', '70');
   await age.fill('67');
-  await expect(feuille.getByText('67\u00a0ans, départ en 2062')).toBeVisible();
+  await expect(feuille.getByText('67\u00a0ans en 2062')).toBeVisible();
   await feuille.getByRole('slider', { name: 'Durée de la retraite' }).fill('20');
   await expect(feuille.getByText('20\u00a0ans', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');

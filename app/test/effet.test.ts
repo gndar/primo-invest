@@ -194,7 +194,7 @@ describe('paramètres sans effet', () => {
         }
       }
     }
-    expect([...vues].sort()).toEqual(['locatifs.0.regime', 'locatifs.ajout', 'menage.depart']);
+    expect([...vues].sort()).toEqual(['locatifs.0.regime', 'locatifs.ajout', 'menage.departALaRetraite']);
   });
 
   it('garde affiché un taux remplacé pendant toute la période, sans le contrôler', () => {

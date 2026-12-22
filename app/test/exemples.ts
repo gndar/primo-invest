@@ -55,7 +55,7 @@ export function simulerExemple(anneeDepart: number, choix: NomProfil | Marche, {
   const { menage: m } = base;
   const saisie = {
     ...(groupe === 'Plus-value' ? avecLogementPlusGrand(base) : base),
-    menage: retraite ? { ...m, mode: retraite.mode, depart: retraite.ageDepart, duree: retraite.duree } : m,
+    menage: retraite ? { ...m, mode: retraite.mode, departALaRetraite: retraite.ageDepart, duree: retraite.duree } : m,
     marche: typeof choix === 'string' ? marcheDuProfil(choix) : choix,
   };
   return simulationDe(saisie, anneeDepart, groupe);

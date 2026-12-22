@@ -71,7 +71,7 @@ function simulerGroupes(s: Saisie, anneeDepart: number): readonly Simulation[] {
   });
 
   const age = n('menage.age');
-  const retraite: Retraite = { mode: texte('menage.mode') as Retraite['mode'], ageDepart: n('menage.depart'), duree: n('menage.duree'), age, pensionMensuelle: n('menage.pension') };
+  const retraite: Retraite = { mode: texte('menage.mode') as Retraite['mode'], ageDepart: n('menage.departALaRetraite'), duree: n('menage.duree'), age, pensionMensuelle: n('menage.pension') };
   const projets = PROJETS.filter((p) => estPrevu(s, p));
   const hypothesesMarche: HypothesesMarcheAnnee = {
     rendementPlacements: n('marche.rendementPlacements'),

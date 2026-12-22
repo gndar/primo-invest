@@ -37,7 +37,7 @@ const SANS_SIMULATION: readonly Simulation[] = [];
 function avecRetraite(s: SaisieMenage, avant: ChoixRetraite | undefined, { mode, ageDepart, duree }: ChoixRetraite): SaisieMenage {
   const menage = { ...s.menage };
   if (mode !== avant?.mode) menage.mode = mode;
-  if (ageDepart !== avant?.ageDepart) menage.depart = ageDepart;
+  if (ageDepart !== avant?.ageDepart) menage.departALaRetraite = ageDepart;
   if (duree !== avant?.duree) menage.duree = duree;
   return { ...s, menage };
 }

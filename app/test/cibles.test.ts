@@ -16,7 +16,7 @@ const ecartes = (s: Saisie) => tout(s).flatMap(nonProposes);
 
 describe('champ à remplir pour qu’un scénario soit proposé', () => {
   it.each([
-    ['Retraite trop proche pour un achat différé', ecrire(SAISIE_ESSENTIELLE, 'menage.age', 58), 'menage.depart'],
+    ['Retraite trop proche pour un achat différé', ecrire(SAISIE_ESSENTIELLE, 'menage.age', 58), 'menage.departALaRetraite'],
     ['Loyers au-delà du plafond du micro-foncier', ecrire(ecrire(SAISIE_COMPLETE, 'locatifs.0.loyer', 1310), 'locatifs.0.regime', 'micro-foncier'), 'locatifs.0.regime'],
     ['Achat différé possible seulement en location nue', ecrire(SAISIE_COMPLETE, 'locatifs.0.regime', 'lmnp-reel'), 'locatifs.0.regime'],
   ])('%s', (raison, saisie, attendu) => {
@@ -136,7 +136,7 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
 
   it.each([-0.6, 0])('refuse dans la Saisie un déménagement que le moteur refuserait avec un PEA\u202f: baisse des prix de %d', (haussePrixImmobilier) => {
     const avant = (annees: number) => {
-      const s = modifier(SAISIE_COMPLETE, { 'menage.enveloppe': 'pea', 'menage.depart': 64, 'depart.age': 64 - annees });
+      const s = modifier(SAISIE_COMPLETE, { 'menage.enveloppe': 'pea', 'menage.departALaRetraite': 64, 'depart.age': 64 - annees });
       return verifier({ ...s, marche: { ...s.marche, evenementsMarche: [{ type: 'krach', annee: 2034, rendementPlacements: 0, haussePrixImmobilier }] } }, 2027).map((e) => e.id);
     };
     expect([1, 2, 3, 4].map(avant)).toEqual(Array.from({ length: 4 }, () => ['depart.age']));

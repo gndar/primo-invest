@@ -36,11 +36,11 @@ function Curseur({ libelle, valeur, bornes, value, onChange }: { libelle: string
   );
 }
 
-export function FeuilleMode({ open, choix, limites, depart, onChoix, onFermer }: { open: boolean; choix: ChoixRetraite; limites: LimitesRetraite; depart: number; onChoix: (c: ChoixRetraite) => void; onFermer: () => void }) {
+export function FeuilleMode({ open, choix, limites, anneeRetraite, onChoix, onFermer }: { open: boolean; choix: ChoixRetraite; limites: LimitesRetraite; anneeRetraite: number; onChoix: (c: ChoixRetraite) => void; onFermer: () => void }) {
   return (
     <Sheet open={open} title="Mode" onRequestClose={onFermer}>
       <Choix libelle="Mode" options={OPTIONS_MODE} value={choix.mode} onChange={(mode) => onChoix({ ...choix, mode })} />
-      <Curseur libelle="Âge de départ" valeur={`${ans(choix.ageDepart)}, départ en ${depart}`} bornes={limites.depart} value={choix.ageDepart} onChange={(ageDepart) => onChoix({ ...choix, ageDepart })} />
+      <Curseur libelle="Départ à la retraite" valeur={`${ans(choix.ageDepart)} en ${anneeRetraite}`} bornes={limites.departALaRetraite} value={choix.ageDepart} onChange={(ageDepart) => onChoix({ ...choix, ageDepart })} />
       <Curseur libelle="Durée de la retraite" valeur={ans(choix.duree)} bornes={limites.duree} value={choix.duree} onChange={(duree) => onChoix({ ...choix, duree })} />
     </Sheet>
   );

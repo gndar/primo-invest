@@ -70,12 +70,12 @@ describe('projets', () => {
   });
 
   it('borne l’âge de départ à la retraite par le plus tardif des deux projets', () => {
-    expect(limitesRetraite(remplir(DEUX_PROJETS, { 'depart.age': 58, 'logementPlusGrand.age': 52 }), ANNEE).depart.min).toBe(63);
-    expect(limitesRetraite(remplir(DEUX_PROJETS, { 'depart.age': 40, 'logementPlusGrand.age': 57 }), ANNEE).depart.min).toBe(62);
+    expect(limitesRetraite(remplir(DEUX_PROJETS, { 'depart.age': 58, 'logementPlusGrand.age': 52 }), ANNEE).departALaRetraite.min).toBe(63);
+    expect(limitesRetraite(remplir(DEUX_PROJETS, { 'depart.age': 40, 'logementPlusGrand.age': 57 }), ANNEE).departALaRetraite.min).toBe(62);
   });
 
   it('refuse à 69 ans chacun des projets prévus', () => {
-    const s = remplir(DEUX_PROJETS, { 'menage.age': 69, 'menage.depart': 70, 'menage.enveloppe': 'compte-titres' });
+    const s = remplir(DEUX_PROJETS, { 'menage.age': 69, 'menage.departALaRetraite': 70, 'menage.enveloppe': 'compte-titres' });
     const message = 'À 69 ans, répondez « Non »\u202f: un déménagement doit précéder la retraite, à 70 ans au plus';
     expect(refus(s)).toEqual([['depart.prevu', message], ['logementPlusGrand.prevu', message]]);
     expect(refus(ecrire(s, 'depart.prevu', 'non'))).toEqual([['logementPlusGrand.prevu', message]]);

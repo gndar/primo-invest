@@ -175,7 +175,7 @@ describe('groupe « Je pars, je reviens à la retraite »', () => {
   });
 
   it.each([62, 67, 70])('revient l’année de la retraite, à %i ans', (depart) => {
-    const { entree } = simulationDe(ecrire(SAISIE_COMPLETE, 'menage.depart', depart), ANNEE, RETOUR);
+    const { entree } = simulationDe(ecrire(SAISIE_COMPLETE, 'menage.departALaRetraite', depart), ANNEE, RETOUR);
     for (const s of entree.scenarios) expect(s.evenements.at(-1), s.nom).toMatchObject({ type: 'demenager', annee: ANNEE + depart - 32 });
   });
 
