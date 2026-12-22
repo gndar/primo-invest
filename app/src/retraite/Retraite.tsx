@@ -19,7 +19,6 @@ import { DetailRetraite } from './Detail';
 import { capital, legende, MOYENNE_MENSUELLE, periode, scenariosRetraite, sources } from './donnees';
 import { FeuilleMode } from './Mode';
 import { COUT_DU_LOGEMENT, PARTS_RETRAITE } from './parts';
-import styles from './Retraite.module.css';
 
 const COULEURS = PARTS_RETRAITE.map((p) => p.couleur);
 const LEGENDE = [...PARTS_RETRAITE, COUT_DU_LOGEMENT];
@@ -67,13 +66,13 @@ export function Retraite({
   return (
     <>
       <Entete titre="Retraite" logo />
-      {choixGroupe}
       {meilleur && <CarteCle titre="Meilleur reste à vivre à la retraite" nom={meilleur.nom} valeur={meilleur.total} texte={eurosParMois(meilleur.total)} />}
       <LigneListe libelle="Mode" valeur={MODES[choix.mode]} onOuvrir={() => setMode(true)} />
       {avis}
 
       <Section titre="Reste à vivre à la retraite" precision={MOYENNE_MENSUELLE} className={grille.grille}>
-        <Parts className={styles.legende} parts={LEGENDE} valeurs={enSurvol ? legende(enSurvol.source.retraite.resteAVivre).map(eurosParMois) : null} />
+        {choixGroupe}
+        <Parts parts={LEGENDE} valeurs={enSurvol ? legende(enSurvol.source.retraite.resteAVivre).map(eurosParMois) : null} />
         <Classement
           label="Scénarios"
           lignes={lignes}

@@ -1,6 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
 import { euros, eurosCompacts } from '../src/format';
-import { space } from '../src/tokens/tokens';
 import { simulerExemple } from '../test/exemples';
 import { expect, FROZEN_NOW, test } from './fixtures';
 import { onglet, ouvrirOnglet } from './remplir';
@@ -150,13 +149,6 @@ test('additionne les quatre montants jusqu’au reste à vivre, dans la légende
     await page.keyboard.press('Escape');
     await expect(feuille).toBeHidden();
   }
-});
-
-test('sépare nettement la légende du reste à vivre de son sous-titre @largeurs', async ({ page }) => {
-  await ouvrir(page);
-  const [sousTitre] = await bords(page.getByText(MOYENNE_MENSUELLE, { exact: true }));
-  const [legende] = await bords(page.locator('[data-parts]'));
-  expect(legende!.top - sousTitre!.bottom).toBe(space[6]);
 });
 
 const textesHorsDeLaPart = (parts: Element[]) =>

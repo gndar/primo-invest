@@ -14,7 +14,7 @@ test('affiche « Je reste » sans choix à faire quand aucun projet n’est pré
   await remplirParcours(page);
   for (const nom of ['Synthèse', 'Retraite']) {
     await onglet(page, nom).click();
-    await expect(ligneDuGroupe(page)).toHaveText(`Groupe${RESTE}`);
+    await expect(ligneDuGroupe(page)).toHaveText(`Grouper par${RESTE}`);
     await expect(choixDuGroupe(page)).toHaveCount(0);
   }
 });
@@ -134,7 +134,7 @@ test('montre dans le détail ce que rapporte la revente et ce qui sert d’appor
 test('se choisit au clavier, avec un focus visible', async ({ page }) => {
   await ouvrirOnglet(page, 'Synthèse');
   const choix = choixDuGroupe(page);
-  await page.getByRole('radio', { name: '€ constants' }).focus();
+  await page.getByLabel('Horizon').focus();
   await page.keyboard.press('Tab');
   await expect(choix).toBeFocused();
   await expect(ligneDuGroupe(page)).toHaveCSS('outline-style', 'solid');
@@ -145,6 +145,13 @@ test('se choisit au clavier, avec un focus visible', async ({ page }) => {
 });
 
 for (const tab of ['Synthèse', 'Retraite']) {
+  test(`place le choix du groupe entre le titre du classement et sa légende dans l’onglet ${tab} @largeurs`, async ({ page }) => {
+    await ouvrirOnglet(page, tab);
+    const region = page.getByRole('region', { name: tab === 'Synthèse' ? /^Classement en/ : 'Reste à vivre à la retraite', exact: true });
+    const cadres = await Promise.all([region.getByRole('heading'), region.locator('[data-groupe]'), region.locator('[data-parts]'), region.getByRole('list', { name: 'Scénarios' })].map((l) => l.boundingBox()));
+    for (const [i, cadre] of cadres.slice(1).entries()) expect(cadre!.y).toBeGreaterThanOrEqual(cadres[i]!.y + cadres[i]!.height);
+  });
+
   test(`tient dès 320px dans l’onglet ${tab} @largeurs`, async ({ page }) => {
     await remplirSaisie(page);
     await prevoirPlusGrand(page);

@@ -95,7 +95,6 @@ export function Synthese({
       <Entete titre="Synthèse" logo>
         {simulation && <ChoixUnite unite={unite} onUnite={onUnite} />}
       </Entete>
-      {choixGroupe}
       {meilleur && <CarteCle titre={`Meilleur scénario pour ${horizon}`} nom={meilleur.nom} valeur={meilleur.total} texte={eurosCompacts(meilleur.total)} />}
       <LigneListe libelle="Hypothèses de marché" valeur={marcheEnUnMot(marcheAffiche)} onOuvrir={() => setHypotheses(true)} />
 
@@ -111,6 +110,7 @@ export function Synthese({
           </div>
 
           <Section titre={`Classement en ${horizon}`} className={grille.grille}>
+            {choixGroupe}
             <Parts parts={PARTS} valeurs={enSurvol ? [eurosCompacts(enSurvol.parts[0]), eurosCompacts(enSurvol.parts[1])] : null} />
             <Classement
               label="Scénarios"

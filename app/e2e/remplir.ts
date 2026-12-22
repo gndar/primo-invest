@@ -112,4 +112,4 @@ export const RETOUR = 'Je pars, je reviens à la retraite';
 export const DEFINITIF = 'Je pars pour de bon';
 export const PLUS_VALUE = 'Plus-value';
 
-export const choixDuGroupe = (page: Page) => page.getByRole('combobox', { name: 'Groupe', exact: true });
+export const choixDuGroupe = (page: Page) => page.getByRole('combobox', { name: 'Grouper par', exact: true });
