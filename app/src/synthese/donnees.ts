@@ -62,56 +62,53 @@ function raisonDuDepassement(bienLoue: string | null, annee: number, montant: nu
 
 type Ressource = 'apport' | 'apport-et-mobilier' | 'epargne' | 'epargne-et-revente';
 
-function ressourceEnCause({ anneeDepart, menage }: Entree, evenements: readonly Evenement[], { code, annee }: RaisonInfaisabilite): Ressource | null {
-  switch (code) {
-    case 'apport-superieur-a-l-epargne':
-      return evenements.some((e) => e.type === 'acheter' && e.annee === annee && (e.apport ?? 0) > menage.epargne - menage.epargnePrecaution) ? 'apport' : 'apport-et-mobilier';
-    case 'apport-inferieur-aux-frais':
-      if (annee === anneeDepart) return 'apport';
-      return evenements.some((e) => e.type === 'revendre' && e.annee === annee) ? 'epargne-et-revente' : 'epargne';
-    default:
-      return null;
-  }
-}
+type Explication = { readonly raison: string; readonly ressource: Ressource | null };
 
-function raisonNonValide(ressource: Ressource | null, raison: RaisonInfaisabilite): string {
-  const { annee } = raison;
-  switch (raison.code) {
+function expliquer({ anneeDepart, menage }: Entree, evenements: readonly Evenement[], motif: RaisonInfaisabilite): Explication {
+  const { annee } = motif;
+  const sansRessource = (raison: string): Explication => ({ raison, ressource: null });
+  switch (motif.code) {
     case 'cout-logement-superieur-au-budget':
-      return raisonDuDepassement(raison.bien, annee, raison.montant);
-    case 'apport-superieur-a-l-epargne':
-      return `${ressource === 'apport' ? 'Votre apport dépasse' : 'Votre apport et le mobilier dépassent'} votre épargne disponible de ${eurosCompactsAuDessus(raison.montant)}`;
+      return sansRessource(raisonDuDepassement(motif.bien, annee, motif.montant));
+    case 'apport-superieur-a-l-epargne': {
+      const depasse = `votre épargne disponible de ${eurosCompactsAuDessus(motif.montant)}`;
+      const apportSeul = evenements.some((e) => e.type === 'acheter' && e.annee === annee && (e.apport ?? 0) > menage.epargne - menage.epargnePrecaution);
+      return apportSeul ? { ressource: 'apport', raison: `Votre apport dépasse ${depasse}` } : { ressource: 'apport-et-mobilier', raison: `Votre apport et le mobilier dépassent ${depasse}` };
+    }
     case 'apport-inferieur-aux-frais': {
-      const manque = eurosCompactsAuDessus(raison.montant);
-      if (ressource === 'apport') return `Votre apport ne couvre pas les frais d’achat\u202f: il manque ${manque}`;
-      return `En ${annee}, votre épargne disponible ${ressource === 'epargne-et-revente' ? 'et la revente de votre logement ne couvriront' : 'ne couvrira'} pas les frais d’achat\u202f: il manquera ${manque}`;
+      const manque = eurosCompactsAuDessus(motif.montant);
+      if (annee === anneeDepart) return { ressource: 'apport', raison: `Votre apport ne couvre pas les frais d’achat\u202f: il manque ${manque}` };
+      const differe = `pas les frais d’achat\u202f: il manquera ${manque}`;
+      return evenements.some((e) => e.type === 'revendre' && e.annee === annee)
+        ? { ressource: 'epargne-et-revente', raison: `En ${annee}, votre épargne disponible et la revente de votre logement ne couvriront ${differe}` }
+        : { ressource: 'epargne', raison: `En ${annee}, votre épargne disponible ne couvrira ${differe}` };
     }
     case 'duree-hcsf':
-      return 'Durée du prêt trop longue';
+      return sansRessource('Durée du prêt trop longue');
     case 'taux-endettement-hcsf': {
-      const atteint = raison.tauxEndettement === 'aucun-revenu' ? 'aucun revenu' : `${pourcentageAuDessus(raison.tauxEndettement)} pour ${pourcentage(raison.tauxMax)} au plus`;
-      return `Taux d’endettement trop élevé\u202f: ${atteint}`;
+      const atteint = motif.tauxEndettement === 'aucun-revenu' ? 'aucun revenu' : `${pourcentageAuDessus(motif.tauxEndettement)} pour ${pourcentage(motif.tauxMax)} au plus`;
+      return sansRessource(`Taux d’endettement trop élevé\u202f: ${atteint}`);
     }
     case 'statut-lmp':
-      return 'Loyers meublés trop élevés\u202f: le statut de loueur professionnel n’est pas pris en charge';
+      return sansRessource('Loyers meublés trop élevés\u202f: le statut de loueur professionnel n’est pas pris en charge');
   }
 }
 
-type NonCalculable = Raison<Cible> & { readonly motif: RaisonInfaisabilite; readonly ressource: Ressource | null };
+type NonCalculable = Raison<Cible> & Explication & { readonly motif: RaisonInfaisabilite };
 
 function nonCalculables({ entree, resultat }: Simulation): readonly NonCalculable[] {
   return resultat.scenarios.flatMap((s) => {
     if (s.faisable) return [];
-    const ressource = ressourceEnCause(entree, entree.scenarios.find((x) => x.nom === s.nom)?.evenements ?? [], s.raison);
-    return [{ motif: s.raison, ressource, raison: raisonNonValide(ressource, s.raison), cible: cibleACorriger(entree, s.raison) }];
+    const evenements = entree.scenarios.find((x) => x.nom === s.nom)?.evenements ?? [];
+    return [{ motif: s.raison, ...expliquer(entree, evenements, s.raison), cible: cibleACorriger(entree, s.raison) }];
   });
 }
 
 const cleAuMontantPres = ({ motif: { code, annee, bien }, ressource, cible }: NonCalculable) => [code, annee, bien, cible.champ, ressource].join('/');
 
-function auPlusGrandMontant(nonCalculables: readonly NonCalculable[]): readonly NonCalculable[] {
+function auPlusGrandMontant(raisons: readonly NonCalculable[]): readonly NonCalculable[] {
   const retenus = new Map<string, NonCalculable>();
-  for (const n of nonCalculables) {
+  for (const n of raisons) {
     const cle = 'montant' in n.motif ? cleAuMontantPres(n) : `${cleRaison(n)}/${n.motif.annee}`;
     const retenu = retenus.get(cle);
     if (!retenu || ('montant' in n.motif && 'montant' in retenu.motif && n.motif.montant > retenu.motif.montant)) retenus.set(cle, n);

@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { champsDe, champsLocatif, champsLogementAAcquerir, champsMenage, champsSuivante, valeurEffective, type Champ } from '../src/saisie/champs';
+import { champsDe, champsLocatif, champsLogementAAcquerir, champsMenage, champsLogementALaRetraite, valeurEffective, type Champ } from '../src/saisie/champs';
 import { estModifiee, retablir } from '../src/saisie/propositions';
 import { ajouterLocatif, biensLocatifs, SAISIE_VIDE, type Locatif, type Menage, type Saisie } from '../src/saisie/saisie';
 import { verifier } from '../src/saisie/verifier';
@@ -14,8 +14,8 @@ describe('rétablir une section', () => {
   it('remet ses valeurs proposées et garde les réponses sans valeur proposée', () => {
     const { logementAAcquerir, ...reste } = retablir(SAISIE_COMPLETE, champsLogementAAcquerir, 2027);
     expect(logementAAcquerir).toEqual({ ...SAISIE_VIDE.logementAAcquerir, ville: 'Moyenne nationale', surface: 60 });
-    const { menage, suivante, locatifs, marche } = SAISIE_COMPLETE;
-    expect(reste).toEqual({ menage, suivante, locatifs, marche });
+    const { menage, logementALaRetraite, locatifs, marche } = SAISIE_COMPLETE;
+    expect(reste).toEqual({ menage, logementALaRetraite, locatifs, marche });
   });
 
   it.each(['Studio', 'Studio '])('garde le nom « %s », la ville et la surface d’un bien locatif', (nom) => {
@@ -25,8 +25,8 @@ describe('rétablir une section', () => {
   });
 
   it('garde le déménagement prévu, la ville et la surface du logement à la retraite', () => {
-    const s: Saisie = { ...SAISIE_COMPLETE, suivante: { ...SAISIE_COMPLETE.suivante, ville: 'Nice' } };
-    expect(retablir(s, champsSuivante, 2027).suivante).toEqual({ ...SAISIE_VIDE.suivante, demenagement: 'oui', ville: 'Nice', surface: 75 });
+    const s: Saisie = { ...SAISIE_COMPLETE, logementALaRetraite: { ...SAISIE_COMPLETE.logementALaRetraite, ville: 'Nice' } };
+    expect(retablir(s, champsLogementALaRetraite, 2027).logementALaRetraite).toEqual({ ...SAISIE_VIDE.logementALaRetraite, demenagement: 'oui', ville: 'Nice', surface: 75 });
   });
 
   it('remplace aussi une valeur refusée', () => {
@@ -85,7 +85,7 @@ describe('rétablir une section', () => {
     let reapparus = 0;
     await fc.assert(
       fc.property(saisies, (s) => {
-        for (const section of [champsMenage, champsLogementAAcquerir, champsSuivante, champsStudio]) {
+        for (const section of [champsMenage, champsLogementAAcquerir, champsLogementALaRetraite, champsStudio]) {
           const apres = retablir(s, section, 2027);
           const [avant, ensuite] = [section(s), section(apres)];
           const affiches = new Set([...avant, ...ensuite].map((c) => c.id));

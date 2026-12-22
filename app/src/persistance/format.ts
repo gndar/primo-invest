@@ -108,7 +108,8 @@ const depuisVersion4 = (contenu: Contenu) =>
     ...saisie,
     locatifs: locatifsSansReponse(locatifs),
     logementAAcquerir: Object.hasOwn(saisie, 'logementAAcquerir') ? undefined : residence,
-    suivante: estObjet(suivante) ? { ...suivante, demenagement: Object.hasOwn(suivante, 'demenagement') ? undefined : demenagementDeduit(residence, suivante) } : suivante,
+    logementALaRetraite:
+      estObjet(suivante) && !Object.hasOwn(saisie, 'logementALaRetraite') ? { ...suivante, demenagement: Object.hasOwn(suivante, 'demenagement') ? undefined : demenagementDeduit(residence, suivante) } : undefined,
   }));
 
 const CONVERSIONS: ReadonlyMap<unknown, (contenu: Contenu) => Contenu> = new Map([

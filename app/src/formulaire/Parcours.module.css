@@ -273,3 +273,9 @@ select.moyen option {
 .supprimer + .continuer {
   margin-block-start: 0;
 }
+
+@media (height <= 600px) {
+  .ecran {
+    gap: var(--space-3);
+  }
+}

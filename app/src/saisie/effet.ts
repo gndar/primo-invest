@@ -1,14 +1,14 @@
 import { REGIMES_MEUBLES, type RegimeFiscal } from '../moteur/simuler';
 import type { IdChamp } from './champs';
 import type { IdMarche } from './champsMarche';
-import { biensLocatifs, type Locatif, type LogementAAcquerir, type Saisie, type Suivante } from './saisie';
+import { biensLocatifs, type Locatif, type LogementAAcquerir, type Saisie, type LogementALaRetraite } from './saisie';
 
 export const REGIME_AUTOMATIQUE = 'automatique';
 
 export const OUI = 'oui';
 export const NON = 'non';
 
-export const demenage = (s: Saisie) => s.suivante.demenagement === OUI;
+export const demenage = (s: Saisie) => s.logementALaRetraite.demenagement === OUI;
 
 export const aDeux = (s: Saisie) => s.menage.personnes === '2';
 
@@ -29,7 +29,7 @@ const surCondition = <I extends string>(condition: Condition, ...ids: readonly I
 const CONDITIONS: ReadonlyMap<string, Condition> = new Map([
   ...surCondition<IdChamp>(aDeux, 'menage.revenu2'),
   ...surCondition<`logementAAcquerir.${keyof LogementAAcquerir}`>(demenage, 'logementAAcquerir.recuperables', 'logementAAcquerir.assuranceBailleur', 'logementAAcquerir.relocation', 'logementAAcquerir.bail'),
-  ...surCondition<`suivante.${keyof Suivante}`>(demenage, 'suivante.ville', 'suivante.surface', 'suivante.age', 'suivante.prix', 'suivante.loyer', 'suivante.charges', 'suivante.taxe', 'suivante.copropriete', 'suivante.entretien', 'suivante.assuranceHabitation'),
+  ...surCondition<`logementALaRetraite.${keyof LogementALaRetraite}`>(demenage, 'logementALaRetraite.ville', 'logementALaRetraite.surface', 'logementALaRetraite.age', 'logementALaRetraite.prix', 'logementALaRetraite.loyer', 'logementALaRetraite.charges', 'logementALaRetraite.taxe', 'logementALaRetraite.copropriete', 'logementALaRetraite.entretien', 'logementALaRetraite.assuranceHabitation'),
   ...surCondition<IdMarche>(metEnLocation, 'marche.vacance', 'marche.gestion'),
   ...surCondition<IdMarche>(loueMeuble, 'marche.mobilier'),
 ]);

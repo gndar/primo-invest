@@ -5,13 +5,10 @@ import { aDeux, demenage, peutEtreMeuble, REGIME_AUTOMATIQUE } from './effet';
 import { proposer, type Financement, type LocatifSaisi, type Location, type NonPropose, type SaisieModeles } from './modeles';
 import { DUREE_MOBILIER } from './references';
 import { regimesAppliques } from './regimes';
-import { biensLocatifs, type Saisie, type Valeur } from './saisie';
-import { NOM_RESIDENCE, NOM_SUIVANTE, fenetreDe, verifier, type Erreur } from './verifier';
+import { biensLocatifs, estHabite, type Habite, type Saisie, type Valeur } from './saisie';
+import { NOM_RESIDENCE, NOM_LOGEMENT_A_LA_RETRAITE, fenetreDe, verifier, type Erreur } from './verifier';
 
-type Habite = 'logementAAcquerir' | 'suivante';
 type Loue = `locatifs.${number}`;
-
-const estHabite = (p: Habite | Loue): p is Habite => p === 'logementAAcquerir' || p === 'suivante';
 
 export type ChoixRetraite = Pick<Retraite, 'mode' | 'ageDepart' | 'duree'>;
 
@@ -97,7 +94,7 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
     logement: logement('logementAAcquerir'),
     biens: [
       bien('logementAAcquerir', NOM_RESIDENCE),
-      ...(part ? [bien('suivante', NOM_SUIVANTE)] : []),
+      ...(part ? [bien('logementALaRetraite', NOM_LOGEMENT_A_LA_RETRAITE)] : []),
       ...biensLocatifs(s).map((_, i) => bien(`locatifs.${i}`, texte(`locatifs.${i}.nom`))),
     ],
     retraite,
@@ -126,7 +123,7 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
       anneesAvantAchat: n('logementAAcquerir.attente'),
     },
     locatifs,
-    ...(part ? { demenagement: { annee: anneeDepart + n('suivante.age') - age, logement: logement('suivante'), location: location('logementAAcquerir'), bien: NOM_SUIVANTE } } : {}),
+    ...(part ? { demenagement: { annee: anneeDepart + n('logementALaRetraite.age') - age, logement: logement('logementALaRetraite'), location: location('logementAAcquerir'), bien: NOM_LOGEMENT_A_LA_RETRAITE } } : {}),
   };
   const { scenarios, nonProposes } = proposer(modeles, entree);
   const { scenarios: resultats } = simuler({ ...entree, scenarios });
