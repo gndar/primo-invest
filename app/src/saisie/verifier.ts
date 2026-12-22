@@ -1,6 +1,6 @@
 import { euros } from '../format';
 import { coutAchat, periodeEvenementMarche, REGIMES_MEUBLES, type RegimeFiscal, type Periode } from '../moteur/simuler';
-import { AGES_DEPART, anneesAvantRetraite, BAREME, champMenage, champsDe, DUREES_RETRAITE, nomLocatif, valeurEffective, type Champ, type IdChamp, type Onglet } from './champs';
+import { AGES_DEPART, anneesAvantRetraite, BAREME, champMenage, champsDe, conditionPea, departMinimal, DUREES_RETRAITE, nomLocatif, valeurEffective, type Champ, type IdChamp, type Onglet } from './champs';
 import { champsMarcheUtiles, type IdMarche } from './champsMarche';
 import { refus } from './controle';
 import { aDeux, demenage } from './effet';
@@ -112,15 +112,25 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
     });
   }
   const enveloppe = valide('menage.enveloppe');
-  const avance = anneesAvantRetraite(enveloppe);
-  const condition = enveloppe === 'pea' ? ' avec un PEA' : '';
+  croiser(['menage.age'], (age = 0) => {
+    if (demenage(s) && departMinimal(age, null, true) > AGES_DEPART.max) refuser('logementALaRetraite.demenagement', `À ${ans(age)}, répondez « Non »\u202f: un déménagement doit précéder la retraite, à ${ans(AGES_DEPART.max)} au plus`);
+  });
+  const demenagementPossible = demenage(s) && !erreurs.has('logementALaRetraite.demenagement');
   croiser(['menage.age', 'menage.depart'], (age = 0, depart = 0) => {
-    if (depart < age + avance) refuser('menage.depart', `Au moins ${ans(avance)} après votre âge actuel${condition}`);
+    const minimum = departMinimal(age, null, demenagementPossible);
+    if (depart < minimum) refuser('menage.depart', `Au moins ${ans(minimum - age)} après votre âge actuel${demenagementPossible ? ' avec un déménagement' : ''}`);
+    else if (depart < departMinimal(age, enveloppe, demenagementPossible)) refuser('menage.enveloppe', conditionPea(demenagementPossible));
   });
-  croiser(['logementALaRetraite.age', 'menage.age', 'menage.depart'], (demenagement = 0, age = 0, depart = 0) => {
-    if (demenagement <= age) refuser('logementALaRetraite.age', `Après votre âge actuel, ${ans(age)}`);
-    else if (demenagement > depart - avance) refuser('logementALaRetraite.age', `Au moins ${ans(avance)} avant la retraite${condition}`);
-  });
+  if (demenagementPossible) {
+    const placement = valide('menage.enveloppe');
+    const avance = anneesAvantRetraite(placement);
+    croiser(['logementALaRetraite.age', 'menage.age'], (demenagement = 0, age = 0) => {
+      if (demenagement <= age) refuser('logementALaRetraite.age', `Après votre âge actuel, ${ans(age)}`);
+    });
+    croiser(['logementALaRetraite.age', 'menage.depart'], (demenagement = 0, depart = 0) => {
+      if (demenagement > depart - avance) refuser('logementALaRetraite.age', `Au moins ${ans(avance)} avant la retraite${placement === 'pea' ? ' avec un PEA' : ''}`);
+    });
+  }
   croiser(['logementALaRetraite.surface', 'logementAAcquerir.surface'], (apres = 0, avant = 0) => {
     const ville = valide('logementALaRetraite.ville');
     if (apres === avant && ville !== null && ville === valide('logementAAcquerir.ville')) refuser('logementALaRetraite.surface', 'Changez la ville ou la surface\u202f: elles sont identiques à celles du logement à acquérir');

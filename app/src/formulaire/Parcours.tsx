@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import { LOCATIF_PREVU, nomLocatif, valeurEffective, type Champ } from '../saisie/champs';
 import { valeurAffichee } from '../saisie/controle';
 import { NON } from '../saisie/effet';
-import { ecranSuivant, etatDuParcours, premierIncomplet, repondre, retireDesBiens, saisieDuParcours, type Ecran, type Etat, type Reponses } from '../saisie/parcours';
+import { ecranSuivant, estAccepte, etatDuParcours, premierIncomplet, refusDe, repondre, retireDesBiens, saisieDuParcours, type Ecran, type Etat, type Reponses } from '../saisie/parcours';
 import { biensLocatifs, estVide, type Saisie, type Valeur } from '../saisie/saisie';
 import { verifier, type Erreur } from '../saisie/verifier';
 import { Icon } from '../ui/Icon';
@@ -43,8 +43,8 @@ type Reponse = { champ: Champ; saisie: Saisie; erreur: string | null; onReponse:
 function Question({ champ, saisie, erreur, onReponse, seule, autoFocus }: Reponse & { seule: boolean; autoFocus: boolean }) {
   const id = useId();
   const valeur = champ.valeur(saisie);
-  const repondre = (v: Valeur) => onReponse(champ.ecrire(saisie, v));
-  const brouillon = useBrouillon(champ, valeur, repondre);
+  const surValeur = (v: Valeur) => onReponse(champ.ecrire(saisie, v));
+  const brouillon = useBrouillon(champ, valeur, surValeur);
   const boutons = champ.type === 'choix' && champ.options.length <= BOUTONS_MAX;
   const description = [champ.aide.length > 0 && `${id}-aide`, erreur !== null && `${id}-erreur`].filter(Boolean).join(' ') || undefined;
   const commun = { id, 'aria-invalid': erreur !== null, 'aria-describedby': description };
@@ -61,7 +61,7 @@ function Question({ champ, saisie, erreur, onReponse, seule, autoFocus }: Repons
       {boutons && (
         <div className={styles.choix} role="group" aria-labelledby={id} aria-describedby={description}>
           {champ.options.map((o) => (
-            <button key={o.value} type="button" className={styles.option} aria-pressed={valeur === o.value} onClick={() => repondre(o.value)}>
+            <button key={o.value} type="button" className={styles.option} aria-pressed={valeur === o.value} onClick={() => surValeur(o.value)}>
               {o.label}
             </button>
           ))}
@@ -69,7 +69,7 @@ function Question({ champ, saisie, erreur, onReponse, seule, autoFocus }: Repons
       )}
       {champ.type === 'choix' && !boutons && (
         <div className={styles.grandChamp}>
-          <select {...commun} className={styles.moyen} data-vide={valeur === null || undefined} value={valeur ?? ''} onChange={(e) => repondre(e.target.value)}>
+          <select {...commun} className={styles.moyen} data-vide={valeur === null || undefined} value={valeur ?? ''} onChange={(e) => surValeur(e.target.value)}>
             <option value="" disabled>
               Choisir
             </option>
@@ -149,8 +149,7 @@ type Navigation = { etat: Etat; erreurs: readonly Erreur[]; onReponse: (s: Saisi
 
 function EcranDeQuestions({ etat: { ecran, rang, total, precedent }, saisie, erreurs, onReponse, onSuivant, onRetour, onQuitter }: Pick<Proprietes, 'saisie' | 'onQuitter'> & Navigation) {
   const position = `écran ${rang} sur ${total}`;
-  const erreurDe = (c: Champ) => erreurs.find((e) => e.id === c.id && !e.manquant)?.message ?? null;
-  const pret = ecran.questions.every((c) => c.valeur(saisie) !== null && erreurDe(c) === null);
+  const pret = estAccepte(saisie, ecran, erreurs);
   const seule = ecran.questions.length === 1;
   const choixSeul = seule && ecran.questions[0]?.type === 'choix';
   return (
@@ -180,7 +179,7 @@ function EcranDeQuestions({ etat: { ecran, rang, total, precedent }, saisie, err
         <Quitter onQuitter={onQuitter} />
       </div>
       {ecran.questions.map((c, i) => (
-        <Question key={c.id} champ={c} saisie={saisie} erreur={erreurDe(c)} onReponse={(s) => onReponse(s, choixSeul)} seule={seule} autoFocus={i === 0} />
+        <Question key={c.id} champ={c} saisie={saisie} erreur={refusDe(erreurs, c)} onReponse={(s) => onReponse(s, choixSeul)} seule={seule} autoFocus={i === 0} />
       ))}
       {pret && ecran.derives.length > 0 && <Derives champs={ecran.derives} saisie={saisie} />}
       {(!choixSeul || pret) && (
@@ -193,10 +192,10 @@ function EcranDeQuestions({ etat: { ecran, rang, total, precedent }, saisie, err
 }
 
 function Questions({ saisie: conservee, anneeDepart, onSaisie, onTerminer, onQuitter }: Proprietes) {
-  const [commence, setCommence] = useState<Reponses['commence']>(null);
+  const [enAttente, setEnAttente] = useState<Omit<Reponses, 'conservee'>>({ demenagementEnAttente: false, bienEnAttente: null });
   const [aConfirmer, setAConfirmer] = useState(false);
   const [position, setPosition] = useState(() => premierIncomplet(conservee).position);
-  const saisie = useMemo(() => saisieDuParcours({ conservee, commence }), [conservee, commence]);
+  const saisie = useMemo(() => saisieDuParcours({ conservee, ...enAttente }), [conservee, enAttente]);
   const erreurs = useMemo(() => verifier(saisie, anneeDepart), [saisie, anneeDepart]);
   const etat = etatDuParcours(saisie, position);
   const { ecran, precedent } = etat;
@@ -210,10 +209,10 @@ function Questions({ saisie: conservee, anneeDepart, onSaisie, onTerminer, onQui
     else onTerminer();
   };
   const enregistrer = (s: Saisie, avance: boolean) => {
-    const reponses = repondre({ conservee, commence }, s);
-    setCommence(reponses.commence);
-    onSaisie(reponses.conservee);
-    if (avance) avancer(s);
+    const { conservee: aConserver, ...reste } = repondre({ conservee, ...enAttente }, s, anneeDepart);
+    setEnAttente(reste);
+    onSaisie(aConserver);
+    if (avance && estAccepte(s, ecran, verifier(s, anneeDepart))) avancer(s);
   };
   const surReponse = (s: Saisie, avance: boolean) => {
     if (retireDesBiens(conservee, s)) setAConfirmer(true);
@@ -237,8 +236,8 @@ function Questions({ saisie: conservee, anneeDepart, onSaisie, onTerminer, onQui
 
 export function Parcours(proprietes: Proprietes) {
   const accueil = useVideDepuisLOuverture(estVide(proprietes.saisie));
-  const [commence, setCommence] = useState(false);
-  if (accueil && !commence) return <Bienvenue onCommencer={() => setCommence(true)} onQuitter={proprietes.onQuitter} />;
+  const [questionsOuvertes, setQuestionsOuvertes] = useState(false);
+  if (accueil && !questionsOuvertes) return <Bienvenue onCommencer={() => setQuestionsOuvertes(true)} onQuitter={proprietes.onQuitter} />;
   return (
     <FocusSurTitre value={true}>
       <Questions {...proprietes} />
