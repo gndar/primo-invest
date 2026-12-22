@@ -2,14 +2,14 @@ import { anneesAvantRetraite as delaiAvantRetraite, BAREMES, coutAchat, dernierB
 import { refus } from './controle';
 import { aDeux, aUnEffet, peutEtreMeuble, REGIME_AUTOMATIQUE } from './effet';
 import { DUREE_BAIL, REFERENCES } from './references';
-import type { Locatif, Menage, Residence, Saisie, Suivante, Valeur } from './saisie';
+import type { Locatif, LogementAAcquerir, Menage, Saisie, Suivante, Valeur } from './saisie';
 import { RECETTES_CFE, VILLES } from './villes';
 
-export type Onglet = 'menage' | 'residence' | 'locatifs' | 'marche';
+export type Onglet = 'menage' | 'logement' | 'locatifs' | 'marche';
 
 export type Option = { readonly value: string; readonly label: string };
 
-export type IdChamp = `menage.${keyof Menage}` | `residence.${keyof Residence}` | `suivante.${keyof Suivante}` | `locatifs.${number}.${keyof Locatif}`;
+export type IdChamp = `menage.${keyof Menage}` | `logementAAcquerir.${keyof LogementAAcquerir}` | `suivante.${keyof Suivante}` | `locatifs.${number}.${keyof Locatif}`;
 
 export type Champ = {
   readonly id: IdChamp;
@@ -32,7 +32,7 @@ export type Champ = {
 
 type Reglages = Partial<Pick<Champ, 'question' | 'aide' | 'precision' | 'essentiel' | 'proposition' | 'entier' | 'options'>>;
 
-type Cles = keyof Menage | keyof Residence | keyof Suivante | keyof Locatif;
+type Cles = keyof Menage | keyof LogementAAcquerir | keyof Suivante | keyof Locatif;
 
 const q = (t: string) => `${t}\u202f?`;
 
@@ -72,7 +72,7 @@ function fabrique<C extends Cles>({ id, onglet, lire, ecrire }: Lentille<C>) {
   };
 }
 
-const lentille = <G extends 'menage' | 'residence' | 'suivante'>(groupe: G, onglet: Onglet) =>
+const lentille = <G extends 'menage' | 'logementAAcquerir' | 'suivante'>(groupe: G, onglet: Onglet) =>
   fabrique<keyof Saisie[G] & Cles>({
     id: (cle) => `${groupe}.${cle}` as IdChamp,
     onglet,
@@ -135,8 +135,8 @@ const departPropose = (s: Saisie): Valeur => {
 };
 
 const menage = lentille('menage', 'menage');
-const residence = lentille('residence', 'residence');
-const suivante = lentille('suivante', 'residence');
+const logementAAcquerir = lentille('logementAAcquerir', 'logement');
+const suivante = lentille('suivante', 'logement');
 
 const AIDE_PEA = `Un PEA demande au moins ${BAREME.anneesExonerationPea.valeur}\u00a0ans avant la retraite.`;
 const NET_IMPOSABLE = 'avant le prélèvement à la source.';
@@ -209,9 +209,9 @@ const parM2 = (bien: LireBien, reference: number) => (s: Saisie) => {
   return surface !== null ? Math.round((reference * surface) / 10) * 10 : null;
 };
 
-const residenceDe: LireBien = (s) => s.residence;
+const logementAAcquerirDe: LireBien = (s) => s.logementAAcquerir;
 
-const suivanteDe: LireBien = (s) => ({ ville: s.suivante.ville ?? s.residence.ville, surface: s.suivante.surface ?? s.residence.surface });
+const suivanteDe: LireBien = (s) => ({ ville: s.suivante.ville ?? s.logementAAcquerir.ville, surface: s.suivante.surface ?? s.logementAAcquerir.surface });
 
 const locatifDe =
   (rang: number): LireBien =>
@@ -306,43 +306,43 @@ function champsMiseEnLocation(a: Atelier<'copropriete' | 'recuperables' | 'assur
 
 const ATTENTE_ANNEES = 3;
 
-export function champsResidence(s: Saisie): readonly Champ[] {
-  const prix = champPrix(residence, residenceDe);
-  const { apport, taux, pret } = champsPret(residence, prix, () => 0);
+export function champsLogementAAcquerir(s: Saisie): readonly Champ[] {
+  const prix = champPrix(logementAAcquerir, logementAAcquerirDe);
+  const { apport, taux, pret } = champsPret(logementAAcquerir, prix, () => 0);
   return avecEffet(s, [
-    residence.choix('ville', 'Ville type', OPTIONS_VILLES, {
-      question: q('Dans quelle ville comparer location et achat'),
-      aide: ['Votre ville actuelle ou celle dans laquelle vous comptez vous installer bientôt. La ville de résidence de votre retraite est un paramètre à changer plus tard.'],
+    logementAAcquerir.choix('ville', 'Ville type', OPTIONS_VILLES, {
+      question: q('Dans quelle ville voulez-vous acheter'),
+      aide: ['Le logement à acquérir est comparé à la location du même logement.', 'La ville de votre retraite se choisit plus tard, dans la Saisie.'],
     }),
-    residence.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max, { question: q('Quelle surface vous faut-il aujourd’hui') }),
+    logementAAcquerir.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max, { question: q('Quelle surface vous faut-il') }),
     prix,
-    champLoyer(residence, residenceDe, 'Loyer du même logement'),
+    champLoyer(logementAAcquerir, logementAAcquerirDe, 'Loyer du même logement'),
     apport,
-    ...champsLogement(residence, residenceDe),
+    ...champsLogement(logementAAcquerir, logementAAcquerirDe),
     ...pret,
-    residence.nombre('attente', 'Attente avant un achat différé', 'ans', 1, 40, { ...AVANCE, entier: true, proposition: toujours(ATTENTE_ANNEES) }),
-    residence.nombre('tauxFutur', 'Taux d’un achat différé', '%/an', 0, 15, {
+    logementAAcquerir.nombre('attente', 'Attente avant un achat différé', 'ans', 1, 40, { ...AVANCE, entier: true, proposition: toujours(ATTENTE_ANNEES) }),
+    logementAAcquerir.nombre('tauxFutur', 'Taux d’un achat différé', '%/an', 0, 15, {
       ...AVANCE,
       proposition: (x) => nombreEffectif(x, taux),
     }),
-    ...champsMiseEnLocation(residence, residenceDe).champs,
+    ...champsMiseEnLocation(logementAAcquerir, logementAAcquerirDe).champs,
   ]);
 }
 
 export function champsSuivante(s: Saisie): readonly Champ[] {
-  const commeActuel = (c: Champ, cle: 'ville' | 'surface'): Champ => ({
+  const commeLogementAAcquerir = (c: Champ, cle: 'ville' | 'surface'): Champ => ({
     ...c,
     deduit: true,
     proposition: (x) => {
-      const valeur = x.residence[cle];
+      const valeur = x.logementAAcquerir[cle];
       return valeur === null || refus(c, valeur) !== null ? null : valeur;
     },
-    ecrire: (x, v) => c.ecrire(x, v === x.residence[cle] ? null : v),
+    ecrire: (x, v) => c.ecrire(x, v === x.logementAAcquerir[cle] ? null : v),
   });
   const [depart, enveloppe] = [champMenage(s, 'depart'), champMenage(s, 'enveloppe')];
   return avecEffet(s, [
-    commeActuel(suivante.choix('ville', 'Ville', OPTIONS_VILLES), 'ville'),
-    commeActuel(suivante.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max), 'surface'),
+    commeLogementAAcquerir(suivante.choix('ville', 'Ville', OPTIONS_VILLES), 'ville'),
+    commeLogementAAcquerir(suivante.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max), 'surface'),
     suivante.nombre('age', 'Âge au déménagement', 'ans', 19, 69, {
       entier: true,
       proposition: (x) => {
@@ -408,4 +408,4 @@ export function champsLocatif(s: Saisie, rang: number): readonly Champ[] {
   ]);
 }
 
-export const champsDe = (s: Saisie): readonly Champ[] => [...champsMenage(s), ...champsResidence(s), ...champsSuivante(s), ...s.locatifs.flatMap((_, i) => champsLocatif(s, i))];
+export const champsDe = (s: Saisie): readonly Champ[] => [...champsMenage(s), ...champsLogementAAcquerir(s), ...champsSuivante(s), ...s.locatifs.flatMap((_, i) => champsLocatif(s, i))];

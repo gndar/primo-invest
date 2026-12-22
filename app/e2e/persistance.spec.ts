@@ -179,13 +179,13 @@ test('refuse un lien abîmé sans toucher à la saisie', async ({ page }) => {
 });
 
 test('refuse une saisie conservée illisible et ne l’efface que sur demande', async ({ page }) => {
-  const futur = '{"version":5,"saisie":{}}';
+  const futur = '{"version":6,"saisie":{}}';
   const stocke = () => page.evaluate((c) => localStorage.getItem(c), CLE);
   await page.goto('/');
   await page.evaluate(([c, v]) => localStorage.setItem(c!, v!), [CLE, futur]);
   await page.reload();
   await expect(titre(page)).toHaveText('Saisie conservée illisible');
-  await expect(page.getByRole('alert')).toHaveText('Version 5 inconnue, cette application lit la version 4.');
+  await expect(page.getByRole('alert')).toHaveText('Version 6 inconnue, cette application lit la version 5.');
   expect(await stocke()).toBe(futur);
   await page.getByRole('button', { name: 'Effacer et recommencer' }).click();
   await expect(titre(page)).toHaveText('Bienvenue');
@@ -245,7 +245,7 @@ test('garde une saisie illisible tant que le remplacement par un lien n’est pa
   await page.goto(`/${lien}`);
   await page.getByRole('button', { name: 'Remplacer ma saisie' }).click();
   await expect(page.getByRole('list', { name: 'À corriger' })).toContainText('Personnes');
-  expect(await stocke()).toContain('"version":4');
+  expect(await stocke()).toContain('"version":5');
 });
 
 test('signale que la saisie n’est pas conservée', async ({ page }) => {

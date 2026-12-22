@@ -18,6 +18,8 @@ La version 3 ajoute au krach ses deux taux, bourse et immobilier. Un krach des v
 
 La version 4 ajoute le profil choisi, l'un des trois noms ; un profil absent ou inconnu est refusé. Pour les versions précédentes, il est déduit des quatre taux que les profils distinguent : le profil qui en partage le plus, Prudent si plusieurs sont à égalité. Cette déduction n'existe que dans la conversion et ne change aucune autre valeur.
 
+La version 5 renomme `residence` en `logementAAcquerir`, le terme du glossaire pour le logement décrit dans la Saisie. Aucune valeur ne change. Un contenu d'une version précédente qui porte déjà le nouveau nom est refusé. Chaque conversion mène à la version suivante et `lire` les enchaîne : une nouvelle version n'en ajoute qu'une.
+
 ## Options écartées
 
 - **Base64 sans compression** : lien environ deux fois et demie plus long, plus exposé à être coupé par certaines messageries.

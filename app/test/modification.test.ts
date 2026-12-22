@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { champsDe, champsLocatif, champsMenage, champsResidence, champsSuivante, type Champ } from '../src/saisie/champs';
+import { champsDe, champsLocatif, champsLogementAAcquerir, champsMenage, champsSuivante, type Champ } from '../src/saisie/champs';
 import { CHAMPS_MARCHE } from '../src/saisie/champsMarche';
 import { modifier } from '../src/saisie/modification';
 import { retablir } from '../src/saisie/propositions';
@@ -72,7 +72,7 @@ describe('rétablir une saisie acceptée', () => {
       fc.property(saisies, (s) => {
         if (verifier(s, ANNEE).length > 0) return;
         acceptees += 1;
-        for (const section of [champsMenage, champsResidence, champsSuivante, (x: Saisie) => champsLocatif(x, 0)]) {
+        for (const section of [champsMenage, champsLogementAAcquerir, champsSuivante, (x: Saisie) => champsLocatif(x, 0)]) {
           const apres = retablir(s, section, ANNEE);
           expect(verifier(apres, ANNEE).map((e) => [e.id, e.message])).toEqual([]);
           expect(retablir(apres, section, ANNEE)).toBe(apres);

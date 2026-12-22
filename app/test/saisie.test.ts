@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { TAUX_KRACH, type RegimeFiscal } from '../src/moteur/simuler';
 import { CHAMPS_MARCHE, portee } from '../src/saisie/champsMarche';
 import { lireNombre } from '../src/saisie/controle';
-import { champsDe, champsLocatif, champsResidence, champsSuivante, valeurEffective } from '../src/saisie/champs';
+import { champsDe, champsLocatif, champsLogementAAcquerir, champsSuivante, valeurEffective } from '../src/saisie/champs';
 import { demenage } from '../src/saisie/effet';
 import { marcheDuProfil } from '../src/saisie/marche';
 import { questions } from '../src/saisie/parcours';
@@ -76,7 +76,7 @@ describe('ménage', () => {
 
 describe('nombres tapés', () => {
   const budget = champsDe(SAISIE_VIDE).find((c) => c.id === 'menage.budget')!;
-  const taux = champsDe(SAISIE_VIDE).find((c) => c.id === 'residence.taux')!;
+  const taux = champsDe(SAISIE_VIDE).find((c) => c.id === 'logementAAcquerir.taux')!;
   const refusDuTexte = (id: string, texte: string) => {
     const c = champsDe(SAISIE_COMPLETE).find((x) => x.id === id)!;
     return refus(c.ecrire(SAISIE_COMPLETE, lireNombre(texte, c)));
@@ -167,18 +167,18 @@ describe('valeurs proposées', () => {
     ['100 000€', 115858, 1650],
     ['200 000€', 16858, 2650],
   ])('propose pour %s empruntés les frais de garantie de docs/research/valeurs-proposees.md B.3', (_, apport, garantie) => {
-    const s: Saisie = { ...SAISIE_ESSENTIELLE, residence: { ...SAISIE_ESSENTIELLE.residence, prix: 200000, formalites: 0, apport } };
-    expect(proposee(s, 'residence.garantie')).toBe(garantie);
+    const s: Saisie = { ...SAISIE_ESSENTIELLE, logementAAcquerir: { ...SAISIE_ESSENTIELLE.logementAAcquerir, prix: 200000, formalites: 0, apport } };
+    expect(proposee(s, 'logementAAcquerir.garantie')).toBe(garantie);
     expect(simulation(menage({ epargne: 150000 }, s)).resultat.scenarios.find((x) => x.nom === 'Acheter la résidence principale')).toMatchObject({ faisable: true });
   });
 });
 
 describe('résidence principale', () => {
-  const sansMontants = (ville: string, surface: number): Saisie => ({ ...SAISIE_ESSENTIELLE, residence: { ...SAISIE_VIDE.residence, ville, surface } });
+  const sansMontants = (ville: string, surface: number): Saisie => ({ ...SAISIE_ESSENTIELLE, logementAAcquerir: { ...SAISIE_VIDE.logementAAcquerir, ville, surface } });
 
   it('déduit prix, loyer et taxe foncière de la ville type et de la surface', () => {
     const s = sansMontants('Lyon', 50);
-    expect(['prix', 'loyer', 'taxe'].map((c) => proposee(s, `residence.${c}`))).toEqual([223000, 760, 660]);
+    expect(['prix', 'loyer', 'taxe'].map((c) => proposee(s, `logementAAcquerir.${c}`))).toEqual([223000, 760, 660]);
   });
 
   it('accepte chaque ville type sans autre réponse', () => {
@@ -187,19 +187,19 @@ describe('résidence principale', () => {
 
   it('garde une valeur modifiée et propose de nouveau quand elle est effacée', () => {
     const s = sansMontants('Moyenne nationale', 60);
-    const modifiee = ecrire(s, 'residence.prix', 210000);
+    const modifiee = ecrire(s, 'logementAAcquerir.prix', 210000);
     const prix = (x: Saisie) => simulation(x).entree.biens?.[0]?.prix;
     expect(prix(modifiee)).toBe(210000);
-    expect(prix(ecrire(modifiee, 'residence.prix', null))).toBe(199000);
+    expect(prix(ecrire(modifiee, 'logementAAcquerir.prix', null))).toBe(199000);
   });
 
   it('refuse un apport supérieur au coût de l’achat', () => {
-    expect(refus(ecrire(menage({ epargne: 900000 }), 'residence.apport', 800000)).map(([id]) => id)).toEqual(['residence.apport']);
+    expect(refus(ecrire(menage({ epargne: 900000 }), 'logementAAcquerir.apport', 800000)).map(([id]) => id)).toEqual(['logementAAcquerir.apport']);
   });
 
   it('propose un achat sans emprunt quand l’épargne le permet', () => {
     const s = menage({ epargne: 900000 });
-    expect(proposee(s, 'residence.garantie')).toBe(0);
+    expect(proposee(s, 'logementAAcquerir.garantie')).toBe(0);
     expect(refus(s)).toEqual([]);
   });
 
@@ -209,12 +209,12 @@ describe('résidence principale', () => {
     expect(simulation(SAISIE_COMPLETE).entree.scenarios.every((s) => s.evenements.some((e) => e.annee === ANNEE + 8))).toBe(true);
   });
 
-  it('oublie un logement à la retraite revenu au logement actuel', () => {
+  it('oublie un logement à la retraite revenu au logement à acquérir', () => {
     const revenue = ecrire(ecrire(SAISIE_ESSENTIELLE, 'suivante.ville', 'Nice'), 'suivante.ville', 'Moyenne nationale');
-    expect(demenage(ecrire(revenue, 'residence.ville', 'Lyon'))).toBe(false);
+    expect(demenage(ecrire(revenue, 'logementAAcquerir.ville', 'Lyon'))).toBe(false);
     const surface = ecrire(ecrire(SAISIE_ESSENTIELLE, 'suivante.surface', 80), 'suivante.surface', 60);
-    expect(demenage(ecrire(surface, 'residence.surface', 70))).toBe(false);
-    expect(demenage(ecrire(ecrire(SAISIE_ESSENTIELLE, 'suivante.ville', 'Nice'), 'residence.ville', 'Lyon'))).toBe(true);
+    expect(demenage(ecrire(surface, 'logementAAcquerir.surface', 70))).toBe(false);
+    expect(demenage(ecrire(ecrire(SAISIE_ESSENTIELLE, 'suivante.ville', 'Nice'), 'logementAAcquerir.ville', 'Lyon'))).toBe(true);
   });
 
   it.each([
@@ -448,7 +448,7 @@ describe('modèle de la saisie', () => {
 
   it('propose une valeur à chaque champ laissé vide', () => {
     const s = ajouterLocatif(
-      { ...SAISIE_VIDE, menage: SAISIE_ESSENTIELLE.menage, residence: { ...SAISIE_VIDE.residence, ville: 'Moyenne nationale', surface: 60 }, suivante: { ...SAISIE_VIDE.suivante, surface: 80 } },
+      { ...SAISIE_VIDE, menage: SAISIE_ESSENTIELLE.menage, logementAAcquerir: { ...SAISIE_VIDE.logementAAcquerir, ville: 'Moyenne nationale', surface: 60 }, suivante: { ...SAISIE_VIDE.suivante, surface: 80 } },
       { ville: 'Moyenne nationale', surface: 30 },
     );
     for (const c of champsDe(s)) if (c.valeur(s) === null) expect(c.proposition(s), c.id).not.toBeNull();
@@ -487,7 +487,7 @@ describe('modèle de la saisie', () => {
   it('identifie chaque champ une seule fois', () => {
     const ids = champsDe(SAISIE_COMPLETE).map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(champsResidence(SAISIE_VIDE).map((c) => c.id)).toEqual(champsResidence(SAISIE_ESSENTIELLE).map((c) => c.id));
+    expect(champsLogementAAcquerir(SAISIE_VIDE).map((c) => c.id)).toEqual(champsLogementAAcquerir(SAISIE_ESSENTIELLE).map((c) => c.id));
     expect(champsLocatif(SAISIE_VIDE, 2)[0]?.id).toBe('locatifs.2.nom');
   });
 });

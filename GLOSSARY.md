@@ -68,6 +68,10 @@ _À éviter_ : formulaire, données, profil utilisateur
 La suite de questions, une par écran, qui remplit l'essentiel de la saisie ; il s'ouvre au premier lancement et peut être repris depuis la Saisie.
 _À éviter_ : assistant, tutoriel, questionnaire
 
+**Logement à acquérir** :
+Le logement que le ménage veut acheter pour l'habiter, décrit dans la Saisie. Il devient la résidence principale dans les scénarios qui l'achètent ; dans les autres, le ménage loue le même : c'est le logement équivalent jusqu'au déménagement.
+_À éviter_ : logement actuel, résidence
+
 **Ville type** :
 Une grande ville, ou la moyenne nationale, dont le prix, le loyer et la taxe foncière au m² servent à proposer des valeurs.
 _À éviter_ : ville de référence, marché
@@ -107,7 +111,7 @@ La ou les personnes (une ou deux) qui empruntent, occupent la résidence princip
 _À éviter_ : foyer, utilisateur, emprunteur
 
 **Résidence principale** :
-Le bien que le ménage achète pour l'habiter, même s'il le met en location plus tard.
+Le bien que le ménage achète pour l'habiter, même s'il le met en location plus tard ; au premier achat, c'est le logement à acquérir.
 _À éviter_ : RP dans l'interface, logement
 
 **Bien locatif** :
