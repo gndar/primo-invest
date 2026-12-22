@@ -7,7 +7,7 @@
     "tranche": 5.25,
     "epargne": 6.25,
     "precaution": "texte é 7",
-    "precautionUtilisable": "oui",
+    "epargnePrecautionUtilisable": "oui",
     "budget": null,
     "pension": 9.25,
     "departALaRetraite": 10.25,

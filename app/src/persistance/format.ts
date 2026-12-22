@@ -135,7 +135,7 @@ const depuisVersion5 = (contenu: Contenu) =>
   });
 
 const depuisVersion6 = (contenu: Contenu) =>
-  convertir(contenu, 7, ({ menage, ...saisie }) => ({ ...saisie, menage: estObjet(menage) ? { ...menage, precautionUtilisable: Object.hasOwn(menage, 'precautionUtilisable') ? undefined : null } : menage }));
+  convertir(contenu, 7, ({ menage, ...saisie }) => ({ ...saisie, menage: estObjet(menage) ? { ...menage, epargnePrecautionUtilisable: Object.hasOwn(menage, 'epargnePrecautionUtilisable') ? undefined : null } : menage }));
 
 const CONVERSIONS: ReadonlyMap<unknown, (contenu: Contenu) => Contenu> = new Map([
   [1, depuisVersion1],

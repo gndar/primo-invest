@@ -441,13 +441,13 @@ describe('ménage', () => {
 
   it('n’utilise l’épargne de précaution comme apport que si le ménage le choisit', () => {
     const utilisable = (s: Saisie) => simulation(s).entree.menage.epargnePrecautionUtilisable;
-    expect(proposee(SAISIE_ESSENTIELLE, 'menage.precautionUtilisable')).toBe('non');
-    expect(utilisable(ecrire(SAISIE_ESSENTIELLE, 'menage.precautionUtilisable', 'non'))).toBe(false);
-    expect(utilisable(ecrire(SAISIE_ESSENTIELLE, 'menage.precautionUtilisable', 'oui'))).toBe(true);
+    expect(proposee(SAISIE_ESSENTIELLE, 'menage.epargnePrecautionUtilisable')).toBe('non');
+    expect(utilisable(ecrire(SAISIE_ESSENTIELLE, 'menage.epargnePrecautionUtilisable', 'non'))).toBe(false);
+    expect(utilisable(ecrire(SAISIE_ESSENTIELLE, 'menage.epargnePrecautionUtilisable', 'oui'))).toBe(true);
   });
 
   describe('apport proposé quand l’épargne de précaution est utilisable', () => {
-    const utilisable = (m: Partial<Menage>, base: Saisie = SAISIE_ESSENTIELLE) => menage({ ...m, precautionUtilisable: 'oui' }, base);
+    const utilisable = (m: Partial<Menage>, base: Saisie = SAISIE_ESSENTIELLE) => menage({ ...m, epargnePrecautionUtilisable: 'oui' }, base);
     const achat = (s: Saisie, nom: string) => simulation(s).resultat.scenarios.find((x) => x.nom === nom);
 
     it('couvre les frais d’achat, pas davantage, quand l’épargne disponible ne suffit pas', () => {
@@ -499,7 +499,7 @@ describe('ménage', () => {
 
   it('explique l’épargne de précaution selon la règle choisie, dans la Saisie et dans le parcours', () => {
     const textes = (reponse: Valeur) => {
-      const { aide, precision } = questions(menage({ precautionUtilisable: reponse }), ANNEE).find((c) => c.id === 'menage.precaution')!;
+      const { aide, precision } = questions(menage({ epargnePrecautionUtilisable: reponse }), ANNEE).find((c) => c.id === 'menage.precaution')!;
       return [precision, aide.join(' ')];
     };
     const strict = ['Jamais utilisée comme apport', expect.stringContaining('ni utilisée comme apport')];

@@ -157,7 +157,7 @@ const CONVERTIE: Saisie = { ...SAISIE_COMPLETE, logementPlusGrand: SAISIE_VIDE.l
 
 const sans = <T extends object, C extends keyof T>(o: T, cle: C) => Object.fromEntries(Object.entries(o).filter(([c]) => c !== cle)) as Omit<T, C>;
 
-const enVersion6 = ({ menage, ...saisie }: Saisie) => ({ ...saisie, menage: sans(menage, 'precautionUtilisable') });
+const enVersion6 = ({ menage, ...saisie }: Saisie) => ({ ...saisie, menage: sans(menage, 'epargnePrecautionUtilisable') });
 
 const enVersion5 = (s: Saisie, projet: Projet = 'depart'): Brut => {
   const { depart, logementPlusGrand, menage, ...saisie } = enVersion6(s);
@@ -371,7 +371,7 @@ describe('format', () => {
   });
 
   it('refuse un contenu de version 6 qui dit déjà si l’épargne de précaution est utilisable', async () => {
-    expect(refusDe(await lireLien(fragment({ version: 6, saisie: SAISIE_COMPLETE })))).toBe('Valeur inattendue\u202f: saisie.menage.precautionUtilisable');
+    expect(refusDe(await lireLien(fragment({ version: 6, saisie: SAISIE_COMPLETE })))).toBe('Valeur inattendue\u202f: saisie.menage.epargnePrecautionUtilisable');
   });
 
   it('refuse un contenu de version 7 qui porte encore une résidence', async () => {

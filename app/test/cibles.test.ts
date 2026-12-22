@@ -65,7 +65,7 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
     [/^Votre apport dépasse votre épargne totale de 5k€$/, { 'logementAAcquerir.apport': 65000 }, 'logementAAcquerir.apport'],
     [/^Votre apport et le mobilier dépassent votre épargne totale de \d+€$|^Votre apport et le mobilier dépassent votre épargne totale de \d+k€$/, { 'locatifs.0.regime': 'lmnp-reel', 'locatifs.0.apport': 59500 }, 'locatifs.0.apport'],
   ])('compte l’épargne de précaution utilisable dans le montant à corriger\u202f: %s', (raison, valeurs, champ) => {
-    const saisie = modifier(SAISIE_DEUX_PRETS, { 'menage.precautionUtilisable': 'oui', ...valeurs });
+    const saisie = modifier(SAISIE_DEUX_PRETS, { 'menage.epargnePrecautionUtilisable': 'oui', ...valeurs });
     expect(lignes(saisie)).toContainEqual([expect.stringMatching(raison), champ]);
   });
 

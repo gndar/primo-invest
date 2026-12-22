@@ -1,7 +1,7 @@
 import { BAREMES, serieHypotheses, simuler, type Bien, type Entree, type Enveloppe, type EvenementMarche, type HypothesesMarcheAnnee, type Logement, type RegimeFiscal, type Resultat, type ResultatScenario, type Retraite } from '../moteur/simuler';
 import { champsDe, valeurEffective, type IdChamp } from './champs';
 import { valeursMarche, type IdMarche } from './champsMarche';
-import { aDeux, estPrevu, peutEtreMeuble, precautionUtilisable, REGIME_AUTOMATIQUE } from './effet';
+import { aDeux, estPrevu, peutEtreMeuble, epargnePrecautionUtilisable, REGIME_AUTOMATIQUE } from './effet';
 import { GROUPES, type NomGroupe } from './groupes';
 import { proposer, type Demenagement, type Financement, type Groupe, type LocatifSaisi, type Location, type NonPropose, type SaisieModeles } from './modeles';
 import { DUREE_MOBILIER, REGLE_GARANTIE } from './references';
@@ -91,7 +91,7 @@ function simulerGroupes(s: Saisie, anneeDepart: number): readonly Simulation[] {
       budgetMensuel: n('menage.budget'),
       epargne: n('menage.epargne'),
       epargnePrecaution: n('menage.precaution'),
-      epargnePrecautionUtilisable: precautionUtilisable(s),
+      epargnePrecautionUtilisable: epargnePrecautionUtilisable(s),
       revenusMensuels: personnes === 2 ? [n('menage.revenu1'), n('menage.revenu2')] : [n('menage.revenu1')],
     },
     logement: logement('logementAAcquerir'),

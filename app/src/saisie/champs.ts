@@ -1,6 +1,6 @@
 import { anneesAvantRetraite as delaiAvantRetraite, BAREMES, coutAchat, dernierBareme, fraisDeGarantie, fraisMaxDeGarantie, REGIMES_FISCAUX, type Enveloppe, type ModeRetraite, type RegimeFiscal } from '../moteur/simuler';
 import { refus } from './controle';
-import { aDeux, aUnEffet, demenage, NON, OUI, peutEtreMeuble, precautionUtilisable, REGIME_AUTOMATIQUE, secondAchatPrevu } from './effet';
+import { aDeux, aUnEffet, demenage, NON, OUI, peutEtreMeuble, epargnePrecautionUtilisable, REGIME_AUTOMATIQUE, secondAchatPrevu } from './effet';
 import { DUREE_BAIL, REFERENCES, REGLE_GARANTIE } from './references';
 import { ajouterLocatif, biensLocatifs, type Locatif, type Depart, type LogementAAcquerir, type LogementPlusGrand, type Menage, type Projet, type Saisie, type Valeur } from './saisie';
 import { RECETTES_CFE, VILLES, type VilleType } from './villes';
@@ -172,9 +172,9 @@ export function champsMenage(s: Saisie): readonly Champ[] {
     menage.nombre('epargne', 'Épargne', '€', 0, 5000000, { question: q('Combien avez-vous d’épargne'), aide: ['Tous vos livrets et placements, épargne de précaution comprise.'] }),
     menage.nombre('precaution', 'Épargne de précaution', '€', 0, 1000000, {
       question: q('Quelle épargne de précaution gardez-vous'),
-      ...textesPrecaution(precautionUtilisable(s)),
+      ...textesPrecaution(epargnePrecautionUtilisable(s)),
     }),
-    menage.ouiNon('precautionUtilisable', 'Utiliser l’épargne de précaution si l’apport ne suffit pas'),
+    menage.ouiNon('epargnePrecautionUtilisable', 'Utiliser l’épargne de précaution si l’apport ne suffit pas'),
     menage.nombre('budget', 'Budget logement et épargne', '€/mois', 0, 100000, { question: q('Combien pouvez-vous consacrer chaque mois au logement et à l’épargne'), aide: ['Loyer ou mensualité, charges et épargne compris.'] }),
     menage.nombre('pension', 'Pension de retraite', '€/mois', 0, 30000, {
       question: deux ? q('Quelles pensions de retraite toucherez-vous par mois, à deux') : q('Quelle pension de retraite toucherez-vous par mois'),
@@ -281,7 +281,7 @@ function champsPret(a: Atelier<'apport' | 'taux' | 'dureePret' | 'assurance' | '
       const meubles = mobilier(s);
       if (typeof meubles !== 'number') return null;
       const disponible = Math.max(0, epargne - precaution - meubles);
-      if (!precautionUtilisable(s)) return Math.min(cout, disponible);
+      if (!epargnePrecautionUtilisable(s)) return Math.min(cout, disponible);
       return Math.min(cout, Math.max(disponible, Math.min(epargne - meubles, apportCouvrantLesFrais(s, cout))));
     },
   });
