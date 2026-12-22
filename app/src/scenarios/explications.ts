@@ -4,7 +4,7 @@ import type { Projet } from '../saisie/saisie';
 type GroupeExplique = (typeof GROUPES)[number];
 
 type Textes = {
-  readonly [G in GroupeExplique as G['nom']]: { readonly question: string; readonly scenarios: Readonly<Record<G['modeles'][number]['nom'], string>> };
+  readonly [G in GroupeExplique as G['nom']]: { readonly titre: string; readonly question: string; readonly scenarios: Readonly<Record<G['modeles'][number]['nom'], string>> };
 };
 
 const TOUJOURS_PROPOSE = 'Ce groupe est toujours proposé.';
@@ -16,6 +16,7 @@ const POUR_AFFICHER: Readonly<Record<Projet, string>> = {
 
 const TEXTES: Textes = {
   'Je reste': {
+    titre: 'Je reste toute ma vie là où je suis',
     question: 'Si vous gardez le même logement toute votre vie, vaut-il mieux le louer ou l’acheter\u202f?',
     scenarios: {
       'Rester locataire': 'Vous louez votre logement toute votre vie et vous n’achetez rien. Votre épargne est placée en bourse, sauf votre épargne de précaution.',
@@ -27,6 +28,7 @@ const TEXTES: Textes = {
     },
   },
   'Je pars, je reviens à la retraite': {
+    titre: 'Je pars de ma ville, je reviens à la retraite',
     question: 'Si vous partez vivre ailleurs jusqu’à la retraite, faut-il acheter votre logement avant de partir\u202f?',
     scenarios: {
       'Rester locataire': 'Vous n’achetez rien. Vous louez votre logement, puis un autre là-bas. À la retraite, vous revenez et vous louez un logement équivalent au premier.',
@@ -35,6 +37,7 @@ const TEXTES: Textes = {
     },
   },
   'Je pars pour de bon': {
+    titre: 'Je pars pour de bon',
     question: 'Si vous partez vivre ailleurs sans revenir, faut-il acheter votre logement, puis le revendre ou le garder\u202f?',
     scenarios: {
       'Rester locataire': 'Vous n’achetez rien. Vous louez votre logement, puis un autre là-bas, où vous vivez ensuite toute votre vie.',
@@ -43,6 +46,7 @@ const TEXTES: Textes = {
     },
   },
   'Plus-value': {
+    titre: 'Plus-value',
     question: 'Avez-vous intérêt à revendre votre logement pour en acheter un plus grand\u202f?',
     scenarios: {
       'Rester locataire': 'Vous n’achetez rien. Vous louez votre logement, puis un plus grand dans la même ville, où vous vivez ensuite toute votre vie.',
@@ -53,9 +57,10 @@ const TEXTES: Textes = {
 };
 
 export const EXPLICATIONS = GROUPES.map(({ nom, projet, modeles }) => {
-  const { question, scenarios }: { readonly question: string; readonly scenarios: Readonly<Record<string, string>> } = TEXTES[nom];
+  const { titre, question, scenarios }: { readonly titre: string; readonly question: string; readonly scenarios: Readonly<Record<string, string>> } = TEXTES[nom];
   return {
     nom,
+    titre,
     question,
     apparition: projet === null ? TOUJOURS_PROPOSE : POUR_AFFICHER[projet],
     scenarios: modeles.map((m) => ({ nom: m.nom, explication: scenarios[m.nom]! })),

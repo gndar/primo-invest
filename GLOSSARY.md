@@ -135,7 +135,7 @@ Une suite d'événements prête à l'emploi, proposée à l'utilisateur pour con
 _À éviter_ : template, preset
 
 **Groupe de scénarios** :
-Des scénarios comparables entre eux, parce que le ménage y occupe un logement équivalent à chaque date. Un seul est affiché à la fois et deux groupes ne se comparent pas : « Je reste », toujours proposé, « Je pars, je reviens à la retraite » et « Je pars pour de bon », proposés si un départ est prévu, et « Plus-value », proposé si un logement plus grand est prévu.
+Des scénarios comparables entre eux, parce que le ménage y occupe un logement équivalent à chaque date. Un seul est affiché à la fois et deux groupes ne se comparent pas : « Je reste », toujours proposé, « Je pars, je reviens à la retraite » et « Je pars pour de bon », proposés si un départ est prévu, et « Plus-value », proposé si un logement plus grand est prévu. L'onglet Scénarios donne aux deux premiers un titre plus explicite et rappelle leur nom.
 _À éviter_ : catégorie, famille, onglet
 
 **Acheter et y vivre** :

@@ -56,6 +56,8 @@ test('capture de l’onglet Scénarios @largeurs', async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Scénarios');
   await expect(page).toHaveScreenshot('Scénarios.png', { fullPage: true });
+  await page.locator('details summary').first().click();
+  await expect(page).toHaveScreenshot('Scénarios groupe ouvert.png', { fullPage: true });
 });
 
 for (const [nom, titre] of [['Logement', 'Logement à acquérir'], ['Locatifs', 'Studio']] as const) {
