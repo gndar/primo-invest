@@ -243,7 +243,7 @@ test('garde une saisie illisible tant que le remplacement par un lien n’est pa
   expect(await stocke()).toBe('abîmé');
   await page.goto(`/${lien}`);
   await page.getByRole('button', { name: 'Remplacer ma saisie' }).click();
-  await expect(page.getByRole('list', { name: 'À corriger' })).toContainText('Personnes');
+  await expect(page.getByRole('list', { name: 'À corriger' })).toContainText('Acheteurs');
   expect(await stocke()).toContain('"version":5');
 });
 
@@ -315,7 +315,7 @@ test('ouvre un lien sans demander d’accord quand la saisie conservée a été 
   await page.goto('about:blank');
   await page.goto(`/${readFileSync(new URL('../test/fixtures/partage/v4.txt', import.meta.url), 'utf8').trim()}`);
   await expect(titre(page)).toHaveText('Synthèse');
-  await expect(page.getByRole('list', { name: 'À corriger' })).toContainText('Personnes');
+  await expect(page.getByRole('list', { name: 'À corriger' })).toContainText('Acheteurs');
 });
 
 test('ouvre un lien hors connexion', async ({ page, context }) => {
