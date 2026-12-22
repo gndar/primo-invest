@@ -149,6 +149,14 @@ test('explique les scénarios sans dépendre de la saisie @largeurs', async ({ p
   await onglet(page, 'Scénarios').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Scénarios');
   await expect(page.getByRole('main').locator('p, h2, dt, dd')).toHaveText(TEXTE_SCENARIOS);
+  const tailles = (selecteur: string) => page.locator(`main ${selecteur}`).evaluateAll((els) => [...new Set(els.map((e) => parseFloat(getComputedStyle(e).fontSize)))]);
+  const [[groupe, ...autresGroupes], [scenario, ...autresScenarios]] = [await tailles('h2'), await tailles('dt')];
+  expect([autresGroupes, autresScenarios]).toEqual([[], []]);
+  expect(groupe! / scenario!).toBeGreaterThan(1.25);
+  const largeur = page.viewportSize()!.width;
+  await page.setViewportSize({ width: 320, height: 844 });
+  expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+  await page.setViewportSize({ width: largeur, height: 844 });
   expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
   const libelles = page.getByRole('navigation', { name: 'Navigation principale' }).locator('button span');
   expect(await libelles.evaluateAll((els) => els.filter((e) => e.getClientRects().length > 1 || e.scrollWidth > e.parentElement!.clientWidth).map((e) => e.textContent))).toEqual([]);

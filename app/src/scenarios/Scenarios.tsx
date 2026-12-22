@@ -15,7 +15,7 @@ export function Scenarios() {
         <p>Ne comparez pas les montants de deux groupes&#8239;: d’un groupe à l’autre, vous ne vivez pas dans les mêmes logements.</p>
       </div>
       {EXPLICATIONS.map(({ nom, question, apparition, scenarios }) => (
-        <Section key={nom} titre={nom}>
+        <Section key={nom} titre={nom} principale>
           <div className={`${styles.texte} ${styles.groupe}`}>
             <p>{question}</p>
             <p className={styles.secondaire}>{apparition}</p>

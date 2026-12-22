@@ -7,6 +7,7 @@ Titres, légendes et explications partageaient la même taille et le même gris.
 | Titre d'écran ou de feuille, montant clé | `type.title` | `textPrimary` |
 | Logo de l'en-tête des onglets | `type.heading`, `weight.strong` | `textPrimary` |
 | Titre de section | `type.heading` | `textPrimary` |
+| Titre d'un groupe dans l'onglet Scénarios | `type.title` | `textPrimary` |
 | Question du parcours guidé, seule sur son écran | `type.title` | `textPrimary` |
 | Question du parcours guidé, à deux sur un écran | `type.heading` | `textPrimary` |
 | Nom de l'étape du parcours guidé | `type.label` | `textSecondary` |
@@ -19,7 +20,7 @@ Titres, légendes et explications partageaient la même taille et le même gris.
 | Événements lus sur le graphique | `type.meta` | `textSecondary` |
 | Légende des parts, axes | `type.meta` | `textSecondary`, `textTertiary` |
 
-- **Une section a toujours un titre.** `Section` (`app/src/ui/Section.tsx`) rend le titre visible et nomme la région avec ce même titre. Il n'y a pas de nom réservé aux lecteurs d'écran. La règle vaut aussi pour la Saisie et la feuille Hypothèses de marché, dont les actions de section sont sur la ligne du titre.
+- **Une section a toujours un titre.** `Section` (`app/src/ui/Section.tsx`) rend le titre visible et nomme la région avec ce même titre. Il n'y a pas de nom réservé aux lecteurs d'écran. Dans l'onglet Scénarios, le titre d'un groupe est plus grand (`principale`) : il doit dominer les noms de scénario en gras qui le suivent. La règle vaut aussi pour la Saisie et la feuille Hypothèses de marché, dont les actions de section sont sur la ligne du titre.
 - **Un logo à la place du titre d'onglet.** L'en-tête de chaque onglet (`app/src/ui/Entete.tsx`) montre le logo : le seul nom « Primo Invest », dans la police de l'application, sans icône. L'en-tête tient sur une ligne dès 320px, actions comprises. Un toucher ouvre la Synthèse en haut de page. Le titre de l'onglet reste un `h1` lu par les lecteurs d'écran mais masqué à l'écran : il répète le libellé de l'onglet actif dans la barre de navigation. La page de bienvenue, le parcours et les écrans d'un lien partagé gardent leur titre visible : le logo y ferait quitter une décision en cours. L'appel choisit : `<Entete logo>` montre le logo, sans `logo` le titre reste visible.
 - **Dans le parcours guidé, l'étape est le titre de l'écran.** Son nom est un `h1` discret, sur la ligne de l'avancement ; les questions sont des `h2` et dominent à l'écran. À deux, elles sont plus petites pour tenir à 320px.
 - **Contraste mesuré sur le rendu.** `app/e2e/lisibilite.spec.ts` calcule le contraste de chaque texte, valeurs des champs comprises, avec son fond réel et son opacité. Les lignes atténuées au survol sont à 50% d'opacité : seul `textPrimary` y garde 4,5:1, d'où le rang du classement en `textPrimary`.
