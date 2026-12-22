@@ -68,8 +68,7 @@ Notations : `I(a)` indice des prix et `L(a)` indice des loyers de l'année `a`, 
    - tous les placements sont liquidés le 1er janvier de `R` (`demenagement.md` B.8) : impôt à la liquidation avec l'ancienneté de l'enveloppe, `R − année de départ` ou `R − A` après un achat différé de l'année `A` ; l'épargne de précaution reste sur les livrets ;
    - épargne disponible = valeur liquidative + produit net ;
    - positive ou nulle, elle est placée le 1er janvier de `R` dans des placements neufs de la même enveloppe, ouverts ce jour-là : ancienneté comptée depuis `R`, plafond du PEA de nouveau disponible. L'année du plafond du PEA reste la première atteinte ;
-   - négative, le scénario est infaisable : `vente-inferieure-au-pret`, année `R`, bien revendu, montant = ce qui manque après la liquidation, en euros de l'année de départ (opposé de l'épargne disponible / `I(R)`, `acheter-residence-principale.md` B.13) ;
-   - en PEA, si le scénario est faisable et que la retraite commence moins de 5 ans après `R`, il est refusé comme pour un achat différé (B.11). Sans liquidation, le PEA n'est pas rouvert et rien n'est refusé.
+   - négative, le scénario est infaisable : `vente-inferieure-au-pret`, année `R`, bien revendu, montant = ce qui manque après la liquidation, en euros de l'année de départ (opposé de l'épargne disponible / `I(R)`, `acheter-residence-principale.md` B.13).
 
    Dans les deux cas, la somme placée n'entre ni dans les versements de l'année `R`, ni dans le versement mensuel moyen (`impots-payes.md`).
 
@@ -107,7 +106,8 @@ Notations : `I(a)` indice des prix et `L(a)` indice des loyers de l'année `a`, 
     - un achat de résidence pendant que le ménage occupe un autre bien qu'il ne revend pas la même année ;
     - un achat différé meublé ; deux régimes forcés différents dans la même catégorie, nue ou meublée (`lmnp.md` B.9) ;
     - un événement concernant un bien revendu après sa revente ;
-    - un scénario en PEA dont le dernier achat différé, ou la liquidation qui solde le prêt d'un bien revendu puis loué ailleurs (B.3), rouvre le PEA moins de 5 ans avant la retraite. Le second cas dépend du prix de vente : il n'est connu qu'en cours de simulation.
+    - un scénario en PEA dont le dernier achat différé rouvre le PEA moins de 5 ans avant la retraite ;
+    - un scénario en PEA dont une revente suivie d'une location (B.3) a lieu moins de 5 ans avant la retraite, quel que soit le produit net : la liquidation qui rouvrirait le PEA dépend du prix de vente, inconnu à la saisie.
     Les règles de `demenagement.md` B.3 sur la résidence principale louée (déménagement la même année, un seul retour, une seule mise en location, retour vers un bien loué l'année précédente) s'appliquent à chaque achat de résidence.
 
 12. **Modèles de scénario.** Les modèles produisent des suites d'événements à partir de la saisie (ADR 0005). Le déménagement commun s'applique à tous (ADR 0004) :

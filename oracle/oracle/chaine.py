@@ -153,6 +153,8 @@ def valider_chaine(entree: dict, scenario: dict) -> dict:
                 raise SaisieInvalide("revente non suivie d'un achat de résidence ou d'un déménagement la même année")
             if not rachat and any(a["annee"] > y and a["bien"] in residences for a in achats):
                 raise SaisieInvalide("achat de résidence des années après une revente")
+            if not rachat and retraite is not None and scenario["enveloppe"] == "pea" and retraite - y < ANS_PEA_AVANT_RETRAITE:
+                raise SaisieInvalide("revente suivie d'une location moins de 5 ans avant la retraite en PEA")
             if occupe == nom:
                 occupe = None
         for achat in achats:
@@ -552,9 +554,6 @@ def simuler_regime(entree: dict, scenario: dict, plan: dict, combinaison: dict) 
                 if reste < 0:
                     vendu = next(d for d in detenus if d.revente == annee)
                     return infaisable(nom, "vente-inferieure-au-pret", annee, vendu.nom, montant=-reste / inflation_passee)
-                retraite_prevue = annee_retraite(entree)
-                if scenario["enveloppe"] == "pea" and retraite_prevue is not None and retraite_prevue - annee < ANS_PEA_AVANT_RETRAITE:
-                    raise SaisieInvalide("liquidation qui rouvre le PEA moins de 5 ans avant la retraite")
                 plafond = placements.annee_plafond
                 placements = Placements(scenario["enveloppe"], personnes)
                 placements.annee_plafond = plafond
