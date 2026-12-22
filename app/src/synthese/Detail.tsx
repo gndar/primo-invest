@@ -11,7 +11,8 @@ import { Pastille } from '../ui/Classement';
 import { Faits, type Fait } from '../ui/Faits';
 import grille from '../ui/Grille.module.css';
 import { Section } from '../ui/Section';
-import { anneeRetraite, fenetre, patrimoine, point, type Faisable, type Unite } from './donnees';
+import { Avertissement } from './Avertissement';
+import { anneeRetraite, estALaRetraite, fenetre, patrimoine, point, type Faisable, type Unite } from './donnees';
 import { dater } from './evenements';
 import styles from './Synthese.module.css';
 import { PARTS } from './parts';
@@ -79,6 +80,7 @@ export function Detail({ simulation, scenario, horizon, unite }: { simulation: S
             </li>
           ))}
         </ul>
+        <Avertissement visible={estALaRetraite(simulation, annee) || estALaRetraite(simulation, horizon)} />
         <div className={grille.pleine}>
           <Empile
             label="Patrimoine liquide et immobilier dans le temps"

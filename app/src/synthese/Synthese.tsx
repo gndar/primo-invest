@@ -16,6 +16,7 @@ import grille from '../ui/Grille.module.css';
 import { Section } from '../ui/Section';
 import { Sheet } from '../ui/Sheet';
 import { useSelection } from '../ui/useSelection';
+import { Avertissement } from './Avertissement';
 import { ChoixUnite } from './ChoixUnite';
 import { Detail } from './Detail';
 import { Ecartes } from './Ecartes';
@@ -108,11 +109,7 @@ export function Synthese({
               <span className={styles.valeurHorizon}>{horizon}</span>
             </label>
             <input id={idHorizon} className={styles.curseur} type="range" min={f.debut} max={f.fin} value={horizon} aria-describedby={retraiteComprise ? idAvertissement : undefined} onChange={(e) => setHorizon(Number(e.target.value))} />
-            {retraiteComprise && (
-              <p id={idAvertissement} className={styles.avertissement}>
-                L’argent dépensé à la retraite n’est pas compté.
-              </p>
-            )}
+            {retraiteComprise && <Avertissement id={idAvertissement} />}
           </div>
 
           <Section titre={`Classement en ${horizon}`} className={grille.grille}>
@@ -151,6 +148,7 @@ export function Synthese({
             <div className={grille.liste} role="status" data-communs="">
               <EvenementsLus evenements={communs} lue={lue} places={textesParAnnee(communs)} />
             </div>
+            <Avertissement visible={lue !== null && estALaRetraite(simulation, lue)} />
             <div className={grille.pleine}>
               <Courbes
                 label="Patrimoine net liquidable dans le temps"
