@@ -14,7 +14,7 @@
     "mode": null,
     "enveloppe": 13.25
   },
-  "residence": {
+  "logementAAcquerir": {
     "ville": "texte é 14",
     "surface": 15.25,
     "prix": null,

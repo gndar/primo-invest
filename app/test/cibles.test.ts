@@ -20,7 +20,7 @@ describe('champ à remplir pour qu’un scénario soit proposé', () => {
   it.each([
     ['Aucun déménagement saisi', SAISIE_ESSENTIELLE, 'suivante.ville'],
     ['Retraite trop proche pour un achat différé', ecrire(SAISIE_ESSENTIELLE, 'menage.age', 58), 'menage.depart'],
-    ['Achat de la résidence principale après le déménagement', ecrire(SAISIE_COMPLETE, 'residence.attente', 9), 'residence.attente'],
+    ['Achat de la résidence principale après le déménagement', ecrire(SAISIE_COMPLETE, 'logementAAcquerir.attente', 9), 'logementAAcquerir.attente'],
     ['Loyers au-delà du plafond du micro-foncier', ecrire(ecrire(SAISIE_COMPLETE, 'locatifs.0.loyer', 1310), 'locatifs.0.regime', 'micro-foncier'), 'locatifs.0.regime'],
     ['Achat différé possible seulement en location nue', ecrire(SAISIE_COMPLETE, 'locatifs.0.regime', 'lmnp-reel'), 'locatifs.0.regime'],
   ])('%s', (raison, saisie, attendu) => {
@@ -49,13 +49,13 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
   it.each<[RegExp, Readonly<Record<string, Valeur>>, Cible['champ']]>([
     [/^En 2027, votre logement dépasse votre budget de [\d\u202f]+€ par mois$/, { 'menage.budget': 300 }, 'menage.budget'],
     [/^En 2027, « Studio » vous fait dépasser votre budget de [\d\u202f]+€ par mois$/, { 'menage.budget': 1900, 'locatifs.0.loyer': 100 }, 'locatifs.0.prix'],
-    [/^En 2035, votre résidence principale mise en location vous fait dépasser votre budget de [\d\u202f]+€ par mois$/, { 'menage.budget': 1900 }, 'residence.prix'],
-    [/^En 2030, votre épargne disponible ne couvrira pas les frais d’achat\u202f: il manquera \d+k€$/, { 'residence.prix': 2000000 }, 'residence.prix'],
+    [/^En 2035, votre résidence principale mise en location vous fait dépasser votre budget de [\d\u202f]+€ par mois$/, { 'menage.budget': 1900 }, 'logementAAcquerir.prix'],
+    [/^En 2030, votre épargne disponible ne couvrira pas les frais d’achat\u202f: il manquera \d+k€$/, { 'logementAAcquerir.prix': 2000000 }, 'logementAAcquerir.prix'],
     [/^En 2035, votre épargne disponible et la revente de votre logement ne couvriront pas les frais d’achat\u202f: il manquera \d+k€$/, { 'suivante.prix': 9000000 }, 'suivante.prix'],
-    [/^Votre apport dépasse votre épargne disponible de 5k€$/, { 'residence.apport': 50000 }, 'residence.apport'],
-    [/^Votre apport ne couvre pas les frais d’achat\u202f: il manque \d+k€$/, { 'residence.apport': 5000 }, 'residence.apport'],
+    [/^Votre apport dépasse votre épargne disponible de 5k€$/, { 'logementAAcquerir.apport': 50000 }, 'logementAAcquerir.apport'],
+    [/^Votre apport ne couvre pas les frais d’achat\u202f: il manque \d+k€$/, { 'logementAAcquerir.apport': 5000 }, 'logementAAcquerir.apport'],
     [/^Votre apport et le mobilier dépassent votre épargne disponible de \d+k€$/, { 'locatifs.0.regime': 'lmnp-reel', 'locatifs.0.apport': 45000 }, 'locatifs.0.apport'],
-    [/^Taux d’endettement trop élevé\u202f: \d+(,\d)?% pour 35% au plus$/, { 'residence.prix': 480000, 'residence.apport': 45000 }, 'residence.prix'],
+    [/^Taux d’endettement trop élevé\u202f: \d+(,\d)?% pour 35% au plus$/, { 'logementAAcquerir.prix': 480000, 'logementAAcquerir.apport': 45000 }, 'logementAAcquerir.prix'],
     [/^Taux d’endettement trop élevé\u202f: \d+(,\d)?% pour 35% au plus$/, { 'suivante.prix': 1200000 }, 'suivante.prix'],
     [/^Loyers meublés trop élevés\u202f: le statut de loueur professionnel n’est pas pris en charge$/, { 'locatifs.0.regime': 'lmnp-reel', 'locatifs.0.loyer': 4500 }, 'locatifs.0.loyer'],
   ])('%s, %o', (raison, valeurs, champ) => {
@@ -136,7 +136,7 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
   it('garde les deux taux d’endettement\u202f: corriger le plus élevé ne règle pas toujours l’autre', () => {
     const simulation = bloquer(endettement(0.51), endettement(0.48), endettement(0.62, 2030));
     const premiereAnnee = ['Taux d’endettement trop élevé\u202f: 51% pour 35% au plus', 'Taux d’endettement trop élevé\u202f: 48% pour 35% au plus'];
-    expect(signalements(simulation).get('residence.prix')).toEqual(premiereAnnee);
+    expect(signalements(simulation).get('logementAAcquerir.prix')).toEqual(premiereAnnee);
     expect(textes(simulation)).toEqual([...premiereAnnee, 'Taux d’endettement trop élevé\u202f: 62% pour 35% au plus']);
   });
 
@@ -148,8 +148,8 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
   });
 
   it.each([
-    ['Acheter la résidence principale', 2027, 'Résidence principale', 'residence.dureePret'],
-    ['Acheter la résidence principale', 2035, 'Résidence suivante', 'residence.dureePret'],
+    ['Acheter la résidence principale', 2027, 'Résidence principale', 'logementAAcquerir.dureePret'],
+    ['Acheter la résidence principale', 2035, 'Résidence suivante', 'logementAAcquerir.dureePret'],
     ['Locataire + bien locatif', 2027, 'Studio', 'locatifs.0.dureePret'],
   ])('mène à la durée du prêt trop longue\u202f: %s en %i', (nom, annee, bien, champ) => {
     const simulation: Simulation = { ...simuler(SAISIE_COMPLETE), resultat: { scenarios: [{ nom, faisable: false, raison: { code: 'duree-hcsf', annee, bien } }] } };
@@ -239,8 +239,8 @@ const montantLu = (texte: string): number => {
 
 describe('montant indiqué par une hypothèse non valide', () => {
   it.each<[string, Readonly<Record<string, Valeur>>, string, 1 | -1]>([
-    ['Votre apport ne couvre pas les frais d’achat', { 'residence.apport': 5000 }, 'residence.apport', 1],
-    ['Votre apport dépasse votre épargne disponible', { 'residence.apport': 50000 }, 'residence.apport', -1],
+    ['Votre apport ne couvre pas les frais d’achat', { 'logementAAcquerir.apport': 5000 }, 'logementAAcquerir.apport', 1],
+    ['Votre apport dépasse votre épargne disponible', { 'logementAAcquerir.apport': 50000 }, 'logementAAcquerir.apport', -1],
     ['Votre apport et le mobilier dépassent votre épargne disponible', { 'locatifs.0.regime': 'lmnp-reel', 'locatifs.0.apport': 45000 }, 'locatifs.0.apport', -1],
     ['En 2027, votre logement dépasse votre budget', { 'menage.budget': 300 }, 'menage.budget', 1],
     ['En 2027, « Studio » vous fait dépasser votre budget', { 'menage.budget': 1900, 'locatifs.0.loyer': 100 }, 'menage.budget', 1],

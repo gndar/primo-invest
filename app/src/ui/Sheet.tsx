@@ -3,13 +3,13 @@ import { opacity } from '../tokens/tokens';
 import { immobiliserPendantLAppui, play } from './motion';
 import styles from './Sheet.module.css';
 
-export function Sheet({ open, title, onRequestClose, children }: { open: boolean; title: string; onRequestClose: () => void; children: ReactNode }) {
+export function Sheet({ open, title, actions, onRequestClose, children }: { open: boolean; title: string; actions?: ReactNode; onRequestClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const close = useRef(onRequestClose);
   close.current = onRequestClose;
   const [shown, setShown] = useState(open);
-  const last = useRef({ title, children });
-  if (open) last.current = { title, children };
+  const last = useRef({ title, actions, children });
+  if (open) last.current = { title, actions, children };
   if (open && !shown) setShown(true);
   useLayoutEffect(() => {
     const d = ref.current;
@@ -58,7 +58,10 @@ export function Sheet({ open, title, onRequestClose, children }: { open: boolean
         <div className={styles.grab} aria-hidden="true">
           <span className={styles.handle} />
         </div>
-        <h2 className={styles.title}>{last.current.title}</h2>
+        <div className={styles.head}>
+          <h2 className={styles.title}>{last.current.title}</h2>
+          {(open || shown) && last.current.actions && <div className={styles.actions}>{last.current.actions}</div>}
+        </div>
         <div className={styles.body}>{(open || shown) && last.current.children}</div>
       </div>
     </dialog>

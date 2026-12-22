@@ -9,13 +9,13 @@ const menage = { ...SAISIE_VIDE.menage, personnes: '2', age: 32, revenu1: 3000, 
 export const SAISIE_ESSENTIELLE: Saisie = {
   ...SAISIE_VIDE,
   menage,
-  residence: { ...SAISIE_VIDE.residence, ville: 'Moyenne nationale', surface: 60, prix: 280000, loyer: 1100, taxe: 1300 },
+  logementAAcquerir: { ...SAISIE_VIDE.logementAAcquerir, ville: 'Moyenne nationale', surface: 60, prix: 280000, loyer: 1100, taxe: 1300 },
 };
 
 export const SAISIE_COMPLETE: Saisie = ajouterLocatif(
   {
     ...SAISIE_ESSENTIELLE,
-    residence: { ...SAISIE_ESSENTIELLE.residence, apport: 40000 },
+    logementAAcquerir: { ...SAISIE_ESSENTIELLE.logementAAcquerir, apport: 40000 },
     suivante: { ...SAISIE_VIDE.suivante, surface: 75, age: 40, prix: 320000, loyer: 1250, taxe: 1450 },
   },
   { nom: 'Studio', ville: 'Moyenne nationale', surface: 25, prix: 150000, loyer: 700, apport: 20000, taxe: 800 },

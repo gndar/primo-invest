@@ -1,0 +1,132 @@
+{
+  "menage": {
+    "personnes": 1.25,
+    "age": 2.25,
+    "revenu1": 3.25,
+    "revenu2": null,
+    "tranche": 5.25,
+    "epargne": 6.25,
+    "precaution": "texte é 7",
+    "budget": null,
+    "pension": 9.25,
+    "depart": 10.25,
+    "duree": 11.25,
+    "mode": null,
+    "enveloppe": 13.25
+  },
+  "logementAAcquerir": {
+    "ville": "texte é 14",
+    "surface": 15.25,
+    "prix": null,
+    "loyer": 17.25,
+    "charges": 18.25,
+    "taxe": 19.25,
+    "copropriete": null,
+    "entretien": "texte é 21",
+    "assuranceHabitation": 22.25,
+    "apport": 23.25,
+    "taux": null,
+    "dureePret": 25.25,
+    "assurance": 26.25,
+    "garantie": 27.25,
+    "formalites": null,
+    "attente": 29.25,
+    "tauxFutur": 30.25,
+    "recuperables": 31.25,
+    "assuranceBailleur": null,
+    "relocation": 33.25,
+    "bail": 34.25
+  },
+  "suivante": {
+    "ville": "texte é 35",
+    "surface": null,
+    "prix": 37.25,
+    "loyer": 38.25,
+    "charges": 39.25,
+    "taxe": null,
+    "copropriete": 41.25,
+    "entretien": "texte é 42",
+    "assuranceHabitation": 43.25,
+    "age": null
+  },
+  "locatifs": [
+    {
+      "nom": 45.25,
+      "ville": 46.25,
+      "surface": 47.25,
+      "prix": null,
+      "loyer": "texte é 49",
+      "apport": 50.25,
+      "regime": 51.25,
+      "taxe": null,
+      "cfe": 52.25,
+      "copropriete": 53.25,
+      "entretien": 54.25,
+      "taux": 55.25,
+      "dureePret": null,
+      "assurance": 57.25,
+      "garantie": 58.25,
+      "formalites": 59.25,
+      "recuperables": null,
+      "assuranceBailleur": 61.25,
+      "relocation": 62.25,
+      "bail": "texte é 63",
+      "terrain": null
+    },
+    {
+      "nom": 65.25,
+      "ville": 66.25,
+      "surface": 67.25,
+      "prix": null,
+      "loyer": 69.25,
+      "apport": "texte é 70",
+      "regime": 71.25,
+      "taxe": null,
+      "cfe": "texte é 72",
+      "copropriete": 73.25,
+      "entretien": 74.25,
+      "taux": 75.25,
+      "dureePret": null,
+      "assurance": "texte é 77",
+      "garantie": 78.25,
+      "formalites": 79.25,
+      "recuperables": null,
+      "assuranceBailleur": 81.25,
+      "relocation": 82.25,
+      "bail": 83.25,
+      "terrain": null
+    }
+  ],
+  "marche": {
+    "profil": "favorable",
+    "fraisRevente": 0.06,
+    "vacance": 0.05,
+    "gestion": 0.07,
+    "grosTravauxM2": 9,
+    "mobilier": 4000,
+    "valeurs": {
+      "rendementPlacements": 0.055,
+      "haussePrixImmobilier": 0.015,
+      "hausseLoyers": 0.012,
+      "inflation": 0.021,
+      "tauxLivret": 0.017
+    },
+    "evenementsMarche": [
+      {
+        "type": "krach",
+        "annee": 2031,
+        "rendementPlacements": -0.6,
+        "haussePrixImmobilier": -0.25
+      },
+      {
+        "type": "stagnation",
+        "debut": 2040,
+        "duree": 10
+      },
+      {
+        "type": "crise-japonaise",
+        "debut": 2055
+      }
+    ]
+  }
+}

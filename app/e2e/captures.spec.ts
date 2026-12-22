@@ -28,7 +28,7 @@ test('capture de l’onglet Scénarios @largeurs', async ({ page }) => {
   await expect(page).toHaveScreenshot('Scénarios.png', { fullPage: true });
 });
 
-for (const [nom, titre] of [['Résidence', 'Logement actuel'], ['Locatifs', 'Studio']] as const) {
+for (const [nom, titre] of [['Logement', 'Logement à acquérir'], ['Locatifs', 'Studio']] as const) {
   test(`capture de la section ${nom} de la Saisie @largeurs`, async ({ page }) => {
     await ouvrirOnglet(page, 'Saisie');
     await section(page, nom).check();
@@ -96,7 +96,7 @@ test('capture de la feuille Hypothèses de marché avec un autre profil seulemen
   const feuille = page.getByRole('dialog', { name: 'Hypothèses de marché' });
   await animationsFinies(page);
   await feuille.getByRole('radio', { name: 'Pessimiste' }).check();
-  await expect(feuille.getByRole('heading', { level: 3, name: 'Pessimiste', exact: true })).toBeVisible();
+  await expect(feuille.getByRole('radio', { name: 'Pessimiste' })).toBeChecked();
   await expect(page).toHaveScreenshot('Hypothèses-Pessimiste.png');
 });
 

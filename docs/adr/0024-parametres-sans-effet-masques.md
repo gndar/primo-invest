@@ -5,7 +5,7 @@ Un paramètre que les choix en cours rendent sans effet, quelle que soit la vale
 | Paramètre | Affiché si |
 | --- | --- |
 | Ménage : second revenu | deux personnes |
-| Logement actuel : charges récupérables, assurance du bailleur, frais à chaque locataire, durée d'un bail | le logement à la retraite est différent (ville ou surface) |
+| Logement à acquérir : charges récupérables, assurance du bailleur, frais à chaque locataire, durée d'un bail | le logement à la retraite est différent (ville ou surface) |
 | Logement à la retraite : âge au déménagement, prix, loyer, charges du locataire, taxe foncière, copropriété, entretien, assurance habitation | le logement à la retraite est différent |
 | Bien locatif : cotisation foncière, part du terrain | son régime est automatique, micro-BIC ou LMNP réel |
 | Marché : vacance locative, gestion locative | un bien locatif est saisi ou le logement à la retraite est différent |

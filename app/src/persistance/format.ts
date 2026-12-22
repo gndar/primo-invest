@@ -2,7 +2,7 @@ import { TAUX_KRACH, valeursDuProfil, type NomProfil } from '../moteur/simuler';
 import { NOMS_PROFILS, PROFIL_PAR_DEFAUT, TAUX_DU_PROFIL, type EvenementMarcheSaisi } from '../saisie/marche';
 import { ajouterLocatif, SAISIE_VIDE, type Saisie } from '../saisie/saisie';
 
-const VERSION = 4;
+const VERSION = 5;
 
 export const TAILLE_MAX = 64 * 1024;
 
@@ -58,14 +58,16 @@ const tropVolumineux = (texte: string) => new Blob([texte]).size > TAILLE_MAX;
 
 type Contenu = Readonly<Record<string, unknown>>;
 
-function convertir(contenu: Contenu, version: number, marcheConverti: (marche: Contenu) => Contenu): Contenu {
+function convertir(contenu: Contenu, version: number, saisieConvertie: (saisie: Contenu) => Contenu): Contenu {
   const { saisie } = contenu;
-  const converti = { ...contenu, version };
-  return estObjet(saisie) && estObjet(saisie.marche) ? { ...converti, saisie: { ...saisie, marche: marcheConverti(saisie.marche) } } : converti;
+  return { ...contenu, version, ...(estObjet(saisie) ? { saisie: saisieConvertie(saisie) } : {}) };
 }
 
+const convertirMarche = (contenu: Contenu, version: number, marcheConverti: (marche: Contenu) => Contenu) =>
+  convertir(contenu, version, (saisie) => (estObjet(saisie.marche) ? { ...saisie, marche: marcheConverti(saisie.marche) } : saisie));
+
 const depuisVersion1 = (contenu: Contenu) =>
-  convertir(contenu, 2, ({ stressTests, ...marche }) => ({ ...marche, evenementsMarche: Object.hasOwn(marche, 'evenementsMarche') ? undefined : stressTests }));
+  convertirMarche(contenu, 2, ({ stressTests, ...marche }) => ({ ...marche, evenementsMarche: Object.hasOwn(marche, 'evenementsMarche') ? undefined : stressTests }));
 
 function krachDepuisVersion2(e: unknown): unknown {
   if (!estObjet(e) || e.type !== 'krach') return e;
@@ -73,7 +75,7 @@ function krachDepuisVersion2(e: unknown): unknown {
 }
 
 const depuisVersion2 = (contenu: Contenu) =>
-  convertir(contenu, 3, (marche) => ({ ...marche, evenementsMarche: Array.isArray(marche.evenementsMarche) ? marche.evenementsMarche.map(krachDepuisVersion2) : marche.evenementsMarche }));
+  convertirMarche(contenu, 3, (marche) => ({ ...marche, evenementsMarche: Array.isArray(marche.evenementsMarche) ? marche.evenementsMarche.map(krachDepuisVersion2) : marche.evenementsMarche }));
 
 function profilDeduit(valeurs: Contenu): NomProfil {
   const communs = (nom: NomProfil) => TAUX_DU_PROFIL.filter((cle) => valeursDuProfil(nom)[cle] === valeurs[cle]).length;
@@ -83,13 +85,22 @@ function profilDeduit(valeurs: Contenu): NomProfil {
 }
 
 const depuisVersion3 = (contenu: Contenu) =>
-  convertir(contenu, 4, (marche) => ({ ...marche, profil: Object.hasOwn(marche, 'profil') ? undefined : profilDeduit(estObjet(marche.valeurs) ? marche.valeurs : {}) }));
+  convertirMarche(contenu, 4, (marche) => ({ ...marche, profil: Object.hasOwn(marche, 'profil') ? undefined : profilDeduit(estObjet(marche.valeurs) ? marche.valeurs : {}) }));
+
+const depuisVersion4 = (contenu: Contenu) =>
+  convertir(contenu, 5, ({ residence, ...saisie }) => ({ ...saisie, logementAAcquerir: Object.hasOwn(saisie, 'logementAAcquerir') ? undefined : residence }));
 
 const CONVERSIONS: ReadonlyMap<unknown, (contenu: Contenu) => Contenu> = new Map([
-  [1, (contenu) => depuisVersion3(depuisVersion2(depuisVersion1(contenu)))],
-  [2, (contenu) => depuisVersion3(depuisVersion2(contenu))],
+  [1, depuisVersion1],
+  [2, depuisVersion2],
   [3, depuisVersion3],
+  [4, depuisVersion4],
 ]);
+
+function versionCourante(contenu: Contenu): Contenu {
+  const conversion = CONVERSIONS.get(contenu.version);
+  return conversion ? versionCourante(conversion(contenu)) : contenu;
+}
 
 export function lire(texte: string): Lecture {
   if (tropVolumineux(texte)) return { refus: TROP_VOLUMINEUX };
@@ -100,7 +111,7 @@ export function lire(texte: string): Lecture {
     return { refus: 'Contenu abîmé' };
   }
   if (!estObjet(brut) || !Number.isSafeInteger(brut.version)) return { refus: 'Format inconnu' };
-  const contenu = CONVERSIONS.get(brut.version)?.(brut) ?? brut;
+  const contenu = versionCourante(brut);
   if (contenu.version !== VERSION) return { refus: `Version ${contenu.version} inconnue, cette application lit la version ${VERSION}` };
   const refus = ecart({ version: VERSION, saisie: MODELE }, contenu, '');
   return refus === null ? { saisie: contenu.saisie as Saisie } : { refus };

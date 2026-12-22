@@ -11,18 +11,18 @@ const PRET = ['taux', 'dureePret', 'assurance', 'garantie', 'formalites'] as con
 const LOCATION = ['recuperables', 'assuranceBailleur', 'relocation', 'bail'] as const;
 
 const MENAGE_VIDE = groupe('personnes', 'age', 'revenu1', 'revenu2', 'tranche', 'epargne', 'precaution', 'budget', 'pension', 'depart', 'duree', 'mode', 'enveloppe');
-const RESIDENCE_VIDE = groupe(...LOGEMENT, 'apport', ...PRET, 'attente', 'tauxFutur', ...LOCATION);
+const LOGEMENT_A_ACQUERIR_VIDE = groupe(...LOGEMENT, 'apport', ...PRET, 'attente', 'tauxFutur', ...LOCATION);
 const SUIVANTE_VIDE = groupe(...LOGEMENT, 'age');
 const LOCATIF_VIDE = groupe('nom', 'ville', 'surface', 'prix', 'loyer', 'apport', 'regime', 'taxe', 'cfe', 'copropriete', 'entretien', ...PRET, ...LOCATION, 'terrain');
 
 export type Menage = typeof MENAGE_VIDE;
-export type Residence = typeof RESIDENCE_VIDE;
+export type LogementAAcquerir = typeof LOGEMENT_A_ACQUERIR_VIDE;
 export type Suivante = typeof SUIVANTE_VIDE;
 export type Locatif = typeof LOCATIF_VIDE;
 
 export type Saisie = {
   readonly menage: Menage;
-  readonly residence: Residence;
+  readonly logementAAcquerir: LogementAAcquerir;
   readonly suivante: Suivante;
   readonly locatifs: readonly Locatif[];
   readonly marche: MarcheSaisi;
@@ -30,7 +30,7 @@ export type Saisie = {
 
 export const LOCATIFS_MAX = 3;
 
-export const SAISIE_VIDE: Saisie = { menage: MENAGE_VIDE, residence: RESIDENCE_VIDE, suivante: SUIVANTE_VIDE, locatifs: [], marche: marcheDuProfil(PROFIL_PAR_DEFAUT) };
+export const SAISIE_VIDE: Saisie = { menage: MENAGE_VIDE, logementAAcquerir: LOGEMENT_A_ACQUERIR_VIDE, suivante: SUIVANTE_VIDE, locatifs: [], marche: marcheDuProfil(PROFIL_PAR_DEFAUT) };
 
 const estGroupe = (v: unknown): v is Readonly<Record<string, unknown>> => typeof v === 'object' && v !== null;
 

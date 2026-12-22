@@ -33,7 +33,6 @@ test('titre chaque section de la Synthèse et de la Retraite', async ({ page }) 
 });
 
 const MARCHE = [
-  [3, 'Prudent, krach en 2027'],
   [3, 'Taux saisis'],
   [3, 'Événement de marché'],
 ];
@@ -47,7 +46,7 @@ test('titre chaque section de la Saisie et de la feuille Hypothèses, avec un co
   const main = page.getByRole('main');
   for (const [nom, attendus] of [
     ['Ménage', [[2, 'Ménage']]],
-    ['Résidence', [[2, 'Logement actuel'], [2, 'Logement à la retraite']]],
+    ['Logement', [[2, 'Logement à acquérir'], [2, 'Logement à la retraite']]],
     ['Locatifs', [[2, 'Studio']]],
     ['Marché', [[2, 'Hypothèses de marché'], ...MARCHE]],
   ] as const) {
@@ -140,7 +139,7 @@ test('mène de la raison au champ à remplir, à la souris comme au clavier', as
   await onglet(page, 'Retraite').click();
   await raison(page, 'Aucun déménagement saisi').focus();
   await page.keyboard.press('Enter');
-  await expect(section(page, 'Résidence')).toBeChecked();
+  await expect(section(page, 'Logement')).toBeChecked();
   const ville = region(page, 'Logement à la retraite').getByRole('combobox', { name: 'Ville' });
   await expect(ville).toBeFocused();
   await expect(ville).toBeInViewport();
@@ -157,7 +156,7 @@ test('ouvre les paramètres avancés qui cachent le champ à remplir, une seule 
   await expect(section(page, 'Ménage')).toBeChecked();
   const depart = page.getByRole('textbox', { name: 'Départ à la retraite' });
   await expect(depart).toBeFocused();
-  await section(page, 'Résidence').check();
+  await section(page, 'Logement').check();
   await section(page, 'Ménage').check();
   await expect(depart).toBeHidden();
   await onglet(page, 'Synthèse').click();
@@ -243,7 +242,7 @@ test('signale le chiffre du bon bien locatif jusqu’à sa correction @largeurs'
 
 test('affiche sans débordement le montant de la raison la plus longue @largeurs', async ({ page }) => {
   await remplirSaisie(page);
-  await section(page, 'Résidence').check();
+  await section(page, 'Logement').check();
   const suivant = region(page, 'Logement à la retraite');
   await suivant.getByRole('textbox', { name: 'Prix d’achat', exact: true }).fill('9000000');
   const longue = /^En \d{4}, votre épargne disponible et la revente de votre logement ne couvriront pas les frais d’achat\u202f: il manquera [\d,\u202f]+(k|M)?€$/;
