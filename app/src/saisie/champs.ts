@@ -415,7 +415,7 @@ export function champsLocatif(s: Saisie, rang: number): readonly Champ[] {
     champTaxe(a, bien),
     a.nombre('cfe', 'Cotisation foncière (CFE)', '€/an', 0, 50000, {
       ...AVANCE,
-      question: q('Quelle cotisation foncière (CFE) paierait-il par an'),
+      question: q('Quelle cotisation foncière (CFE) paieriez-vous par an pour ce bien'),
       aide: ['Ses loyers dépassent les recettes pour lesquelles une valeur est proposée.', 'Seule la location meublée la doit\u202f: le régime fiscal se choisit dans la Saisie.'],
       proposition: cfeProposee(bien, loyer, recuperables),
     }),

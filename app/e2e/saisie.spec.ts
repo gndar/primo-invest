@@ -221,6 +221,25 @@ test('garde les écrans lisibles et Continuer atteignable à 320px, clavier ouve
   await expect(titre(page)).toHaveText('Synthèse');
 });
 
+test('ne masque rien derrière Continuer sur un écran de 320 sur 568px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await commencer(page);
+  const masques = () =>
+    page.getByRole('form').evaluate((form) => {
+      const bouton = form.querySelector('[type="submit"]')!.getBoundingClientRect();
+      return [...form.querySelectorAll('h2, li, input, select, button:not([type="submit"]), [role="alert"], dt, dd')].filter((e) => e.getBoundingClientRect().bottom > bouton.top + 0.5).map((e) => e.textContent);
+    });
+  for (const [i, r] of [['Deux personnes', '32'], ['3000', '2800'], ['30%'], ['60000', '15000'], ['2400'], ['Moyenne nationale', '60'], ['Oui'], ['50'], ['Moyenne nationale', '80'], ['Oui'], ['Paris', '300'], ['900'], ['2800']].entries()) {
+    await estAuRang(page, i + 1);
+    if (r.length > 1 || /^\d+$/.test(r[0]!)) {
+      await saisir(page, r);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      expect.soft(await masques(), `écran ${i + 1}`).toEqual([]);
+      await avancer(page).click();
+    } else await repondre(page, i + 1, r);
+  }
+});
+
 test('quitte le parcours ouvert sur le deuxième revenu et retrouve les résultats à une personne', async ({ page }) => {
   await remplirParcours(page, PARCOURS_SEUL);
   await ouvrirSaisie(page, 'Ménage');
@@ -314,7 +333,7 @@ test('interroge dans le parcours sur le logement à acquérir', async ({ page })
   await reprendre(page).click();
   await expect(titre(page)).toHaveText(/^Logement/);
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Dans quelle ville voulez-vous acheter\u202f?', 'Quelle surface vous faut-il\u202f?']);
-  await expect(page.getByRole('main').getByRole('listitem')).toHaveText(['Le logement à acquérir est comparé à la location du même logement.', 'La question suivante porte sur un éventuel déménagement.']);
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveText(['Le logement à acquérir est comparé à la location du même logement.', 'Un déménagement prévu plus tard se décrit à part.']);
 });
 
 const jusquAuDemenagement = async (page: Page) => {
@@ -356,6 +375,63 @@ test('décrit un déménagement prévu, qui remplit le logement à la retraite e
   await expect(logementRetraite(page).getByRole('textbox', { name: 'Surface' })).toHaveValue('80');
   await expect(logementRetraite(page).getByRole('textbox', { name: 'Âge au déménagement' })).toHaveValue('50');
   await expect(logementRetraite(page).getByRole('textbox', { name: 'Prix d’achat' })).toHaveAccessibleDescription('Valeur proposée');
+});
+
+test('garde les résultats quand on quitte le parcours entre « Oui » au déménagement et sa dernière réponse', async ({ page }) => {
+  await remplirParcours(page, PARCOURS_SEUL);
+  const resultats = await page.locator('[data-valeur]').allTextContents();
+  await reprendreDepuis(page);
+  for (let rang = 1; rang < 7; rang += 1) await continuer(page).click();
+  await saisir(page, ['Oui']);
+  await repondre(page, 8, ['50']);
+  await saisir(page, ['Nice']);
+  await quitter(page).click();
+  await section(page, 'Logement').check();
+  await expect(logementRetraite(page).locator('[data-etat]')).toHaveCount(1);
+  await onglet(page, 'Synthèse').click();
+  await expect(page.locator('[data-valeur]')).toHaveText(resultats);
+  await reprendreDepuis(page);
+  await expect(titre(page)).toHaveText('Logement, écran 7 sur 9');
+  for (const nom of ['Oui', 'Non']) await expect(page.getByRole('button', { name: nom, exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await saisir(page, ['Oui']);
+  await expect(champ(page)).toHaveValue('50');
+});
+
+const pretADemenager = async (page: Page, age: string) => {
+  await commencer(page);
+  await repondreAuxEcrans(page, [['Une personne', age], ['4000'], ['30%'], ['60000', '10000'], ['1500'], ['Nantes', '50'], ['Oui']]);
+};
+
+test('demande à 59 ans l’âge de départ et le placement avant l’âge au déménagement', async ({ page }) => {
+  await pretADemenager(page, '59');
+  await expect(question(page, /^À quel âge partirez-vous/)).toBeVisible();
+  await expect(titre(page)).toHaveText(/^Logement/);
+  await saisir(page, ['64']);
+  await continuer(page).click();
+  await saisir(page, ['PEA']);
+  await expect(page.getByRole('alert')).toHaveText('Un PEA demande au moins 5\u00a0ans entre le déménagement et la retraite');
+  await expect(question(page, /^Où placez-vous/)).toBeVisible();
+  await saisir(page, ['Assurance vie']);
+  await expect(question(page, /^À quel âge déménagerez-vous/)).toBeVisible();
+  await saisir(page, ['63']);
+  await continuer(page).click();
+  await saisir(page, ['Rennes', '60']);
+  await continuer(page).click();
+  await saisir(page, ['Non']);
+  await saisir(page, ['1800']);
+  await avancer(page).click();
+  await expect(titre(page)).toHaveText('Synthèse');
+  await expect(raisons(page).filter({ hasText: 'Aucun déménagement saisi' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Meilleur scénario pour 2032' })).toBeVisible();
+});
+
+test('refuse à 69 ans un déménagement et dit quoi répondre', async ({ page }) => {
+  await pretADemenager(page, '69');
+  await expect(question(page, /^Prévoyez-vous de changer/)).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveText(/^À 69\u00a0ans, répondez « Non »/);
+  await expect(continuer(page)).toHaveCount(0);
+  await saisir(page, ['Non']);
+  await expect(titre(page)).toHaveText(/^Locatif/);
 });
 
 test('garde d’accord la réponse du parcours et le logement à la retraite, quel que soit l’endroit modifié', async ({ page }) => {
@@ -433,6 +509,31 @@ test('garde les résultats quand on quitte le parcours entre « Oui » et la sur
   await reprendreDepuis(page);
   await expect(titre(page)).toHaveText('Locatif, écran 8 sur 9');
   for (const nom of ['Oui', 'Non']) await expect(reponse(page, nom)).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('garde le bien créé dans le parcours quand sa surface est vidée, puis demande l’accord avant de le supprimer', async ({ page }) => {
+  await jusquAuLocatif(page);
+  await repondre(page, 8, ['Oui']);
+  await saisir(page, ['Lyon', '30']);
+  await champ(page).fill('');
+  await page.getByRole('button', { name: 'Écran précédent' }).click();
+  await saisir(page, ['Non']);
+  await expect(titre(page)).toHaveText('Supprimer votre bien locatif\u202f?');
+  await quitter(page).click();
+  await section(page, 'Locatifs').check();
+  await expect(biens(page)).toHaveCount(1);
+  await expect(biens(page).getByRole('combobox', { name: 'Ville type' })).toHaveValue('Lyon');
+});
+
+test('demande la cotisation foncière d’un bien trop grand pour en proposer une', async ({ page }) => {
+  await jusquAuLocatif(page);
+  await repondre(page, 8, ['Oui']);
+  await repondre(page, 9, ['Paris', '300']);
+  await expect(question(page, /cotisation foncière/)).toBeVisible();
+  await repondre(page, 10, ['900']);
+  await saisir(page, ['2800']);
+  await avancer(page).click();
+  await expect(page.getByRole('region', { name: /^Meilleur scénario pour/ })).toBeVisible();
 });
 
 test('garde les biens de la Saisie tant que leur suppression n’est pas acceptée @largeurs', async ({ page }) => {
@@ -624,7 +725,7 @@ test('ouvre les paramètres avancés quand une réponse y manque ou y est refus�
   await expect(menage.getByRole('textbox', { name: 'Départ à la retraite' })).toHaveValue('');
   await menage.getByRole('textbox', { name: 'Départ à la retraite' }).fill('66');
   await menage.getByRole('combobox', { name: 'Placement boursier' }).selectOption('pea');
-  await expect(menage.getByRole('alert')).toHaveText(/^Au moins 5\u00a0ans après votre âge actuel avec un PEA$/);
+  await expect(menage.getByRole('alert')).toHaveText(/^Un PEA demande au moins 5\u00a0ans avant la retraite$/);
 });
 
 const retablir = (r: Locator) => r.getByRole('button', { name: 'Rétablir les valeurs proposées' });
