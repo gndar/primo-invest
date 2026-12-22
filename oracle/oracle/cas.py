@@ -1212,7 +1212,7 @@ def tous() -> dict[str, dict]:
                 ],
             },
         ),
-        "chaines/revendre-pour-monter-en-gamme.json": cas_simulation(
+        "chaines/revendre-et-racheter-plus-grand.json": cas_simulation(
             "Couple, krach des placements en 2030 : résidence principale en 2027, revente et rachat d'un T4 en 2032, ou en 2028 avec droits de mutation majorés",
             {
                 "anneeDepart": 2027,
@@ -1232,7 +1232,7 @@ def tous() -> dict[str, dict]:
                                 acheter_plus_tard(T4, annee, garantie=3000, formalites=1300, assurances=ASSURANCES_COUPLE["assurances"]),
                             ],
                         }
-                        for nom, annee in (("Revendre en 2032 pour monter en gamme", 2032), ("Revendre en 2028 pour monter en gamme", 2028))
+                        for nom, annee in (("Revendre en 2032 et racheter plus grand", 2032), ("Revendre en 2028 et racheter plus grand", 2028))
                     ],
                 ],
             },

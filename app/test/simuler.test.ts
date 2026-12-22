@@ -378,7 +378,7 @@ describe('scénarios chaînés', () => {
   const revendre = { type: 'revendre' as const, annee: 2030, bien: 'T3' };
   const racheter = { ...acheterPlusTard(2030), bien: 'T4' };
   const redevenirLocataire = { type: 'demenager' as const, annee: 2030, logement: valide.logement };
-  const scenario = (evenements: Entree['scenarios'][number]['evenements']): Entree => ({ ...cinqAns, scenarios: [{ nom: 'Monter en gamme', enveloppe: 'pea', evenements }] });
+  const scenario = (evenements: Entree['scenarios'][number]['evenements']): Entree => ({ ...cinqAns, scenarios: [{ nom: 'Racheter', enveloppe: 'pea', evenements }] });
 
   it('revend la résidence principale et rachète un bien plus cher la même année', () => {
     const [resultat] = simuler(scenario([acheter, revendre, racheter])).scenarios;

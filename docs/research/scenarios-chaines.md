@@ -173,7 +173,7 @@ Notations : `I(a)` indice des prix et `L(a)` indice des loyers de l'année `a`, 
     | Départ puis retour à la retraite, locataire avec un bien locatif | Achat et mise en location du bien, puis les deux mêmes `demenager` | `locatif/depart-et-retour-a-la-retraite` |
     | Départ puis retour à la retraite, propriétaire | `acheter`, `demenager` et `mettre-en-location`, puis `demenager` vers le bien | `demenagement/demenagement-retraite`, `demenagement/retour-a-la-retraite` |
     | Départ définitif ou logement plus grand, locataire | Un seul `demenager` | `locataire/demenagement`, `chaines/depart-definitif-retraite`, `chaines/plus-grand-retraite` |
-    | Départ définitif ou logement plus grand, revente et rachat | `acheter`, `revendre` et `acheter` la même année | `chaines/revendre-pour-monter-en-gamme`, `chaines/revendre-comptant`, `chaines/depart-definitif-retraite`, `chaines/plus-grand-retraite` |
+    | Départ définitif ou logement plus grand, revente et rachat | `acheter`, `revendre` et `acheter` la même année | `chaines/revendre-et-racheter-plus-grand`, `chaines/revendre-comptant`, `chaines/depart-definitif-retraite`, `chaines/plus-grand-retraite` |
     | Départ définitif ou logement plus grand, garder et racheter | `acheter`, `mettre-en-location` et `acheter` la même année | `chaines/garder-et-racheter`, `chaines/garder-et-racheter-infaisables`, `chaines/depart-definitif-retraite`, `chaines/plus-grand-retraite` |
 
 ## Points ouverts
@@ -181,7 +181,7 @@ Notations : `I(a)` indice des prix et `L(a)` indice des loyers de l'année `a`, 
 1. **Fin de location en foyer (B.8)** : le droit vise le bien qui a produit le déficit ; le simulateur raisonne au niveau du foyer, faute de répartir le déficit entre biens. L'écart n'existe que si un bien cesse d'être loué dans les trois ans d'une imputation pendant qu'un autre reste loué.
 2. **Reprise à l'horizon (B.9)** : une seule fois pour le foyer, pour la même raison.
 3. **Logement équivalent après un rachat** : un ménage qui a revendu puis racheté garde le bien racheté jusqu'à la fin de la retraite. Le moteur refuse un ensemble de scénarios où les autres reviennent au logement de départ (ADR 0004) ; le modèle n'est alors pas proposé. Le rachat pendant la retraite n'est pas modélisé. La recherche de l'année de revente la plus intéressante est prévue pour plus tard.
-4. **Monter en gamme sans déménagement commun** : une revente suivie d'un rachat plus grand à une date où les autres scénarios ne déménagent pas logerait mieux ce scénario (ADR 0004) ; elle n'est proposée que si le locataire déménage la même année vers un logement équivalent (B.14). C'est ce que fait le groupe « Plus-value ».
+4. **Racheter plus grand sans déménagement commun** : une revente suivie d'un rachat plus grand à une date où les autres scénarios ne déménagent pas logerait mieux ce scénario (ADR 0004) ; elle n'est proposée que si le locataire déménage la même année vers un logement équivalent (B.14). C'est ce que fait le groupe « Plus-value ».
 5. **Vente inférieure au prêt (B.3)** : tous les placements sont liquidés même quand une partie suffirait, comme pour un achat différé (`demenagement.md`, point ouvert 1). Hypothèse prudente.
 6. **Apport d'un achat locatif différé** : toute l'épargne liquidée sert d'apport, comme pour la résidence principale (`demenagement.md` B.8) ; un investisseur garderait souvent une partie placée.
 7. **Majoration après le 31/03/2028** : achats datés au 1er janvier, l'acte de 2028 est réputé majoré.
