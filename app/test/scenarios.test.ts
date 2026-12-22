@@ -11,9 +11,9 @@ describe('scénarios d’une saisie complète', () => {
     expect(resultat.scenarios.map((s) => [s.nom, s.faisable])).toEqual(GROUPES.find((g) => g.nom === groupe)!.modeles.map((m) => [m.nom, true]));
   });
 
-  it('explique chaque scénario des résultats, sous le même nom', () => {
-    const noms = GROUPES.flatMap(({ nom: groupe }) => simulerExemple(2027, 'prudent', { groupe }).resultat.scenarios.map((s) => s.nom));
-    expect(EXPLICATIONS.map((e) => e.nom).sort()).toEqual([...new Set(noms)].sort());
+  it('explique chaque scénario des résultats dans son groupe, dans le même ordre et sous le même nom', () => {
+    const resultats = GROUPES.map(({ nom: groupe }) => [groupe, simulerExemple(2027, 'prudent', { groupe, base: SAISIE_DEUX_PRETS }).resultat.scenarios.map((s) => s.nom)]);
+    expect(EXPLICATIONS.map(({ nom, scenarios }) => [nom, scenarios.map((s) => s.nom)])).toEqual(resultats);
   });
 
   it.each([55, 62, 64, 67, 70])('simule une retraite à %i ans dans chaque groupe', (ageDepart) => {

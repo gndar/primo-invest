@@ -15,6 +15,7 @@ Titres, légendes et explications partageaient la même taille et le même gris.
 | Réponse du ménage dans la Saisie | `type.input` | `textPrimary` |
 | Raison d'un signalement, refus | `type.label` | `state.bad` |
 | Texte à lire : onglet Scénarios, page de bienvenue | `type.reading` | `textPrimary`, `textSecondary` |
+| Nom d'un scénario dans l'onglet Scénarios | `type.reading`, `weight.strong` | `textPrimary` |
 | Événements lus sur le graphique | `type.meta` | `textSecondary` |
 | Légende des parts, axes | `type.meta` | `textSecondary`, `textTertiary` |
 

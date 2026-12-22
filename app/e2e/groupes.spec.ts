@@ -165,3 +165,24 @@ for (const tab of ['Synthèse', 'Retraite']) {
     expect(await contrastesInsuffisants(page, '[data-groupe]')).toEqual([]);
   });
 }
+
+test('affiche les autres groupes en suivant les indications de l’onglet Scénarios', async ({ page }) => {
+  await remplirParcours(page);
+  await onglet(page, 'Scénarios').click();
+  for (const [groupe, champ] of [[RETOUR, 'Départ prévu'], [DEFINITIF, 'Départ prévu'], [PLUS_VALUE, 'Logement plus grand prévu']] as const) {
+    await expect(page.getByRole('region', { name: groupe })).toContainText(`dans l’onglet Saisie, section Logement, répondez «\u202fOui\u202f» à «\u202f${champ}\u202f»`);
+  }
+  await onglet(page, 'Saisie').click();
+  await section(page, 'Logement').check();
+  const depart = page.getByRole('region', { name: 'Départ' });
+  await depart.getByRole('combobox', { name: 'Départ prévu' }).selectOption('Oui');
+  await depart.getByRole('textbox', { name: 'Âge au départ' }).fill('40');
+  await depart.getByRole('combobox', { name: 'Ville' }).selectOption('Rennes');
+  await depart.getByRole('textbox', { name: 'Surface' }).fill('75');
+  const plusGrand = page.getByRole('region', { name: 'Logement plus grand' });
+  await plusGrand.getByRole('combobox', { name: 'Logement plus grand prévu' }).selectOption('Oui');
+  await plusGrand.getByRole('textbox', { name: 'Âge au déménagement' }).fill('45');
+  await plusGrand.getByRole('textbox', { name: 'Surface' }).fill('90');
+  await onglet(page, 'Synthèse').click();
+  await expect(choixDuGroupe(page).getByRole('option')).toHaveText([RESTE, RETOUR, DEFINITIF, PLUS_VALUE]);
+});
