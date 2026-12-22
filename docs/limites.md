@@ -1,6 +1,6 @@
 # Limites connues
 
-Ce que le simulateur ne calcule pas, ou calcule à partir d'une estimation. État au 21 décembre 2026.
+Ce que le simulateur ne calcule pas, ou calcule à partir d'une estimation. État au 22 décembre 2026.
 
 ## Fiscalité
 
@@ -10,6 +10,8 @@ Ce que le simulateur ne calcule pas, ou calcule à partir d'une estimation. Éta
 - **Loi de finances pour 2027** : le Conseil constitutionnel ne s'est pas prononcé (affaire 2026-919 DC). L'amortissement des meublés et l'abattement sur les pensions en dépendent.
 - **Ménage de deux personnes** : supposé marié ou pacsé. Des concubins auraient chacun leur plafond d'amortissement.
 - **Gros travaux d'un meublé** : tous traités comme des réparations, ce qui donne l'impôt de revente le plus élevé (ADR 0018).
+- **Intérêts du logement gardé** : déduits des loyers dans tous les cas. La doctrine ne l'écrit que pour un départ lié à un emploi ; aucun texte lu ne traite un ménage qui reste dans la même ville (`docs/research/scenarios-chaines.md`, point ouvert 9).
+- **Plus-value d'un retraité modeste** : l'exonération sous condition de ressources n'est pas appliquée, faute de connaître le revenu fiscal de référence. L'impôt de revente est alors surestimé.
 - **Cotisation foncière des meublés** : montant fixe, même si les loyers changent de tranche. Exonérations locales ignorées (ADR 0021).
 
 ## Valeurs proposées
@@ -25,6 +27,10 @@ Elles aident à démarrer. Un chiffre propre au logement les remplace toujours.
 
 - **Retour dans le logement de départ à la retraite** : non saisissable, prévu pour plus tard.
 - **Résidence principale puis locatif** : location nue seulement, l'achat différé d'un meublé n'est pas pris en charge (ADR 0019).
+
+- **Garder son logement en location et en acheter un autre** : calculé, mais aucun scénario ne le propose encore, prévu pour plus tard.
+- **Loyers dans le taux d'endettement** : retenus à 70%. C'est une pratique bancaire, qu'aucun texte ne fixe. Le loyer d'un logement gardé compte dès l'année de sa mise en location ; une banque plus stricte refuserait certains achats acceptés ici.
+- **Contrat du prêt d'un logement gardé** : une clause peut interdire ou limiter la mise en location. Elle n'est pas vérifiée : le prêt continue sans changement.
 
 ## Appareil et partage
 

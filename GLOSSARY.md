@@ -122,6 +122,10 @@ _À éviter_ : foyer, utilisateur, emprunteur
 Le bien que le ménage achète pour l'habiter, même s'il le met en location plus tard ; au premier achat, c'est le logement à acquérir.
 _À éviter_ : RP dans l'interface, logement
 
+**Logement gardé** :
+La résidence principale que le ménage met en location l'année où il en achète une autre pour l'habiter. Le logement gardé est imposé comme un bien loué, revente comprise ; le second logement devient la résidence occupée.
+_À éviter_ : bien locatif, ancienne résidence
+
 **Bien locatif** :
 Un bien acheté pour être loué dès l'achat, nommé par l'utilisateur ; trois au plus.
 _À éviter_ : investissement, ville

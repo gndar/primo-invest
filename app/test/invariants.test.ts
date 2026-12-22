@@ -195,3 +195,77 @@ describe('invariants d’une revente suivie d’une location', () => {
     expect(produitsNegatifs).toBeGreaterThan(20);
   });
 });
+
+const garderEtRacheter = fc
+  .record({
+    prix: fc.integer({ min: 80_000, max: 400_000 }),
+    prixDuSecond: fc.integer({ min: 80_000, max: 500_000 }),
+    partApport: fc.integer({ min: 15, max: 60 }),
+    epargneRestante: fc.integer({ min: 20_000, max: 150_000 }),
+    revenus: fc.integer({ min: 3_000, max: 12_000 }),
+    inflation: taux(0, 400),
+    hausseLoyers: taux(0, 400),
+    dureeMois: fc.constantFrom(36, 240, 300),
+    rang: fc.integer({ min: 1, max: 5 }),
+    loyers: fc.tuple(fc.integer({ min: 0, max: 1_000 }), fc.integer({ min: 1_001, max: 2_500 })),
+  })
+  .map(({ prix, prixDuSecond, partApport, epargneRestante, revenus, inflation, hausseLoyers, dureeMois, rang, loyers }) => {
+    const anneeDepart = 2027;
+    const annee = anneeDepart + rang;
+    const bien = { nom: 'T3', prix, taxeFonciere: 1_000, copropriete: 1_200, entretien: 800, assuranceHabitation: 250, fraisRevente: 0.05, grosTravaux: 0 };
+    const pret = { type: 'acheter' as const, fraisGarantie: 2_000, fraisFormalites: 0, tauxAnnuel: 0.034, dureeMois: 240, assurances: [{ taux: 0.003, quotite: 1 }] };
+    const apport = (prix * partApport) / 100;
+    const scenario = (loyerMensuel: number): Entree => ({
+      anneeDepart,
+      menage: { personnes: 1, trancheMarginale: 0.3, budgetMensuel: 6_000, epargne: apport + epargneRestante, epargnePrecaution: 0, revenusMensuels: [revenus] },
+      logement: { loyerMensuel: 900, chargesMensuelles: 80 },
+      biens: [bien, { ...bien, nom: 'T4', prix: prixDuSecond }],
+      hypotheses: Array.from({ length: 6 }, () => ({ rendementPlacements: 0, inflation, hausseLoyers, tauxLivret: 0, haussePrixImmobilier: 0 })),
+      baremes: BAREMES,
+      scenarios: [
+        {
+          nom: 'Garder et racheter',
+          enveloppe: 'compte-titres',
+          evenements: [
+            { ...pret, annee: anneeDepart, bien: 'T3', apport, dureeMois },
+            { type: 'mettre-en-location', annee, bien: 'T3', loyerMensuel, chargesRecuperables: 600, vacance: 0.04, gestion: 0.07, assuranceProprietaire: 150, rotation: { annees: 3, frais: 600 } },
+            { ...pret, annee, bien: 'T4' },
+          ],
+        },
+      ],
+    });
+    const revenusRetenus = (loyerMensuel: number) => revenus * (1 + inflation) ** rang + 0.7 * loyerMensuel * (1 + hausseLoyers) ** rang;
+    return { annee, premierPretEnCours: 12 * rang < dureeMois, essais: loyers.map((loyer) => ({ entree: scenario(loyer), revenusRetenus: revenusRetenus(loyer) })) };
+  });
+
+describe('invariants d’un logement gardé en location suivi de l’achat d’un autre', () => {
+  it('le second achat compte les deux prêts sur les revenus et 70% du loyer, et n’est écarté qu’au-delà de 35%', async () => {
+    let faisables = 0;
+    let ecartes = 0;
+    await fc.assert(
+      fc.property(garderEtRacheter, ({ annee, premierPretEnCours, essais }) => {
+        const charges = essais.flatMap(({ entree, revenusRetenus }) => {
+          const s = simuler(entree).scenarios[0]!;
+          if (!s.faisable) {
+            if (s.raison.code !== 'taux-endettement-hcsf' || s.raison.annee !== annee || s.raison.tauxEndettement === 'aucun-revenu') return [];
+            ecartes++;
+            expect(s.raison.bien).toBe('T4');
+            expect(s.raison.tauxEndettement).toBeGreaterThan(0.35);
+            return [s.raison.tauxEndettement * revenusRetenus];
+          }
+          const [premier, second] = s.faits.biens.map((b) => b.achat);
+          if (second!.emprunt === 0) return [];
+          faisables++;
+          expect(second!.tauxEndettement).toBeLessThanOrEqual(0.35);
+          const mensuel = (a: typeof premier) => a!.mensualite + a!.assuranceMensuelle;
+          expect(second!.tauxEndettement * revenusRetenus).toBeCloseTo((premierPretEnCours ? mensuel(premier) : 0) + mensuel(second), 6);
+          return [second!.tauxEndettement * revenusRetenus];
+        });
+        for (const c of charges) expect(c).toBeCloseTo(charges[0]!, 6);
+      }),
+      { numRuns: 500 },
+    );
+    expect(faisables).toBeGreaterThan(50);
+    expect(ecartes).toBeGreaterThan(50);
+  });
+});
