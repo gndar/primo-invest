@@ -224,7 +224,7 @@ test('garde les écrans lisibles et Continuer atteignable à 320px, clavier ouve
 test('quitte le parcours ouvert sur le deuxième revenu et retrouve les résultats à une personne', async ({ page }) => {
   await remplirParcours(page, PARCOURS_SEUL);
   await ouvrirSaisie(page, 'Ménage');
-  const personnes = region(page, 'Ménage').getByRole('combobox', { name: 'Personnes' });
+  const personnes = region(page, 'Ménage').getByRole('combobox', { name: 'Acheteurs' });
   await personnes.selectOption('Deux personnes');
   await onglet(page, 'Synthèse').click();
   await expect(page.getByText('Il manque\u202f: Second revenu avant impôt.')).toBeVisible();
@@ -264,7 +264,7 @@ for (const [etat, valeur, conservee] of [['vide', '', ''], ['refusée', '5', '5'
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Saisie');
     const menage = region(page, 'Ménage');
-    await expect(menage.getByRole('combobox', { name: 'Personnes' })).toHaveValue('1');
+    await expect(menage.getByRole('combobox', { name: 'Acheteurs' })).toHaveValue('1');
     await expect(menage.getByRole('textbox', { name: 'Âge', exact: true })).toHaveValue(conservee);
     await onglet(page, 'Synthèse').click();
     await expect(page.locator('[data-valeur]')).toHaveCount(0);
