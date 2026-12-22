@@ -1,7 +1,7 @@
 import { REGIMES_MEUBLES, type RegimeFiscal } from '../moteur/simuler';
 import type { IdChamp } from './champs';
 import type { IdMarche } from './champsMarche';
-import type { Locatif, LogementAAcquerir, Saisie, Suivante } from './saisie';
+import { biensLocatifs, type Locatif, type LogementAAcquerir, type Saisie, type Suivante } from './saisie';
 
 export const REGIME_AUTOMATIQUE = 'automatique';
 
@@ -13,7 +13,7 @@ export const demenage = (s: Saisie) => s.suivante.demenagement === OUI;
 export const aDeux = (s: Saisie) => s.menage.personnes === '2';
 
 export function peutEtreMeuble(s: Saisie, rang: number): boolean {
-  const locatif = s.locatifs[rang];
+  const locatif = s.locatifs?.[rang];
   if (locatif === undefined) return false;
   const { regime } = locatif;
   return regime === null || regime === REGIME_AUTOMATIQUE || REGIMES_MEUBLES.includes(regime as RegimeFiscal);
@@ -21,8 +21,8 @@ export function peutEtreMeuble(s: Saisie, rang: number): boolean {
 
 type Condition = (s: Saisie) => boolean;
 
-const metEnLocation: Condition = (s) => demenage(s) || s.locatifs.length > 0;
-const loueMeuble: Condition = (s) => s.locatifs.some((_, rang) => peutEtreMeuble(s, rang));
+const metEnLocation: Condition = (s) => demenage(s) || biensLocatifs(s).length > 0;
+const loueMeuble: Condition = (s) => biensLocatifs(s).some((_, rang) => peutEtreMeuble(s, rang));
 
 const surCondition = <I extends string>(condition: Condition, ...ids: readonly I[]) => ids.map((id) => [id, condition] as const);
 

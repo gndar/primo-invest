@@ -8,7 +8,7 @@ import { champsDe } from '../src/saisie/champs';
 import { marcheAffiche } from '../src/saisie/champsMarche';
 import { lireNombre } from '../src/saisie/controle';
 import { changerProfil, marcheDuProfil, profilRespecte, retablirMarche } from '../src/saisie/marche';
-import { ajouterLocatif, SAISIE_VIDE, type Saisie, type Valeur } from '../src/saisie/saisie';
+import { ajouterLocatif, LOCATIF_VIDE, SAISIE_VIDE, type Saisie, type Valeur } from '../src/saisie/saisie';
 import { calculer } from '../src/saisie/simulation';
 import { avecTaux, SAISIE_COMPLETE, SAISIE_ESSENTIELLE } from './exemples';
 
@@ -33,7 +33,7 @@ const saisies: fc.Arbitrary<Saisie> = fc.record({
   menage: groupe(SAISIE_VIDE.menage, valeur),
   logementAAcquerir: groupe(SAISIE_VIDE.logementAAcquerir, valeur),
   suivante: groupe(SAISIE_VIDE.suivante, valeur),
-  locatifs: fc.array(groupe(ajouterLocatif(SAISIE_VIDE).locatifs[0]!, valeur), { maxLength: 3 }),
+  locatifs: fc.option(fc.array(groupe(LOCATIF_VIDE, valeur), { maxLength: 3 })),
   marche: fc.tuple(fc.constantFrom(...PROFILS), groupe(avancees, valeur), groupe(valeurs, valeur), fc.array(evenementMarche, { maxLength: 2 })).map(([profil, a, v, evenementsMarche]) => ({ profil, ...a, valeurs: v, evenementsMarche })),
 });
 
@@ -151,7 +151,7 @@ describe('refus d’un lien', () => {
   });
 });
 
-const avecResidence = ({ logementAAcquerir, suivante, ...saisie }: Saisie): Brut => ({ ...saisie, suivante: Object.fromEntries(Object.entries(suivante).filter(([cle]) => cle !== 'demenagement')), residence: logementAAcquerir });
+const avecResidence = ({ logementAAcquerir, suivante, locatifs, ...saisie }: Saisie): Brut => ({ ...saisie, locatifs: locatifs ?? [], suivante: Object.fromEntries(Object.entries(suivante).filter(([cle]) => cle !== 'demenagement')), residence: logementAAcquerir });
 
 const MARCHE_SANS_PROFIL = Object.fromEntries(Object.entries(SAISIE_COMPLETE.marche).filter(([cle]) => cle !== 'profil'));
 
@@ -254,7 +254,7 @@ describe('format', () => {
     ['la même ville et la même surface', {}, { ville: 'Moyenne nationale', surface: 60, prix: 300000 }, null],
     ['ni ville ni surface', {}, { age: 40, prix: 300000 }, null],
   ])('déduit la réponse sur le déménagement d’une version 4 avec %s, sans changer ses valeurs', async (_, logement, suivante, demenagement) => {
-    const saisie: Saisie = { ...SAISIE_ESSENTIELLE, logementAAcquerir: { ...SAISIE_ESSENTIELLE.logementAAcquerir, ...logement }, suivante: { ...SAISIE_VIDE.suivante, ...suivante, demenagement } };
+    const saisie: Saisie = { ...SAISIE_ESSENTIELLE, locatifs: null, logementAAcquerir: { ...SAISIE_ESSENTIELLE.logementAAcquerir, ...logement }, suivante: { ...SAISIE_VIDE.suivante, ...suivante, demenagement } };
     expect(await lireLien(fragment({ version: 4, saisie: avecResidence(saisie) }))).toEqual({ saisie });
   });
 
@@ -265,6 +265,23 @@ describe('format', () => {
   it('refuse un contenu de version 4 qui porte déjà une réponse sur le déménagement', async () => {
     const saisie = { ...avecResidence(SAISIE_COMPLETE), suivante: SAISIE_COMPLETE.suivante };
     expect(refusDe(await lireLien(fragment({ version: 4, saisie })))).toBe('Valeur inattendue\u202f: saisie.suivante.demenagement');
+  });
+
+  it('ne prête aucune réponse sur les biens locatifs à une version 4 qui n’en a pas', async () => {
+    const contenu = { version: 4, saisie: { ...avecResidence(SAISIE_COMPLETE), locatifs: [] } };
+    expect(await lireLien(fragment(contenu))).toEqual({ saisie: { ...SAISIE_COMPLETE, locatifs: null } });
+  });
+
+  it('refuse un contenu de version 4 sans liste de biens', async () => {
+    const saisie = { ...avecResidence(SAISIE_COMPLETE), locatifs: null };
+    expect(refusDe(await lireLien(fragment({ version: 4, saisie })))).toBe('Valeur inattendue\u202f: saisie.locatifs');
+  });
+
+  it.each([['pas encore répondu', null], ['« Non »', []]])('distingue %s dans un lien et sur l’appareil', async (_, locatifs) => {
+    const s: Saisie = { ...SAISIE_ESSENTIELLE, locatifs };
+    const { ouvrir } = appareil();
+    ouvrir().enregistrer(s);
+    for (const source of [await lireLien(await fragmentDe(s)), ouvrir().lire()]) expect(source).toEqual({ saisie: s });
   });
 
   it('refuse un contenu de version 5 qui porte encore une résidence', async () => {

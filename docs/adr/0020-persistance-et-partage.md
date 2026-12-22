@@ -22,6 +22,8 @@ La version 5 renomme `residence` en `logementAAcquerir`, le terme du glossaire p
 
 Elle ajoute aussi la réponse à « Déménagement prévu ». Pour les versions précédentes, elle est déduite des valeurs : « Oui » si une ville ou une surface saisie pour la retraite diffère de celle du logement à acquérir, sinon `null`. « Non » n'est jamais déduit : la question n'avait pas été posée, le parcours la posera, et le calcul reste sans déménagement. Aucune autre valeur ne change. Un contenu d'une version précédente qui porte déjà cette réponse est refusé.
 
+Elle distingue enfin « pas encore répondu » de « Non » pour les biens locatifs : `locatifs` accepte `null`. Une liste vide d'une version précédente devient `null`, jamais « Non », car la question n'avait pas été posée. Une liste qui contient des biens est gardée telle quelle et vaut « Oui ». Un contenu d'une version précédente dont la liste vaut déjà `null` est refusé.
+
 Chaque conversion mène à la version suivante et `lire` les enchaîne : une nouvelle version n'en ajoute qu'une.
 
 ## Options écartées

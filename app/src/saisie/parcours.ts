@@ -1,5 +1,6 @@
-import { champsDe, type Champ, type IdChamp } from './champs';
-import type { Saisie } from './saisie';
+import { champsDe, LOCATIF_PREVU, type Champ, type IdChamp } from './champs';
+import { refus } from './controle';
+import { biensLocatifs, type Locatif, type Saisie } from './saisie';
 
 type EcranPrevu = { readonly questions: readonly [IdChamp] | readonly [IdChamp, IdChamp]; readonly derives?: readonly IdChamp[] };
 type EtapePrevue = { readonly nom: string; readonly ecrans: readonly EcranPrevu[] };
@@ -26,6 +27,10 @@ const ETAPES: readonly EtapePrevue[] = [
     ],
   },
   {
+    nom: 'Locatif',
+    ecrans: [{ questions: ['locatifs.prevu'] }, { questions: ['locatifs.0.ville', 'locatifs.0.surface'], derives: ['locatifs.0.prix', 'locatifs.0.loyer', 'locatifs.0.taxe'] }],
+  },
+  {
     nom: 'Retraite',
     ecrans: [{ questions: ['menage.pension'] }, { questions: ['menage.depart'] }, { questions: ['menage.enveloppe'] }],
   },
@@ -38,7 +43,7 @@ export type Ecran = { readonly position: number; readonly etape: string; readonl
 const estPosee = (s: Saisie, c: Champ) => c.essentiel || c.proposition(c.ecrire(s, null)) === null;
 
 export function ecrans(s: Saisie): readonly Ecran[] {
-  const champs = new Map(champsDe(s).map((c) => [c.id, c]));
+  const champs = new Map([...champsDe(s), LOCATIF_PREVU].map((c) => [c.id, c]));
   const lire = (ids: readonly IdChamp[]) => ids.flatMap((id) => champs.get(id) ?? []);
   return PREVUS.map(({ position, etape, questions: posees, derives = [] }) => ({
     position,
@@ -70,3 +75,27 @@ export function etatDuParcours(s: Saisie, position: number): Etat {
 }
 
 export const ecranSuivant = (s: Saisie, position: number): Ecran | null => ecrans(s).find((e) => e.position > position) ?? null;
+
+export type Reponses = { readonly conservee: Saisie; readonly commence: Locatif | null };
+
+export function saisieDuParcours({ conservee, commence }: Reponses): Saisie {
+  return commence === null || biensLocatifs(conservee).length > 0 ? conservee : { ...conservee, locatifs: [commence] };
+}
+
+const estDecrit = (s: Saisie) =>
+  questions(s)
+    .filter((c) => c.id === 'locatifs.0.ville' || c.id === 'locatifs.0.surface')
+    .every((c) => {
+      const v = c.valeur(s);
+      return v !== null && refus(c, v) === null;
+    });
+
+export function repondre({ conservee, commence }: Reponses, s: Saisie): Reponses {
+  const enregistres = biensLocatifs(conservee);
+  const [bien = null] = biensLocatifs(s);
+  const creeIci = enregistres.length === 0 || (enregistres.length === 1 && enregistres[0] === commence);
+  if (bien === null || !creeIci) return { conservee: s, commence: null };
+  return { conservee: estDecrit(s) ? s : { ...s, locatifs: null }, commence: bien };
+}
+
+export const retireDesBiens = (avant: Saisie, apres: Saisie): boolean => biensLocatifs(avant).length > 0 && biensLocatifs(apres).length === 0;

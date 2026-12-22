@@ -5,8 +5,8 @@ import { CHAMPS_MARCHE, portee } from '../src/saisie/champsMarche';
 import { lireNombre } from '../src/saisie/controle';
 import { champsDe, champsLocatif, champsLogementAAcquerir, champsSuivante, valeurEffective } from '../src/saisie/champs';
 import { marcheDuProfil } from '../src/saisie/marche';
-import { ecrans, ecranSuivant, etatDuParcours, premierIncomplet, questions } from '../src/saisie/parcours';
-import { ajouterLocatif, estVide, retirerLocatif, SAISIE_VIDE, type Menage, type Saisie, type Valeur } from '../src/saisie/saisie';
+import { ecrans, ecranSuivant, etatDuParcours, premierIncomplet, questions, repondre, retireDesBiens, saisieDuParcours, type Reponses } from '../src/saisie/parcours';
+import { ajouterLocatif, biensLocatifs, estVide, retirerLocatif, SAISIE_VIDE, type Menage, type Saisie, type Valeur } from '../src/saisie/saisie';
 import { calculer, type Simulation } from '../src/saisie/simulation';
 import { regimesAppliques } from '../src/saisie/regimes';
 import { limitesRetraite, verifier } from '../src/saisie/verifier';
@@ -25,17 +25,17 @@ const simulation = (s: Saisie): Simulation => {
 const proposee = (s: Saisie, id: string) => champsDe(s).find((c) => c.id === id)?.proposition(s);
 
 describe('saisie vide', () => {
-  const SANS_REPONSE = 'suivante.demenagement';
+  const SANS_REPONSE: readonly string[] = ['suivante.demenagement', 'locatifs.prevu'];
 
-  it('ne propose aucune valeur que le parcours demande, sauf de ne pas déménager', () => {
-    for (const c of questions(SAISIE_VIDE)) expect(valeurEffective(SAISIE_VIDE, c), c.id).toBe(c.id === SANS_REPONSE ? 'non' : null);
+  it('ne propose aucune valeur que le parcours demande, sauf de ne pas déménager ni louer', () => {
+    for (const c of questions(SAISIE_VIDE)) expect(valeurEffective(SAISIE_VIDE, c), c.id).toBe(SANS_REPONSE.includes(c.id) ? 'non' : null);
   });
 
   it('signale chaque réponse manquante et ne donne aucun résultat', () => {
     const c = calculer(SAISIE_VIDE, ANNEE);
     if (!('erreurs' in c)) throw new Error('résultat inattendu');
     expect(c.erreurs.every((e) => e.manquant)).toBe(true);
-    expect(c.erreurs.map((e) => e.id).sort()).toEqual(questions(SAISIE_VIDE).map((q) => q.id).filter((id) => id !== SANS_REPONSE).sort());
+    expect(c.erreurs.map((e) => e.id).sort()).toEqual(questions(SAISIE_VIDE).map((q) => q.id).filter((id) => !SANS_REPONSE.includes(id)).sort());
   });
 });
 
@@ -51,16 +51,19 @@ describe('étapes du parcours guidé', () => {
       ['Budget', 'menage.budget'],
       ['Logement', 'logementAAcquerir.ville', 'logementAAcquerir.surface'],
       ['Logement', 'suivante.demenagement'],
+      ['Locatif', 'locatifs.prevu'],
       ['Retraite', 'menage.pension'],
     ]);
   });
 
-  it('ajoute deux écrans quand un déménagement est prévu', () => {
+  it('ajoute deux écrans pour un déménagement prévu et un pour un bien locatif', () => {
     expect(plan(SAISIE_COMPLETE).slice(5)).toEqual([
       ['Logement', 'logementAAcquerir.ville', 'logementAAcquerir.surface'],
       ['Logement', 'suivante.demenagement'],
       ['Logement', 'suivante.age'],
       ['Logement', 'suivante.ville', 'suivante.surface'],
+      ['Locatif', 'locatifs.prevu'],
+      ['Locatif', 'locatifs.0.ville', 'locatifs.0.surface'],
       ['Retraite', 'menage.pension'],
     ]);
   });
@@ -68,11 +71,11 @@ describe('étapes du parcours guidé', () => {
   it('ne demande qu’un revenu à une personne seule, sans changer le nombre d’écrans', () => {
     const seul = plan(menage({ personnes: '1' }));
     expect(seul[1]).toEqual(['Vous', 'menage.revenu1']);
-    expect(seul).toHaveLength(8);
+    expect(seul).toHaveLength(9);
   });
 
   it('ajoute à l’étape Retraite l’âge de départ, puis le placement, quand ils sont demandés', () => {
-    expect(plan(menage({ age: 60, depart: 64 })).slice(7)).toEqual([
+    expect(plan(menage({ age: 60, depart: 64 })).slice(8)).toEqual([
       ['Retraite', 'menage.pension'],
       ['Retraite', 'menage.depart'],
       ['Retraite', 'menage.enveloppe'],
@@ -83,6 +86,8 @@ describe('étapes du parcours guidé', () => {
     ['une saisie vide', SAISIE_VIDE, 'menage.personnes'],
     ['une saisie complète', SAISIE_ESSENTIELLE, 'menage.personnes'],
     ['une saisie complète sans réponse sur le déménagement', { ...SAISIE_ESSENTIELLE, suivante: SAISIE_VIDE.suivante }, 'suivante.demenagement'],
+    ['une saisie complète sans réponse sur les biens locatifs', { ...SAISIE_ESSENTIELLE, locatifs: null }, 'locatifs.prevu'],
+    ['une saisie complète dont le seul bien locatif est retiré', retirerLocatif(ajouterLocatif(SAISIE_ESSENTIELLE), 0), 'locatifs.prevu'],
     ['un second revenu manquant', menage({ revenu2: null }), 'menage.revenu1'],
     ['une surface manquante', { ...SAISIE_ESSENTIELLE, logementAAcquerir: { ...SAISIE_ESSENTIELLE.logementAAcquerir, surface: null } }, 'logementAAcquerir.ville'],
   ])('s’ouvre au bon écran avec %s', (_, s, id) => {
@@ -92,11 +97,11 @@ describe('étapes du parcours guidé', () => {
   it('garde sa place quand des écrans apparaissent ou disparaissent', () => {
     const agee = menage({ age: 60, depart: 64 });
     const placement = ecrans(agee).at(-1)!.position;
-    expect(etatDuParcours(agee, placement)).toMatchObject({ rang: 10, total: 10 });
+    expect(etatDuParcours(agee, placement)).toMatchObject({ rang: 11, total: 11 });
     const repondu = menage({ age: 60, depart: 64, enveloppe: 'compte-titres' });
-    expect(etatDuParcours(repondu, placement)).toMatchObject({ rang: 9, total: 9, precedent: { etape: 'Retraite' } });
+    expect(etatDuParcours(repondu, placement)).toMatchObject({ rang: 10, total: 10, precedent: { etape: 'Retraite' } });
     expect(etatDuParcours(repondu, placement).precedent?.questions.map((c) => c.id)).toEqual(['menage.pension']);
-    expect(etatDuParcours(SAISIE_ESSENTIELLE, placement)).toMatchObject({ rang: 8, total: 8, ecran: { etape: 'Retraite' } });
+    expect(etatDuParcours(SAISIE_ESSENTIELLE, placement)).toMatchObject({ rang: 9, total: 9, ecran: { etape: 'Retraite' } });
   });
 
   it('pose toujours la question de l’âge de départ pendant qu’il est tapé', () => {
@@ -107,6 +112,72 @@ describe('étapes du parcours guidé', () => {
     const pension = ecrans(SAISIE_ESSENTIELLE).at(-1)!.position;
     expect(ecranSuivant(SAISIE_ESSENTIELLE, pension)).toBeNull();
     expect(ecranSuivant(menage({ age: 60 }), pension)?.questions.map((c) => c.id)).toEqual(['menage.depart']);
+  });
+});
+
+describe('bien locatif du parcours guidé', () => {
+  const SANS_LOCATIF: Saisie = { ...SAISIE_ESSENTIELLE, locatifs: null };
+  const ouvrir = (conservee: Saisie): Reponses => ({ conservee, commence: null });
+  const lue = (s: Saisie, id: string) => questions(s).find((c) => c.id === id)?.valeur(s);
+  const taper = (r: Reponses, id: string, v: Valeur) => {
+    const s = saisieDuParcours(r);
+    return repondre(r, questions(s).find((c) => c.id === id)!.ecrire(s, v));
+  };
+  const oui = taper(ouvrir(SANS_LOCATIF), 'locatifs.prevu', 'oui');
+  const cree = taper(taper(oui, 'locatifs.0.ville', 'Lyon'), 'locatifs.0.surface', 30);
+
+  it('distingue « Non » d’une question sans réponse, avec les mêmes résultats', () => {
+    const non = taper(ouvrir(SANS_LOCATIF), 'locatifs.prevu', 'non').conservee;
+    expect([lue(SANS_LOCATIF, 'locatifs.prevu'), lue(non, 'locatifs.prevu')]).toEqual([null, 'non']);
+    expect(simulation(non)).toEqual(simulation(SANS_LOCATIF));
+  });
+
+  it('garde les résultats entre « Oui » et une surface acceptée', () => {
+    const ville = taper(oui, 'locatifs.0.ville', 'Lyon');
+    const surfaceRefusee = taper(ville, 'locatifs.0.surface', 5);
+    for (const r of [oui, ville, surfaceRefusee]) expect(r.conservee).toEqual(SANS_LOCATIF);
+    expect(lue(saisieDuParcours(oui), 'locatifs.prevu')).toBe('oui');
+    expect(lue(saisieDuParcours(surfaceRefusee), 'locatifs.0.surface')).toBe(5);
+  });
+
+  it('crée le premier bien avec la ville et la surface', () => {
+    expect(cree.conservee).toEqual(ajouterLocatif(SANS_LOCATIF, { ville: 'Lyon', surface: 30 }));
+    expect(simulation(cree.conservee).nonProposes.map((n) => n.raison)).not.toContain('sans-bien-locatif');
+  });
+
+  it('retire de la saisie le bien qu’il vient de créer pendant que sa surface est retapée', () => {
+    const videe = taper(cree, 'locatifs.0.surface', null);
+    expect(videe.conservee).toEqual(SANS_LOCATIF);
+    expect(taper(videe, 'locatifs.0.surface', 40).conservee).toEqual(ajouterLocatif(SANS_LOCATIF, { ville: 'Lyon', surface: 40 }));
+  });
+
+  it('oublie le bien commencé quand la réponse redevient « Non »', () => {
+    expect(taper(oui, 'locatifs.prevu', 'non')).toEqual({ conservee: { ...SANS_LOCATIF, locatifs: [] }, commence: null });
+  });
+
+  it('retire « Non » dès que la réponse devient « Oui »', () => {
+    expect(taper(ouvrir(SAISIE_ESSENTIELLE), 'locatifs.prevu', 'oui').conservee).toEqual(SANS_LOCATIF);
+  });
+
+  it('montre « Oui » et le premier bien d’une saisie qui en a deux, sans toucher à l’autre', () => {
+    const deux = ajouterLocatif(SAISIE_COMPLETE, { nom: 'Garage', ville: 'Lyon', surface: 12 });
+    expect(['locatifs.prevu', 'locatifs.0.ville', 'locatifs.0.surface'].map((id) => lue(deux, id))).toEqual(['oui', 'Moyenne nationale', 25]);
+    expect(taper(ouvrir(deux), 'locatifs.prevu', 'oui').conservee).toEqual(deux);
+    expect(taper(ouvrir(deux), 'locatifs.0.surface', null).conservee).toEqual(ecrire(deux, 'locatifs.0.surface', null));
+  });
+
+  it('ne garde pas un bien commencé quand une autre fenêtre en a enregistré un', () => {
+    const ailleurs: Reponses = { ...oui, conservee: SAISIE_COMPLETE };
+    expect(saisieDuParcours(ailleurs)).toBe(SAISIE_COMPLETE);
+    expect(taper(ailleurs, 'locatifs.0.surface', null).conservee).toEqual(ecrire(SAISIE_COMPLETE, 'locatifs.0.surface', null));
+  });
+
+  it('signale le retrait de biens enregistrés, pas celui d’un bien commencé', () => {
+    const non = (r: Reponses) => {
+      const s = saisieDuParcours(r);
+      return retireDesBiens(r.conservee, questions(s).find((c) => c.id === 'locatifs.prevu')!.ecrire(s, 'non'));
+    };
+    expect([ouvrir(SAISIE_COMPLETE), cree, oui, ouvrir(SAISIE_ESSENTIELLE)].map(non)).toEqual([true, true, false, false]);
   });
 });
 
@@ -329,18 +400,18 @@ describe('résidence principale', () => {
 });
 
 describe('biens locatifs', () => {
-  const deux = ajouterLocatif(SAISIE_COMPLETE, { ...SAISIE_COMPLETE.locatifs[0], nom: 'Deux-pièces' });
+  const deux = ajouterLocatif(SAISIE_COMPLETE, { ...biensLocatifs(SAISIE_COMPLETE)[0], nom: 'Deux-pièces' });
 
   it('compare un scénario par bien nommé', () => {
     expect(simulation(deux).entree.scenarios.map((s) => s.nom)).toEqual(expect.arrayContaining(['Locataire + Studio', 'Locataire + Deux-pièces']));
   });
 
   it('accepte trois biens au plus', () => {
-    const trois = ajouterLocatif(deux, { ...SAISIE_COMPLETE.locatifs[0], nom: 'Trois-pièces' });
+    const trois = ajouterLocatif(deux, { ...biensLocatifs(SAISIE_COMPLETE)[0], nom: 'Trois-pièces' });
     expect(refus(trois)).toEqual([]);
     expect(() => ajouterLocatif(trois)).toThrow(/3 biens locatifs au plus/);
-    expect(refus({ ...trois, locatifs: [...trois.locatifs, { ...trois.locatifs[0]!, nom: 'Quatrième' }] })).toEqual([['locatifs', '3 biens locatifs au plus']]);
-    expect(retirerLocatif(trois, 1).locatifs.map((l) => l.nom)).toEqual(['Studio', 'Trois-pièces']);
+    expect(refus({ ...trois, locatifs: [...biensLocatifs(trois), { ...biensLocatifs(trois)[0]!, nom: 'Quatrième' }] })).toEqual([['locatifs', '3 biens locatifs au plus']]);
+    expect(retirerLocatif(trois, 1).locatifs?.map((l) => l.nom)).toEqual(['Studio', 'Trois-pièces']);
   });
 
   it.each(['Studio', 'Résidence principale'])('refuse un second bien nommé « %s »', (nom) => {
@@ -556,7 +627,7 @@ describe('modèle de la saisie', () => {
 
   it('ne laisse le moteur refuser aucune saisie vérifiée', { timeout: 120000 }, async () => {
     const nombre = (min: number, max: number, entier: boolean) => (entier ? fc.integer({ min, max }) : fc.integer({ min: Math.ceil(min * 100), max: Math.floor(max * 100) }).map((v) => v / 100));
-    const modeles = [SAISIE_ESSENTIELLE, SAISIE_COMPLETE, ajouterLocatif(SAISIE_COMPLETE, { ...SAISIE_COMPLETE.locatifs[0], nom: 'Deux-pièces', apport: null })];
+    const modeles = [SAISIE_ESSENTIELLE, SAISIE_COMPLETE, ajouterLocatif(SAISIE_COMPLETE, { ...biensLocatifs(SAISIE_COMPLETE)[0], nom: 'Deux-pièces', apport: null })];
     const saisies = fc.constantFrom(...modeles).chain((s) =>
       fc.subarray([...champsDe(s)], { maxLength: 6 }).chain((choisis) =>
         fc

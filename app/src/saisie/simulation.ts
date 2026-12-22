@@ -5,7 +5,7 @@ import { aDeux, demenage, peutEtreMeuble, REGIME_AUTOMATIQUE } from './effet';
 import { proposer, type Financement, type LocatifSaisi, type Location, type NonPropose, type SaisieModeles } from './modeles';
 import { DUREE_MOBILIER } from './references';
 import { regimesAppliques } from './regimes';
-import type { Saisie, Valeur } from './saisie';
+import { biensLocatifs, type Saisie, type Valeur } from './saisie';
 import { NOM_RESIDENCE, NOM_SUIVANTE, fenetreDe, verifier, type Erreur } from './verifier';
 
 type Habite = 'logementAAcquerir' | 'suivante';
@@ -98,13 +98,13 @@ function simulerSaisie(s: Saisie, anneeDepart: number): Simulation {
     biens: [
       bien('logementAAcquerir', NOM_RESIDENCE),
       ...(part ? [bien('suivante', NOM_SUIVANTE)] : []),
-      ...s.locatifs.map((_, i) => bien(`locatifs.${i}`, texte(`locatifs.${i}.nom`))),
+      ...biensLocatifs(s).map((_, i) => bien(`locatifs.${i}`, texte(`locatifs.${i}.nom`))),
     ],
     retraite,
     hypotheses: serieHypotheses({ valeurs: hypothesesMarche, anneeDepart, annees: retraite.ageDepart - age + retraite.duree, evenementsMarche }),
     baremes: BAREMES,
   };
-  const locatifs = s.locatifs.map((_, i): LocatifSaisi => {
+  const locatifs = biensLocatifs(s).map((_, i): LocatifSaisi => {
     const p = `locatifs.${i}` as const;
     const regime = texte(`${p}.regime`);
     return {

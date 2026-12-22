@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { champsDe, champsLocatif, champsLogementAAcquerir, champsMenage, champsSuivante, valeurEffective, type Champ } from '../src/saisie/champs';
 import { estModifiee, retablir } from '../src/saisie/propositions';
-import { ajouterLocatif, SAISIE_VIDE, type Locatif, type Menage, type Saisie } from '../src/saisie/saisie';
+import { ajouterLocatif, biensLocatifs, SAISIE_VIDE, type Locatif, type Menage, type Saisie } from '../src/saisie/saisie';
 import { verifier } from '../src/saisie/verifier';
 import { SAISIE_COMPLETE, SAISIE_ESSENTIELLE } from './exemples';
 
@@ -19,7 +19,7 @@ describe('rétablir une section', () => {
   });
 
   it.each(['Studio', 'Studio '])('garde le nom « %s », la ville et la surface d’un bien locatif', (nom) => {
-    const s = { ...SAISIE_COMPLETE, locatifs: SAISIE_COMPLETE.locatifs.map((l) => ({ ...l, nom })) };
+    const s = { ...SAISIE_COMPLETE, locatifs: biensLocatifs(SAISIE_COMPLETE).map((l) => ({ ...l, nom })) };
     const { locatifs } = retablir(s, champsStudio, 2027);
     expect(locatifs).toEqual(ajouterLocatif(SAISIE_VIDE, { nom, ville: 'Moyenne nationale', surface: 25 }).locatifs);
   });
@@ -62,7 +62,7 @@ describe('rétablir une section', () => {
     ['une CFE et une part du terrain', { cfe: 400, terrain: 30 }],
     ['une CFE invalide', { cfe: 60000 }],
   ])('rétablit en une fois %s que le régime rétabli fait réapparaître', (_, masques) => {
-    const s = { ...SAISIE_COMPLETE, locatifs: SAISIE_COMPLETE.locatifs.map((l) => ({ ...l, regime: 'reel-foncier', ...masques })) };
+    const s = { ...SAISIE_COMPLETE, locatifs: biensLocatifs(SAISIE_COMPLETE).map((l) => ({ ...l, regime: 'reel-foncier', ...masques })) };
     const apres = retablir(s, champsStudio, 2027);
     expect(apres.locatifs).toEqual(ajouterLocatif(SAISIE_VIDE, { nom: 'Studio', ville: 'Moyenne nationale', surface: 25 }).locatifs);
     expect(verifier(apres, 2027)).toEqual([]);

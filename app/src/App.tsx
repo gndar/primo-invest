@@ -108,7 +108,7 @@ export function App() {
         <main className={styles.page}>
           {alerte !== null && <Alerte raison={alerte} />}
           <FocusSurTitre value={parAction}>
-            <Parcours saisie={saisie} erreurs={erreurs} onSaisie={surSaisie} onTerminer={terminer} onQuitter={() => ouvrirSaisie(parcours.depart)} />
+            <Parcours saisie={saisie} anneeDepart={anneeDepart} onSaisie={surSaisie} onTerminer={terminer} onQuitter={() => ouvrirSaisie(parcours.depart)} />
           </FocusSurTitre>
         </main>
       </div>

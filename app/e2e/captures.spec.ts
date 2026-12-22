@@ -26,6 +26,8 @@ for (const [nom, precedents, reponses] of [
   ['déménagement', PARCOURS_SEUL.slice(0, 6), []],
   ['âge au déménagement', [...PARCOURS_SEUL.slice(0, 6), ['Oui']], ['50']],
   ['logement à la retraite', [...PARCOURS_SEUL.slice(0, 6), ['Oui'], ['50']], ['Nice', '80']],
+  ['locatif', PARCOURS_SEUL.slice(0, 7), []],
+  ['bien locatif', [...PARCOURS_SEUL.slice(0, 7), ['Oui']], ['Lyon', '30']],
 ] as const) {
   test(`capture de l’écran ${nom} du parcours guidé @largeurs`, async ({ page }) => {
     await commencer(page);
@@ -36,6 +38,16 @@ for (const [nom, precedents, reponses] of [
     await expect(page).toHaveScreenshot(`Parcours ${nom}.png`, { fullPage: true });
   });
 }
+
+test('capture de l’accord avant de supprimer un bien locatif @largeurs', async ({ page }) => {
+  await commencer(page);
+  await repondreAuxEcrans(page, [...PARCOURS_SEUL.slice(0, 7), ['Oui'], ['Lyon', '30']]);
+  for (let i = 0; i < 2; i += 1) await page.getByRole('button', { name: 'Écran précédent' }).click();
+  await saisir(page, ['Non']);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Supprimer votre bien locatif\u202f?');
+  await expect(page).toHaveScreenshot('Parcours suppression.png', { fullPage: true });
+});
 
 test('capture de l’onglet Scénarios @largeurs', async ({ page }) => {
   await remplirParcours(page);

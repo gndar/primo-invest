@@ -5,7 +5,7 @@ import { champsDe, champsLogementAAcquerir, champsMenage, REGIMES, type Champ } 
 import { champsMarcheDe, marcheAffiche, type ChampMarche } from '../src/saisie/champsMarche';
 import { lire, serialiser } from '../src/persistance/format';
 import { retablir } from '../src/saisie/propositions';
-import { ajouterLocatif, SAISIE_VIDE, type Locatif, type Saisie, type Valeur } from '../src/saisie/saisie';
+import { ajouterLocatif, biensLocatifs, SAISIE_VIDE, type Locatif, type Saisie, type Valeur } from '../src/saisie/saisie';
 import { calculer } from '../src/saisie/simulation';
 import { verifier } from '../src/saisie/verifier';
 import { avancesModifies, changerProfil, estRetablissable, marcheDuProfil, profilDe, retablirMarche } from '../src/saisie/marche';
@@ -26,7 +26,7 @@ const { valeurs } = SAISIE_VIDE.marche;
 
 const identifiants = (s: Saisie): readonly string[] => [
   ...(['menage', 'logementAAcquerir', 'suivante'] as const).flatMap((g) => Object.keys(s[g]).map((c) => `${g}.${c}`)),
-  ...s.locatifs.flatMap((l, i) => Object.keys(l).map((c) => `locatifs.${i}.${c}`)),
+  ...biensLocatifs(s).flatMap((l, i) => Object.keys(l).map((c) => `locatifs.${i}.${c}`)),
   ...[...Object.keys(valeurs), ...Object.keys(SAISIE_VIDE.marche).filter((c) => !['profil', 'valeurs', 'evenementsMarche'].includes(c))].map((c) => `marche.${c}`),
 ];
 
@@ -72,7 +72,7 @@ function saisieDe({ personnes, demenage, regimes }: Choix, { menage, logement, l
   const base: Saisie = demenage ? SAISIE_COMPLETE : { ...SAISIE_ESSENTIELLE, suivante: { ...SAISIE_COMPLETE.suivante, demenagement: 'non' } };
   const s: Saisie = { ...base, menage: { ...base.menage, ...menage, personnes }, logementAAcquerir: { ...base.logementAAcquerir, ...logement }, suivante: { ...base.suivante, ...(demenage ? logement : {}) }, locatifs: [] };
   return regimes.reduce((x, regime, i) => {
-    const bien = { ...SAISIE_COMPLETE.locatifs[0], ...locatif, nom: `Bien ${i}`, regime };
+    const bien = { ...biensLocatifs(SAISIE_COMPLETE)[0], ...locatif, nom: `Bien ${i}`, regime };
     return ajouterLocatif(x, regime === 'micro-foncier' && Number(bien.loyer) > LOYER_MICRO_FONCIER ? { ...bien, loyer: LOYER_MICRO_FONCIER } : bien);
   }, s);
 }

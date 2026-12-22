@@ -11,6 +11,7 @@ export const SAISIE_ESSENTIELLE: Saisie = {
   menage,
   logementAAcquerir: { ...SAISIE_VIDE.logementAAcquerir, ville: 'Moyenne nationale', surface: 60, prix: 280000, loyer: 1100, taxe: 1300 },
   suivante: { ...SAISIE_VIDE.suivante, demenagement: 'non' },
+  locatifs: [],
 };
 
 export const SAISIE_COMPLETE: Saisie = ajouterLocatif(
