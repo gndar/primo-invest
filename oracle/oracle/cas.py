@@ -279,6 +279,34 @@ ANCIEN_TRAVAUX = {"nom": "T2 ancien à ravaler", "prix": 165000, "taxeFonciere":
 T2_MEUBLE_TRAVAUX = {**T2_MEUBLE, "nom": "T2 meublé de 45 m²", "grosTravaux": 1125}
 
 
+T3_AILLEURS = {"nom": "T3 dans une autre ville", "prix": 210000, "taxeFonciere": 1300, "copropriete": 1000, "entretien": 800, "assuranceHabitation": 240, "fraisRevente": 0.05, "grosTravaux": 1500}
+T4_TRAVAUX = {**T4, "nom": "T4 de 85 m²", "grosTravaux": 2125}
+
+
+def acheter_residence_suivante(bien: dict, annee: int, assurances: list[dict] | None = None, duree: int = 240) -> dict:
+    return acheter_plus_tard(bien, annee, duree=duree, garantie=3000, formalites=1300, assurances=assurances)
+
+
+def garder_et_racheter(nom: str, bien: dict, suivant: dict, annee: int, apport: int, loyer: int, enveloppe: str = "pea", assurances: list[dict] | None = None, premier_pret: dict | None = None, **location) -> dict:
+    return {
+        "nom": nom,
+        "enveloppe": enveloppe,
+        "evenements": [
+            {**acheter(bien, apport, assurances=assurances), **(premier_pret or {})},
+            louer(bien, loyer, annee=annee, **location),
+            acheter_residence_suivante(suivant, annee, assurances),
+        ],
+    }
+
+
+def revendre_et_racheter(nom: str, bien: dict, suivant: dict, annee: int, apport: int, enveloppe: str = "pea", assurances: list[dict] | None = None) -> dict:
+    return {
+        "nom": nom,
+        "enveloppe": enveloppe,
+        "evenements": [acheter(bien, apport, assurances=assurances), revendre(annee, bien), acheter_residence_suivante(suivant, annee, assurances)],
+    }
+
+
 def tous() -> dict[str, dict]:
     return {
         "locataire/seul-trois-enveloppes-12-ans.json": cas_simulation(
@@ -1306,6 +1334,99 @@ def tous() -> dict[str, dict]:
                             ("Vente à peine supérieure au prêt", "pea", 41600),
                         )
                     ],
+                ],
+            },
+        ),
+        "locatif/depart-et-retour-a-la-retraite.json": cas_simulation(
+            "Couple de 50 ans, locataire : départ en 2033, retour au logement équivalent de départ à la retraite en 2039 ; sans bien, avec un studio loué nu à côté, avec le même studio loué meublé",
+            {
+                "anneeDepart": 2027,
+                "menage": MENAGE_CHAINE,
+                "logement": {"loyerMensuel": 1100, "chargesMensuelles": 90},
+                "biens": [STUDIO_TRAVAUX],
+                "hypotheses": hypotheses_achat(27),
+                "retraite": retraite(50, 62, 15, "rente", 2400),
+                "scenarios": [
+                    {"nom": nom, "enveloppe": "pea", "evenements": [*evenements, demenager(2033, 1500, 130), demenager(2039, 1100, 90)]}
+                    for nom, evenements in (
+                        ("Rester locataire", []),
+                        ("Locataire + studio loué nu", [{**acheter(STUDIO_TRAVAUX, 30000, garantie=1800), **PRET_COUPLE}, louer(STUDIO_TRAVAUX, 650, recuperables=500)]),
+                        ("Locataire + studio loué meublé", [{**acheter(STUDIO_TRAVAUX, 30000, garantie=1800), **PRET_COUPLE}, louer_meuble(STUDIO_TRAVAUX, 750, meublee(5000, 7, 0.1, cfe=300), recuperables=500, regime="lmnp-reel")]),
+                    )
+                ],
+            },
+        ),
+        "chaines/garder-et-racheter.json": cas_simulation(
+            "Couple, PEA : résidence principale en 2027, mise en location nue et achat d'un autre logement la même année, en 2032 ou en 2028 avec droits de mutation majorés ; déficit foncier, premier prêt soldé avant le second achat, revente de 1 à 26 ans",
+            {
+                "anneeDepart": 2027,
+                "menage": MENAGE_CHAINE,
+                "logement": {"loyerMensuel": 1100, "chargesMensuelles": 90},
+                "biens": [T3_TRAVAUX, ANCIEN, PETIT, T3_AILLEURS, T4_TRAVAUX],
+                "hypotheses": hypotheses_achat(26, immobilier=0.035),
+                "scenarios": [
+                    *[
+                        garder_et_racheter(nom, T3_TRAVAUX, suivant, annee, 40000, 950, assurances=ASSURANCES_COUPLE["assurances"], regime=regime)
+                        for nom, suivant, annee, regime in (
+                            ("Garder et racheter en 2032 au régime le plus avantageux", T4_TRAVAUX, 2032, None),
+                            ("Garder et racheter en 2032 au micro-foncier", T4_TRAVAUX, 2032, "micro-foncier"),
+                            ("Garder et racheter en 2032 au réel", T4_TRAVAUX, 2032, "reel-foncier"),
+                            ("Garder et racheter en 2028", T3_AILLEURS, 2028, None),
+                        )
+                    ],
+                    garder_et_racheter("Garder un logement en déficit foncier", ANCIEN, T4_TRAVAUX, 2032, 40000, 850, assurances=ASSURANCES_COUPLE["assurances"], recuperables=1200, regime="reel-foncier"),
+                    garder_et_racheter("Premier prêt soldé avant le second achat", PETIT, T4_TRAVAUX, 2032, 45000, 450, enveloppe="assurance-vie", assurances=ASSURANCES_COUPLE["assurances"], recuperables=200, premier_pret={"dureeMois": 60}),
+                ],
+            },
+        ),
+        "chaines/garder-et-racheter-infaisables.json": cas_simulation(
+            "Garder son logement en location et en acheter un autre la même année : écarté par les deux prêts alors que la revente passe, faisable ou écarté selon le loyer retenu à 70%, apport insuffisant, budget dépassé",
+            {
+                "anneeDepart": 2027,
+                "menage": {**menage(budget=2300, epargne=60000), "revenusMensuels": [4900]},
+                "logement": LOGEMENT,
+                "biens": [T3, T3_AILLEURS, T4_TRAVAUX],
+                "hypotheses": hypotheses_achat(10),
+                "scenarios": [
+                    garder_et_racheter("Deux prêts au-delà de 35%", T3, T4_TRAVAUX, 2032, 40000, 950),
+                    revendre_et_racheter("Un seul prêt après la revente", T3, T4_TRAVAUX, 2032, 40000),
+                    garder_et_racheter("Loyer à peine insuffisant", T3, T3_AILLEURS, 2032, 40000, 980),
+                    garder_et_racheter("Loyer à peine suffisant", T3, T3_AILLEURS, 2032, 40000, 990),
+                    garder_et_racheter("Épargne inférieure aux frais du second achat", T3, T4_TRAVAUX, 2028, 48000, 950),
+                    garder_et_racheter("Budget dépassé par le logement gardé", T3, T3_AILLEURS, 2032, 40000, 1500, vacance=0.95),
+                ],
+            },
+        ),
+        "chaines/depart-definitif-retraite.json": cas_simulation(
+            "Personne seule de 45 ans, PEA : départ définitif en 2033, retraite en rente en 2043 avec les deux prêts en cours ; rester locataire, revendre et racheter ailleurs, ou garder et louer son logement et acheter ailleurs",
+            {
+                "anneeDepart": 2027,
+                "menage": {**menage(budget=2600, epargne=70000), "revenusMensuels": [5600]},
+                "logement": LOGEMENT,
+                "biens": [T3_TRAVAUX, T3_AILLEURS],
+                "hypotheses": hypotheses_achat(36),
+                "retraite": retraite(45, 61, 20, "rente", 2100),
+                "scenarios": [
+                    {"nom": "Rester locataire", "enveloppe": "pea", "evenements": [demenager(2033, 880, 85)]},
+                    revendre_et_racheter("Revendre et racheter ailleurs", T3_TRAVAUX, T3_AILLEURS, 2033, 45000),
+                    garder_et_racheter("Garder et louer son logement, acheter ailleurs", T3_TRAVAUX, T3_AILLEURS, 2033, 45000, 950),
+                    garder_et_racheter("Garder et louer son logement au micro-foncier, acheter ailleurs", T3_TRAVAUX, T3_AILLEURS, 2033, 45000, 950, regime="micro-foncier"),
+                ],
+            },
+        ),
+        "chaines/plus-grand-retraite.json": cas_simulation(
+            "Couple de 48 ans, assurance vie : logement plus grand en 2034, retraite en capital préservé en 2042 ; rester locataire, revendre et racheter plus grand, ou garder et louer son logement et acheter plus grand",
+            {
+                "anneeDepart": 2027,
+                "menage": MENAGE_CHAINE,
+                "logement": {"loyerMensuel": 1000, "chargesMensuelles": 90},
+                "biens": [T3_TRAVAUX, T4_TRAVAUX],
+                "hypotheses": hypotheses_achat(33),
+                "retraite": retraite(48, 63, 18, "capital-preserve", 3100),
+                "scenarios": [
+                    {"nom": "Rester locataire", "enveloppe": "assurance-vie", "evenements": [demenager(2034, 1350, 120)]},
+                    revendre_et_racheter("Revendre et racheter plus grand", T3_TRAVAUX, T4_TRAVAUX, 2034, 40000, "assurance-vie", ASSURANCES_COUPLE["assurances"]),
+                    garder_et_racheter("Garder et louer son logement, acheter plus grand", T3_TRAVAUX, T4_TRAVAUX, 2034, 40000, 950, "assurance-vie", ASSURANCES_COUPLE["assurances"]),
                 ],
             },
         ),

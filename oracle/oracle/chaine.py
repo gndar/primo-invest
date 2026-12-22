@@ -160,7 +160,9 @@ def valider_chaine(entree: dict, scenario: dict) -> dict:
         for achat in achats:
             if achat["annee"] == y and achat["bien"] in residences:
                 if occupe is not None:
-                    raise SaisieInvalide("achat de résidence pendant que le ménage occupe un autre bien")
+                    if occupe not in locations or locations[occupe]["annee"] != y:
+                        raise SaisieInvalide("achat de résidence pendant que le ménage occupe un autre bien ni revendu ni mis en location la même année")
+                    quittes[y] = occupe
                 occupe = achat["bien"]
         for nom, r in retours.items():
             if r != y:
@@ -185,7 +187,7 @@ def valider_chaine(entree: dict, scenario: dict) -> dict:
         if nom not in locations:
             continue
         if quittes.get(locations[nom]["annee"]) != nom:
-            raise SaisieInvalide("mise en location de la résidence principale sans déménagement")
+            raise SaisieInvalide("mise en location de la résidence principale sans déménagement ni achat d'une autre résidence la même année")
         if retraite is not None and locations[nom]["annee"] >= retraite:
             raise SaisieInvalide("mise en location de la résidence principale pendant la retraite")
         if retraite is not None and nom in retours and retours[nom] > retraite:
