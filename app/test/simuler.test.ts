@@ -399,6 +399,35 @@ describe('scénarios chaînés', () => {
     expect(resultat.trajectoire.map((p) => p.courants.immobilier > 0)).toEqual([true, true, true, false, false]);
   });
 
+  describe('dont le produit ne rembourse pas le prêt', () => {
+    const effondrement = (annees: number) => Array.from({ length: annees }, (_, i) => ({ ...acheteur.hypotheses[0]!, rendementPlacements: 0.1, haussePrixImmobilier: i === 2 ? -0.4 : 0 }));
+    const vendre = (epargne: number, enveloppe: 'pea' | 'assurance-vie' = 'pea'): Entree => ({
+      ...cinqAns,
+      menage: { ...cinqAns.menage, budgetMensuel: 2000, epargne },
+      hypotheses: effondrement(5),
+      scenarios: [{ nom: 'Redevenir locataire', enveloppe, evenements: [acheter, revendre, redevenirLocataire] }],
+    });
+
+    it('vend tous les placements, paie l’impôt sur leurs gains et place le reste', () => {
+      const [resultat] = simuler(vendre(200000)).scenarios;
+      if (!resultat?.faisable) throw new Error('infaisable');
+      const [avant, apres] = [2029, 2030].map((annee) => resultat.trajectoire.find((p) => p.annee === annee)!);
+      expect(avant!.courants.immobilier).toBeLessThan(0);
+      expect(avant!.impotsPayes.courants).toBe(0);
+      expect(apres!.impotsPayes.courants).toBeCloseTo(avant!.impots, 6);
+      expect(apres!.versements).toBeLessThan(12 * 2000 * 1.02 ** 3);
+    });
+
+    it('refuse un PEA rouvert moins de cinq ans avant la retraite, seulement si les placements sont vendus', () => {
+      const retraite = { age: 58, ageDepart: 64, duree: 1, pensionMensuelle: 1500, mode: 'rente' as const };
+      const versLaRetraite = (hypotheses: Entree['hypotheses'], enveloppe: 'pea' | 'assurance-vie') => ({ ...vendre(200000, enveloppe), retraite, hypotheses });
+      const stables = effondrement(7).map((h) => ({ ...h, haussePrixImmobilier: 0.02 }));
+      expect(() => simuler(versLaRetraite(effondrement(7), 'pea'))).toThrow(/moins de 5 ans après la réouverture du PEA/);
+      expect(simuler(versLaRetraite(effondrement(7), 'assurance-vie')).scenarios[0]?.faisable).toBe(true);
+      expect(simuler(versLaRetraite(stables, 'pea')).scenarios[0]?.faisable).toBe(true);
+    });
+  });
+
   it('refuse un rachat de résidence une année qui suit une revente sans rachat', () => {
     expect(() => simuler(scenario([acheter, revendre, redevenirLocataire, { ...racheter, annee: 2031 }]))).toThrow(/achat de « T4 » en 2031, après une revente sans rachat/);
   });

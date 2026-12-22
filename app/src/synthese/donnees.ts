@@ -84,7 +84,7 @@ function expliquer({ anneeDepart, menage }: Entree, evenements: readonly Eveneme
         : { ressource: 'epargne', raison: `En ${annee}, votre épargne disponible ne couvrira ${differe}` };
     }
     case 'vente-inferieure-au-pret':
-      return sansRessource(`En ${annee}, la revente de votre logement ne remboursera pas le prêt\u202f: il manquera ${eurosCompactsAuDessus(motif.montant)}`);
+      return sansRessource(`En ${annee}, votre épargne disponible et la revente de votre logement ne rembourseront pas le prêt\u202f: il manquera ${eurosCompactsAuDessus(motif.montant)}`);
     case 'duree-hcsf':
       return sansRessource('Durée du prêt trop longue');
     case 'taux-endettement-hcsf': {
