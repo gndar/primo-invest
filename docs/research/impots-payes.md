@@ -11,7 +11,7 @@ Les impôts payés cumulés en `Y` sont la somme, pour chaque année simulée `k
 | Impôt sur les revenus locatifs (revenus fonciers ou BIC), prélèvements sociaux compris, y compris la réintégration d'un déficit foncier quand la location cesse | L'année des revenus | `locatif-nu.md`, `lmnp.md`, `demenagement.md`, `scenarios-chaines.md` |
 | Cotisation foncière des entreprises d'une location meublée | L'année où elle est payée | `lmnp.md` B.13 |
 | Économie d'impôt d'un déficit foncier imputé sur le revenu global | L'année de l'imputation, en négatif | `locatif-nu.md` |
-| Impôt prélevé sur les placements liquidés pour un achat différé | L'année de l'achat | `demenagement.md` B.8, `rester-locataire.md` B.10 |
+| Impôt prélevé sur les placements liquidés pour un achat différé, ou pour solder le prêt d'un bien revendu | L'année de l'achat ou de la revente | `demenagement.md` B.8, `scenarios-chaines.md` B.3, `rester-locataire.md` B.10 |
 | Impôt sur les retraits des placements pendant la retraite | L'année du retrait | `retraite.md` |
 | Impôt de plus-value d'une revente effective | L'année de la revente | `scenarios-chaines.md` (résidence principale : exonérée, donc 0) |
 
@@ -32,5 +32,5 @@ Pour chaque point de la trajectoire (activité et retraite) : `impotsPayes.coura
 
 Pour la feuille de détail (story 48), chaque scénario faisable porte, sur la phase d'activité (de l'année de départ à l'année qui précède la retraite, ou toutes les années simulées sans retraite) :
 
-- `versementMensuelMoyen` : somme des versements mensuels sur les placements pendant l'activité, hors capital placé au départ, divisée par 12 × nombre d'années d'activité. Les versements d'un achat différé (reliquat de l'épargne liquidée) n'en font pas partie.
+- `versementMensuelMoyen` : somme des versements mensuels sur les placements pendant l'activité, hors capital placé au départ, divisée par 12 × nombre d'années d'activité. Les versements d'un achat différé (reliquat de l'épargne liquidée) ou d'une revente suivie d'une location (produit net, ou reliquat de l'épargne liquidée) n'en font pas partie.
 - `rendementAnnuelMoyen` : rendement annuel moyen géométrique des placements sur l'activité, (Π (1 + rendement de l'année))^(1 / nombre d'années) − 1, à partir de la série d'hypothèses (événements de marché compris).
