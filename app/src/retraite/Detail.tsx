@@ -1,21 +1,21 @@
 import { euros, eurosParMois } from '../format';
 import type { Unite } from '../synthese/donnees';
 import { Faits } from '../ui/Faits';
-import { capital, periode, type ScenarioRetraite } from './donnees';
+import { capital, legende, MOYENNE_MENSUELLE, periode, type ScenarioRetraite } from './donnees';
 
 export function DetailRetraite({ retraite, unite }: ScenarioRetraite & { unite: Unite }) {
   const { debut, fin } = periode(retraite);
-  const r = retraite.resteAVivre;
+  const [pension, revenuPatrimoine, loyersNets, coutLogement] = legende(retraite.resteAVivre);
   return (
     <>
       <Faits
-        titre={`Par mois de ${debut} à ${fin} en euros constants`}
+        titre={MOYENNE_MENSUELLE}
         faits={[
-          ['Pension', eurosParMois(r.pension)],
-          ['Revenu du patrimoine', eurosParMois(r.revenuPatrimoine)],
-          ['Loyers nets', eurosParMois(r.loyersNets)],
-          ['Coût du logement', eurosParMois(r.coutLogement)],
-          ['Reste à vivre à la retraite', eurosParMois(r.total)],
+          ['Pension', eurosParMois(pension)],
+          ['Revenu du patrimoine', eurosParMois(revenuPatrimoine)],
+          ['Loyers nets', eurosParMois(loyersNets)],
+          ['Coût du logement', eurosParMois(coutLogement)],
+          ['Reste à vivre à la retraite', eurosParMois(retraite.resteAVivre.total)],
         ]}
       />
       <Faits titre={`Capital restant en € ${unite}`} faits={[...new Set([debut, fin])].map((annee) => [`En ${annee}`, euros(capital(retraite, annee, unite))])} />

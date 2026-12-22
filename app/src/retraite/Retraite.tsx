@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Courbes } from '../charts/differes';
-import { euros, eurosCompacts, eurosParMois } from '../format';
+import { eurosCompacts, eurosParMois } from '../format';
 import { MODES } from '../saisie/champs';
 import type { Cible } from '../saisie/cibles';
 import type { ChoixRetraite, Simulation } from '../saisie/simulation';
@@ -16,9 +16,10 @@ import { Section } from '../ui/Section';
 import { Sheet } from '../ui/Sheet';
 import { useSelection } from '../ui/useSelection';
 import { DetailRetraite } from './Detail';
-import { capital, legende, periode, scenariosRetraite, sources } from './donnees';
+import { capital, legende, MOYENNE_MENSUELLE, periode, scenariosRetraite, sources } from './donnees';
 import { FeuilleMode } from './Mode';
 import { COUT_DU_LOGEMENT, PARTS_RETRAITE } from './parts';
+import styles from './Retraite.module.css';
 
 const COULEURS = PARTS_RETRAITE.map((p) => p.couleur);
 const LEGENDE = [...PARTS_RETRAITE, COUT_DU_LOGEMENT];
@@ -65,8 +66,8 @@ export function Retraite({
       {meilleur && <CarteCle titre="Meilleur reste à vivre à la retraite" nom={meilleur.nom} valeur={meilleur.total} texte={eurosParMois(meilleur.total)} />}
       <LigneListe libelle="Mode" valeur={MODES[choix.mode]} onOuvrir={() => setMode(true)} />
 
-      <Section titre="Reste à vivre à la retraite" precision={`Moyenne de ${f.debut} à ${f.fin} en euros constants`} className={grille.grille}>
-        <Parts parts={LEGENDE} valeurs={enSurvol ? legende(enSurvol.source.retraite.resteAVivre).map(euros) : null} />
+      <Section titre="Reste à vivre à la retraite" precision={MOYENNE_MENSUELLE} className={grille.grille}>
+        <Parts className={styles.legende} parts={LEGENDE} valeurs={enSurvol ? legende(enSurvol.source.retraite.resteAVivre).map(eurosParMois) : null} />
         <Classement
           label="Scénarios"
           lignes={lignes}
