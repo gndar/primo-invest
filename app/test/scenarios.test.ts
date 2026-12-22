@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { simuler } from '../src/moteur/simuler';
 import { GROUPES } from '../src/saisie/groupes';
 import { EXPLICATIONS } from '../src/scenarios/explications';
-import { simulerExemple } from './exemples';
+import { SAISIE_DEUX_PRETS, simulerExemple } from './exemples';
 
 describe('scénarios d’une saisie complète', () => {
   it.each(GROUPES.flatMap(({ nom }) => (['pessimiste', 'prudent', 'favorable'] as const).map((profil) => [nom, profil] as const)))('donne tous les scénarios faisables\u202f: %s, profil %s', (groupe, profil) => {
-    const { resultat, nonProposes } = simulerExemple(2027, profil, { groupe });
+    const { resultat, nonProposes } = simulerExemple(2027, profil, { groupe, base: SAISIE_DEUX_PRETS });
     expect(nonProposes).toEqual([]);
     expect(resultat.scenarios.map((s) => [s.nom, s.faisable])).toEqual(GROUPES.find((g) => g.nom === groupe)!.modeles.map((m) => [m.nom, true]));
   });

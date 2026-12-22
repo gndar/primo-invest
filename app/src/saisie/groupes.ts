@@ -1,4 +1,4 @@
-import { ACHETER_ET_Y_VIVRE, ACHETER_LOUER_PUIS_REVENIR, INVESTIR_AVANT_D_HABITER, LOCATAIRE_ET_BIEN_LOCATIF, LOUER_PUIS_ACHETER, RESIDENCE_PUIS_LOCATIF, RESTER_LOCATAIRE, type Groupe } from './modeles';
+import { ACHETER_ET_Y_VIVRE, ACHETER_LOUER_PUIS_REVENIR, GARDER_ET_RACHETER_LA_BAS, INVESTIR_AVANT_D_HABITER, LOCATAIRE_ET_BIEN_LOCATIF, LOUER_PUIS_ACHETER, RESIDENCE_PUIS_LOCATIF, RESTER_LOCATAIRE, REVENDRE_ET_RACHETER_LA_BAS, type Groupe } from './modeles';
 
 export const GROUPES = [
   {
@@ -11,6 +11,12 @@ export const GROUPES = [
     projet: 'depart',
     retourALaRetraite: true,
     modeles: [RESTER_LOCATAIRE, ACHETER_LOUER_PUIS_REVENIR, LOCATAIRE_ET_BIEN_LOCATIF],
+  },
+  {
+    nom: 'Je pars pour de bon',
+    projet: 'depart',
+    retourALaRetraite: false,
+    modeles: [RESTER_LOCATAIRE, REVENDRE_ET_RACHETER_LA_BAS, GARDER_ET_RACHETER_LA_BAS],
   },
 ] as const satisfies readonly Groupe[];
 

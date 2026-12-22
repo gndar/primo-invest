@@ -123,7 +123,7 @@ Une suite d'événements prête à l'emploi, proposée à l'utilisateur pour con
 _À éviter_ : template, preset
 
 **Groupe de scénarios** :
-Des scénarios comparables entre eux, parce que le ménage y occupe un logement équivalent à chaque date. Un seul est affiché à la fois et deux groupes ne se comparent pas : « Je reste », toujours proposé, et « Je pars, je reviens à la retraite », proposé si un départ est prévu.
+Des scénarios comparables entre eux, parce que le ménage y occupe un logement équivalent à chaque date. Un seul est affiché à la fois et deux groupes ne se comparent pas : « Je reste », toujours proposé, « Je pars, je reviens à la retraite » et « Je pars pour de bon », proposés si un départ est prévu.
 _À éviter_ : catégorie, famille, onglet
 
 **Acheter et y vivre** :
@@ -133,6 +133,14 @@ _À éviter_ : acheter la résidence principale
 **Acheter, louer mon logement, puis y revenir** :
 Le scénario où le ménage achète son logement, le met en location pendant son départ et y revient à la retraite.
 _À éviter_ : acheter puis louer
+
+**Acheter, revendre, racheter là-bas** :
+Le scénario où le ménage revend son logement l'année du départ et en achète un autre là-bas, où il vit jusqu'à la fin de la retraite.
+_À éviter_ : acheter puis revendre
+
+**Acheter, garder et louer mon logement, acheter là-bas** :
+Le scénario où le ménage met son logement en location l'année du départ et en achète un autre là-bas, où il vit jusqu'à la fin de la retraite. Le premier devient le logement gardé.
+_À éviter_ : garder et racheter dans l'interface
 
 **Retour** :
 Le déménagement qui ramène le ménage, l'année de la retraite, dans son logement ou dans un logement loué équivalent.

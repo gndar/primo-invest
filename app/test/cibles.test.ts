@@ -7,7 +7,7 @@ import type { Cible } from '../src/saisie/cibles';
 import { calculer, type Simulation } from '../src/saisie/simulation';
 import { verifier } from '../src/saisie/verifier';
 import { hypothesesNonValides, nonProposes, signalements } from '../src/synthese/donnees';
-import { ecrire, SAISIE_COMPLETE, SAISIE_ESSENTIELLE, simulationDe, simulations } from './exemples';
+import { ecrire, SAISIE_COMPLETE, SAISIE_DEUX_PRETS, SAISIE_ESSENTIELLE, simulationDe, simulations } from './exemples';
 
 const tout = (s: Saisie) => simulations(s, 2027);
 const jeReste = (s: Saisie) => simulationDe(s, 2027);
@@ -50,17 +50,23 @@ describe('champ à corriger pour qu’un scénario soit calculable', () => {
     [/^Votre apport dépasse votre épargne disponible de 5k€$/, { 'logementAAcquerir.apport': 50000 }, 'logementAAcquerir.apport'],
     [/^Votre apport ne couvre pas les frais d’achat\u202f: il manque \d+k€$/, { 'logementAAcquerir.apport': 5000 }, 'logementAAcquerir.apport'],
     [/^Votre apport et le mobilier dépassent votre épargne disponible de \d+k€$/, { 'locatifs.0.regime': 'lmnp-reel', 'locatifs.0.apport': 45000 }, 'locatifs.0.apport'],
-    [/^Taux d’endettement trop élevé\u202f: \d+(,\d)?% pour 35% au plus$/, { 'logementAAcquerir.prix': 480000, 'logementAAcquerir.apport': 45000 }, 'logementAAcquerir.prix'],
+    [/^Taux d’endettement trop élevé\u202f: \d+(,\d)?% pour 35% au plus$/, { 'logementAAcquerir.prix': 640000, 'logementAAcquerir.apport': 45000 }, 'logementAAcquerir.prix'],
     [/^Loyers meublés trop élevés\u202f: le statut de loueur professionnel n’est pas pris en charge$/, { 'locatifs.0.regime': 'lmnp-reel', 'locatifs.0.loyer': 4500 }, 'locatifs.0.loyer'],
   ])('%s, %o', (raison, valeurs, champ) => {
-    const saisie = modifier(SAISIE_COMPLETE, valeurs);
+    const saisie = modifier(SAISIE_DEUX_PRETS, valeurs);
     expect(lignes(saisie)).toContainEqual([expect.stringMatching(raison), champ]);
     expect(signalements(tout(saisie)).get(champ)).toContainEqual(expect.stringMatching(raison));
-    expect(signalements(tout(SAISIE_COMPLETE)).size).toBe(0);
+    expect(signalements(tout(SAISIE_DEUX_PRETS)).size).toBe(0);
+  });
+
+  it('dit que garder le logement porte l’endettement au-delà de la limite et mène au prix du second', () => {
+    expect(hypothesesNonValides(simulationDe(SAISIE_COMPLETE, 2027, 'Je pars pour de bon'))).toEqual([
+      { raison: expect.stringMatching(/^Taux d’endettement trop élevé si vous gardez votre logement\u202f: \d+(,\d)?% pour 35% au plus$/), cible: { onglet: 'logement', champ: 'depart.prix' } },
+    ]);
   });
 
   it('désigne le bon bien locatif', () => {
-    const saisie = modifier(DEUX_LOCATIFS, enTropCher(1));
+    const saisie = modifier(DEUX_LOCATIFS, { ...enTropCher(1), 'depart.prevu': 'non' });
     const endettement = expect.stringMatching(/^Taux d’endettement trop élevé/);
     for (const x of tout(saisie)) expect(hypothesesNonValides(x)).toEqual([{ raison: endettement, cible: { onglet: 'locatifs', champ: 'locatifs.1.prix' } }]);
     expect([...signalements(tout(saisie))]).toEqual([['locatifs.1.prix', [endettement]]]);

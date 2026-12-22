@@ -138,6 +138,11 @@ Notations : `I(a)` indice des prix et `L(a)` indice des loyers de l'année `a`, 
     - « Acheter, louer mon logement, puis y revenir » : achat de la résidence principale l'année de départ ; mise en location l'année du départ ; retour l'année de la retraite.
     - « Locataire + bien locatif » : achat et mise en location d'un bien l'année de départ, puis les déménagements du locataire.
 
+    Groupe « Je pars pour de bon », avec le même départ et sans retour (suites en B.14) :
+    - « Rester locataire » : déménagement l'année du départ.
+    - « Acheter, revendre, racheter là-bas » : achat de la résidence principale l'année de départ ; revente et achat du logement après le départ l'année du départ.
+    - « Acheter, garder et louer mon logement, acheter là-bas » : achat de la résidence principale l'année de départ ; mise en location et achat du logement après le départ l'année du départ (B.13).
+
     Si aucune année ne convient, le scénario est simulé à la première année possible et signalé infaisable avec sa raison. Un modèle que la saisie ne permet pas de construire (bien manquant, retraite trop proche) n'est pas simulé et porte sa raison.
 
     Suites sans modèle : revendre au déménagement puis louer le logement d'arrivée (B.3), ou garder la résidence louée pendant la retraite (`demenagement.md` B.10). Le moteur les calcule et l'oracle les couvre ; aucun groupe ne les propose.

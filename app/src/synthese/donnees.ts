@@ -80,7 +80,8 @@ function expliquer({ anneeDepart, menage }: Entree, evenements: readonly Eveneme
       return sansRessource('Durée du prêt trop longue');
     case 'taux-endettement-hcsf': {
       const atteint = motif.tauxEndettement === 'aucun-revenu' ? 'aucun revenu' : `${pourcentageAuDessus(motif.tauxEndettement)} pour ${pourcentage(motif.tauxMax)} au plus`;
-      return sansRessource(`Taux d’endettement trop élevé\u202f: ${atteint}`);
+      const garde = evenements.some((e) => e.type === 'mettre-en-location' && e.annee === annee && e.bien !== motif.bien);
+      return sansRessource(`Taux d’endettement trop élevé${garde ? ' si vous gardez votre logement' : ''}\u202f: ${atteint}`);
     }
     case 'statut-lmp':
       return sansRessource('Loyers meublés trop élevés\u202f: le statut de loueur professionnel n’est pas pris en charge');

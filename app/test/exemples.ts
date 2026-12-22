@@ -25,6 +25,8 @@ export const SAISIE_COMPLETE: Saisie = ajouterLocatif(
   { nom: 'Studio', ville: 'Moyenne nationale', surface: 25, prix: 150000, loyer: 700, apport: 20000, taxe: 800 },
 );
 
+export const SAISIE_DEUX_PRETS: Saisie = { ...SAISIE_COMPLETE, menage: { ...SAISIE_COMPLETE.menage, revenu1: 4500, budget: 3000 } };
+
 export const avecTaux = (m: MarcheSaisi, cle: keyof HypothesesMarcheAnnee, v: Valeur): MarcheSaisi => ({ ...m, valeurs: { ...m.valeurs, [cle]: v } });
 
 export function ecrire(s: Saisie, id: string, v: Valeur): Saisie {
@@ -45,10 +47,10 @@ export function simulationDe(s: Saisie, anneeDepart: number, groupe: NomGroupe =
   return simulation;
 }
 
-export function simulerExemple(anneeDepart: number, choix: NomProfil | Marche, { retraite, groupe }: { readonly retraite?: ChoixRetraite; readonly groupe?: NomGroupe } = {}): Simulation {
-  const { menage: m } = SAISIE_COMPLETE;
+export function simulerExemple(anneeDepart: number, choix: NomProfil | Marche, { retraite, groupe, base = SAISIE_COMPLETE }: { readonly retraite?: ChoixRetraite; readonly groupe?: NomGroupe; readonly base?: Saisie } = {}): Simulation {
+  const { menage: m } = base;
   const saisie = {
-    ...SAISIE_COMPLETE,
+    ...base,
     menage: retraite ? { ...m, mode: retraite.mode, depart: retraite.ageDepart, duree: retraite.duree } : m,
     marche: typeof choix === 'string' ? marcheDuProfil(choix) : choix,
   };

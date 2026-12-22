@@ -25,10 +25,7 @@ Elles aident à démarrer. Un chiffre propre au logement les remplace toujours.
 
 ## Scénarios
 
-- **Retour dans le logement de départ à la retraite** : non saisissable, prévu pour plus tard.
 - **Résidence principale puis locatif** : location nue seulement, l'achat différé d'un meublé n'est pas pris en charge (ADR 0019).
-
-- **Garder son logement en location et en acheter un autre** : calculé, mais aucun scénario ne le propose encore, prévu pour plus tard.
 - **Loyers dans le taux d'endettement** : retenus à 70%. C'est une pratique bancaire, qu'aucun texte ne fixe. Le loyer d'un logement gardé compte dès l'année de sa mise en location ; une banque plus stricte refuserait certains achats acceptés ici.
 - **Contrat du prêt d'un logement gardé** : une clause peut interdire ou limiter la mise en location. Elle n'est pas vérifiée : le prêt continue sans changement.
 

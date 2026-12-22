@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { animationsFinies, contrastesInsuffisants, debordement, nombreDeLignes } from './outils';
-import { choixDuGroupe, onglet, ouvrirOnglet, remplirParcours, RETOUR, section } from './remplir';
+import { choixDuGroupe, DEFINITIF, onglet, ouvrirOnglet, permettreDeuxPrets, remplirParcours, remplirSaisie, RETOUR, section } from './remplir';
 
 const RESTE = 'Je reste';
 const NOMS_DU_RETOUR = ['Acheter, louer mon logement, puis y revenir', 'Locataire + bien locatif', 'Rester locataire'];
@@ -22,7 +22,7 @@ test('affiche « Je reste » sans choix à faire quand aucun projet n’est pré
 test('ne montre que les scénarios du groupe choisi, dans la Synthèse et la Retraite', async ({ page }) => {
   await ouvrirOnglet(page, 'Synthèse');
   await expect(choixDuGroupe(page)).toHaveValue(RESTE);
-  await expect(choixDuGroupe(page).getByRole('option')).toHaveText([RESTE, RETOUR]);
+  await expect(choixDuGroupe(page).getByRole('option')).toHaveText([RESTE, RETOUR, DEFINITIF]);
   await page.getByLabel('Horizon').fill('2070');
   const courbesAvant = await page.getByRole('list', { name: 'Courbes affichées' }).locator('[data-nom]').allInnerTexts();
   await choixDuGroupe(page).selectOption(RETOUR);
@@ -65,6 +65,30 @@ test('n’écarte que les scénarios du groupe choisi', async ({ page }) => {
   await expect(mise).toBeVisible();
 });
 
+const REVENDRE_LA_BAS = 'Acheter, revendre, racheter là-bas';
+const GARDER_LA_BAS = 'Acheter, garder et louer mon logement, acheter là-bas';
+
+test('reste lisible quand garder le logement dépasse le taux d’endettement', async ({ page }) => {
+  await ouvrirOnglet(page, 'Synthèse');
+  await choixDuGroupe(page).selectOption(DEFINITIF);
+  expect(await noms(page)).toEqual([REVENDRE_LA_BAS, 'Rester locataire']);
+  await page.getByRole('button', { name: /^Modifier la saisie.*Taux d’endettement trop élevé si vous gardez votre logement/ }).click();
+  await expect(page.getByRole('region', { name: 'Départ' }).getByRole('textbox', { name: 'Prix d’achat' })).toBeFocused();
+});
+
+test('décrit les deux logements et leurs prêts dans le détail', async ({ page }) => {
+  await remplirSaisie(page);
+  await permettreDeuxPrets(page);
+  await onglet(page, 'Synthèse').click();
+  await choixDuGroupe(page).selectOption(DEFINITIF);
+  await page.getByRole('button', { name: `Détail\u202f: ${GARDER_LA_BAS}` }).click();
+  const feuille = page.getByRole('dialog');
+  await expect(feuille.getByRole('region', { name: 'Chronologie' }).locator('dt')).toHaveText(['Achat\u202f: Résidence principale', 'Mise en location\u202f: Résidence principale', 'Achat\u202f: Logement après le départ', 'Plafond du PEA atteint', 'Retraite']);
+  for (const titre of ['Achat en 2027\u202f: Résidence principale', 'Achat en 2035\u202f: Logement après le départ']) {
+    for (const fait of ['Emprunt', 'Mensualité avec assurance']) await expect(feuille.getByRole('region', { name: titre }).getByText(fait, { exact: true })).toBeVisible();
+  }
+});
+
 test('se choisit au clavier, avec un focus visible', async ({ page }) => {
   await ouvrirOnglet(page, 'Synthèse');
   const choix = choixDuGroupe(page);
@@ -83,7 +107,7 @@ for (const tab of ['Synthèse', 'Retraite']) {
     await ouvrirOnglet(page, tab);
     for (const largeur of [320, page.viewportSize()!.width]) {
       await page.setViewportSize({ width: largeur, height: 844 });
-      for (const groupe of [RETOUR, RESTE]) {
+      for (const groupe of [RETOUR, DEFINITIF, RESTE]) {
         await choixDuGroupe(page).selectOption(groupe);
         await animationsFinies(page);
         expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });

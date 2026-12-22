@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 import { animationsFinies, positionDeLAnnee } from './outils';
-import { avancer, choixDuGroupe, commencer, GROS_MONTANTS, imposerStagnation, onglet, ouvrirOnglet, PARCOURS_SEUL, remplirParcours, repondreAuxEcrans, RETOUR, saisir, section } from './remplir';
+import { avancer, choixDuGroupe, commencer, DEFINITIF, GROS_MONTANTS, imposerStagnation, onglet, ouvrirOnglet, PARCOURS_SEUL, remplirParcours, repondreAuxEcrans, RETOUR, saisir, section } from './remplir';
 
 test.skip(process.env.PRIMO_CAPTURES !== '1', 'captures comparées seulement dans le conteneur Linux (ADR 0012)');
 
@@ -115,6 +115,16 @@ test('capture du détail d’un départ avec retour à la retraite @largeurs', a
   await animationsFinies(page);
   await expect(page).toHaveScreenshot('Synthèse-détail-départ-et-retour.png');
 });
+
+for (const tab of ['Synthèse', 'Retraite']) {
+  test(`capture du groupe sans retour de l’onglet ${tab} @largeurs`, async ({ page }) => {
+    await ouvrirOnglet(page, tab);
+    await choixDuGroupe(page).selectOption(DEFINITIF);
+    await animationsFinies(page);
+    await expect(page.locator('svg.recharts-surface').first()).toBeVisible();
+    await expect(page).toHaveScreenshot(`${tab}-départ-définitif.png`, { fullPage: true });
+  });
+}
 
 test('capture d’un chiffre signalé dans la Saisie @largeurs', async ({ page }) => {
   await remplirParcours(page);

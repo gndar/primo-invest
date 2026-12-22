@@ -114,7 +114,7 @@ function simulerGroupes(s: Saisie, anneeDepart: number): readonly Simulation[] {
       ...(peutEtreMeuble(s, i) ? { meublee: { mobilier: n('marche.mobilier'), dureeMobilier: DUREE_MOBILIER, partTerrain: n(`${p}.terrain`) / 100, tourisme: false, cfe: n(`${p}.cfe`) } } : {}),
     };
   });
-  const demenagement = (p: Projet): Demenagement => ({ annee: anneeDepart + n(`${p}.age`) - age, logement: logement(p), location: location('logementAAcquerir') });
+  const demenagement = (p: Projet): Demenagement => ({ annee: anneeDepart + n(`${p}.age`) - age, bien: NOMS_PROJETS[p], logement: logement(p), location: location('logementAAcquerir') });
   const saisie: SaisieModeles = {
     anneeDepart,
     enveloppe: texte('menage.enveloppe') as Enveloppe,

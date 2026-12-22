@@ -80,6 +80,11 @@ export async function remplirSaisie(page: Page) {
   await remplir(studio, { 'Taxe foncière': '800' });
 }
 
+export async function permettreDeuxPrets(page: Page) {
+  await section(page, 'Ménage').check();
+  await remplir(page.getByRole('region', { name: 'Ménage' }), { 'Premier revenu avant impôt': '4500', 'Budget logement et épargne': '3000' });
+}
+
 export async function ouvrirOnglet(page: Page, nom: string) {
   await remplirSaisie(page);
   await onglet(page, nom).click();
@@ -97,5 +102,6 @@ export async function imposerStagnation(page: Page, debut: number, duree: number
 }
 
 export const RETOUR = 'Je pars, je reviens à la retraite';
+export const DEFINITIF = 'Je pars pour de bon';
 
 export const choixDuGroupe = (page: Page) => page.getByRole('combobox', { name: 'Groupe', exact: true });

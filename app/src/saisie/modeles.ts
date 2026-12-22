@@ -15,7 +15,7 @@ export type ResidenceSaisie = {
 
 export type LocatifSaisi = { readonly bien: string; readonly apport: number; readonly financement: Financement; readonly location: Location; readonly meublee?: Meublee };
 
-export type Demenagement = { readonly annee: number; readonly logement: Logement; readonly location: Location };
+export type Demenagement = { readonly annee: number; readonly bien: string; readonly logement: Logement; readonly location: Location };
 
 export type SaisieModeles = {
   readonly anneeDepart: number;
@@ -71,7 +71,7 @@ const demenager = (annee: number, logement: Logement): Evenement => ({ type: 'de
 
 const acheterAuDepart = ({ anneeDepart, residence: r }: SaisieModeles) => acheter(anneeDepart, r.bien, r.financement, r.apport);
 
-const acheterPlusTard = ({ residence: r }: SaisieModeles, annee: number) => acheter(annee, r.bien, { ...r.financement, tauxAnnuel: r.tauxFutur });
+const acheterPlusTard = ({ residence: r }: SaisieModeles, annee: number, bien = r.bien) => acheter(annee, bien, { ...r.financement, tauxAnnuel: r.tauxFutur });
 
 const investirAuDepart = ({ anneeDepart }: SaisieModeles, l: LocatifSaisi) => [acheter(anneeDepart, l.bien, l.financement, l.apport), louer(anneeDepart, l.bien, l.location, l.meublee)];
 
@@ -98,6 +98,21 @@ export const ACHETER_LOUER_PUIS_REVENIR = {
   suites: ({ saisie, demenagement: { annee, logement, location }, anneeRetraite }, nom) =>
     seul(nom, [acheterAuDepart(saisie), demenager(annee, logement), louer(annee, saisie.residence.bien, location), { type: 'demenager', annee: anneeRetraite, bien: saisie.residence.bien }]),
 } as const satisfies Modele<ContexteDuProjet>;
+
+const quitterEtRacheter = <N extends string>(nom: N, quitter: (residence: string, demenagement: Demenagement) => Evenement) =>
+  ({
+    nom,
+    suites: ({ saisie, demenagement }, nom) =>
+      seul(nom, [acheterAuDepart(saisie), quitter(saisie.residence.bien, demenagement), acheterPlusTard(saisie, demenagement.annee, demenagement.bien)]),
+  }) as const satisfies Modele<ContexteDuProjet>;
+
+const revendreEtRacheter = <N extends string>(nom: N) => quitterEtRacheter(nom, (bien, { annee }) => ({ type: 'revendre', annee, bien }));
+
+const garderEtRacheter = <N extends string>(nom: N) => quitterEtRacheter(nom, (bien, { annee, location }) => louer(annee, bien, location));
+
+export const REVENDRE_ET_RACHETER_LA_BAS = revendreEtRacheter('Acheter, revendre, racheter là-bas');
+
+export const GARDER_ET_RACHETER_LA_BAS = garderEtRacheter('Acheter, garder et louer mon logement, acheter là-bas');
 
 export const LOCATAIRE_ET_BIEN_LOCATIF = {
   nom: 'Locataire + bien locatif',

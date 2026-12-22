@@ -95,12 +95,11 @@ const essais = ({ type, options, bornes: { min, max }, entier }: Champ | ChampMa
 
 const VALEURS_MASQUEES: readonly Valeur[] = [null, 'illisible', -5, 0, 1, 25, 60000];
 
-const ACHAT_APRES_LE_DEPART: readonly string[] = ['prix', 'taxe', 'copropriete', 'entretien', 'assuranceHabitation'].map((cle) => `depart.${cle}`);
 const MISE_EN_LOCATION: readonly string[] = ['recuperables', 'assuranceBailleur', 'relocation', 'bail'].map((cle) => `logementAAcquerir.${cle}`);
 const LOCATION: readonly string[] = ['marche.vacance', 'marche.gestion'];
 
 function attendUnGroupe({ projet, regimes }: Choix, id: string): boolean {
-  if (id.startsWith('logementPlusGrand.') || ACHAT_APRES_LE_DEPART.includes(id)) return true;
+  if (id.startsWith('logementPlusGrand.')) return true;
   return projet === 'logementPlusGrand' && (MISE_EN_LOCATION.includes(id) || (regimes.length === 0 && LOCATION.includes(id)));
 }
 

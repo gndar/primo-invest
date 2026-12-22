@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import type { Evenement } from '../src/moteur/simuler';
+import { occupations, type Occupation } from '../src/moteur/parcours';
+import type { Entree, Evenement } from '../src/moteur/simuler';
 import type { NomGroupe } from '../src/saisie/groupes';
 import { marcheDuProfil } from '../src/saisie/marche';
 import type { Saisie } from '../src/saisie/saisie';
 import type { Simulation } from '../src/saisie/simulation';
 import { ecrire, SAISIE_COMPLETE, SAISIE_ESSENTIELLE, simulationDe, simulations } from './exemples';
+import { chargerCas } from './oracle/harnais';
 
 const ANNEE = 2027;
 const RESTE = 'Je reste';
 const RETOUR = 'Je pars, je reviens à la retraite';
+const DEFINITIF = 'Je pars pour de bon';
 
 const SANS_DEPART = ecrire(SAISIE_COMPLETE, 'depart.prevu', 'non');
 const PLUS_GRAND = { ...SAISIE_COMPLETE.logementPlusGrand, prevu: 'oui', surface: 90, age: 45 };
@@ -21,9 +24,9 @@ const suites = (s: Saisie, groupe: NomGroupe) => Object.fromEntries(simulationDe
 describe('groupes proposés', () => {
   it.each<[string, Saisie, readonly NomGroupe[]]>([
     ['sans projet', SANS_DEPART, [RESTE]],
-    ['avec un départ', SAISIE_COMPLETE, [RESTE, RETOUR]],
+    ['avec un départ', SAISIE_COMPLETE, [RESTE, RETOUR, DEFINITIF]],
     ['avec un logement plus grand seulement', { ...SANS_DEPART, logementPlusGrand: PLUS_GRAND }, [RESTE]],
-    ['avec les deux projets', { ...SAISIE_COMPLETE, logementPlusGrand: PLUS_GRAND }, [RESTE, RETOUR]],
+    ['avec les deux projets', { ...SAISIE_COMPLETE, logementPlusGrand: PLUS_GRAND }, [RESTE, RETOUR, DEFINITIF]],
   ])('%s', (_, saisie, attendus) => {
     expect(groupes(saisie)).toEqual(attendus);
   });
@@ -53,11 +56,15 @@ describe('groupe « Je reste »', () => {
 
 type MontantsReleves = readonly [nom: string, netCourantEn2045: number, netConstantEn2059: number, netCourantEn2083: number, resteAVivre: number];
 
-const RELEVES_AVANT_LES_GROUPES: readonly { readonly profil: 'prudent' | 'favorable'; readonly mode: string; readonly enveloppe: string; readonly montants: readonly MontantsReleves[] }[] = [
+type Marche = { readonly profil: 'prudent' | 'favorable'; readonly mode: string; readonly enveloppe: string };
+
+const PRUDENT: Marche = { profil: 'prudent', mode: 'rente', enveloppe: 'pea' };
+const FAVORABLE: Marche = { profil: 'favorable', mode: 'capital-preserve', enveloppe: 'assurance-vie' };
+
+const RELEVES: readonly (Marche & { readonly groupe: NomGroupe; readonly montants: readonly MontantsReleves[] })[] = [
   {
-    profil: 'prudent',
-    mode: 'rente',
-    enveloppe: 'pea',
+    ...PRUDENT,
+    groupe: RESTE,
     montants: [
       ['Rester locataire', 682790.41, 907074.77, 39208.98, 6086.42],
       ['Acheter et y vivre', 671584.72, 911592.99, 852967.74, 5508.46],
@@ -68,9 +75,8 @@ const RELEVES_AVANT_LES_GROUPES: readonly { readonly profil: 'prudent' | 'favora
     ],
   },
   {
-    profil: 'favorable',
-    mode: 'capital-preserve',
-    enveloppe: 'assurance-vie',
+    ...FAVORABLE,
+    groupe: RESTE,
     montants: [
       ['Rester locataire', 667040.86, 1072478.30, 2413978.95, 5487.24],
       ['Acheter et y vivre', 735091.95, 1182513.28, 3068759.73, 5446.47],
@@ -78,6 +84,24 @@ const RELEVES_AVANT_LES_GROUPES: readonly { readonly profil: 'prudent' | 'favora
       ['Louer puis acheter', 691330.72, 1127634.54, 2942883.32, 5214.13],
       ['Investir avant d’habiter', 699625.44, 1151044.64, 3225389.87, 4763.34],
       ['Résidence principale puis locatif', 737074.31, 1177367.14, 3284964.79, 4873.29],
+    ],
+  },
+  {
+    ...PRUDENT,
+    groupe: RETOUR,
+    montants: [
+      ['Rester locataire', 646068.48, 843155.46, 39208.98, 5777.11],
+      ['Acheter, louer mon logement, puis y revenir', 569506.37, 718124.30, 852967.74, 4565.17],
+      ['Locataire + bien locatif', 606245.91, 802375.29, 468026.78, 5089.47],
+    ],
+  },
+  {
+    ...FAVORABLE,
+    groupe: RETOUR,
+    montants: [
+      ['Rester locataire', 628553.59, 983649.09, 2212345.67, 5114.74],
+      ['Acheter, louer mon logement, puis y revenir', 605840.25, 901339.69, 2450750.75, 4262.54],
+      ['Locataire + bien locatif', 618581.66, 972934.71, 2403560.55, 4502.75],
     ],
   },
 ];
@@ -89,10 +113,11 @@ const montants = ({ resultat }: Simulation) =>
     return [s.nom, en(2045).courants.netLiquidable, en(2059).constants.netLiquidable, en(2083).courants.netLiquidable, s.retraite.resteAVivre.total] as const;
   });
 
-describe('montants de « Je reste » sans départ prévu', () => {
-  it.each(RELEVES_AVANT_LES_GROUPES)('sont ceux relevés avant les groupes de scénarios\u202f: $profil, $mode, $enveloppe', ({ profil, mode, enveloppe, montants: attendus }) => {
-    const saisie: Saisie = { ...SANS_DEPART, menage: { ...SANS_DEPART.menage, mode, enveloppe }, marche: marcheDuProfil(profil) };
-    const obtenus = new Map(montants(simulationDe(saisie, ANNEE)).map(([nom, ...m]) => [nom, m]));
+describe('montants d’un groupe', () => {
+  it.each(RELEVES)('restent ceux relevés avant l’ajout des groupes suivants\u202f: $groupe, $profil, $mode, $enveloppe', ({ groupe, profil, mode, enveloppe, montants: attendus }) => {
+    const base = { ...SAISIE_COMPLETE, logementPlusGrand: PLUS_GRAND };
+    const saisie: Saisie = { ...base, menage: { ...base.menage, mode, enveloppe }, marche: marcheDuProfil(profil) };
+    const obtenus = new Map(montants(simulationDe(saisie, ANNEE, groupe)).map(([nom, ...m]) => [nom, m]));
     expect([...obtenus.keys()].sort()).toEqual(attendus.map(([nom]) => nom).sort());
     for (const [nom, ...m] of attendus) m.forEach((v, i) => expect(obtenus.get(nom)?.[i], `${nom}, montant ${i + 1}`).toBeCloseTo(v, 2));
   });
@@ -135,5 +160,54 @@ describe('groupe « Je pars, je reviens à la retraite »', () => {
   it('explique qu’il manque un bien locatif', () => {
     const sansLocatif: Saisie = { ...SAISIE_ESSENTIELLE, depart: SAISIE_COMPLETE.depart };
     expect(simulationDe(sansLocatif, ANNEE, RETOUR).nonProposes).toEqual([{ nom: 'Locataire + bien locatif', raison: 'sans-bien-locatif' }]);
+  });
+});
+
+const REVENDRE_LA_BAS = 'Acheter, revendre, racheter là-bas';
+const GARDER_LA_BAS = 'Acheter, garder et louer mon logement, acheter là-bas';
+const LA_BAS = 'Logement après le départ';
+
+const occupes = (s: Saisie, groupe: NomGroupe) => {
+  const { entree } = simulationDe(s, ANNEE, groupe);
+  const loyer = (o: Occupation) => ('logement' in o ? o.logement : entree.biens?.find((b) => b.nom === o.bien)?.logementEquivalent)?.loyerMensuel;
+  return entree.scenarios.map((x) => occupations(x.evenements, entree.logement, ANNEE, entree.hypotheses.length).map(loyer));
+};
+
+const annees = (loyer: number, nombre: number) => Array.from({ length: nombre }, () => loyer);
+
+describe('groupe « Je pars pour de bon »', () => {
+  it('loge chaque ménage là-bas dès le départ, sans retour', () => {
+    expect(suites(SAISIE_COMPLETE, DEFINITIF)).toEqual({
+      'Rester locataire': [['demenager', 2035, 1250]],
+      [REVENDRE_LA_BAS]: [['acheter', 2027, 'Résidence principale'], ['revendre', 2035, 'Résidence principale'], ['acheter', 2035, LA_BAS]],
+      [GARDER_LA_BAS]: [['acheter', 2027, 'Résidence principale'], ['mettre-en-location', 2035, 'Résidence principale'], ['acheter', 2035, LA_BAS]],
+    });
+  });
+
+  it('occupe un logement équivalent chaque année, retraite comprise', () => {
+    for (const loyers of occupes(SAISIE_COMPLETE, DEFINITIF)) expect(loyers).toEqual([...annees(1100, 8), ...annees(1250, 49)]);
+  });
+
+  it('garde ses deux autres scénarios quand les deux prêts dépassent le taux d’endettement', () => {
+    const { resultat } = simulationDe(SAISIE_COMPLETE, ANNEE, DEFINITIF);
+    expect(resultat.scenarios.map((s) => [s.nom, s.faisable ? null : s.raison.code])).toEqual([
+      ['Rester locataire', null],
+      [REVENDRE_LA_BAS, null],
+      [GARDER_LA_BAS, 'taux-endettement-hcsf'],
+    ]);
+  });
+});
+
+describe('suites vérifiées par l’oracle', () => {
+  const casDe = new Map(chargerCas().map((c) => [c.fichier, c.entree as unknown as Entree]));
+  const forme = (evenements: readonly Evenement[]) => {
+    const biens = [...new Set(evenements.flatMap((e) => ('bien' in e ? [e.bien] : [])))];
+    const mouvement = evenements.at(-1)!.annee;
+    return evenements.map((e) => [e.type, e.annee === mouvement ? 'déménagement' : 'départ', 'bien' in e ? biens.indexOf(e.bien) : 'loué']);
+  };
+
+  it.each<[NomGroupe, string]>([[DEFINITIF, 'chaines/depart-definitif-retraite.json']])('%s\u202f: %s', (groupe, fichier) => {
+    const formes = (scenarios: Entree['scenarios']) => scenarios.map((s) => forme(s.evenements));
+    expect(formes(simulationDe(SAISIE_COMPLETE, ANNEE, groupe).entree.scenarios)).toEqual(formes(casDe.get(fichier)!.scenarios.slice(0, 3)));
   });
 });
