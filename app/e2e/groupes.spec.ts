@@ -127,7 +127,7 @@ test('montre dans le détail ce que rapporte la revente et ce qui sert d’appor
   expect(Math.abs(prix - frais - pret - indemnites - produit)).toBeLessThanOrEqual(2);
   const achat = await lire('Achat en 2040\u202f: Logement plus grand');
   expect(achat.get('Produit net de la revente')).toBe(produit);
-  expect(Math.abs(achat.get('Placements vendus, après impôt')! + produit - achat.get('Apport')! - (achat.get('Épargne replacée') ?? 0))).toBeLessThanOrEqual(2);
+  expect(Math.abs(achat.get('Placements vendus après impôt')! + produit - achat.get('Apport')! - (achat.get('Épargne replacée') ?? 0))).toBeLessThanOrEqual(2);
   expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
 });
 

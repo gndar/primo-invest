@@ -23,7 +23,7 @@ const FISCALITE: Record<Enveloppe, string> = {
 const PRODUIT_NET = 'Produit net de la revente';
 
 const faitsOrigineApport = ({ placementsVendus, produitRevente, replace }: OrigineApport): readonly Fait[] => [
-  ['Placements vendus, après impôt', euros(placementsVendus)],
+  ['Placements vendus après impôt', euros(placementsVendus)],
   ...(produitRevente === 0 ? [] : [[PRODUIT_NET, euros(produitRevente)] as Fait]),
   ...(replace > 0 ? [['Épargne replacée', euros(replace)] as Fait] : []),
 ];
