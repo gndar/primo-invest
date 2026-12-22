@@ -69,7 +69,7 @@ La suite de questions, une ou deux par écran, qui remplit l'essentiel de la sai
 _À éviter_ : assistant, tutoriel, questionnaire
 
 **Étape** :
-Un groupe d'écrans du parcours guidé sur un même sujet, dont le nom est affiché avec l'avancement : Vous, Budget, Logement, Retraite.
+Un groupe d'écrans du parcours guidé sur un même sujet, dont le nom est affiché avec l'avancement : Vous, Budget, Logement, Locatif, Retraite.
 _À éviter_ : section, page, phase
 
 **Logement à acquérir** :

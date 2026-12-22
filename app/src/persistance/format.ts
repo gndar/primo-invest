@@ -1,7 +1,7 @@
 import { TAUX_KRACH, valeursDuProfil, type NomProfil } from '../moteur/simuler';
 import { NOMS_PROFILS, PROFIL_PAR_DEFAUT, TAUX_DU_PROFIL, type EvenementMarcheSaisi } from '../saisie/marche';
 import { OUI } from '../saisie/effet';
-import { ajouterLocatif, SAISIE_VIDE, type Saisie } from '../saisie/saisie';
+import { LOCATIF_VIDE, SAISIE_VIDE, type Saisie } from '../saisie/saisie';
 
 const VERSION = 5;
 
@@ -21,7 +21,14 @@ const EVENEMENTS_MARCHE: { readonly [T in EvenementMarcheSaisi['type']]: Require
 
 const libres = (o: object) => Object.fromEntries(Object.keys(o).map((c) => [c, null]));
 
-const MODELE = { ...ajouterLocatif(SAISIE_VIDE), marche: { ...libres(SAISIE_VIDE.marche), profil: new Set(NOMS_PROFILS), valeurs: libres(SAISIE_VIDE.marche.valeurs), evenementsMarche: Object.values(EVENEMENTS_MARCHE) } };
+class OuNull {
+  readonly modele: unknown;
+  constructor(modele: unknown) {
+    this.modele = modele;
+  }
+}
+
+const MODELE = { ...SAISIE_VIDE, locatifs: new OuNull([LOCATIF_VIDE]), marche: { ...libres(SAISIE_VIDE.marche), profil: new Set(NOMS_PROFILS), valeurs: libres(SAISIE_VIDE.marche.valeurs), evenementsMarche: Object.values(EVENEMENTS_MARCHE) } };
 
 const estObjet = (v: unknown): v is Readonly<Record<string, unknown>> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -29,6 +36,7 @@ function ecart(modele: unknown, v: unknown, chemin: string): string | null {
   const inattendue = `Valeur inattendue\u202f: ${chemin}`;
   if (modele === null) return v === null || typeof v === 'string' || Number.isFinite(v) ? null : inattendue;
   if (typeof modele === 'number') return Number.isFinite(v) ? null : inattendue;
+  if (modele instanceof OuNull) return v === null ? null : ecart(modele.modele, v, chemin);
   if (modele instanceof Set) return modele.has(v) ? null : inattendue;
   if (Array.isArray(modele)) {
     if (!Array.isArray(v)) return inattendue;
@@ -93,9 +101,12 @@ function demenagementDeduit(residence: unknown, suivante: Contenu): typeof OUI |
   return ['ville', 'surface'].some((cle) => (suivante[cle] ?? null) !== null && suivante[cle] !== avant[cle]) ? OUI : null;
 }
 
+const locatifsSansReponse = (locatifs: unknown) => (Array.isArray(locatifs) && locatifs.length === 0 ? null : (locatifs ?? undefined));
+
 const depuisVersion4 = (contenu: Contenu) =>
-  convertir(contenu, 5, ({ residence, suivante, ...saisie }) => ({
+  convertir(contenu, 5, ({ residence, suivante, locatifs, ...saisie }) => ({
     ...saisie,
+    locatifs: locatifsSansReponse(locatifs),
     logementAAcquerir: Object.hasOwn(saisie, 'logementAAcquerir') ? undefined : residence,
     suivante: estObjet(suivante) ? { ...suivante, demenagement: Object.hasOwn(suivante, 'demenagement') ? undefined : demenagementDeduit(residence, suivante) } : suivante,
   }));

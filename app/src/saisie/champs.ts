@@ -2,14 +2,14 @@ import { anneesAvantRetraite as delaiAvantRetraite, BAREMES, coutAchat, dernierB
 import { refus } from './controle';
 import { aDeux, aUnEffet, NON, OUI, peutEtreMeuble, REGIME_AUTOMATIQUE } from './effet';
 import { DUREE_BAIL, REFERENCES } from './references';
-import type { Locatif, LogementAAcquerir, Menage, Saisie, Suivante, Valeur } from './saisie';
+import { ajouterLocatif, biensLocatifs, type Locatif, type LogementAAcquerir, type Menage, type Saisie, type Suivante, type Valeur } from './saisie';
 import { RECETTES_CFE, VILLES } from './villes';
 
 export type Onglet = 'menage' | 'logement' | 'locatifs' | 'marche';
 
 export type Option = { readonly value: string; readonly label: string };
 
-export type IdChamp = `menage.${keyof Menage}` | `logementAAcquerir.${keyof LogementAAcquerir}` | `suivante.${keyof Suivante}` | `locatifs.${number}.${keyof Locatif}`;
+export type IdChamp = `menage.${keyof Menage}` | `logementAAcquerir.${keyof LogementAAcquerir}` | `suivante.${keyof Suivante}` | `locatifs.${number}.${keyof Locatif}` | 'locatifs.prevu';
 
 export type Champ = {
   readonly id: IdChamp;
@@ -32,7 +32,7 @@ export type Champ = {
 
 type Reglages = Partial<Pick<Champ, 'question' | 'aide' | 'precision' | 'essentiel' | 'proposition' | 'entier' | 'options'>>;
 
-type Cles = keyof Menage | keyof LogementAAcquerir | keyof Suivante | keyof Locatif;
+type Cles = keyof Menage | keyof LogementAAcquerir | keyof Suivante | keyof Locatif | 'prevu';
 
 const q = (t: string) => `${t}\u202f?`;
 
@@ -87,8 +87,8 @@ const lentilleLocatif = (rang: number) =>
   fabrique<keyof Locatif>({
     id: (cle) => `locatifs.${rang}.${cle}`,
     onglet: 'locatifs',
-    lire: (s, cle) => s.locatifs[rang]?.[cle] ?? null,
-    ecrire: (s, cle, v) => ({ ...s, locatifs: s.locatifs.map((l, i) => (i === rang ? { ...l, [cle]: v } : l)) }),
+    lire: (s, cle) => s.locatifs?.[rang]?.[cle] ?? null,
+    ecrire: (s, cle, v) => ({ ...s, locatifs: s.locatifs?.map((l, i) => (i === rang ? { ...l, [cle]: v } : l)) ?? null }),
   });
 
 export const ENVELOPPES: Record<Enveloppe, string> = { pea: 'PEA', 'assurance-vie': 'Assurance vie', 'compte-titres': 'Compte-titres' };
@@ -218,7 +218,7 @@ const suivanteDe: LireBien = (s) => ({ ville: s.suivante.ville ?? s.logementAAcq
 const locatifDe =
   (rang: number): LireBien =>
   (s) =>
-    s.locatifs[rang] ?? { ville: null, surface: null };
+    s.locatifs?.[rang] ?? { ville: null, surface: null };
 
 const nombreEffectif = (s: Saisie, c: Champ) => {
   const v = valeurEffective(s, c);
@@ -378,8 +378,8 @@ const cfeProposee = (bien: LireBien, loyer: Champ, recuperables: Champ) => (s: S
 };
 
 function nomsLocatifs(s: Saisie): readonly string[] {
-  const pris = new Set(s.locatifs.flatMap(({ nom }) => (nom === null ? [] : [String(nom).trim()])));
-  return s.locatifs.map(({ nom }, i) => {
+  const pris = new Set(biensLocatifs(s).flatMap(({ nom }) => (nom === null ? [] : [String(nom).trim()])));
+  return biensLocatifs(s).map(({ nom }, i) => {
     if (nom !== null) return String(nom).trim();
     let n = i + 1;
     while (pris.has(`Bien locatif ${n}`)) n++;
@@ -398,9 +398,12 @@ export function champsLocatif(s: Saisie, rang: number): readonly Champ[] {
   const loyer = champLoyer(a, bien, 'Loyer perçu');
   const { recuperables, champs: miseEnLocation } = champsMiseEnLocation(a, bien);
   return avecEffet(s, [
-    a.texte('nom', 'Nom', { proposition: (x) => (x.locatifs[rang]?.nom === null ? nomLocatif(x, rang) : null) }),
-    a.choix('ville', 'Ville type', OPTIONS_VILLES),
-    a.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max),
+    a.texte('nom', 'Nom', { proposition: (x) => (x.locatifs?.[rang]?.nom === null ? nomLocatif(x, rang) : null) }),
+    a.choix('ville', 'Ville type', OPTIONS_VILLES, {
+      question: q('Dans quelle ville achèteriez-vous le bien à louer'),
+      aide: [...(biensLocatifs(s).length > 1 ? [`Cet écran porte sur « ${nomLocatif(s, rang)} ».`] : []), 'Le reste du bien se modifie dans la Saisie, où vous pouvez en ajouter d’autres.'],
+    }),
+    a.nombre('surface', 'Surface', 'm²', SURFACES.min, SURFACES.max, { question: q('Quelle surface aurait-il') }),
     prix,
     loyer,
     apport,
@@ -415,4 +418,16 @@ export function champsLocatif(s: Saisie, rang: number): readonly Champ[] {
   ]);
 }
 
-export const champsDe = (s: Saisie): readonly Champ[] => [...champsMenage(s), ...champsLogementAAcquerir(s), ...champsSuivante(s), ...s.locatifs.flatMap((_, i) => champsLocatif(s, i))];
+const reponseLocatifs = fabrique<'prevu'>({
+  id: (cle) => `locatifs.${cle}`,
+  onglet: 'locatifs',
+  lire: ({ locatifs }) => (locatifs === null ? null : locatifs.length > 0 ? OUI : NON),
+  ecrire: (s, _, v) => {
+    if (v !== OUI) return { ...s, locatifs: v === NON ? [] : null };
+    return biensLocatifs(s).length > 0 ? s : ajouterLocatif(s);
+  },
+});
+
+export const LOCATIF_PREVU = reponseLocatifs.ouiNon('prevu', 'Bien locatif prévu', { question: q('Envisagez-vous d’acheter un bien pour le louer') });
+
+export const champsDe = (s: Saisie): readonly Champ[] => [...champsMenage(s), ...champsLogementAAcquerir(s), ...champsSuivante(s), ...biensLocatifs(s).flatMap((_, i) => champsLocatif(s, i))];

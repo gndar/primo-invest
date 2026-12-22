@@ -111,6 +111,16 @@
   color: var(--color-text-secondary);
 }
 
+.biens {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: var(--weight-strong);
+  overflow-wrap: anywhere;
+}
+
 .aide {
   display: grid;
   gap: var(--space-2);
@@ -252,4 +262,14 @@ select.moyen option {
 .continuer:disabled {
   background-color: var(--color-surface-2);
   color: var(--color-text-tertiary);
+}
+
+.supprimer {
+  composes: option;
+  margin-block-start: auto;
+  text-align: center;
+}
+
+.supprimer + .continuer {
+  margin-block-start: 0;
 }

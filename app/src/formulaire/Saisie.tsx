@@ -4,7 +4,7 @@ import { marcheAffiche } from '../saisie/champsMarche';
 import type { Cible, Signalements } from '../saisie/cibles';
 import { Partager } from '../partage/Partager';
 import { retablir, type ChampsDeSection } from '../saisie/propositions';
-import { ajouterLocatif, LOCATIFS_MAX, retirerLocatif, type Saisie as SaisieMenage } from '../saisie/saisie';
+import { ajouterLocatif, biensLocatifs, LOCATIFS_MAX, retirerLocatif, type Saisie as SaisieMenage } from '../saisie/saisie';
 import { fenetreDe, type Erreur } from '../saisie/verifier';
 import { Entete } from '../ui/Entete';
 import { Section } from '../ui/Section';
@@ -76,9 +76,9 @@ export function Saisie({ saisie, erreurs, signalements, anneeDepart, ongletIniti
       )}
       {onglet === 'locatifs' && (
         <>
-          {saisie.locatifs.map((_, rang) => (
+          {biensLocatifs(saisie).map((_, rang) => (
             <Champs
-              key={`${rang}/${saisie.locatifs.length}`}
+              key={`${rang}/${biensLocatifs(saisie).length}`}
               titre={nomLocatif(saisie, rang)}
               action={
                 <button type="button" className={styles.actionDeSection} onClick={() => onSaisie(retirerLocatif(saisie, rang))}>
@@ -89,7 +89,7 @@ export function Saisie({ saisie, erreurs, signalements, anneeDepart, ongletIniti
               {...edition}
             />
           ))}
-          {saisie.locatifs.length < LOCATIFS_MAX && (
+          {biensLocatifs(saisie).length < LOCATIFS_MAX && (
             <button type="button" className={styles.action} autoFocus={cible === 'locatifs.ajout'} onClick={() => onSaisie(ajouterLocatif(saisie))}>
               Ajouter un bien locatif
             </button>

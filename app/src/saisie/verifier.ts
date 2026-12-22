@@ -5,7 +5,7 @@ import { champsMarcheUtiles, type IdMarche } from './champsMarche';
 import { refus } from './controle';
 import { aDeux, demenage } from './effet';
 import type { EvenementMarcheSaisi } from './marche';
-import { LOCATIFS_MAX, type Menage, type Saisie } from './saisie';
+import { biensLocatifs, LOCATIFS_MAX, type Menage, type Saisie } from './saisie';
 
 export const NOM_RESIDENCE = 'Résidence principale';
 export const NOM_SUIVANTE = 'Résidence suivante';
@@ -125,7 +125,7 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
     const ville = valide('suivante.ville');
     if (apres === avant && ville !== null && ville === valide('logementAAcquerir.ville')) refuser('suivante.surface', 'Changez la ville ou la surface\u202f: elles sont identiques à celles du logement à acquérir');
   });
-  for (const [groupe, locatif] of [['logementAAcquerir', false] as const, ...s.locatifs.map((_, i) => [`locatifs.${i}` as const, true] as const)]) {
+  for (const [groupe, locatif] of [['logementAAcquerir', false] as const, ...biensLocatifs(s).map((_, i) => [`locatifs.${i}` as const, true] as const)]) {
     croiser([`${groupe}.apport`, `${groupe}.prix`, `${groupe}.garantie`, `${groupe}.formalites`], (apport = 0, prix = 0, fraisGarantie = 0, fraisFormalites = 0) => {
       const cout = coutAchat({ prix, fraisGarantie, fraisFormalites, locatif, annee: anneeDepart }, BAREME);
       if (apport > cout) refuser(`${groupe}.apport`, `Au plus le coût de l’achat, ${euros(Math.floor(cout))}`);
@@ -134,7 +134,7 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
       if (recuperables > copropriete) refuser(`${groupe}.recuperables`, `Au plus la copropriété, ${euros(copropriete)}`);
     });
   }
-  s.locatifs.forEach((_, i) => {
+  biensLocatifs(s).forEach((_, i) => {
     const regime = valide(`locatifs.${i}.regime`);
     const vacance = erreurs.has('marche.vacance') ? null : s.marche.vacance;
     croiser([`locatifs.${i}.loyer`, `locatifs.${i}.recuperables`], (loyer = 0, recuperables = 0) => {
@@ -146,12 +146,12 @@ export function verifier(s: Saisie, anneeDepart: number): readonly Erreur[] {
     });
   });
   const noms = [NOM_RESIDENCE, NOM_SUIVANTE];
-  s.locatifs.forEach((_, i) => {
+  biensLocatifs(s).forEach((_, i) => {
     const nom = String(valide(`locatifs.${i}.nom`) ?? '').trim();
     if (noms.includes(nom)) refuser(`locatifs.${i}.nom`, 'Nom déjà utilisé');
     if (nom !== '') noms.push(nom);
   });
-  if (s.locatifs.length > LOCATIFS_MAX) signaler({ id: 'locatifs', onglet: 'locatifs', libelle: 'Biens locatifs' }, `${LOCATIFS_MAX} biens locatifs au plus`);
+  if (biensLocatifs(s).length > LOCATIFS_MAX) signaler({ id: 'locatifs', onglet: 'locatifs', libelle: 'Biens locatifs' }, `${LOCATIFS_MAX} biens locatifs au plus`);
   croiser(['menage.age', 'menage.depart', 'menage.duree'], (age = 0, depart = 0, duree = 0) => {
     const message = erreurEvenementsMarche(s.marche.evenementsMarche, anneeDepart, finSimulation(anneeDepart, age, depart, duree));
     if (message !== null) signaler({ id: ID_EVENEMENTS_MARCHE, onglet: 'marche', libelle: 'Événement de marché' }, message);

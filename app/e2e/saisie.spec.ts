@@ -28,11 +28,11 @@ const couleur = (champ: Locator) => champ.evaluate((e) => getComputedStyle(e).co
 
 test('guide le premier lancement jusqu’à la synthèse, étape par étape', async ({ page }) => {
   await commencer(page);
-  await expect(titre(page)).toHaveText('Vous, écran 1 sur 8');
+  await expect(titre(page)).toHaveText('Vous, écran 1 sur 9');
   await expect(question(page, /^Combien êtes-vous à acheter/)).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toHaveCount(0);
   await repondre(page, 1, ['Une personne', '41']);
-  await expect(page.getByText('2/8')).toBeVisible();
+  await expect(page.getByText('2/9')).toBeVisible();
   await expect(champ(page)).toHaveValue('');
   await expect(continuer(page)).toBeDisabled();
   await page.getByRole('button', { name: 'Écran précédent' }).click();
@@ -65,7 +65,7 @@ test('accueille au premier lancement, puis pose la première question @largeurs'
   await expect(bouton).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(question(page, /^Combien êtes-vous à acheter/)).toBeVisible();
-  await expect(page.getByText('1/8')).toBeVisible();
+  await expect(page.getByText('1/9')).toBeVisible();
 });
 
 test('quitte la page de bienvenue vers la Saisie et la retrouve tant que la saisie est vide', async ({ page }) => {
@@ -82,7 +82,7 @@ test('n’accueille plus dès qu’une réponse existe, et de nouveau après l�
   await quitter(page).click();
   await age.fill('41');
   await reprendre(page).click();
-  await expect(page.getByText('1/8')).toBeVisible();
+  await expect(page.getByText('1/9')).toBeVisible();
   await quitter(page).click();
   await age.fill('');
   await reprendre(page).click();
@@ -132,7 +132,7 @@ test('regroupe deux questions sur un écran et n’avance que par Continuer', as
   await saisir(page, ['3000', '2800']);
   await continuer(page).click();
   await saisir(page, ['30%']);
-  await expect(titre(page)).toHaveText('Budget, écran 4 sur 8');
+  await expect(titre(page)).toHaveText('Budget, écran 4 sur 9');
 });
 
 test('affiche une erreur sous sa question, reliée à son champ avec l’aide', async ({ page }) => {
@@ -157,35 +157,35 @@ test('affiche une erreur sous sa question, reliée à son champ avec l’aide', 
 test('se remplit au clavier et annonce l’étape au lecteur d’écran', async ({ page }) => {
   await commencer(page);
   await expect(titre(page)).toBeFocused();
-  await expect(page.getByRole('form', { name: 'Vous, écran 1 sur 8' })).toBeVisible();
+  await expect(page.getByRole('form', { name: 'Vous, écran 1 sur 9' })).toBeVisible();
   await expect(page.getByRole('group', { name: /^Combien êtes-vous/ })).toBeVisible();
   for (const touche of ['Tab', 'Tab', 'Space', 'Tab', 'Tab']) await page.keyboard.press(touche);
   await expect(champ(page)).toBeFocused();
   await page.keyboard.type('41');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('form', { name: 'Vous, écran 2 sur 8' })).toBeVisible();
+  await expect(page.getByRole('form', { name: 'Vous, écran 2 sur 9' })).toBeVisible();
   await expect(champ(page)).toBeFocused();
   await expect(champ(page)).toHaveAccessibleName('Combien gagnez-vous par mois, net avant impôt\u202f?');
 });
 
 test('revient en arrière et reste sur sa question quand la liste d’écrans change', async ({ page }) => {
   await commencer(page);
-  await repondreAuxEcrans(page, [['Une personne', '60'], ['4000'], ['30%'], ['200000', '10000'], ['2000'], ['Lyon', '50'], ['Non'], ['1500']]);
+  await repondreAuxEcrans(page, [['Une personne', '60'], ['4000'], ['30%'], ['200000', '10000'], ['2000'], ['Lyon', '50'], ['Non'], ['Non'], ['1500']]);
   await champ(page).pressSequentially('64');
   await expect(question(page, /^À quel âge partirez-vous/)).toBeVisible();
   await expect(champ(page)).toHaveValue('64');
-  await expect(page.getByText('9/10')).toBeVisible();
+  await expect(page.getByText('10/11')).toBeVisible();
   await continuer(page).click();
   await expect(question(page, /^Où placez-vous/)).toBeVisible();
   await page.getByRole('button', { name: 'Écran précédent' }).click();
   await expect(champ(page)).toHaveValue('64');
   await champ(page).fill('66');
-  await expect(page.getByText('9/9')).toBeVisible();
+  await expect(page.getByText('10/10')).toBeVisible();
   const precedent = page.getByRole('button', { name: 'Écran précédent' });
   while ((await precedent.count()) > 0) await precedent.click();
   await saisir(page, ['40']);
-  await expect(page.getByText('1/8')).toBeVisible();
-  for (let rang = 1; rang < 8; rang += 1) {
+  await expect(page.getByText('1/9')).toBeVisible();
+  for (let rang = 1; rang < 9; rang += 1) {
     await estAuRang(page, rang);
     await continuer(page).click();
   }
@@ -195,7 +195,7 @@ test('revient en arrière et reste sur sa question quand la liste d’écrans ch
 
 test('garde les écrans lisibles et Continuer atteignable à 320px, clavier ouvert @largeurs', async ({ page }) => {
   await commencer(page);
-  for (const [i, r] of [['Deux personnes', '32'], ['3000', '2800'], ['30%'], ['60000', '15000'], ['2400'], ['Moyenne nationale', '60'], ['Oui'], ['50'], ['Nice', '80'], ['2800']].entries()) {
+  for (const [i, r] of [['Deux personnes', '32'], ['3000', '2800'], ['30%'], ['60000', '15000'], ['2400'], ['Moyenne nationale', '60'], ['Oui'], ['50'], ['Nice', '80'], ['Oui'], ['Lyon', '30'], ['2800']].entries()) {
     await estAuRang(page, i + 1);
     for (const [width, height] of [[320, 568], [page.viewportSize()!.width, 844]] as const) {
       await page.setViewportSize({ width, height });
@@ -230,7 +230,7 @@ test('quitte le parcours ouvert sur le deuxième revenu et retrouve les résulta
   await expect(page.getByText('Il manque\u202f: Second revenu avant impôt.')).toBeVisible();
   await expect(page.locator('[data-valeur]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Compléter ma saisie' }).click();
-  await expect(page.getByText('2/8')).toBeVisible();
+  await expect(page.getByText('2/9')).toBeVisible();
   await expect(champ(page)).toHaveCount(2);
   await expect(champ(page).nth(1)).toHaveValue('');
   await expect(continuer(page)).toBeDisabled();
@@ -244,7 +244,7 @@ test('quitte le parcours ouvert sur le deuxième revenu et retrouve les résulta
 test('propose une seule sortie à chaque écran du parcours @largeurs', async ({ page }) => {
   await commencer(page);
   for (const [i, r] of PARCOURS_SEUL.entries()) {
-    await expect(page.getByText(`${i + 1}/8`)).toBeVisible();
+    await expect(page.getByText(`${i + 1}/9`)).toBeVisible();
     await expect(quitter(page)).toHaveCount(1);
     await expect(quitter(page)).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('button', { name: 'Écran précédent' })).toHaveCount(i === 0 ? 0 : 1);
@@ -270,7 +270,7 @@ for (const [etat, valeur, conservee] of [['vide', '', ''], ['refusée', '5', '5'
     await expect(page.locator('[data-valeur]')).toHaveCount(0);
     await expect(page.getByText(/^Il manque\u202f: .*Revenu/)).toBeVisible();
     await page.getByRole('button', { name: 'Compléter ma saisie' }).click();
-    await expect(page.getByText(etat === 'vide' ? '1/8' : '2/8')).toBeVisible();
+    await expect(page.getByText(etat === 'vide' ? '1/9' : '2/9')).toBeVisible();
   });
 }
 
@@ -326,17 +326,17 @@ const demenagement = (page: Page) => logementRetraite(page).getByRole('combobox'
 
 test('décrit un déménagement prévu, qui remplit le logement à la retraite et compare tous ses scénarios', async ({ page }) => {
   await jusquAuDemenagement(page);
-  await expect(page.getByText('7/8')).toBeVisible();
+  await expect(page.getByText('7/9')).toBeVisible();
   await expect(titre(page)).toHaveText(/^Logement/);
   await expect(question(page, 'Prévoyez-vous de changer de logement plus tard\u202f?')).toBeVisible();
   for (const reponse of ['Oui', 'Non']) await expect(page.getByRole('button', { name: reponse, exact: true })).toHaveAttribute('aria-pressed', 'false');
   await saisir(page, ['Oui']);
-  await expect(page.getByText('8/10')).toBeVisible();
+  await expect(page.getByText('8/11')).toBeVisible();
   await expect(champ(page)).toHaveValue('');
   await expect(champ(page)).toHaveAccessibleDescription('Au plus tard à 59\u00a0ans, pour un départ à la retraite à 64\u00a0ans.');
   await saisir(page, ['50']);
   await continuer(page).click();
-  await expect(page.getByText('9/10')).toBeVisible();
+  await expect(page.getByText('9/11')).toBeVisible();
   await saisir(page, ['Lyon']);
   await expect(page.getByRole('alert')).toHaveCount(0);
   await saisir(page, ['60']);
@@ -345,6 +345,7 @@ test('décrit un déménagement prévu, qui remplit le logement à la retraite e
   await saisir(page, ['80']);
   await expect(page.getByRole('definition')).toHaveCount(3);
   await continuer(page).click();
+  await saisir(page, ['Non']);
   await saisir(page, ['2800']);
   await avancer(page).click();
   await expect(titre(page)).toHaveText('Synthèse');
@@ -360,7 +361,7 @@ test('décrit un déménagement prévu, qui remplit le logement à la retraite e
 test('garde d’accord la réponse du parcours et le logement à la retraite, quel que soit l’endroit modifié', async ({ page }) => {
   await remplirParcours(page, PARCOURS_SEUL);
   await reprendreDepuis(page);
-  await expect(page.getByText('1/8')).toBeVisible();
+  await expect(page.getByText('1/9')).toBeVisible();
   await quitter(page).click();
   await section(page, 'Logement').check();
   await expect(logementRetraite(page).locator('[data-etat]')).toHaveCount(1);
@@ -370,11 +371,12 @@ test('garde d’accord la réponse du parcours et le logement à la retraite, qu
   await onglet(page, 'Synthèse').click();
   await expect(raisons(page)).toHaveText(['Aucun bien locatif saisi']);
   await reprendreDepuis(page);
-  await expect(page.getByText('8/10')).toBeVisible();
+  await expect(page.getByText('8/11')).toBeVisible();
   await page.getByRole('button', { name: 'Écran précédent' }).click();
   await expect(page.getByRole('button', { name: 'Oui', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await saisir(page, ['Non']);
-  await expect(page.getByText('8/8')).toBeVisible();
+  await expect(page.getByText('8/9')).toBeVisible();
+  await continuer(page).click();
   await avancer(page).click();
   await expect(raisons(page)).toHaveText(['Aucun déménagement saisi', 'Aucun bien locatif saisi']);
   await ouvrirSaisie(page, 'Logement');
@@ -382,6 +384,119 @@ test('garde d’accord la réponse du parcours et le logement à la retraite, qu
   await expect(logementRetraite(page).locator('[data-etat]')).toHaveCount(1);
   await demenagement(page).selectOption('Oui');
   await expect(logementRetraite(page).getByRole('textbox', { name: 'Surface' })).toHaveValue('80');
+});
+
+const jusquAuLocatif = async (page: Page) => {
+  await commencer(page);
+  await repondreAuxEcrans(page, PARCOURS_SEUL.slice(0, 7));
+};
+const reponse = (page: Page, nom: string) => page.getByRole('button', { name: nom, exact: true });
+const biens = (page: Page) => page.getByRole('region', { name: /^(Bien locatif \d|Studio)$/ });
+
+test('décrit un bien locatif, le crée dans la Saisie et compare ses scénarios', async ({ page }) => {
+  await jusquAuLocatif(page);
+  await expect(titre(page)).toHaveText('Locatif, écran 8 sur 9');
+  await expect(question(page, 'Envisagez-vous d’acheter un bien pour le louer\u202f?')).toBeVisible();
+  for (const nom of ['Oui', 'Non']) await expect(reponse(page, nom)).toHaveAttribute('aria-pressed', 'false');
+  await saisir(page, ['Oui']);
+  await expect(titre(page)).toHaveText('Locatif, écran 9 sur 10');
+  await expect(continuer(page)).toBeDisabled();
+  await saisir(page, ['Lyon', '5']);
+  await expect(page.getByRole('alert')).toHaveText('Entre 9\u202fm² et 400\u202fm²');
+  await saisir(page, ['30']);
+  await expect(page.getByRole('term')).toHaveText(['Prix d’achat, valeur proposée', 'Loyer perçu, valeur proposée', 'Taxe foncière, valeur proposée']);
+  await expect(page.getByRole('definition')).toHaveText(['134\u202f000€', '450€/mois', '400€/an']);
+  await continuer(page).click();
+  await saisir(page, ['2800']);
+  await avancer(page).click();
+  await expect(raisons(page)).toHaveText(['Aucun déménagement saisi']);
+  await ouvrirSaisie(page, 'Locatifs');
+  await expect(biens(page)).toHaveCount(1);
+  await expect(biens(page).getByRole('combobox', { name: 'Ville type' })).toHaveValue('Lyon');
+  await expect(biens(page).getByRole('textbox', { name: 'Surface' })).toHaveValue('30');
+  await expect(biens(page).getByRole('textbox', { name: 'Prix d’achat' })).toHaveAccessibleDescription('Valeur proposée');
+});
+
+test('garde les résultats quand on quitte le parcours entre « Oui » et la surface', async ({ page }) => {
+  await remplirParcours(page, PARCOURS_SEUL);
+  const resultats = await page.locator('[data-valeur]').allTextContents();
+  await reprendreDepuis(page);
+  for (let rang = 1; rang < 8; rang += 1) await continuer(page).click();
+  await expect(reponse(page, 'Non')).toHaveAttribute('aria-pressed', 'true');
+  await saisir(page, ['Oui']);
+  await saisir(page, ['Lyon']);
+  await quitter(page).click();
+  await section(page, 'Locatifs').check();
+  await expect(biens(page)).toHaveCount(0);
+  await onglet(page, 'Synthèse').click();
+  await expect(page.locator('[data-valeur]')).toHaveText(resultats);
+  await reprendreDepuis(page);
+  await expect(titre(page)).toHaveText('Locatif, écran 8 sur 9');
+  for (const nom of ['Oui', 'Non']) await expect(reponse(page, nom)).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('garde les biens de la Saisie tant que leur suppression n’est pas acceptée @largeurs', async ({ page }) => {
+  await remplirSaisie(page);
+  await page.getByRole('button', { name: 'Ajouter un bien locatif' }).click();
+  await biens(page).nth(1).getByRole('combobox', { name: 'Ville type' }).selectOption('Lyon');
+  await biens(page).nth(1).getByRole('textbox', { name: 'Surface' }).fill('30');
+  await section(page, 'Logement').check();
+  await logementRetraite(page).getByRole('combobox', { name: 'Ville' }).selectOption('Moyenne nationale');
+  const avant = await stockage(page);
+  await reprendre(page).click();
+  for (let rang = 1; rang < 10; rang += 1) await continuer(page).click();
+  await expect(reponse(page, 'Oui')).toHaveAttribute('aria-pressed', 'true');
+  for (const largeur of [320, page.viewportSize()!.width]) {
+    await page.setViewportSize({ width: largeur, height: 568 });
+    await saisir(page, ['Non']);
+    await expect(titre(page)).toHaveText('Supprimer vos biens locatifs\u202f?');
+    await expect(titre(page)).toBeFocused();
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveText(['Studio', 'Bien locatif 2']);
+    await expect(reponse(page, 'Garder mes biens')).toBeInViewport({ ratio: 1 });
+    expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+    expect(await contrastesInsuffisants(page, 'main')).toEqual([]);
+    expect(await textesSous12px(page)).toBe(0);
+    await reponse(page, 'Garder mes biens').click();
+    await expect(reponse(page, 'Oui')).toHaveAttribute('aria-pressed', 'true');
+  }
+  expect(await stockage(page)).toBe(avant);
+  await continuer(page).click();
+  await expect(page.getByRole('main').getByRole('listitem').first()).toHaveText('Cet écran porte sur « Studio ».');
+  await expect(champ(page)).toHaveValue('25');
+  await page.getByRole('button', { name: 'Écran précédent' }).click();
+  await saisir(page, ['Non']);
+  await quitter(page).click();
+  expect(await stockage(page)).toBe(avant);
+  await section(page, 'Locatifs').check();
+  await expect(biens(page)).toHaveCount(2);
+});
+
+test('supprime les biens après accord et garde d’accord le parcours et la Saisie', async ({ page }) => {
+  await jusquAuLocatif(page);
+  await repondre(page, 8, ['Oui']);
+  await repondre(page, 9, ['Lyon', '30']);
+  for (let i = 0; i < 2; i += 1) await page.getByRole('button', { name: 'Écran précédent' }).click();
+  await saisir(page, ['Non']);
+  await expect(titre(page)).toHaveText('Supprimer votre bien locatif\u202f?');
+  await reponse(page, 'Supprimer ce bien').click();
+  await expect(page.getByText('9/9')).toBeVisible();
+  await saisir(page, ['2800']);
+  await avancer(page).click();
+  await expect(raisons(page)).toHaveText(['Aucun déménagement saisi', 'Aucun bien locatif saisi']);
+  await reprendreDepuis(page);
+  await expect(page.getByText('1/9')).toBeVisible();
+  await quitter(page).click();
+  await section(page, 'Locatifs').check();
+  await page.getByRole('button', { name: 'Ajouter un bien locatif' }).click();
+  await reprendre(page).click();
+  await expect(titre(page)).toHaveText('Locatif, écran 9 sur 10');
+  await page.getByRole('button', { name: 'Écran précédent' }).click();
+  await expect(reponse(page, 'Oui')).toHaveAttribute('aria-pressed', 'true');
+  await quitter(page).click();
+  await biens(page).getByRole('button', { name: 'Retirer' }).click();
+  await reprendre(page).click();
+  await expect(titre(page)).toHaveText('Locatif, écran 8 sur 9');
+  await expect(reponse(page, 'Non')).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('ramène à la section de départ quand on quitte le parcours repris depuis la Saisie', async ({ page }) => {
@@ -411,7 +526,7 @@ test('donne le focus au titre du nouvel écran, ou à son champ', async ({ page 
   await expect(titre(page)).toBeFocused();
   await expect(titre(page)).toHaveCSS('outline-style', 'none');
   await page.getByRole('button', { name: 'Commencer' }).click();
-  await expect(titre(page)).toHaveText('Vous, écran 1 sur 8');
+  await expect(titre(page)).toHaveText('Vous, écran 1 sur 9');
   await expect(titre(page)).toBeFocused();
   await repondre(page, 1, ['Une personne', '41']);
   await expect(champ(page)).toBeFocused();
@@ -419,7 +534,7 @@ test('donne le focus au titre du nouvel écran, ou à son champ', async ({ page 
   await quitter(page).click();
   await expect(titre(page)).toBeFocused();
   await reprendre(page).click();
-  await expect(page.getByText('3/8')).toBeVisible();
+  await expect(page.getByText('3/9')).toBeVisible();
   await expect(titre(page)).toBeFocused();
   await quitter(page).click();
   await onglet(page, 'Scénarios').click();
@@ -436,7 +551,7 @@ test('reprend un parcours complet au premier écran et le quitte sans modifier l
   const avant = await stockage(page);
   await reprendre(page).focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByText('1/10')).toBeVisible();
+  await expect(page.getByText('1/12')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Deux personnes' })).toHaveAttribute('aria-pressed', 'true');
   await expect(champ(page)).toHaveValue('32');
   await continuer(page).click();
@@ -453,9 +568,12 @@ test('reprend un parcours incomplet au premier écran sans réponse et ouvre la 
   await ouvrirSaisie(page, 'Logement');
   await region(page, 'Logement à acquérir').getByRole('textbox', { name: 'Surface' }).fill('');
   await reprendre(page).click();
-  await expect(page.getByText('6/8')).toBeVisible();
+  await expect(page.getByText('6/9')).toBeVisible();
   await saisir(page, ['70']);
   await continuer(page).click();
+  await expect(page.getByRole('button', { name: 'Non', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await continuer(page).click();
+  await expect(titre(page)).toHaveText(/^Locatif/);
   await expect(page.getByRole('button', { name: 'Non', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await continuer(page).click();
   await avancer(page).click();
@@ -756,8 +874,8 @@ test('refuse un montant ambigu en montrant l’écriture attendue', async ({ pag
 
 test('demande l’âge de départ à 60 ans dans le parcours', async ({ page }) => {
   await commencer(page);
-  await repondreAuxEcrans(page, [['Une personne', '60'], ['4000'], ['30%'], ['200000', '10000'], ['2000'], ['Lyon', '50'], ['Non'], ['1500']]);
-  await expect(page.getByText('9/9')).toBeVisible();
+  await repondreAuxEcrans(page, [['Une personne', '60'], ['4000'], ['30%'], ['200000', '10000'], ['2000'], ['Lyon', '50'], ['Non'], ['Non'], ['1500']]);
+  await expect(page.getByText('10/10')).toBeVisible();
   await expect(titre(page)).toHaveText(/^Retraite/);
   await expect(question(page, /^À quel âge partirez-vous/)).toBeVisible();
   await champ(page).pressSequentially('66');

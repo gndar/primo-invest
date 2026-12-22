@@ -1,9 +1,10 @@
-import { useId, useState } from 'react';
-import { valeurEffective, type Champ } from '../saisie/champs';
+import { useId, useMemo, useState } from 'react';
+import { LOCATIF_PREVU, nomLocatif, valeurEffective, type Champ } from '../saisie/champs';
 import { valeurAffichee } from '../saisie/controle';
-import { ecranSuivant, etatDuParcours, premierIncomplet, type Ecran, type Etat } from '../saisie/parcours';
-import { estVide, type Saisie, type Valeur } from '../saisie/saisie';
-import type { Erreur } from '../saisie/verifier';
+import { NON } from '../saisie/effet';
+import { ecranSuivant, etatDuParcours, premierIncomplet, repondre, retireDesBiens, saisieDuParcours, type Ecran, type Etat, type Reponses } from '../saisie/parcours';
+import { biensLocatifs, estVide, type Saisie, type Valeur } from '../saisie/saisie';
+import { verifier, type Erreur } from '../saisie/verifier';
 import { Icon } from '../ui/Icon';
 import { PourLecteurEcran } from '../ui/PourLecteurEcran';
 import { FocusSurTitre, TitreEcran } from '../ui/TitreEcran';
@@ -117,20 +118,41 @@ function Derives({ champs, saisie }: { champs: readonly Champ[]; saisie: Saisie 
   );
 }
 
-type Proprietes = { saisie: Saisie; erreurs: readonly Erreur[]; onSaisie: (s: Saisie) => void; onTerminer: () => void; onQuitter: () => void };
+function Suppression({ saisie, onGarder, onSupprimer, onQuitter }: { saisie: Saisie; onGarder: () => void; onSupprimer: () => void; onQuitter: () => void }) {
+  const noms = biensLocatifs(saisie).map((_, rang) => nomLocatif(saisie, rang));
+  const plusieurs = noms.length > 1;
+  return (
+    <div className={styles.ecran}>
+      <div className={styles.avancement}>
+        <Quitter onQuitter={onQuitter} />
+      </div>
+      <TitreEcran className={styles.accueil}>{plusieurs ? 'Supprimer vos biens locatifs\u202f?' : 'Supprimer votre bien locatif\u202f?'}</TitreEcran>
+      <p className={styles.presentation}>Répondre « Non » efface de votre saisie&#8239;:</p>
+      <ul className={styles.biens}>
+        {noms.map((nom, rang) => (
+          <li key={rang}>{nom}</li>
+        ))}
+      </ul>
+      <button type="button" className={styles.supprimer} onClick={onSupprimer}>
+        {plusieurs ? 'Supprimer ces biens' : 'Supprimer ce bien'}
+      </button>
+      <button type="button" className={styles.continuer} onClick={onGarder}>
+        {plusieurs ? 'Garder mes biens' : 'Garder mon bien'}
+      </button>
+    </div>
+  );
+}
 
-type Navigation = { etat: Etat; onSuivant: (s: Saisie) => void; onRetour: () => void };
+type Proprietes = { saisie: Saisie; anneeDepart: number; onSaisie: (s: Saisie) => void; onTerminer: () => void; onQuitter: () => void };
 
-function EcranDeQuestions({ etat: { ecran, rang, total, precedent }, saisie, erreurs, onSaisie, onSuivant, onRetour, onQuitter }: Omit<Proprietes, 'onTerminer'> & Navigation) {
+type Navigation = { etat: Etat; erreurs: readonly Erreur[]; onReponse: (s: Saisie, avance: boolean) => void; onSuivant: () => void; onRetour: () => void };
+
+function EcranDeQuestions({ etat: { ecran, rang, total, precedent }, saisie, erreurs, onReponse, onSuivant, onRetour, onQuitter }: Pick<Proprietes, 'saisie' | 'onQuitter'> & Navigation) {
   const position = `écran ${rang} sur ${total}`;
   const erreurDe = (c: Champ) => erreurs.find((e) => e.id === c.id && !e.manquant)?.message ?? null;
   const pret = ecran.questions.every((c) => c.valeur(saisie) !== null && erreurDe(c) === null);
   const seule = ecran.questions.length === 1;
   const choixSeul = seule && ecran.questions[0]?.type === 'choix';
-  const repondre = (s: Saisie) => {
-    onSaisie(s);
-    if (choixSeul) onSuivant(s);
-  };
   return (
     <form
       className={styles.ecran}
@@ -138,7 +160,7 @@ function EcranDeQuestions({ etat: { ecran, rang, total, precedent }, saisie, err
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (pret) onSuivant(saisie);
+        if (pret) onSuivant();
       }}
     >
       <div className={styles.avancement}>
@@ -158,7 +180,7 @@ function EcranDeQuestions({ etat: { ecran, rang, total, precedent }, saisie, err
         <Quitter onQuitter={onQuitter} />
       </div>
       {ecran.questions.map((c, i) => (
-        <Question key={c.id} champ={c} saisie={saisie} erreur={erreurDe(c)} onReponse={repondre} seule={seule} autoFocus={i === 0} />
+        <Question key={c.id} champ={c} saisie={saisie} erreur={erreurDe(c)} onReponse={(s) => onReponse(s, choixSeul)} seule={seule} autoFocus={i === 0} />
       ))}
       {pret && ecran.derives.length > 0 && <Derives champs={ecran.derives} saisie={saisie} />}
       {(!choixSeul || pret) && (
@@ -170,9 +192,12 @@ function EcranDeQuestions({ etat: { ecran, rang, total, precedent }, saisie, err
   );
 }
 
-function Questions({ onTerminer, ...proprietes }: Proprietes) {
-  const { saisie } = proprietes;
-  const [position, setPosition] = useState(() => premierIncomplet(saisie).position);
+function Questions({ saisie: conservee, anneeDepart, onSaisie, onTerminer, onQuitter }: Proprietes) {
+  const [commence, setCommence] = useState<Reponses['commence']>(null);
+  const [aConfirmer, setAConfirmer] = useState(false);
+  const [position, setPosition] = useState(() => premierIncomplet(conservee).position);
+  const saisie = useMemo(() => saisieDuParcours({ conservee, commence }), [conservee, commence]);
+  const erreurs = useMemo(() => verifier(saisie, anneeDepart), [saisie, anneeDepart]);
   const etat = etatDuParcours(saisie, position);
   const { ecran, precedent } = etat;
   const aller = (e: Ecran) => {
@@ -184,7 +209,30 @@ function Questions({ onTerminer, ...proprietes }: Proprietes) {
     if (suivant) aller(suivant);
     else onTerminer();
   };
-  return <EcranDeQuestions key={ecran.position} {...proprietes} etat={etat} onSuivant={avancer} onRetour={() => precedent && aller(precedent)} />;
+  const enregistrer = (s: Saisie, avance: boolean) => {
+    const reponses = repondre({ conservee, commence }, s);
+    setCommence(reponses.commence);
+    onSaisie(reponses.conservee);
+    if (avance) avancer(s);
+  };
+  const surReponse = (s: Saisie, avance: boolean) => {
+    if (retireDesBiens(conservee, s)) setAConfirmer(true);
+    else enregistrer(s, avance);
+  };
+  if (aConfirmer && biensLocatifs(conservee).length > 0) {
+    return (
+      <Suppression
+        saisie={conservee}
+        onGarder={() => setAConfirmer(false)}
+        onSupprimer={() => {
+          setAConfirmer(false);
+          enregistrer(LOCATIF_PREVU.ecrire(conservee, NON), true);
+        }}
+        onQuitter={onQuitter}
+      />
+    );
+  }
+  return <EcranDeQuestions key={ecran.position} etat={etat} saisie={saisie} erreurs={erreurs} onReponse={surReponse} onSuivant={() => avancer(saisie)} onRetour={() => precedent && aller(precedent)} onQuitter={onQuitter} />;
 }
 
 export function Parcours(proprietes: Proprietes) {

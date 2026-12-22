@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { champsDe } from '../src/saisie/champs';
-import { ajouterLocatif, type Saisie, type Valeur } from '../src/saisie/saisie';
+import { ajouterLocatif, biensLocatifs, type Saisie, type Valeur } from '../src/saisie/saisie';
 import type { RaisonInfaisabilite } from '../src/moteur/simuler';
 import type { Cible } from '../src/saisie/cibles';
 import { calculer, type Simulation } from '../src/saisie/simulation';
@@ -39,7 +39,7 @@ describe('champ à remplir pour qu’un scénario soit proposé', () => {
 
 const modifier = (s: Saisie, valeurs: Readonly<Record<string, Valeur>>) => Object.entries(valeurs).reduce((x, [id, v]) => ecrire(x, id, v), s);
 
-const DEUX_LOCATIFS = ajouterLocatif(SAISIE_COMPLETE, { ...SAISIE_COMPLETE.locatifs[0], nom: 'Deux-pièces' });
+const DEUX_LOCATIFS = ajouterLocatif(SAISIE_COMPLETE, { ...biensLocatifs(SAISIE_COMPLETE)[0], nom: 'Deux-pièces' });
 const TROP_CHER = { prix: 500000, apport: 45000 };
 const enTropCher = (rang: number) => ({ [`locatifs.${rang}.prix`]: TROP_CHER.prix, [`locatifs.${rang}.apport`]: TROP_CHER.apport });
 

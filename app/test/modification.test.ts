@@ -24,7 +24,7 @@ describe('faire réapparaître un champ', () => {
 
   it('rend sa valeur par défaut à un mobilier refusé, quand on rétablit les biens locatifs', () => {
     const apres = retablir(avecMobilier(nu, 60000), (s) => champsLocatif(s, 0), ANNEE);
-    expect(apres.locatifs[0]?.regime).toBeNull();
+    expect(apres.locatifs?.[0]?.regime).toBeNull();
     expect(verifier(apres, ANNEE)).toEqual([]);
   });
 
@@ -40,9 +40,9 @@ describe('faire réapparaître un champ', () => {
 
   it('garde une valeur refusée tant que son champ reste affiché ou masqué', () => {
     const refusee = ecrire(SAISIE_COMPLETE, 'locatifs.0.cfe', 60000);
-    expect(modifier(refusee, ecrire(refusee, 'menage.age', 33), ANNEE).locatifs[0]?.cfe).toBe(60000);
+    expect(modifier(refusee, ecrire(refusee, 'menage.age', 33), ANNEE).locatifs?.[0]?.cfe).toBe(60000);
     const masquee = ecrire(refusee, 'locatifs.0.regime', 'reel-foncier');
-    expect(modifier(refusee, masquee, ANNEE).locatifs[0]?.cfe).toBe(60000);
+    expect(modifier(refusee, masquee, ANNEE).locatifs?.[0]?.cfe).toBe(60000);
   });
 });
 
