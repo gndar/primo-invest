@@ -4,6 +4,8 @@ La vérification durait dix minutes, dont près de huit pour Playwright, et tour
 
 `verify` nomme le site produit d'après l'empreinte des fichiers de la révision (`app/tooling/site-verifie.ts`). Si un site de ce nom existe déjà, il est repris et publié sans relancer les tests. Il n'est déposé qu'après une vérification réussie. S'il manque ou a expiré (30 jours), tout est vérifié. Si GitHub ne répond pas, le job échoue.
 
+L'identifiant de commit affiché dans l'application est celui de la révision vérifiée, pas toujours de la dernière (ADR 0035).
+
 Relancer à la main toute une exécution refait les tests : le site qu'elle avait déposé n'est plus disponible.
 
 Seuls les fichiers que ni le build ni les tests ne lisent sont exclus de l'empreinte : `docs/adr/`, `docs/agents/`, `CLAUDE.md`, `CODING_STANDARDS.md`, `GLOSSARY.md` et `LICENSE`. Les modifier seuls ne relance donc aucun test ; seules la recherche de renvois au suivi des tâches dans la documentation (`npm run docs:verifier`) et la recherche de secrets (ADR 0034), immédiates, tournent à chaque fois. `docs/research/` compte : `sources.test.ts` le lit. Un nouveau fichier compte par défaut.

@@ -4,6 +4,14 @@ import { avancer, choixDuGroupe, commencer, DEFINITIF, GROS_MONTANTS, imposerSta
 
 test.skip(process.env.PRIMO_CAPTURES !== '1', 'captures comparées seulement dans le conteneur Linux (ADR 0012)');
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const feuille = new CSSStyleSheet();
+    feuille.replaceSync('footer { visibility: hidden; }');
+    document.adoptedStyleSheets = [feuille];
+  });
+});
+
 for (const tab of ['Synthèse', 'Retraite', 'Saisie']) {
   test(`capture de l’onglet ${tab} @largeurs`, async ({ page }) => {
     await ouvrirOnglet(page, tab);

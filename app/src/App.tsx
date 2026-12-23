@@ -21,6 +21,7 @@ import { signalements, type Unite } from './synthese/donnees';
 import { Synthese } from './synthese/Synthese';
 import { OuvrirSynthese } from './ui/ouvrirSynthese';
 import { Entete } from './ui/Entete';
+import { PiedDePage } from './ui/PiedDePage';
 import { FocusSurTitre } from './ui/TitreEcran';
 import { TabBar, type TabItem } from './ui/TabBar';
 
@@ -160,6 +161,7 @@ export function App() {
           </OuvrirSynthese>
         </FocusSurTitre>
       </main>
+      <PiedDePage />
       <TabBar items={tabs} current={tab} onSelect={select} />
     </div>
   );

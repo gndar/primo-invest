@@ -1,6 +1,9 @@
+import paquet from '../package.json' with { type: 'json' };
 import { expect, test } from './fixtures';
 import { bords, contrastesInsuffisants, debordement, nombreDeLignes, textesSous12px } from './outils';
 import { onglet, remplirParcours } from './remplir';
+
+const REVISION = process.env.VITE_REVISION;
 
 const TABS = ['Synthèse', 'Retraite', 'Saisie', 'Scénarios'] as const;
 
@@ -69,6 +72,18 @@ test('ouvre la Synthèse après le parcours, avec la barre des quatre onglets', 
   await expect(nav.getByRole('button', { name: 'Synthèse' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Synthèse');
 });
+
+for (const tab of TABS) {
+  test(`affiche la version publiée en bas de l’onglet ${tab} @largeurs`, async ({ page }) => {
+    await remplirParcours(page);
+    await onglet(page, tab).click();
+    const pied = page.getByRole('contentinfo');
+    await pied.scrollIntoViewIfNeeded();
+    await expect(pied).toHaveText(`Version ${paquet.version}${REVISION ? ` (${REVISION.slice(0, 7)})` : ''}`);
+    await expect(pied).toBeInViewport({ ratio: 1 });
+    expect(await debordement(page)).toEqual({ scroll: 0, dehors: [] });
+  });
+}
 
 for (const tab of TABS) {
   test(`affiche l’onglet ${tab} quand on le touche`, async ({ page }) => {
