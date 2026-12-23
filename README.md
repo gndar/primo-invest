@@ -4,6 +4,12 @@ Acheter son logement, investir en locatif ou rester locataire et placer son épa
 
 **[Ouvrir le simulateur : primo-invest.app](https://primo-invest.app)**
 
+| Répondre aux questions | Comparer les scénarios | Voir la retraite |
+|---|---|---|
+| <img src="docs/captures/parcours.png" width="240" alt="Question du parcours guidé : pensez-vous quitter ce logement un jour ?"> | <img src="docs/captures/synthese.png" width="240" alt="Synthèse : meilleur scénario pour 2058 et classement des scénarios par patrimoine"> | <img src="docs/captures/retraite.png" width="240" alt="Retraite : meilleur reste à vivre et classement des scénarios par montant mensuel"> |
+
+Les montants affichés viennent d'un ménage fictif.
+
 ## Ce qu'il compare
 
 Le simulateur répond à deux questions :
@@ -54,6 +60,14 @@ npm run verify
 ```
 
 `npm run verify` lance toutes les vérifications. Le build est un site statique, dans `app/dist/`, qui peut être publié chez n'importe quel hébergeur.
+
+## Langages
+
+| Langage | Usage |
+|---|---|
+| TypeScript | Application et moteur de calcul, avec React et Vite |
+| CSS | Mise en forme, avec CSS Modules |
+| Python | Oracle : second calcul indépendant, qui vérifie le premier |
 
 ## Structure
 
