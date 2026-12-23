@@ -2,7 +2,9 @@
 
 Acheter son logement, investir en locatif ou rester locataire et placer son épargne : ce simulateur compare ces choix pour un premier achat immobilier en France.
 
-**[Ouvrir le simulateur : primo-invest.app](https://primo-invest.app)**
+<p align="center">
+  <a href="https://primo-invest.app"><img src="docs/captures/ouvrir.svg" width="300" alt="Ouvrir le simulateur : primo-invest.app"></a>
+</p>
 
 | Répondre aux questions | Comparer les scénarios | Voir la retraite |
 |---|---|---|
