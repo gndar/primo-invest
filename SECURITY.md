@@ -4,7 +4,7 @@
 
 Ne pas ouvrir d'issue publique. Utiliser le [formulaire privé de GitHub](https://github.com/gndar/primo-invest/security/advisories/new) : seuls l'auteur du signalement et le responsable du dépôt y ont accès.
 
-Indiquer la version ou la date du test, le navigateur, les étapes pour reproduire et ce que la faille permet. N'utiliser que des montants fictifs, et ne pas joindre de lien de partage : il contient toute la saisie.
+Indiquer la version affichée en bas des onglets, le navigateur, les étapes pour reproduire et ce que la faille permet. N'utiliser que des montants fictifs, et ne pas joindre de lien de partage : il contient toute la saisie.
 
 ## Versions suivies
 

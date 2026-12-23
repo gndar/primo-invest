@@ -18,6 +18,7 @@ Titres, légendes et explications partageaient la même taille et le même gris.
 | Texte à lire : onglet Scénarios, page de bienvenue | `type.reading` | `textPrimary`, `textSecondary` |
 | Nom d'un scénario dans l'onglet Scénarios | `type.reading`, `weight.strong` | `textPrimary` |
 | Événements lus sur le graphique | `type.meta` | `textSecondary` |
+| Version de l'application, en bas des onglets | `type.meta` | `textTertiary` |
 | Légende des parts, axes | `type.meta` | `textSecondary`, `textTertiary` |
 
 - **Une section a toujours un titre.** `Section` (`app/src/ui/Section.tsx`) rend le titre visible et nomme la région avec ce même titre. Il n'y a pas de nom réservé aux lecteurs d'écran. Dans l'onglet Scénarios, le titre d'un groupe est plus grand (`principale`) : il doit dominer les noms de scénario en gras qui le suivent. La règle vaut aussi pour la Saisie et la feuille Hypothèses de marché, dont les actions de section sont sur la ligne du titre.

@@ -32,5 +32,6 @@ Dans `app/test/invariants.test.ts`, une propriété fast-check sur l'interface p
 2. Pousser la branche, puis `npm run captures:maj` ; relire les images de `app/e2e/__screenshots__/` avant de les commiter. Les captures ne sont comparées qu'en CI (ADR 0012).
 
 ## Pull requests
+- Une pull request qui change l'application change aussi `version` dans `app/package.json`, depuis `app/` : `npm version <numéro> --no-git-tag-version`. Correction : dernier chiffre. Nouveauté ou règle de calcul modifiée : deuxième chiffre (ADR 0035).
 - Toute pull request, création comme description, passe par le skill `/pr`.
 - Chaque ticket traité par une pull request y est lié par `Closes #n` dans sa description, pour être fermé à la fusion.
